@@ -9088,6 +9088,36 @@ class MaslowModel(Model):
         # 1. Ejecutar step() de todos los agentes
         self.schedule.step()
 
+        # ======================================================================
+        # 20260811 (petición del usuario): registrar la probabilidad REAL de
+        # muerte/reproducción (`probabilidad_muerte_actual`/`probabilidad_
+        # reproduccion_actual` — la salida acotada [0,1] de la fórmula activa,
+        # NO el acumulador `riesgo_acumulado_muerte`). Necesario aparte porque
+        # bajo el modo "directa" (nuevo default, sin acumular) el acumulador
+        # ya no se resetea nunca para quien sigue vivo y crece sin límite —
+        # la columna vieja "Hazard_Muerte_Promedio" (ver DataCollector) deja
+        # de representar una probabilidad real bajo este modo. Canal aparte,
+        # no toca esa columna ni nada de la tubería de reporte existente.
+        # ======================================================================
+        _vivos_ahora_prob = self.get_agentes_vivos()
+        if _vivos_ahora_prob:
+            _p_muerte_prom = calcular_media([getattr(a, 'probabilidad_muerte_actual', 0.0) for a in _vivos_ahora_prob])
+            _p_repro_prom = calcular_media([getattr(a, 'probabilidad_reproduccion_actual', 0.0) for a in _vivos_ahora_prob])
+            _n_prom = len(_vivos_ahora_prob)
+            _energy_prom = calcular_media([a.recursos for a in _vivos_ahora_prob])
+            _security_prom = calcular_media([a.satisfactores["Security"] for a in _vivos_ahora_prob])
+            _social_prom = calcular_media([a.satisfactores["Social"] for a in _vivos_ahora_prob])
+            _esteem_prom = calcular_media([a.satisfactores["Esteem"] for a in _vivos_ahora_prob])
+        else:
+            _p_muerte_prom = _p_repro_prom = _energy_prom = _security_prom = _social_prom = _esteem_prom = 0.0
+            _n_prom = 0
+        _nombre_csv_prob = f"probabilidades_reales_S{getattr(self, 'sim_id_actual', 1)}.csv"
+        _es_primera_vez = not os.path.exists(_nombre_csv_prob)
+        with open(_nombre_csv_prob, "a", encoding="utf-8") as _f_prob:
+            if _es_primera_vez:
+                _f_prob.write("Tick,Poblacion,P_Muerte_Promedio,P_Reproduccion_Promedio,Energy_avg,Security_avg,Social_avg,Esteem_avg\n")
+            _f_prob.write(f"{self.schedule.steps},{_n_prom},{_p_muerte_prom},{_p_repro_prom},{_energy_prom},{_security_prom},{_social_prom},{_esteem_prom}\n")
+
         # 20260730: diagnóstico demográfico por tick (petición del usuario,
         # investigación de la extinción temprana del piloto de Tanda 1).
         registrar_diagnostico_demografico_acumulativo(self, getattr(self, 'sim_id_actual', 1))
