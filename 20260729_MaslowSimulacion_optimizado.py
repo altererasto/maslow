@@ -9108,15 +9108,26 @@ class MaslowModel(Model):
             _security_prom = calcular_media([a.satisfactores["Security"] for a in _vivos_ahora_prob])
             _social_prom = calcular_media([a.satisfactores["Social"] for a in _vivos_ahora_prob])
             _esteem_prom = calcular_media([a.satisfactores["Esteem"] for a in _vivos_ahora_prob])
+            # 20260811 (petición del usuario): el mismo promedio de P(reproducción)
+            # pero SOLO entre agentes en edad fértil (12-55 años) — para comparar
+            # peras con peras contra P(muerte), que no tiene candado de edad.
+            # Fuera de este subgrupo, probabilidad_reproduccion_actual siempre es
+            # 0.0 por el candado (ver _calcular_probabilidad_reproduccion_
+            # logistica_semilla) — no tiene caso promediarlos aquí, se excluyen
+            # del promedio en vez de contar como cero.
+            _en_edad_fertil = [a for a in _vivos_ahora_prob if (12 * 365) <= a.age <= (55 * 365)]
+            _n_fertil = len(_en_edad_fertil)
+            _p_repro_fertil_prom = calcular_media([a.probabilidad_reproduccion_actual for a in _en_edad_fertil]) if _en_edad_fertil else 0.0
         else:
             _p_muerte_prom = _p_repro_prom = _energy_prom = _security_prom = _social_prom = _esteem_prom = 0.0
-            _n_prom = 0
+            _p_repro_fertil_prom = 0.0
+            _n_prom = _n_fertil = 0
         _nombre_csv_prob = f"probabilidades_reales_S{getattr(self, 'sim_id_actual', 1)}.csv"
         _es_primera_vez = not os.path.exists(_nombre_csv_prob)
         with open(_nombre_csv_prob, "a", encoding="utf-8") as _f_prob:
             if _es_primera_vez:
-                _f_prob.write("Tick,Poblacion,P_Muerte_Promedio,P_Reproduccion_Promedio,Energy_avg,Security_avg,Social_avg,Esteem_avg\n")
-            _f_prob.write(f"{self.schedule.steps},{_n_prom},{_p_muerte_prom},{_p_repro_prom},{_energy_prom},{_security_prom},{_social_prom},{_esteem_prom}\n")
+                _f_prob.write("Tick,Poblacion,P_Muerte_Promedio,P_Reproduccion_Promedio,N_EdadFertil,P_Reproduccion_EdadFertil_Promedio,Energy_avg,Security_avg,Social_avg,Esteem_avg\n")
+            _f_prob.write(f"{self.schedule.steps},{_n_prom},{_p_muerte_prom},{_p_repro_prom},{_n_fertil},{_p_repro_fertil_prom},{_energy_prom},{_security_prom},{_social_prom},{_esteem_prom}\n")
 
         # 20260730: diagnóstico demográfico por tick (petición del usuario,
         # investigación de la extinción temprana del piloto de Tanda 1).
