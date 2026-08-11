@@ -1,0 +1,22 @@
+# Entorno virtual de Python (binarios, no es código fuente del proyecto)
+.venv/
+Lib/
+Scripts/
+share/
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Archivos pesados que no son código (PDFs, zips, imágenes) -- se versionan aparte si hace falta
+*.zip
+*.pdf
+*.png
+*.jpg
+
+# Salidas de simulación (CSV generados por cada corrida) -- no son código, cambian todo el tiempo
+*.csv
+salida*.txt
+DETENER.txt
+.claude/

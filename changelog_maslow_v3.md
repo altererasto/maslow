@@ -1,0 +1,552 @@
+# Historial de cambios — Simulador Maslow ABM
+**Versión 3 (reconstrucción por diff completa) — 21 jul 2026**
+Elaborado según `HANDOFF_historial_de_cambios.md`. Sustituye a v1 y v2: incluye simulador Python, NetLogo y analytics reconstruidos por diff.
+
+**Etiquetas:**
+- `[documentado]` — consta en comentarios del código.
+- `[diff]` — reconstruido por comparación estructural entre archivos (funciones/parámetros añadidos o eliminados). Es evidencia directa del *qué*; el *porqué* solo si hay comentario.
+- `[inferido]` — deducción propia; tratar con cautela.
+
+---
+
+## 1. Tabla resumen (hitos del simulador Python)
+
+| Fecha | Hito | Titular |
+|---|---|---|
+| 20251112 | Base Python | 1,286 líneas; primera versión Mesa conservada |
+| 20251206 | Kaplan-Meier + amistad NetLogo | Nacen MAX_CONTACTOS y UMBRAL_AMISTAD_NETLOGO (inertes hasta FIX-J) |
+| 20251217 | Menú + diseño experimental | edad_objetivo, desigualdad, variable independiente, trucks/persons |
+| 20251218 | Densidad poblacional | 5 parámetros DENSITY_* |
+| 20260112 | Motor de búsqueda NetLogo | Reemplaza búsquedas simplificadas; regeneración como NetLogo |
+| 20260120-22 | Muerte/reproducción rediseñadas | Diferencia bruta + logística; presión/riesgo acumulados; periodicidad 7 ticks |
+| 20260127 | Arquitectura en cascada | step() jerárquico con _resolver_* (dura 2 días) |
+| 20260129 | Poda + nace Rₘ/Rᵣ | Se elimina la cascada; sistema emergente de riesgo/reproducción |
+| 20260201-06 | Estabilización Rₘ/Rᵣ | Factores, CSV, periodicidad, codificación |
+| 20260210-17 | Protección y amistades iniciales | Protección OR familiar; amistades entre adultos sin hijos; tabla en tiempo real |
+| 20260315-17 | Infraestructura GCP | Buffers de I/O, merge, compatibilidad Mesa 3.x → versión de referencia |
+| 20260706-11 | Optimización y fixes | CG438592/438600, OPT-1..12, BUG-FIX 1-3+B/C, reversión, DISPLAY-FIX, MAX_TICKS |
+| 20260716-19 | FIX-A..U | Refactorización de amistad/contactos, causa raíz "0 amistades", no renovables |
+| 20260721 | Archivo actual | Contiene FIX-N..U (el "20260717" de Drive llega solo hasta FIX-M) |
+
+---
+
+## 2. Changelog del simulador (rama Python)
+
+### 20251112 — base (1,286 líneas, 45 funciones)
+`[diff]` Modelo Mesa con: búsqueda de recursos simplificada por necesidad, muerte por ruleta/probabilidad (MuerteProb), reproducción probabilística, recolección de datos por intervalos. Sin Kaplan-Meier, sin densidad, sin menú.
+
+### 20251206 (202512062219) — Kaplan-Meier y amistad estilo NetLogo
+- `[diff]` +`_init_km_survival`, `_actualizar_esperanza_vida_dinamica`: supervivencia Kaplan-Meier con probabilidades iniciales para agentes jóvenes.
+- `[diff]` +`_formar_amistades_netlogo`, `_calcular_moda_contactos`; +params `MAX_CONTACTOS`, `UMBRAL_AMISTAD_NETLOGO` — **aquí nacen los dos parámetros que quedarían inertes hasta FIX-J (conexión de parámetros) del 20260716**.
+- `[documentado]` Se retiran `interaccion_frecuencia`/`social_boost`/`umbral_interacciones`: "los quito para modificar la forma de crear amigos".
+
+### 20251207–20251209 — ajustes menores
+- `[diff]` 20251207: +51 líneas. 20251208: copia idéntica. 20251209: probabilidad de muerte **modificada con factores de familia y amistad** `[documentado]`.
+
+### 20251210 — normalización por máximos
+- `[diff]` +param `normalizacion_tipo`, +`_safe_max`; método de normalización por máximos y cálculo de máximo de hijos `[documentado]`.
+
+### 20251211 — dispersión de edad inicial
+- `[diff]` +`get_esperanza_vida_efectiva`, +param `UMBRAL_MUERTES_KAPLAN_MEIER`: esperanza de vida en **dos fases** (calibración inicial → dinámica) `[documentado]`.
+
+### 20251217 — menú y diseño experimental (+1,023 líneas)
+- `[diff]` +`configurar_simulaciones`, `mostrar_descripcion_parametros`, `obtener_valores_variable_independiente`: **nace el menú interactivo y la variable independiente**.
+- `[diff]` +param `edad_objetivo` y `generar_edades_ajustadas`: edades con promedio exacto `[documentado]`.
+- `[diff]` +`_calcular_desigualdad` (Gini/CV), visitas de parches y top-5, formas trucks/persons.
+
+### 20251218 — espacio y densidad
+- `[diff]` .py "para añadir espacio": +`registrar_parches_transito_acumulativo` (tránsito cada 30 ticks).
+- `[diff]` .txt (misma fecha): +5 params `DENSITY_*`, +`_aplicar_efectos_densidad`, `_calcular_densidad_local`, `_calcular_estadisticas_densidad`; +`registrar_muerte_detallada_acumulativo`. **Nace la penalización por densidad poblacional.**
+
+### 20260106–07 — causa de muerte y contadores corregidos
+- `[diff]` +`_morir` con atributo causa de muerte; `registrar_muerte_acumulativo` `[documentado]`.
+- `[documentado]` 0107: vector de edades con cache; corrección de contadores: `*_extraida` solo de parches, `*_recibida` solo de agentes; sin cruzar energía/seguridad.
+
+### 20260112 (202601121110) — motor de búsqueda NetLogo (+577)
+- `[diff]` −`_buscar_*_simplificado` / +`_motor_busqueda_netlogo`, `_identificar_necesidad_activa`, `_generar_destinos_candidatos`, `_evaluar_destino`, `_seleccionar_mejor_destino`, `_ejecutar_busqueda`.
+- `[documentado]` Regeneración de renovables "como NetLogo: en TODOS los parches cada tick"; inicialización de renovables/no renovables corregida.
+
+### 20260112 tarde — extinción masiva
+- `[documentado]` Probabilidades tomadas directamente del modelo (reproducción = 1 − p_muerte) → el propio nombre registra el resultado: **extinción masiva**.
+- Variante 2: +`registrar_probabilidades_detalladas_acumulativo`; todos los jóvenes con padre; hermanos para adultos sin hijos; umbral 15 años (5,475 días). El nombre registra el diagnóstico: "no penaliza sin amigos-familia" — **precursor directo del hallazgo FIX-O** `[inferido]`.
+
+### 20260117–20260122 — rediseño de mortalidad/reproducción
+- 0117: estandarización de factores (media/desviación poblacional) `[documentado]`.
+- 0118: +`_calcular_probabilidad_interaccion` (ritmos sociales, frecuencias individualizadas).
+- 0119: `[documentado]` "CAMBIO CRÍTICO NETLOGO": eliminar umbrales elevados y restricciones agregadas a reproducción; usar `energiaminima` directamente.
+- 0120 2124: `[documentado]` **fórmula de muerte por diferencia bruta + transformación logística** (6 factores protectores, 2 de riesgo) — reemplaza la fórmula multiplicativa.
+- 0121: nacimientos_30ticks; **reproducción con periodicidad fija cada 7 ticks (offset 3)** — primer uso del ciclo semanal.
+- 0121 2006: `[documentado]` **presión acumulada (reproducción) y riesgo acumulado (muerte)** reemplazan el sorteo Bernoulli puntual; probabilidad mínima 1%.
+- 0122 1600: `[documentado]` se eliminan las interacciones sociales artificiales; contactos con duplicados; **umbrales de amistad reducidos a 10 contactos / 5 interacciones "para formación realista"** — origen del 10/5 que FIX-M eliminaría en julio; prioridad familiar para <15 años.
+- 0122 1831: reproducción ANTES de mortalidad; asignación familiar bidireccional; jerarquía estricta de necesidades; crecimiento condicional de umbrales.
+
+### 20260127–28 — arquitectura en cascada (vida corta)
+- 0127 0852 (+513): `[diff]` step() reestructurado: `_evaluar_necesidades_en_cascada` + `_resolver_energia/seguridad/social/estima` + `_acciones_secundarias`.
+- 0127 1903: `[documentado]` **hazard acumulado con evaluación cada 7 ticks** para muerte y reproducción; biología siempre se ejecuta.
+- 0128: extracción de renovables/no renovables "como NetLogo"; hazard acumulado solo cada 7 ticks; **dividir por 52 → probabilidad semanal**.
+
+### 20260129 — poda mayor y nacimiento de Rₘ/Rᵣ
+- 1403: +normalización por percentiles (opción 3) y mapeo por cuantiles.
+- 1910 (−481): `[documentado]` comentarios "20260129 se elimina X": cae TODA la arquitectura en cascada (`_resolver_*`, `_acciones_secundarias`, `search_and_consume`, caches de destino, `_check_and_add_friend`…). **La eliminación de los caches de destino es donde se pierde la persistencia de destino del NetLogo — restituida 6 meses después por FIX-T (persistencia de destino)** `[inferido]`.
+- 2355 (+1,893): `[diff]` **nace el sistema emergente Rₘ/Rᵣ**: `_calcular_R`, `norm`, referencia fija (`_crear_referencia_fija`), `_verificar_sistema_amistades`; param `density_threshold` (minúsculas) reemplaza `DENSITY_THRESHOLD` — el origen del getattr fallido que DISPLAY-FIX (a) corregiría `[inferido]`.
+- `[documentado]` (citado por FIX-O): el 2026-01-30 queda registrado por primera vez el problema "Amigos_Count = 0".
+
+### 20260201–20260206 — estabilización de Rₘ/Rᵣ
+- 0201 0917: contadores de intercambio; inicialización robusta de atributos.
+- 0201 1931: `[documentado]` "Amigos_Count: contar solo amigos vivos" (III.1) — primer intento sobre el "0 amistades"; columnas de factores Rₘ/Rᵣ (III.3/III.4); Rᵣ para toda la población; se eliminan checkpoints/referencias individuales, `_actualizar_esperanza_vida_dinamica`, `calcular_moda`, `_mapeo_cuantiles_probabilidad`.
+- 0201 2148: claves "Rm"/"Rr" sin subíndices Unicode (problemas de codificación); signos de factores corregidos.
+- 0202: periodicidad de registro 30 → 7 ticks; **agentes primero, reporte después**.
+- 0203: `norm()` con déficits de toda la población; Rₘ/Rᵣ sin recorte a 0 (negativos permitidos).
+- 0204–0206: tick correcto del cálculo (correcciones sucesivas hasta "current_tick % 7 == 0 DEFINITIVA"); `_calcular_probabilidad_reproduccion_netlogo`; `_registrar_factores_a_csv`; recálculo forzado si factores vacíos.
+
+### 20260209–20260217 — protección, amistades iniciales, tabla en vivo
+- 0209: reespecificación de factores: 5 de riesgo / 5 protectores; edad óptima 25 años como distancia `[documentado]`.
+- 0210 (+982): `[diff]` +`_esta_protegido_de_muerte`, `_contar_familia_viva`, `_asignar_amistades_aleatorias` — **protección OR familiar/amistad portada del NetLogo "filtros duros contra muerte" (20260212)**; réplica exacta NetLogo `[documentado]`; autorrealización actualizada cada tick.
+- 0216 2211 (+1,182; editado hasta el 17 feb): `[diff]` −`_asignar_amistades_aleatorias` / +`_asignar_amistades_entre_adultos_sin_hijos`; `[documentado]` 202602170904 se desactiva `_update_satisfactores` (decaimiento de SelfAct); 202602171900 tabla en tiempo real a CSV (3 bloques); distribución equitativa de renovables; capacidad máxima de regeneración; −`_find_best_renewable_patch`.
+
+### 20260315–17 — infraestructura para GCP
+- 0315: `[diff]` +buffers de I/O (`_buf_fila`, `flush_io_buffers`), `merge_sim_files`, `_ejecutar_una_simulacion`, registro de parámetros; `[documentado]` "NO modifica lógica medular".
+- 0317: `[documentado]` compatibilidad Mesa 2.x/3.x: clase `RandomActivation` propia con `_get_agent_by_id`, `_next_id`, `add`, `remove` (Mesa 3 eliminó `next_id` y `find_empty`). **Versión de referencia GCP.**
+
+### jul 2026 — ya detallado en v1 (`[documentado]`), con precisiones del diff:
+- 0706: +`_escribir_metadatos_csv`; integra CG438592 (cache de posiciones por lote).
+- 0707: OPT-1..12 (+`_calcular_Rm_Rr_todos`, `_calcular_densidades_todos`, `norm_vec`).
+- 0708 y 0708(1): BUG-FIX (1); luego (2), (3) y **BUG-FIX-B** (vectores compartidos vía initializer del pool, +`_pool_initializer`) — B no estaba en el encabezado del 20260721.
+- 0709: **BUG-FIX-C** (alinear f_edad de OPT-1 con la fórmula original) — tampoco en el encabezado.
+- 0710 y 0710 1625: reversión OPT-1/6/8 escrita en código + DISPLAY-FIX a-c.
+- 0711: +param `MAX_TICKS`.
+- 0716 (4 archivos): base = FIX-A1..A4 (registro de amistades iniciales), B (top-5), C/D (MAX_TICKS efectivo), E (merge), I (co-presencia), J (conectar parámetros inertes); (1) = FIX-K1..K9 (contacto exige actividad); (2) = FIX-L1..L4 (episodio de encuentro); (3) = FIX-L5 (retirar `_add_contacto` residual).
+- 0717 (Drive): FIX-M (umbral emergente por percentil): +`_actualizar_umbral_amistad`, +params `UMBRAL_AMISTAD_TIPO/PERCENTIL/MINIMO`. **El archivo de Drive termina aquí.**
+- 0721 (actual, +794 vs 0717): `[diff]` contiene FIX-N (diagnóstico de rechazos) a FIX-U (transmutación condicionada): +`_actualizar_cupos_amistad`, `_cupo_de_agente`, `_decil_de_contactos`, `_depurar_amistades_inactivas`, `_disolver_amistad`, `_en_periodo_gracia` (FIX-Q/R: olvido y cupo Dunbar), `_destino_sigue_valido` (FIX-T: persistencia de destino); +8 params `AMISTAD_*`/`CUPO_*`. **Resuelto el misterio de los 47 KB: el "20260717" de Drive no incluye FIX-N..U; conviene respaldar el 20260721 en Drive.**
+
+### 20260730 — Tanda 1 (HANDOFF §3, puntos 1-4 y 13)
+
+`[documentado]` Primer bloque de cambios operado sobre `20260729_MaslowSimulacion_optimizado.py` (9,289 líneas de base) según el plan por tandas del HANDOFF vigente (ver `HANDOFF_pendientes_20260730.md`):
+
+- **FIX-Y** (protección de muerte apagada): se comenta la invocación de `_esta_protegido_de_muerte()` en el step de muerte del agente. Se conservan intactas esa función y `_contar_familia_viva()` — es el objeto del contraste antes/después de las 20 réplicas OFAT conservadas.
+- **Movimiento diagonal**: `_move_towards_target` avanza simultáneamente en ambos ejes según el signo de `dx`/`dy`, en vez de mover un solo eje por tick.
+- **Costo vectorial de movimiento**: el costo de movimiento (antes solo Energy) se extiende a Security×0.08, Social×0.06, Esteem×0.04 — mismas proporciones que el metabolismo — en los 3 sitios de costo (`_move_randomly` ×2, `_move_towards_target`).
+- **Distancia Chebyshev**: `_evaluar_destino` usa `max(|dx|,|dy|)` en vez de la distancia euclidiana, coherente con el movimiento diagonal de un paso por tick.
+- **FIX-X probado**: corrida corta con `FLUSH_CADA_TICKS=100` y `DETENER.txt` a media corrida — detecta la señal, vuelca el buffer, termina limpio. Verificado, no solo leído.
+
+**Piloto de calibración (3,000 ticks, protocolo de `Guia_Escenarios_Simulacion.md`):** pasó los 3 criterios (amistades emergentes, disolución por olvido, `No_Renovables_Restantes` descendente), pero la población se extinguió en el tick 1,892 de 3,000 — hallazgo que motivó la investigación de las dos secciones siguientes antes de dar la tanda por cerrada.
+
+### 20260730-31 — Investigación de la extinción: diseño 2×2, FIX-AC y el embudo de reproducción
+
+`[documentado]` No estaba en el plan de tandas del HANDOFF — surge de que el piloto de Tanda 1 se extinguiera mucho antes del horizonte programado. Precedente para el método: no se cambia nada más hasta explicar el colapso, siguiendo la misma lógica de ir por tandas que ya evitó mezclar FIX-Y con el costo vectorial en un solo piloto.
+
+**Instrumentación nueva (sin cambiar comportamiento):**
+- `diagnostico_demografico_S*.csv` — una fila por tick: Rm/Rr promedio, agentes que cumplen la condición real de reproducción (no la probabilidad Rr), edad promedio, agentes en edad reproductiva (15-50), nacimientos y muertes del tick desglosadas por causa. Ver `registrar_diagnostico_demografico_acumulativo`.
+- `embudo_reproduccion_S*.csv` — una fila por tick, 3 etapas: ganó el sorteo/cruce de umbral de reproducción → pasó el filtro de edad≥12 → produjo un nacimiento efectivo, más la edad promedio de quienes ganan el sorteo y las causas de cualquier fallo. Ver `registrar_embudo_reproduccion_acumulativo`. `_ejecutar_reproduccion()` ahora devuelve `True`/`False` (antes no devolvía nada) para que la etapa 3 se verifique, no se asuma.
+
+**Diseño 2×2 (Protección×Costo) × 3 modos de disparo, 12 celdas A-L, semilla fija 20260730, 3,000 ticks, N_AGENTS=100:**
+
+| Celda | Protección | Costo | Disparo | Resultado (ticks/pob. final) |
+|---|---|---|---|---|
+| A | activa | energy | determinista | 3000 / 159 |
+| B | apagada | energy | determinista | **1885 / 0 (extinta)** |
+| C | activa | vectorial | determinista | 3000 / 143 |
+| D | apagada | vectorial | determinista | **1794 / 0 (extinta)** |
+| E | activa | energy | acumulado (FIX-AC) | 3000 / 81 |
+| F | apagada | energy | acumulado (FIX-AC) | **296 / 0 (extinta)** |
+| G | activa | vectorial | acumulado (FIX-AC) | 3000 / 48 |
+| H | apagada | vectorial | acumulado (FIX-AC) | **296 / 0 (extinta)** |
+| I | activa | energy | semanal (FIX-AC) | 3000 / 131 |
+| J | apagada | energy | semanal (FIX-AC) | 3000 / **5** |
+| K | activa | vectorial | semanal (FIX-AC) | 3000 / 111 |
+| L | apagada | vectorial | semanal (FIX-AC) | 3000 / **2** |
+
+**Hallazgo 1 — la extinción la produce FIX-Y, no el costo vectorial.** A/C (protección activa) sobreviven los 3,000 ticks con cualquier costo de movimiento; B/D (protección apagada) se extinguen con cualquier costo. El costo vectorial solo adelanta un poco la extinción (1885→1794) y sube algo la mortalidad cuando hay protección — efecto secundario real, no la causa.
+
+**Hallazgo 2 — mecanismo: la demografía del simulador es enteramente relativa, no absoluta.** `_calcular_probabilidad_muerte_netlogo`/`_reproduccion_netlogo` mapean Rm/Rr al CUANTIL del agente dentro de la población viva — un ranking, no una tasa. Por construcción matemática, la media de un cuantil ronda 0.5 sin importar las condiciones absolutas de la población: prueba en la propia tabla, Rr va de 0.43 a 0.49 en las doce celdas mientras los desenlaces van de extinción en 296 ticks a población estable de 159. **Una predicción original de este análisis — que el reparto muerte/nacimiento debía acercarse a Rr/(Rm+Rr)≈52/48 — era inválida de origen por esta razón, no fue "falsificada": el estadístico no tiene capacidad de discriminar entre esos desenlaces.** El filtro de protección (FIX-Y) era el único término ABSOLUTO del sistema — congela por completo `riesgo_acumulado_muerte` de un agente protegido sin tocar `presion_acumulada_reproduccion` — y por eso quitarlo colapsa la población: sin ese término absoluto, muerte y reproducción compiten en una carrera puramente relativa y pareja.
+
+**FIX-AC — disparo probabilístico del hazard de muerte/reproducción.** Interruptor `HAZARD_DISPARO_MODO` (`"determinista"` default / `"acumulado"` / `"semanal"`), en `_check_reproduction_hazard_acumulado` y su bloque gemelo de muerte:
+- `"acumulado"` (celdas E-H): sortea cada evaluación semanal usando el ACUMULADO como probabilidad. Empeora el problema — adelanta la extinción de ~1800 a 296 ticks porque elimina el piso de ~364 ticks (52 semanas) que el diseño determinista daba gratis a cualquier agente antes de poder morir por este mecanismo.
+- `"semanal"` (celdas I-L): sortea contra la probabilidad SEMANAL FRESCA de cada evaluación, no el acumulado — preserva la media del proceso determinista, solo añade dispersión (riesgo constante por periodo, el estándar de análisis de supervivencia). **Hallazgo firme: evita la extinción categórica** — J y L llegan a los 3,000 ticks con 5 y 2 agentes vivos, contra 0 en TODAS las demás celdas sin protección (B, D, F, H). Atribuible a que la dispersión rompe la sincronía de muertes que el acumulador determinista produce en una cohorte fundadora que envejece junta. No es viabilidad poblacional, solo una cola de supervivencia más larga.
+
+**El mecanismo del embudo — por qué el reparto no se acercaba a la paridad ni en modo "semanal".** Instrumentando el embudo en I-L: solo 14.5-18.2% de quienes ganan el sorteo semanal de reproducción tienen ≥12 años; el resto —la mayoría— promedia **7-9 años**. `_ejecutar_reproduccion()` no tiene ninguna vía de fallo (0 fallos registrados, 100% de conversión etapa 2→3, sin tope de `MaxCrias` para uno mismo ni chequeo de energía) — el cuello de botella está enteramente en la etapa 1→2. La causa: `edad_factor` en `_calcular_Rᵣ_emergente` (línea ~2726) es `-abs(self.age - mediana)/normalizacion` — premia la cercanía a la MEDIANA de edad de la población viva, no la pertenencia a edad reproductiva. Y esa mediana está sesgada joven: el 40% de la cohorte fundadora nace con <12 años (verificado contando el vector de edades semilla, edad_objetivo=25). El sorteo semanal, entonces, premia sistemáticamente a agentes que no pueden cobrar el premio — este es el mecanismo completo detrás del "factor de tres" entre la expectativa ingenua de nacimientos (a partir de Rm/Rr promedio, asumiendo independencia edad-sorteo) y lo observado.
+
+**Verificado explícitamente:** no hay límite superior de edad para reproducirse en el camino asexual (`AGE_MAX_REPRO_DAYS=55*365` solo filtra parejas en modo `ReproduccionSexual`, apagado por defecto) — con `edad_factor` basado en distancia a la mediana, un agente de 70 años cercano a la mediana puede ganar el sorteo sin restricción. El factor de edad es simétrico (penaliza igual 20 años arriba que 20 abajo de la mediana), no es una curva de fecundidad. Sustituirlo por una curva asimétrica (tipo Hadwiger, pico ~20-29 años) es de bajo costo de código pero depende de una decisión de diseño demográfico (forma y parámetros de la curva) — y no resolvería por sí sola el Hallazgo 2, porque el mapeo por cuantiles posterior seguiría promediando ~0.5 sin importar la forma de `edad_factor`. Evaluado, no implementado — decisión aparte.
+
+### 20260801-02 — FIX-AD (sorteo de reproducción restringido a edad reproductiva)
+
+`[documentado]` Interruptor `FIX_AD_REPRO_RESTRINGIDA_EDAD` (default `False`), dos cambios simultáneos cuando está encendido:
+1. Los agentes fuera del rango 12-55 años no entran al proceso de reproducción en absoluto — `_check_reproduction_hazard_acumulado` retorna de inmediato, sin acumular presión ni participar del sorteo.
+2. El mapeo por cuantiles de Rᵣ se normaliza exclusivamente sobre agentes en ese rango (`_calcular_probabilidad_reproduccion_netlogo`), y la población de referencia interna de `_calcular_Rᵣ_emergente` —incluida la mediana de edad de la que depende `edad_factor`— también se restringe al mismo subgrupo (`poblacion_referencia`, línea ~2607).
+
+**Asimetría deliberada frente a muerte, documentada explícitamente en el código y aquí:** la muerte NO se toca — sigue normalizada sobre toda la población viva. Es la distinción demográfica estándar entre tasa BRUTA (mortalidad: el riesgo de morir aplica a cualquier edad, población de referencia = todos los vivos) y tasa ESPECÍFICA POR EDAD (natalidad: solo aplica a quien puede protagonizar el evento, población de referencia = solo elegibles). Cada evento demográfico usa la población de referencia que le corresponde; no es una inconsistencia entre los dos mecanismos, es la asimetría correcta.
+
+**20260802 — techo de 55 años, aplicado SIEMPRE (todos los modos, no solo con FIX-AD encendido).** `_check_reproduction_hazard_acumulado` ya tenía una constante `AGE_MAX_REPRO_DAYS=55*365`, pero vivía dentro de `if self.model.ReproduccionSexual:` (default `False`, nunca se ejecuta en ninguna de las 16 celdas corridas) y solo filtraba candidatos a *pareja* — nunca gateaba al propio agente que dispara la reproducción. La compuerta real (`if self.age >= (12*365):`, sin techo) permitía que cualquier agente, sin importar la edad, reprodujera si ganaba el sorteo y su `edad_factor` (distancia a la mediana poblacional) resultaba favorable — un agente de 70 años cercano a la mediana podía reproducirse sin restricción. Se corrige a `12*365 <= self.age <= 55*365`, incondicional. **No se implementó una curva de fecundidad asimétrica** (evaluada, no construida — ver más abajo): con el rango 12-55 ya acotado, la mediana del grupo elegible cae cerca de los 33 años (confirmado empíricamente: edad promedio de quienes ganan el sorteo en M-P v2 = 29-31 años) y el factor simétrico de distancia-a-mediana queda razonablemente centrado sobre la vida reproductiva humana, sin el sesgo hacia los 7-9 años que producía sin techo.
+
+**Tres definiciones de "edad reproductiva" distintas en el mismo archivo, revisadas:** (1) la compuerta de disparo, ahora 12-55 en todos los modos; (2) `adultos_reproductivos` en `initialize_agents()` (línea ~6670), `12*365 <= edad <= 50*365` — uso único de inicialización, para repartir 1-2 hijos de la cohorte fundadora <12 años a cada "adulto reproductivo" y darle a la población lazos padre-hijo desde el tick 0; no alimenta ningún reporte directamente, aunque sí determina estructura familiar que luego afecta protección y conteos de familiares. El comentario de esa línea dice "15-50 años" pero el código filtra 12-50 — comentario y código no coinciden; señalado, no corregido. (3) `_asignar_amistades_entre_adultos_sin_hijos` usa edad≥12 sin techo, para el pool de asignación de amistades iniciales — mecanismo distinto (social, no reproductivo), no tocado.
+
+**Resultado — 4 celdas M-P, mismo diseño y semilla que I-L (modo "semanal" + FIX-AD), dos corridas:**
+
+| Celda (≡ I-L) | Ganó sorteo | Edad prom. ganadores | Etapa 1→2 | Rr promedio | Nacimientos | Pob. final |
+|---|---|---|---|---|---|---|
+| I→M v1 (12+, sin techo) →v2 (12-55) | 525→131→74 | 9.1→49.6→**29.2** años | 14.5%→100%→100% | .494→—→**.467** | 76→131→74 | 131→131→102 |
+| J→N v1→v2 | 140→35→27 | 7.4→38.6→**29.3** años | 15.0%→100%→100% | .446→.083→**.320** | 21→35→27 | 5→5→**4** |
+| K→O v1→v2 | 433→132→97 | 9.3→46.7→**31.5** años | 18.2%→100%→100% | .492→—→**.468** | 79→132→97 | 111→135→119 |
+| L→P v1→v2 | 130→27→28 | 7.5→39.7→**31.4** años | 14.6%→100%→100% | .448→.041→**.311** | 19→27→28 | 2→4→**1** |
+
+**v1→v2 confirma la hipótesis de dilución del usuario y la cierra.** En v1 (solo piso ≥12, sin techo), Rr promedio en N/P caía a 0.083/0.041 — se leyó inicialmente como posible inestabilidad del mapeo por cuantiles con muestras pequeñas. Verificación: Rr_promedio/fracción_elegible ≈ constante en ambas celdas (no varía como para ser "inestabilidad"), confirmando dilución aritmética — pero la fracción usada en `registrar_diagnostico_demografico_acumulativo` (mi columna `Num_Edad_Reproductiva`, 15-50 años) no coincidía con la población real usada por FIX-AD (≥12 sin techo), así que la verificación inicial dio con el denominador equivocado. **Corregido:** `Rr_Promedio` y `Num_Edad_Reproductiva` ahora se calculan sobre el mismo subgrupo 12-55 que usa FIX-AD internamente — una sola definición consolidada en todo el archivo para este propósito. Con eso, Rr en N/P sube a 0.32/0.31 (v2), coherente con el ~0.5 esperado por el mapeo por cuantiles. **Retirado de las observaciones abiertas — no era inestabilidad, era una discrepancia de definiciones entre el filtro real y el diagnóstico.**
+
+**El resultado de fondo no cambia — se confirma con más fuerza.** Con el embudo funcionando perfectamente (100% de conversión etapa 1→2, edad promedio de ganadores 29-31 años, Rr sin diluir), **N termina con 4 agentes y P con apenas 1** — P incluso peor que en v1 (4→1), porque el techo de 55 retira reproductores tardíos que antes sostenían artificialmente la población. Con el mecanismo de reproducción funcionando exactamente como debería, sin protección la población sigue camino a la extinción. Es la confirmación más limpia obtenida en esta investigación de que el cuello de botella nunca fue el embudo de reproducción: es que sin FIX-Y no hay ningún término absoluto en el sistema (Hallazgo 2). FIX-AD hace más correcto el embudo de reproducción; no sustituye lo que hacía FIX-Y.
+
+**Declaración para tesis (petición explícita del usuario) — la demografía del modelo es puramente competitiva y comparativa, no absoluta.** La mortalidad y la fecundidad de un agente dependen de su POSICIÓN relativa frente a los demás agentes vivos (vía el mapeo por cuantiles de Capa 2, `_calcular_probabilidad_muerte_netlogo`/`_calcular_probabilidad_reproduccion_netlogo`), no de su estado absoluto de bienestar. Es un supuesto deliberado y estructural del diseño del modelo, confirmado en el Hallazgo 2 de la sección anterior (Rr entre 0.43 y 0.49 en las doce celdas A-L, sin correlación con que la población terminara extinta o estable) — no es un defecto a corregir, pero debe quedar declarado como límite del modelo: cualquier mejora generalizada en las condiciones de la población entera, por definición, no puede desplazar el promedio poblacional de Rm/Rr, porque el ranking relativo entre agentes no cambia solo porque todos mejoren por igual.
+
+**Evaluado y explícitamente NO implementado (decisión del usuario):** curva de fecundidad asimétrica para `edad_factor` (sustituir la distancia-a-mediana simétrica por una función tipo Hadwiger con pico ~20-29 años). Costo de código bajo; el costo real es de diseño (forma y parámetros de la curva) y, más importante, no resolvería por sí sola que la demografía sea puramente relativa — el mapeo por cuantiles posterior seguiría promediando ~0.5 sin importar la forma de `edad_factor`. Para que el modelo responda a bienestar absoluto haría falta reemplazar el mapeo por cuantiles mismo (Capa 2) por una función absoluta (p. ej. sigmoide sobre el puntaje crudo) — cambio mucho mayor: afecta muerte y reproducción por igual, exige calibrar una escala absoluta que hoy no existe en ningún parámetro del modelo, y elimina la autorregulación implícita por competencia interna que el ranking provee hoy. Ninguna de las dos cosas se implementó ni se dejó preparada.
+
+**Verificado, sin cambios de código (revisado el 20260802, ver sección siguiente):** `normalizacion_tipo` (Capa 1) NO afecta el mapeo por cuantiles de Capa 2 — ninguna de las dos funciones de Capa 2 lo referencia; ambas ordenan y rankean sin importar el modo configurado. Esto es correcto pero **responde una pregunta distinta** de la que importa para interpretar A-P: aunque Capa 2 rankea igual en cualquier modo (el Hallazgo 2 de fondo no depende de `normalizacion_tipo`), el modo SÍ determina la ponderación implícita entre los factores que se SUMAN dentro de Capa 1 antes de entrar al ranking — ver corrección abajo.
+
+### 20260802 — `normalizacion_tipo`: corrección de la conclusión anterior y cambio de default
+
+`[documentado]` La conclusión previa ("no vale el cómputo, descártalo") fue incompleta. Es cierto que `normalizacion_tipo` no cambia el carácter relativo del modelo (eso lo fija Capa 2, que rankea siempre). Pero dentro de Capa 1, `_calcular_Rᵣ_emergente`/`_calcular_Rₘ_emergente` SUMAN varios factores (`energia_factor + seguridad_factor + social_factor + estima_factor + familia_factor + amistad_factor + edad_factor + crias_factor + densidad_factor`) para formar el puntaje crudo que luego se rankea — y la escala de cada factor antes de sumarse determina cuánto pesa en esa suma:
+- `"percentiles"` (`_calcular_normalizacion_por_percentiles`): cada factor se transforma a su propio cuantil [0,1] frente a la población — misma varianza para todos, mismo peso implícito en la suma. Verificado leyendo la función: es en sí misma un rank-transform, igual en espíritu a lo que hace Capa 2, pero aplicado factor por factor en vez de al puntaje compuesto.
+- `"promedios"` (default anterior, `valor/media`): sin acotar a [0,1], la varianza de cada factor normalizado depende de la dispersión relativa (coeficiente de variación) de la variable original — el factor con más dispersión empírica domina la suma más que los demás, sin que nadie lo haya decidido así.
+
+Es, en efecto, la ponderación implícita entre necesidades dentro de Rm y Rr — quién pesa más en decidir quién muere o se reproduce, no si el sistema es relativo o absoluto (eso ya estaba resuelto, y sigue resuelto: siempre relativo, vía Capa 2).
+
+**Cambio: `DEFAULT_PARAMS["normalizacion_tipo"]` pasa de `"promedios"` a `"percentiles"`.** Es lo que usa el OFAT real vía el menú interactivo (`Guia_Escenarios_Simulacion.md`); el default anterior contradecía la configuración experimental real del proyecto. Corrección de consistencia, no un cambio de diseño nuevo.
+
+**Limitación de los 16 pilotos A-P, declarada explícitamente:** todos corrieron con `normalizacion_tipo="promedios"` (ninguno de los scripts de piloto lo pasó explícitamente, así que cayeron en el default vigente en ese momento). **No son comparables con las réplicas OFAT de 20 corridas que se conservan para el contraste antes/después** (decisión §2.2 del HANDOFF), que si corrieron con `percentiles` vía el menú. Los pilotos A-P sirvieron para diagnosticar el mecanismo de la extinción (Hallazgo 1 y 2, el embudo de reproducción, FIX-AD) — ese diagnóstico es válido porque depende de Capa 2, no de la ponderación de Capa 1 — pero ningún número de A-P debe citarse como si fuera comparable a una réplica OFAT real.
+
+**Verificación completada — Hallazgo 2 se sostiene.** Réplica de 6 celdas clave con `normalizacion_tipo="percentiles"` explícito, mismo diseño y semilla:
+
+| Celda | `promedios` (original) | `percentiles` (verificación) |
+|---|---|---|
+| A (protegida) | 3000 ticks / 159 | 3000 ticks / **137** |
+| D (sin protección) | **1794 / 0 (extinta)** | **1913 / 0 (extinta)** |
+| I (protegida, semanal) | 3000 / 131 | 3000 / **102** |
+| J (sin protección, semanal) | 3000 / **5** | 3000 / **4** |
+| M (protegida, FIX-AD) | 3000 / 102 | 3000 / **125** |
+| N (sin protección, FIX-AD) | 3000 / **4** | 3000 / **5** |
+
+Las magnitudes se mueven (esperado, la ponderación de Capa 1 cambió), pero el patrón cualitativo es idéntico en las 6 celdas: con protección, población saludable de tres dígitos; sin protección, colapso a 0-5 agentes. Ningún desenlace cambió de signo entre los dos modos de normalización. El Hallazgo 1 (FIX-Y, no el costo vectorial, causa la extinción) y el Hallazgo 2 (demografía puramente relativa) no son artefactos de haber corrido con `"promedios"` — se sostienen bajo la ponderación real del OFAT.
+
+**Nota metodológica para tesis:** con `percentiles`, las cuatro necesidades (Energy/Security/Social/Esteem, y los demás factores de Rm/Rr) pesan igual en el cálculo del hazard — una elección deliberada y no neutral sobre cómo se pondera cada necesidad de Maslow entre sí. Con `promedios`, la ponderación queda determinada por la dispersión empírica de cada variable en la población simulada, una cantidad que nadie eligió y que puede variar entre corridas según la composición poblacional del momento.
+
+**20260803 — bug encontrado al implementar FIX-AE: el cambio de default de `normalizacion_tipo` no surtía efecto.** `run_simulation_optimizada` extraía `normalizacion_tipo` con su propio fallback hardcodeado (`params_personalizados.get("normalizacion_tipo", "promedios")`), duplicando y contradiciendo el default de `DEFAULT_PARAMS` — cualquier corrida que no pasara el parámetro explícitamente seguía cayendo en `"promedios"` pese al cambio de default. Detectado con un smoke test antes de correr el piloto de FIX-AE. Corregido: el fallback ahora lee `DEFAULT_PARAMS["normalizacion_tipo"]` en vez de un segundo valor propio. **Consecuencia:** el experimento de verificación de 6 celdas (A/D/I/J/M/N con `percentiles`) no se vio afectado porque pasó el parámetro explícitamente — sigue siendo válido — pero cualquier corrida futura que dependiera solo del cambio de default habría corrido silenciosamente con `"promedios"` sin este arreglo.
+
+### 20260803-04 — FIX-AE (mortalidad por logística sobre razones contra la población semilla): implementado y piloteado
+
+`[documentado]` Toda la investigación de la extinción (secciones anteriores) converge en una conclusión: reponer la protección de muerte no resuelve nada de fondo, porque el problema es que Capa 2 (`_calcular_probabilidad_muerte_netlogo`/`_calcular_probabilidad_reproduccion_netlogo`) es un ranking puro — la media de Rm/Rr ronda 0.5 por construcción sin importar las condiciones absolutas de la población. Se decide un rediseño de Capa 2 (solo muerte; reproducción no se toca): que el cálculo responda a condiciones absolutas, recuperando la estructura de una versión histórica del simulador que ya usaba una fórmula logística.
+
+**Fórmula original localizada y leída** en `G:\Mi unidad\Maslow\Programas de simulación\202601202124 MaslowSimulacion.py` (`_calcular_probabilidad_muerte_netlogo`, líneas 807-962): `proteccion = ratio_energy+ratio_security+ratio_social+ratio_esteem` (SUMA, no producto) `+= factor_familia += factor_amistad`; `riesgo = edad_factor+crias_factor`; `D = riesgo-proteccion`; `P_muerte=1/(1+exp(-D))`; `P_reproduccion=1-P_muerte`. El ancla de los ratios era la **población viva actual** (`calcular_media(agentes_vivos)`), no una semilla congelada — es decir, la versión de enero ya era logística pero seguía siendo ciega a un declive generalizado, el mismo defecto que el ranking. Ese hallazgo (no anticipado) es la razón de que anclar a la semilla (punto 2 de la fórmula, abajo) resuelva más del problema de fondo que el cambio de suma a producto.
+
+**Fórmula final implementada (decisión final del usuario, no la primera propuesta):**
+
+```
+D = log(max(piso, crias_factor))
+    - [ log(max(piso, razón_energy))   + log(max(piso, razón_security))
+      + log(max(piso, razón_social))   + log(max(piso, razón_esteem))
+      + log(max(piso, factor_familia)) + log(max(piso, factor_amistad)) ]
+
+razón_X = (mi_X + ε) / (mediana_X_semilla + ε)         # X en {energy, security, social, esteem}
+factor_familia = (mis_familiares_vivos + 1) / (mediana_familiares_semilla + 1)
+factor_amistad = (mis_amigos + 1) / (mediana_amigos_semilla + 1)
+crias_factor   = (mis_hijos + 1) / (MaxCrias+1  si MaxCrias>0,  si no mediana_hijos_semilla + 1)
+
+P_muerte = 1 / (1 + exp(-D)),  piso = 1e-3 (estabilidad numérica, no calibrable)
+```
+
+Decisiones que la fijaron, en orden:
+1. **Todo ancla a la semilla congelada**, no solo los 4 satisfactores — también familia, amistad e hijos. Dejar unos anclados a la semilla y otros a la población viva habría producido una fórmula mitad absoluta y mitad ciega a un declive generalizado.
+2. **Todo se multiplica — incluida familia/amistad — implementado en log-espacio**, matemáticamente idéntico a multiplicar pero con magnitudes comparables entre los 6 términos. Razón: sumar directamente un producto de 4 razones (que puede valer de 0.06 a 16) con un factor suelto (que puede valer 0.25 a 4) habría hecho que el peso del soporte social en la protección oscilara entre ~12% y ~97% según cómo cayeran los otros factores, sin que nadie lo hubiera decidido así — un problema de escalas incompatibles, no de si multiplicar o sumar.
+3. **Corrección aceptada:** la propuesta inicial de sumar familia/amistad aparte del producto se apoyaba en la premisa de que esos factores "no castigan por sí solos" cuando el agente no tiene ninguno — falsa: `(0+1)/(referencia+1)` da 0.25, no 1.0; el aislamiento sí penaliza (consistente con Holt-Lunstad, ya citado en la tesis). El log-espacio resuelve el problema real (incompatibilidad de escalas) sin necesitar esa premisa.
+4. **`edad_factor` se retira por completo** de la fórmula (no solo se ancla a semilla — se elimina). Razón metodológica, no de severidad: si la edad entra como término explícito, el resultado del eventual ajuste a Gompertz (¿la mortalidad emergente crece con la edad?) lo decide la forma que le demos al término, no el modelo — sería circular. La edad sigue afectando la mortalidad por la vía indirecta ya existente en el modelo: el factor de velocidad decae desde los 65 años hasta un piso de 0.1, un agente viejo recorre menos terreno, recolecta menos, sus razones de satisfactores caen, y su protección baja — la curva de mortalidad por edad, si aparece, es un resultado emergente, no escrito a mano.
+
+**Implementación:** `_crear_referencia_fija()` extendida — `cohortes_referencia['semilla_satisfactores']` congela medianas de Energy/Security/Social/Esteem/familiares vivos/amigos/hijos de la cohorte fundadora, calculado DESPUÉS de que `initialize_agents()` ya asignó familia y amistades iniciales (para que las medianas de familia/amigos reflejen la estructura social ya armada). Nuevo método `_calcular_probabilidad_muerte_logistica_semilla()`, invocado desde `_calcular_probabilidad_muerte_netlogo()` cuando `FIX_AE_MORTALIDAD_LOGISTICA=True` (default `False`) — el ranking por cuantiles sigue siendo la rama activa por defecto y no se borró, solo queda detrás del interruptor apagado. Reproducción no se toca en absoluto.
+
+**Bug encontrado y corregido al probar:** `run_simulation_optimizada` tenía un fallback propio hardcodeado `"promedios"` para `normalizacion_tipo` que anulaba en silencio el cambio de default a `"percentiles"` de la sección anterior para cualquier corrida que no lo pasara explícitamente. Corregido para leer `DEFAULT_PARAMS["normalizacion_tipo"]`. El experimento de 6 celdas de esa sección sigue siendo válido (pasó el parámetro explícito).
+
+**Instrumentación nueva** (`diagnostico_demografico_S*.csv`, 4 columnas): `Muertes_ConEnergyCero/ConSecurityCero/ConSocialCero/ConEsteemCero` — cuenta, por tick, cuántas muertes ocurren con ese satisfactor exactamente en 0, registrado dentro de `_morir()` (no en la evaluación semanal, que corre para todos los vivos mueran o no).
+
+**Resultado del piloto — 4 celdas, 3,000 ticks, semilla 20260730, mecanismo (ranking/FIX-AE) × protección (activa/apagada), el resto de interruptores en su default para aislar el efecto puro del mecanismo de mortalidad:**
+
+| Celda | Mecanismo | Protección | Ticks | Pob. final | Edad prom. al morir | Edad mediana al morir |
+|---|---|---|---|---|---|---|
+| Q | ranking | activa | 3000 | 154 | 29.2 | 23.6 |
+| R | ranking | apagada | **1913 (extinta)** | 0 | 26.2 | 19.0 |
+| S | FIX-AE | activa | 3000 | 163 | 26.0 | 27.0 |
+| **T** | **FIX-AE** | **apagada** | **3000 (sobrevive)** | **71** | **39.4** | **41.0** |
+
+**El rediseño cumple su objetivo: la población sobrevive sin protección de muerte.** T no solo sobrevive los 3,000 ticks — su esperanza de vida emergente (39-41 años) es la más alta de las 4 celdas, superior a las 2 protegidas.
+
+**Corrección formal, material para la sección de iteración de diseño razonada:** `HANDOFF_pendientes_20260803.md` afirmaba, marcado explícitamente como **"Verificado con datos reales del proyecto"**, que *"el agente mediano de estos pilotos muere alrededor de los 2 años de vida simulada cuando no hay protección"*. Esa etiqueta era incorrecta — nunca se midió la edad al morir en esos pilotos; era una extrapolación de la velocidad de extinción (ticks hasta el colapso) presentada como si fuera una medición directa. Con datos reales de la celda R de este piloto (ranking sin protección, configuración limpia, sin mezclar FIX-AC/FIX-AD): **mediana real 19.0 años, promedio 26.2 años — no 2.** Queda documentado como ejemplo concreto de una afirmación etiquetada "verificada" sin estarlo, detectada y corregida al instrumentar y medir en vez de extrapolar; no propagar la cifra de 2 años en ningún texto posterior.
+
+**Mortalidad por grupo de edad (conteos brutos, no tasas ajustadas por exposición — ver limitación abajo):**
+
+| Grupo | Q | R | S | T |
+|---|---|---|---|---|
+| 1-5 años | 6 | **36** | 1 | **1** |
+| 5-12 | 1 | 6 | 0 | 8 |
+| 12-18 | 1 | 7 | 3 | 4 |
+| 18-30 | 7 | 14 | 10 | 17 |
+| 30-45 | 3 | 13 | 3 | 9 |
+| 45-65 | 5 | 17 | 1 | 18 |
+| 65+ | 2 | 10 | 0 | 10 |
+
+Bajo ranking sin protección (R), 36 de 103 muertes (35%) se concentran entre 1 y 5 años — mortalidad infantil severa. Bajo FIX-AE sin protección (T), es 1 de 67 (1.5%); las muertes se reparten hacia adultez y vejez (45-65 y 65+ suman 42% del total). Patrón cualitativamente más parecido a mortalidad humana.
+
+**20260804 — tasas ajustadas por exposición (agente-años vividos por franja), no solo conteos brutos.** Instrumentado `exposicion_edad_S*.csv` (población viva por franja de edad, cada tick) y calculada la tasa real: muertes ÷ agente-años vividos en esa franja, por 1000.
+
+| Franja | Q (ranking, prot.) | R (ranking, sin prot.) | S (FIX-AE, prot.) | T (FIX-AE, sin prot.) |
+|---|---|---|---|---|
+| 1-5 años | 18.6 | 476.3 | 2.9 | 3.6 |
+| 5-12 | 5.9 | 697.2 | 0.0 | 51.8 |
+| 12-18 | 27.9 | 456.6 | 96.0 | 147.3 |
+| 18-30 | 84.9 | 704.3 | 110.7 | 296.7 |
+| 30-45 | 31.3 | 680.6 | 36.3 | 146.1 |
+| 45-65 | 39.4 | 815.4 | 7.1 | 208.5 |
+| 65+ | 23.1 | 941.7 | 0.0 | 266.8 |
+
+(Muertes por 1,000 agente-años vividos en cada franja.)
+
+**Lectura:** R (ranking sin protección) es brutal a CUALQUIER edad — la tasa va de 476 a 942 por mil, un rango de menos de 2x entre la franja más segura y la más peligrosa. No hay un patrón claro de "más peligroso con la edad": es peligroso parejo, en cualquier edad, todo el tiempo. Confirma otra vez que ese sistema no distingue por edad, distingue por posición relativa frente a los demás.
+
+T (FIX-AE sin protección) sí muestra una tendencia reconocible: baja en la niñez (3.6, 51.8), sube fuerte en la adultez joven (147-297), baja un poco en la edad media (146), y vuelve a subir en la vejez (209-267). No es una línea perfectamente creciente — hay un pico en 18-30 más alto que en 45-65 — pero ese tipo de "joroba" en adultos jóvenes es en sí un patrón real y documentado en poblaciones humanas (mortalidad por accidentes/riesgo en gente joven), exactamente el tipo de desviación de Gompertz que la nota metodológica de la tarea 9 anticipó como resultado válido, no como falla.
+
+**Limitación declarada:** son pocas muertes por celda (18-103 en total, repartidas en 8 franjas) — la forma de la curva es sugerente, no una confirmación estadística sólida. Hace falta más réplicas antes de afirmar la forma con confianza.
+
+### 20260804 — tres semillas largas de FIX-AE-solo (sin límite de ticks, sin protección, sin FIX-AD)
+
+| Semilla | Ticks hasta el final | Años aprox. | Cómo terminó |
+|---|---|---|---|
+| 20260730 | 73,957 | ~202 | extinción |
+| 555 | 46,150 | ~126 | detenida manualmente (`DETENER.txt`), 31 agentes vivos |
+| 999 | 48,736 | ~133 | extinción |
+
+Las tres corrieron bajo la versión de FIX-AE sin ninguna corrección por edad (mediana única de la semilla) — confirmado por hora de arranque (13:32-13:33) frente a la hora de las ediciones posteriores del simulador. **n=1 por caso** — no son tres réplicas del mismo experimento, son tres semillas distintas corridas una vez cada una; sirven para ver el orden de magnitud, no para afirmar diferencias finas entre ellas.
+
+### 20260804 — hallazgo: 91% de las muertes entre 5 y 18 años; causa investigada y confirmada
+
+Probando el ajuste a Gompertz con datos reales de las tres semillas (2,133 muertes), casi todas las muertes se concentraban entre 5 y 18 años. Se instrumentó `perfil_muerte_S*.csv`, `perfil_vivos_por_edad_S*.csv` y `exposicion_edad_hijos_S*.csv` para investigar la causa:
+
+- Descartado que los que mueren en 12-18 estén objetivamente peor que sus compañeros vivos: se ven casi idénticos en sus 4 satisfactores.
+- Descartado que "tener hijos joven" sea la causa principal: partiendo 12-18 en con-hijos/sin-hijos, ambos grupos mueren mucho (570 y 455 por mil) — es un agravante secundario, no la explicación de fondo.
+- **Causa confirmada (hipótesis del usuario, verificada con datos):** los 4 satisfactores nacen altos (dote inicial) y se gastan con el tiempo; reconstruirlos toma años de interacción propia. Los bebés viven del dote (por eso casi no mueren); los adolescentes ya lo gastaron y no han construido el suyo — y la fórmula los compara contra la mediana de TODA la semilla, cuya edad promedio ronda los 25 años. Es un sesgo de comparación, no una carencia real de los adolescentes.
+
+### 20260804-05 — dos intentos de corregir el sesgo de edad, probados y REVERTIDOS
+
+**Intento 1 — franjas de edad fijas.** Comparar a cada agente contra la mediana de fundadores de su misma franja (las mismas 8 franjas usadas en el resto del archivo), con respaldo a la mediana de toda la semilla si una franja quedaba vacía (0 fundadores). Diseño confirmado con el usuario antes de programarlo — el único caso de respaldo mencionado y aprobado fue el de franja **vacía**, no el de franja con pocos fundadores pero no vacía.
+
+Resultado (semilla 20260730, 20,000 ticks tope, con la corrección activa): sobrevivió 10,012 ticks. El grupo 12-18 mejoró (484.5→318.9 muertes por mil), pero apareció un problema nuevo en 5-12 (186.0 por mil, la mitad de todas las muertes de esa corrida). Causa verificada directamente: la franja 5-12 de la semilla fundadora tenía solo 3 fundadores — una muestra tan chica que su mediana se volvió un techo/piso poco confiable, congelado para siempre. Esto es aritmética esperable de repartir 100 fundadores en 8 franjas, no un riesgo que se hubiera anticipado con esa especificidad antes de implementar.
+
+**Intento 2 — ponderación por cercanía de edad.** En vez de franjas fijas, comparar contra los ~100 fundadores completos, dándole más peso a los de edad parecida (kernel gaussiano, ancho = desviación estándar de edad de la propia semilla, sin parámetro calibrable nuevo). Aprobado por el usuario tras ver fallar el intento 1.
+
+Resultado (misma semilla y condiciones, 20,000 ticks tope): sobrevivió 18,762 ticks. Mixto frente al intento 1: mejor en 5-12 (102.0 vs 186.0 por mil) y en duración, pero PEOR en 12-18 (416.1 vs 318.9 por mil).
+
+**Ninguno de los dos intentos se comparó con réplicas — cada resultado es n=1 (una corrida por versión, una semilla).** Los números de arriba muestran el orden de magnitud del problema, no una diferencia estadísticamente establecida entre versiones.
+
+**Decisión 20260805: revertir ambos intentos, dejarlos apagados y conservados en el código; volver a la mediana única de toda la semilla (diseño original de FIX-AE).** Motivo, señalado por el usuario: comparar a cada agente contra fundadores de su misma franja etaria reintroduce la edad en el cálculo por la puerta de atrás. `edad_factor` se había sacado de la fórmula deliberadamente para que la relación edad-mortalidad emergiera del modelo, no de una decisión de diseño nuestra (ver sección FIX-AE arriba). Pero la forma de la curva resultante bajo cualquiera de los dos intentos queda determinada en parte por dónde se pusieron los cortes de franja o cómo se ponderó — decisiones nuestras, no dinámica emergente. Es la misma circularidad que ya se había resuelto al sacar `edad_factor`, con otro disfraz, y habría contaminado el ajuste a Gompertz (pieza central de la tesis). **Hallazgo metodológico: la corrección de la referencia por cohorte de edad es incompatible con el objetivo de que la mortalidad-por-edad sea un resultado emergente, no programado.**
+
+**Sobre el criterio de validación — corrección de marco:** no hay una disyuntiva entre "mortalidad realista" y "supervivencia poblacional" como si fueran dos objetivos en tensión. El criterio de validación de este modelo es el ajuste de la mortalidad emergente a Gompertz, no cuánto dura la población. Que revertir el sesgo de edad acorte la supervivencia (73,957→10,012 o 18,762 ticks) no es un costo a sopesar contra el beneficio de una curva más realista — es evidencia de que la supervivencia larga de la versión original probablemente se sostenía, al menos en parte, por el mismo artefacto (comparar a todos contra un típico de ~25 años, que favorece a quien ya pasó esa edad).
+
+**Corrección al registro (autocrítica, material para la sección de iteración de diseño razonada):** en el chat, tras validar el intento 2 (ponderación), escribí que los tiempos de supervivencia (202/27/51 años, uno por versión) eran "un dato duro, no una interpretación" — incorrecto, son n=1 por versión y pueden ser en buena parte ruido; no ameritan esa etiqueta. También escribí, sobre el resultado del intento 1, que era "exactamente el riesgo que señalé antes de programar esto, y que decidiste aceptar" — revisado contra el texto exacto de la conversación, el único caso de respaldo que se mencionó y confirmó antes de implementar fue el de franja vacía (cero fundadores), no el de franja con pocos fundadores (como la de 3 que realmente causó el problema). Esa atribución fue incorrecta y queda corregida aquí.
+
+### 20260805 — diagnóstico: 12-18 partido en con-hijos/sin-hijos, por tasa (CERRADO, inconcluso)
+
+El intento 2026-08-04 de descartar "tener hijos joven" (ver arriba) comparó conteos brutos de muertes por grupo, no tasas ajustadas por exposición (agente-años vividos), porque en ese momento no existía instrumentación de exposición partida por con/sin hijos. Se corrió un diagnóstico limpio con el código ya revertido (mediana única, sin FIX-AD, sin protección — misma metodología que las tres semillas largas), sin límite de ticks (semilla 20260805, terminó en el tick 74,832, ~205 años, 882 muertes, 782 nacimientos — consistente con la semilla 20260730 original).
+
+**Resultado: la comparación no se pudo hacer.** Entre 12 y 18 años, el grupo "sin hijos" pasó un total de solo 5.8 años-agente en 205 años simulados (contra 1,329.5 con hijos) — 0 muertes registradas ahí, no por ser un grupo seguro sino porque casi no existe. Bajo estas condiciones (sin FIX-AD), casi todos los adolescentes tienen hijos casi de inmediato, dejando un grupo de comparación demasiado chico para calcular una tasa confiable. Esto es consistente con el hallazgo del 4 de agosto (el ranking obliga a que alguien gane el sorteo de reproducción cada semana). El número previo de 570/455 por mil (con/sin hijos) sí tenía un grupo "sin hijos" de tamaño razonable, pero venía de una corrida que combinaba FIX-AE con FIX-AD a la vez — no aísla la variable limpiamente. **Diagnóstico cerrado sin poder confirmar ni descartar la hipótesis por esta vía** — la razón de fondo para no intervenir más aquí y pasar a FIX-AF directamente.
+
+### 20260805 — FIX-AF implementado (reproducción por logística, espejo de FIX-AE)
+
+Mismo mecanismo que FIX-AE, aplicado a `_calcular_probabilidad_reproduccion_netlogo`: reemplaza el mapeo por cuantiles de Rᵣ por una fórmula que compara al agente contra la MISMA mediana congelada de la cohorte fundadora que ya usa FIX-AE (reutilizada, no se calcula nada nuevo). Fórmula completa y justificación: `DEFAULT_PARAMS["FIX_AF_REPRODUCCION_LOGISTICA"]`. Puntos clave:
+- Protección = las mismas 6 razones de FIX-AE (energy/security/social/esteem/familia/amistad); riesgo = crias_factor (mismo patrón que en muerte). `D = protección - riesgo` (signo invertido respecto a muerte, a propósito); `P_reproducción = 1/(1+exp(-D))`.
+- `edad_factor` NO participa como término (misma razón metodológica que en muerte). La ventana 12-55 años entra como filtro de entrada binario e incondicional (no depende de `FIX_AD_REPRO_RESTRINGIDA_EDAD`).
+- Densidad NO participa — decisión del usuario tras revisar dónde se usa hoy: ya penaliza Security/Social directamente cada tick (`_aplicar_efectos_densidad`, siempre activo, independiente de cualquier interruptor), y esos dos satisfactores ya son dos de las seis razones de la fórmula — agregar un término explícito de densidad contaría el mismo efecto dos veces.
+- Interruptor propio (`FIX_AF_REPRODUCCION_LOGISTICA`), apagado por defecto; el ranking viejo se conserva intacto como rama por defecto.
+
+**Verificado, no solo compilado:** 100 ticks sin errores; piloto de 3,000 ticks (semilla 20260730, sin protección, sin FIX-AD, FIX-AE+FIX-AF activos) — 78 nacimientos, 70 muertes, población entre 100 y 155, sin comportamiento degenerado. **Esto es una prueba de humo, no una validación** — falta instrumentar y correr una prueba más larga que confirme si resuelve el problema real que motivó FIX-AF (edad mediana al primer hijo de 11.997 años bajo el ranking viejo).
+
+### 20260805-06 — validación larga de FIX-AF: crecimiento explosivo, detenido manualmente
+
+Corrida sin límite de ticks (semilla 20260730, sin protección, sin FIX-AD, FIX-AE+FIX-AF activos) — carpeta `semilla_20260730_fixaf`. La población, que en todas las corridas de FIX-AE-solo nunca pasó de 160 agentes, llegó a más de 2,115 antes de las primeras señales de caída. La razón de crecimiento por cada 5,000 ticks subía en vez de aplanarse (~1.2x al inicio → ~1.5x hacia el tick 55,000) y la densidad ya tenía las penalizaciones por hacinamiento topadas al máximo desde hacía miles de ticks sin que eso frenara el crecimiento. **Detenida manualmente con `DETENER.txt`** en el tick 58,150 (~159 años; 1,867 agentes vivos, 4,670 muertes, 6,435 nacimientos) — no fue extinción.
+
+**Diagnóstico de 5 preguntas del usuario, con datos y código verificados, antes de tocar nada:**
+1. **Razón mediana (satisfactor propio ÷ mediana semilla) vs. tiempo — CONFIRMADA por encima de 1.** Desde el tick 1,000 en adelante, las cuatro razones oscilan pero se quedan casi siempre arriba de 1 (Energy 2.6-3.8x, Security 1.4-3.4x, Social 1.1-2.9x, Esteem 0.4-2.4x). Extraída la referencia congelada exacta de esta corrida sin re-simular completo (solo repetir la inicialización con la misma semilla): `{Energy: 10.0, Security: 9.6, Social: 7.2, Esteem: 4.8}`.
+2. **Hipótesis "los fundadores mueren y coincide con el despegue" — DESCARTADA.** Los 100 fundadores (`Agente_ID` 1-100) ya habían muerto todos para el tick 5,754 (~15.8 años) — 18,000 a 24,000 ticks ANTES del despegue visible (~tick 24,000-30,000). No coinciden. Lectura alternativa (no confirmada del todo): la razón de crecimiento por 5,000 ticks sube gradualmente (~1.0-1.4x → ~1.5x), consistente con crecimiento exponencial casi desde el principio que solo se vuelve visualmente dramático a números grandes.
+3. **¿La dote de un recién nacido depende del estado de los padres? NO — hallazgo de código.** `initial_resources_hatch = 1.2 × energiaminima × 4 = 48`, constante fija, igual para cualquier hijo sin importar quién sea el padre. Además, el constructor usa una fórmula DISTINTA para fundadores (`is_setup_agent=True`: Security=9.6, Social=7.2, Esteem=4.8 — coincide con la referencia congelada, por construcción) que para nacidos-en-simulación (`is_setup_agent=False`: Security=36, Social=24, Esteem=12 — 2.5x a 4.8x más alto). Ningún comentario ni entrada de changelog explica esta asimetría; no se sabe si fue intencional. **Pendiente de decisión del usuario, NO IMPLEMENTADO:** unificar usando para los fundadores las mismas "veces × energiaminima" que hoy usan los nacidos (réplica del patrón NetLogo original, según el usuario). Falta el valor exacto de "veces" por satisfactor antes de tocar código.
+4. **¿La transmutación FIX-U reparte Security agente-a-agente? NO, solo mueve Energy — hallazgo de código, y probablemente incompleto.** Búsqueda exhaustiva de toda asignación a `satisfactores["Security"]` en el archivo: solo sube por extracción de parches no renovables (agotados desde el tick 1,000) o por la dote de nacimiento; nunca por intercambio entre agentes. `interact()`, cuando se llama para necesidad Security, solo transfiere `recursos` (Energy) — y en la dirección de quien busca Security HACIA quien tiene Security de sobra (sin que el buscador reciba Security a cambio). Existen atributos declarados y nunca usados (`destino_seguridad`, `security_donada`) que sugieren que se planeó un mecanismo dedicado que no se llegó a conectar. **Corrección de diseño acordada con el usuario, NO IMPLEMENTADA:** quien dona Security debe convertir la Energy que RECIBE (no la que ya tenía) en Security propia — falta la fórmula exacta de conversión antes de implementar. Consecuencia práctica: una vez que un agente nace, su Security solo puede bajar (movimiento, hacinamiento) — nunca se repone en vida salvo por parches ya agotados; la retroalimentación positiva observada en (1) viene de los nacimientos (punto 3), no de la transmutación.
+5. **Renovables como límite real — NO, y esto SÍ era un bug, corregido.** `_regenerar_recursos_renovables_netlogo()` reponía `déficit × (1 − NeedsGrowthFactor)` = 99.99% del déficit POR TICK — un parche vaciado por completo volvía a estar casi lleno al tick siguiente, sin importar la magnitud del consumo. `Renovables_Restantes` se midió fijo en 1000 durante las 159 años completos de la corrida, sin una sola excepción. El usuario confirmó que el diseño original (NetLogo) era reposición fija de +1 unidad por tick, no proporcional al déficit — la tasa proporcional nunca fue un valor decidido.
+
+**Corregido 2026-08-06 (bug, no ajuste de diseño):** `_regenerar_recursos_renovables_netlogo()` cambia de `regeneracion = deficit * (1.0 - NeedsGrowthFactor)` a reposición fija `+1.0` unidad por tick por parche, respetando el tope de capacidad de cada parche (`min(capacidad_maxima, nuevo_recurso)`, sin cambios). `NeedsGrowthFactor` deja de usarse en esta función (se conserva el parámetro por compatibilidad con el resto del modelo). Compilado y verificado.
+
+**Decisión del usuario:** corregir SOLO (5) por ahora — un cambio a la vez, mismo protocolo que la Tanda 1. (3) y (4) quedan anotados, decididos en diseño pero sin implementar, hasta ver si el crecimiento explosivo persiste o se modera con solo este cambio. Si se modera, gran parte del problema era la comida ilimitada, no las fórmulas de reproducción/transmutación — pendiente de la corrida de validación (misma semilla, mismos interruptores, sin ningún otro cambio) para decidir la urgencia de (3) y (4).
+
+**Severidad de Esteem — instrumentada, no confirmada.** Muertes con cada satisfactor exactamente en 0 al morir:
+
+| Celda | Energy=0 | Security=0 | Social=0 | Esteem=0 |
+|---|---|---|---|---|
+| Q | 12/25 | 11/25 | 0 | 0 |
+| S | 17/18 | 17/18 | 0 | 0 |
+| T | 5/67 | 25/67 | 1/67 | **1/67** |
+
+Esteem nunca domina — aparece en 0-1 muertes de un total de 18-103 en las 4 celdas. La sospecha de severidad excesiva por los swings aleatorios de `interact()` no se materializó empíricamente. Security es el satisfactor que más frecuentemente toca cero al morir (hasta 94% de las muertes en S), no Esteem. No se ajustó nada para Esteem — no hizo falta.
+
+**20260804 — tres semillas, FIX-AE sin protección, sin límite de ticks, hasta extinción.** Objetivo doble: ver el horizonte real de supervivencia sin el tope artificial de 3,000 ticks, y probar FIX-X (volcado periódico) en una corrida larga real por primera vez desde Tanda 1. Configuración idéntica a la celda T, solo cambiando la semilla; `LIMIT_BY_MAX_TICKS=False`, `FLUSH_CADA_TICKS=1000`.
+
+| Semilla | Ticks hasta extinción | Años simulados | Muertes | Nacimientos |
+|---|---|---|---|---|
+| 20260730 | 73,957 | ~202 | 878 | 778 |
+| 999 | 48,736 | ~133 | 483 | 383 |
+| 555 | en curso al cerrar esta sección | — | — | — |
+
+Las dos semillas que ya terminaron sobrevivieron muchísimo más que el piloto corto (3,000 ticks ≈ 8 años) — más de 100 años, con cientos de nacimientos, varias generaciones completas — y aun así, al final, ambas se extinguieron. **FIX-X verificado en condiciones reales:** los archivos de las 3 corridas se cortaron limpiamente en múltiplos de 1,000 ticks mientras la simulación seguía corriendo, confirmando que el volcado periódico escribe a disco correctamente durante corridas largas, no solo al final.
+
+**Consecuencia sobre el diseño experimental:** las 20 réplicas OFAT conservadas para el contraste antes/después (HANDOFF §2.2 del 30 jul) quedan descartadas como brazo experimental — tras este rediseño ya no son comparables a nada corrido después. **Archivadas 2026-08-04**, no borradas: localizadas en `G:\Mi unidad\Maslow\Resultados\20260722160242\` (100 agentes, corridas de 9,000+ ticks, 20260722, producidas por `20260721_MaslowSimulacion_optimizado.py` — un día después de la versión "0721" documentada en §2 de este changelog), renombrada a `ARCHIVO_20 replicas OFAT (version 20260721, ya no comparables tras FIX-AE) - 20260722160242` en el mismo directorio de Resultados, para que quede claramente marcada como histórica y no como un resultado activo.
+
+**Tres tareas menores, aún pendientes de implementar (no bloqueadas por lo anterior):** (7) consolidar el rango reproductivo 12-55 en las definiciones restantes del archivo (línea ~6670 `adultos_reproductivos`, filtra 12-50 con comentario que dice 15-50); (8) registrar los interruptores de esta investigación (`FIX_Y_PROTECCION_ACTIVA`, `COSTO_MOVIMIENTO_VECTORIAL`, `HAZARD_DISPARO_MODO`, `FIX_AD_REPRO_RESTRINGIDA_EDAD`, `FIX_AE_MORTALIDAD_LOGISTICA`) en `_reg_param`/`parametros_simulacion_*.csv`, ninguno aparece hoy, y auditar el resto de parámetros por si falta alguno más; (9) cambiar el ajuste de Gompertz del analytics (`run_gompertz_fit`) de curva de crecimiento poblacional (`P(t)` vs. tick) a mortalidad por edad (`μ(a)=K0·exp(d·a)` sobre la distribución de edades de muerte, con exposición ajustada) — es la única forma de que ese ajuste pruebe emergencia de orden en la mortalidad, y ahora hay datos de un mecanismo no-ranking con los que probarlo. Redacción acordada para tesis: el modelo no programa ninguna ley de mortalidad; un ajuste a Gompertz sería evidencia de reproducir un patrón robusto de poblaciones humanas reales, sin afirmar que "mejor ajuste = más realista" — Gompertz falla conocidamente en mortalidad infantil, joroba de accidentes juveniles y desaceleración en la vejez, así que un ajuste perfecto en todo el rango sería sospechoso, y esas desviaciones (si aparecen) se documentan como resultado más fuerte, no como falla.
+
+**Detalle completo, autocontenido para retomar desde cero:** ver `HANDOFF_pendientes_20260803.md`.
+
+### 20260804 — hallazgo: el ranking de reproducción produce padres de 12 años; se decide FIX-AF (no implementado)
+
+`[documentado]` El ajuste a Gompertz probado con datos reales de las 3 semillas largas (sección anterior) mostró una anomalía: 91% de las muertes (1,947 de 2,133) concentradas entre 5 y 18 años, sobre todo 12-18. Investigado con datos reales, no supuesto:
+
+- **99.7% de quienes murieron en la banda 12-18 ya habían tenido al menos un hijo antes de morir.** De TODOS los agentes que alguna vez fueron padres en las 3 corridas, 1,426 de 1,543 (92%) murieron todavía en la banda 12-18.
+- **La edad mediana al primer hijo fue 11.997 años — prácticamente el mismo día en que cumplen la edad mínima (12).**
+
+**Diagnóstico (razonamiento del usuario, no solo mío):** el problema de fondo del ranking en reproducción no es específicamente `edad_factor` — es que el sistema **obliga a que alguien gane cada semana**, porque la probabilidad se define como posición relativa (percentil) dentro de la población viva, no como una condición absoluta. Con esa regla, siempre hay alguien en el primer lugar de la fila aunque nadie esté realmente en condiciones de reproducirse. En una población con muchos menores (como ocurre aquí, dado que la mediana de edad se sesga joven), un menor recién elegible por edad termina en ese primer lugar por descarte, no por mérito. De ahí los padres de 12 años.
+
+**Prueba parcial — FIX-AE + FIX-AD juntos (misma semilla 20260730, 20,000 ticks tope, sin protección):** restringir la población de referencia del ranking a solo agentes 12-55 (FIX-AD, ya existente) mejora la dispersión de edades al primer hijo (mediana sube de 12.0 a 14.4 años, rango 13-54) pero **no resuelve el problema de fondo**: la banda 12-18 sigue siendo la más letal por mucho (484.5 muertes por mil agente-años, contra 220-320 en las demás bandas adultas). Efecto secundario nuevo y no buscado: la corrida se extinguió mucho más rápido (10,712 ticks / ~29 años, contra 73,957 / ~202 años sin FIX-AD) y con muchos menos nacimientos (87 contra 778) — **consistente con la explicación de fondo**: bajo ranking, restringir el grupo elegible reduce los nacimientos en proporción al tamaño del grupo, porque el promedio del cuantil sigue fijo en ~0.5 pase lo que pase (Hallazgo 2); no hay manera de que "nadie gane" cuando hace falta.
+
+**Decisión: FIX-AF (mortalidad de la reproducción por logística), misma estructura que FIX-AE, NO implementado todavía.** Se documenta la decisión para ejecutarla después de que las corridas de FIX-AE-solo terminen de analizarse, para no invalidar esa comparación:
+1. Razones de cada agente contra la mediana de la población semilla (mismo patrón que FIX-AE).
+2. Producto de las razones en log-espacio (mismo patrón que FIX-AE).
+3. Logística sin parámetros calibrables: `P_reproducción = 1/(1+exp(-D))`.
+4. `edad_factor` (distancia a la mediana poblacional) se retira de la fórmula, por la misma razón metodológica que se retiró de la muerte: si se escribe a mano la relación entre edad y fecundidad, cualquier patrón que se mida después es el que se programó, no uno emergente.
+5. La ventana dura 12-55 años se conserva, pero como **requisito de entrada** (compuerta binaria, ya existe en el código), no como término que suma o resta en el puntaje — evita el "alguien tiene que ganar" sin depender de comparar edades entre sí.
+6. Interruptor propio, apagado por defecto — no toca el mecanismo de reproducción vigente hasta que se decida activarlo.
+
+**Con logística anclada a la semilla no hay ganador obligado:** si nadie cumple las condiciones absolutas para reproducirse, nadie nace esa semana — a diferencia del ranking, donde matemáticamente siempre hay un percentil 100. Esto también podría explicar (hipótesis, no confirmada todavía) por qué restringir el grupo elegible bajo FIX-AD desplomó los nacimientos: bajo logística, cada agente conserva su propia probabilidad según su propio estado, sin necesidad de "ganarle" a nadie, así que el efecto secundario del desplome podría no repetirse.
+
+**Investigación abierta, en curso:** por qué la banda 12-18 muere a una tasa tan alta incluso con FIX-AD activo — instrumentando qué satisfactor está en cero al morir, y comparando contra jóvenes adultos que sobreviven, para descartar que sea un artefacto de la transición de etapa (que contaminaría el ajuste a Gompertz si no se corrige antes). Resultado: ver más abajo.
+
+---
+
+## 3. Changelog del analytics (reconstrucción por diff)
+
+### 202512041549 — `MaslowAnalytics - anterior.py` (base: 3,576 líneas, 54 funciones)
+`[diff]` Programa con menú: estadísticas, esperanza de vida, correlaciones, validación demográfica (datos censales), Gompertz, análisis de redes y fragilidad.
+
+### 20251205 — "quitar duplicados en la tabla" (−673 líneas netas)
+- `[diff]` Esperanza de vida rehecha **por simulación** (+`_calcular_esperanza_vida_por_simulacion`, gráfica y exportación por simulación); +`_run_estadisticas_completas_unica_tabla` y `_generar_tabla_opcion2_con_validacion` — **tabla única sin duplicados** (el titular del nombre).
+
+### 20251211 — "leer todos los formatos de archivo"
+- `[diff]` +`_show_main_menu`; lectura multi-formato (titular del nombre).
+
+### 20251218 — "para añadir normalizacion" (etapa previa)
+- `[diff]` Detección de campos nuevos (`_detectar_nuevos_campos`, `_analizar_variabilidad_campo`, `_filtrar_campos_relevantes`); `[documentado]` corrección crítica de la **clave de unión** (`Simulación_Original`, identificador Inicio-ID).
+
+### 20251218 — `MaslowAnalytics.py` (culminación de la línea: 4,008 líneas)
+- `[diff]` +normalización de variables completa (`_run_normalizacion_variables`, fórmulas, tabla y gráficas normalizadas, detección de variable independiente).
+- `[documentado]` Backend matplotlib **TkAgg → Agg** y `plt.show()` → `savefig` (operación sin pantalla; preparación para servidor `[inferido]`).
+
+### feb 2026 — `analisis_maslow.py`: reescritura total (4,008 → 1,865 líneas)
+- `[diff]` Se abandona la arquitectura de clase+menú y se reescribe como **pipeline de ~21 análisis de hipótesis específicas**: amigos-longevidad, corredor de tránsito, agotamiento de no renovables, **Gini como predictor de extinción**, KillSwitch, disociación Gini-CV, Lotka-Volterra, linajes fértiles/extintos, mortalidad neonatal, densidad-nacimientos, diversidad de roles… **Aquí nace la numeración P1..P17.**
+
+### 20260228 — `maslow_analytics_integrado.py`: la fusión (1,865 → 2,680)
+- `[diff]` Recupera de la línea MaslowAnalytics la infraestructura (carga robusta `_leer_csv_robusto`/encoding, normalización, Gompertz, validación demográfica, redes, grupos etarios) y la integra con los P1..P17 → **nace el "integrado"**.
+- `[documentado]` Encabezados basados en `202602162211_MaslowSimulacion.py` — el analytics se versiona siguiendo al simulador.
+
+### 20260315 (comentarios 202603150008, archivo 20260320)
+- `[documentado]` Correcciones de columnas: `muertes_ACUMULADO`, exclusivas de `tabla_tiempo_real`, **COLUMN_MAPPING `tick`→`Tick`** (primer tratamiento del problema que FIX-F —mapeo tick→Tick— reabriría en julio), `Nacimientos_30ticks` solo si no existe; encabezados basados en `20260317`.
+- `[diff]` 20260320(1): copia idéntica.
+
+### "20260524" (≈ 24 mar 2026; fecha del nombre errónea)
+- `[diff]` +`_leer_y_concatenar` (consolidación de lectura). El diff lo ubica entre el 0320 y el 0326, confirmando el error de tipeo por 20260324 `[inferido]`.
+
+### 20260326 — CG438590
+- `[documentado]` **Grafo de red familiar y amistad por simulación** (`grafico_red_familiar_por_sim`), **tasas demográficas acumuladas** (`calcular_tasas_demograficas`), +`_cargar_individuales`.
+
+### 20260411 — ajuste menor (+36 líneas) `[diff]`
+
+### 20260706 — integra CG438592 (20260413)
+- `[documentado]` Helpers globales (`_caption`, `_leer_csv_con_meta`, `_n_sims`, `_vlines_fin_sims`): captions con N de simulaciones, líneas verticales de fin de simulación, `MultiGraph` (no sobrescribir aristas duplicadas), `comment='#'` para metadatos, `Energia_Promedio` añadida, parches R/N marcados, ecuación Gompertz completa.
+
+### 20260707 — CG438600
+- `[documentado]` Compatibilidad con OPT-1..12: "no requiere otros cambios: el analytics lee CSVs, no objetos del simulador".
+
+### 20260713
+- `[documentado]` **Confirmado en código**: `cargar_datos()` normaliza `Simulacion_ID` a string en todos los DataFrames (resolvía el merge Modo A int64 vs Modo B object).
+
+### 20260715 y copias (1)(2)(3)
+- Base: `[documentado]` **MODO DE ANÁLISIS** (selección inicial entre análisis) + `_ejecutar_merge_interactivo`.
+- (1): `[documentado]` FIX de gráficas: ejes al rango real (evita compresión al centro), leyenda de colores en ambos ejes, filtrar a variables resultantes, columna de energía con múltiples nombres.
+- (2): micro-ajuste (4 líneas) `[diff]`. (3): FIX crear directorio al momento de guardar.
+- **Corrección a la v1:** las copias (1)(2)(3) NO corresponden a FIX-F/G/H — son fixes de gráficas del 15 jul. ⚠️ **FIX-F (mapeo tick→Tick), FIX-G (criterio de extinción) y FIX-H (P8 amistades iniciales/emergentes), del 20260716, no están en NINGUNA versión de Drive**: la versión del analytics que los contiene solo existe localmente.
+
+---
+
+## 4. Línea de tiempo NetLogo (reconstrucción por diff estructural)
+
+Cambios estructurales verificados por comparación de procedimientos/variables/widgets (`[diff]`); el titular del nombre de archivo se confirma o corrige.
+
+**Génesis (feb–mar 2025):**
+- 20250221 — base: 370 líneas; búsqueda por necesidad (buscar-energy/security/social/esteem), donar-social, clase socioeconómica, check-mortality, natalidad.
+- 20250223 — `[diff]` +`elige-destino-energia/seguridad`: **primera aparición de destinos persistentes por necesidad** (la semilla de FIX-T, persistencia de destino).
+- 20250225 — edades aleatorias, grupos poblacionales 0-14/15-64/65+, autorrealización, max-crías.
+- 20250228 — distribución de recursos aleatoria/concentrada; aplicar-muertes; grado de realización.
+- 20250301 — natalidad con datos reales (datosmacro.expansion.com `[documentado]` en comentario); +`intercambiar-energia-por-seguridad`: **primer trueque E→S** (la semilla de FIX-U, transmutación condicionada); donadoras.
+- 20250302 — +`interactuar` y `calcular-moda`: **nace la amistad por contactos/moda**; radio de búsqueda.
+- 20250304–0305 — familia (padre/hijos/hermanos); factor de incremento relacional; widgets por estrato; vaivén de reversión (0305 1111 quita, 0305 1654 restaura) `[diff]`.
+- 20250307 — visualización: formas person/truck, colores de parches, totales extraído/recibido.
+
+**Instrumentación (mar–abr 2025):**
+- 20250323–0328 — MaxCrias, TrazoParches, registro tiempo-en-parche.
+- 20250409 — **poda mayor (1,651 → 873 líneas de código)** `[diff]`: limpieza de comentarios-basura en globals; top-5 de parches visitados; widgets NeedsGrowthFactor y disminucion.
+- 20250411 — +`umbral-energia/estima/seguridad/social`: **nacen los umbrales por necesidad**.
+- 20250412–0413 — registrar-datos, entropía, **fractalidad (box-count)**.
+- 20250414–0421 — KillSwitch; `amigos` como variable de tortuga; ReproduccionSexual; TortugasConcentradas; registro de intercambios y `registrar-relacion` (red a archivo).
+
+**Demografía probabilística (may 2025):**
+- 20250501–0503 — natalidad/esperanza unificadas ↔ por estrato (alternancia) `[diff]`; **nacimientos y muertes probabilísticos**.
+- 20250505 — **Kaplan–Meier** (`init-km-survival`, `update-km-curve`, death-times, birth-week) + factor de edad; gestación de 9 meses.
+- 20250507 — búsqueda creciente (umbral personal por necesidad); **eliminar inmortalidad** (SDVida, prob-ruleta, MuerteNormal); tortugas nacen con edades bajo esperanza de vida.
+- 20250511–0512 — LimitCrias; crías dependientes; **velocidad ajustada por edad**; donar-satisfactor (aparece y se retira).
+
+**Economía de intercambio (may 2025):**
+- 20250515 — intercambio de satisfactores generalizado; **motor de probabilidad de muerte/reproducción por tortuga**; `procesar-intercambio` único ↔ funciones separadas (alternancia); AutoReinicio; padre2 (reproducción sexual).
+- 20250523–0525 — registro de cambios de energía; intercambio proporcional; **hijos no pagan**; costo de intercambio creciente; evaluación de costo de obtención (`calcular-costo-destino`, `elegir-mejor-destino`); **trueque solo al agotarse recursos** (precursor directo de FIX-U).
+
+**Consolidación (jun 2025):**
+- 20250616–0619 — crías buscan en familia; ajustes de autorrealización (−`buscar-autorealizacion`); reproducción cada 30 días vs proporcional a satisfactores (dos experimentos el mismo día); corrección de inconsistencias; **Conservación de destino** (−`friends` `[diff]`; precursor de FIX-T); "que se muevan".
+
+**Mecanismos finales (sep 2025–feb 2026):**
+- 20250920–0921 — esperanza de vida dinámica (primer-muerto-tick); factor de crías corregido.
+- 20250929 — **densidades absoluta y relativa** (`calcular-densidades`) — precursor del sistema DENSITY_* del Python; consumo energético por extracción.
+- 20251009 — trueque energético creciente con el tiempo.
+- 20251013 — **dos enfoques de amistad el mismo día** `[diff]`: por encuentro recurrente (evaluar-amistades/limpiar-contactos) vs por frecuencia de interacción (regresa interactuar+moda). Gana el segundo — y en jul 2026, FIX-L (contacto por episodio) redescubre el enfoque por episodio de encuentro descartado aquí `[inferido]`.
+- 20251014 1921 — **Autorrealización binaria** (+`actualizar-autorealizacion-binaria`, se eliminan las versiones graduales). **Es el "NetLogo original" que cita FIX-T.**
+- 20251106–1109 — amigos por frecuencia; probabilidades no acotadas ni escaladas.
+- 20260212 — umbrales crecientes/distribución de recursos; **filtros duros contra muerte** (+`esta-protegido-de-muerte?`, `is-alive?`): **origen de la protección OR familiar portada al Python el 20260210**. Última versión NetLogo de trabajo.
+- 20260713 — `MaslowABM.nlogo`: traducción fiel Python→NetLogo para visualización; fuera de la línea evolutiva `[documentado en sesiones]`.
+
+**Relación entre ramas:** NetLogo es el ancestro real (feb 2025 → feb 2026); Python arranca el 20251112 y ambas coexisten ~3 meses. Tres mecanismos nacieron en NetLogo, se perdieron en la traducción y fueron restituidos en jul 2026: persistencia de destino (20250223/20250618 → FIX-T), trueque al agotarse recursos (20250525 → FIX-U) y protección familiar (20260212 → 20260210 Python, reparada por FIX-O).
+
+**Corrección 20260808 a esta tabla:** "trueque al agotarse recursos (→ FIX-U)" describe la intención, no lo que realmente corrió. Verificado contra `20260212 1212 filtros duros contra muerte.nlogo` (última versión de trabajo de NetLogo): la transmutación Security↔Energy entre agentes existía escrita dentro de `procesar-intercambio`, pero envuelta en `if false [...]` — deliberadamente apagada, nunca se ejecutó en NetLogo. FIX-U no restituyó un mecanismo perdido en la traducción; completó un borrador que el propio NetLogo dejó apagado. Detalle completo en la sección "20260807-08 — transmutación Security" más abajo.
+
+### 20260807-08 — transmutación Security (FIX-U/d): de mecanismo apagado a corrección de bug, verificado contra el NetLogo original
+
+**Contexto:** con Esteem ya corregido (ver sección anterior), Security quedó como el único de los cuatro satisfactores sin ninguna vía de reposición en vida — solo baja (movimiento, hacinamiento), nunca sube salvo por parches no renovables, agotados desde el tick ~1,000 en todas las corridas. 48-58% de las muertes ocurrían con razón Security/semilla por debajo de 1 (peor que Esteem antes de su corrección).
+
+**Diagnóstico de código (20260807):** en `interact()`, cuando un agente buscaba Security y se acercaba a otro con Security de sobra (única vía posible una vez agotados los no renovables — ver `TRANSMUTATION_SWITCH`/FIX-U), la función solo transfería `recursos` (Energy) — nunca `satisfactores["Security"]`. El donador de Security no recibía Security a cambio de donarla; la "transmutación" no transmutaba nada.
+
+**Corrección implementada (decisión del usuario):** el donador de Security, al recibir Energy de quien la busca, la convierte en Security propia — 1:1, sin descuento, sin parámetro nuevo que calibrar. `interact()` recibe un parámetro nuevo `necesidad_origen` (qué necesidad del agente que busca originó la llamada) para poder distinguir este caso del intercambio normal de Energy.
+
+**Validado con datos reales (semilla 20260730, FIX-AE+FIX-AF, renovables y Esteem ya corregidos, 49,000+ ticks corridos):** el promedio poblacional de Security pasa de un rango de 17-31 (antes de que la población se estabilizara) a un rango estable de 36-41 una vez alcanzada la meseta — ya no es el satisfactor que solo se drena, es el que más sube. La población, que con el bug de renovables corregido pero sin este arreglo se extinguía en 31,019-34,988 ticks, con esta corrección superó los 49,000 ticks y se estabilizó en una meseta de ~1,100-1,270 agentes (validación aún en curso al momento de este registro).
+
+**Segunda corrección de bug, encontrada al verificar contra el NetLogo original (20260808):** el usuario recordaba que cada contador de "recibido" debía medir su satisfactor correspondiente sin multiplicadores arbitrarios. Se verificó: `energy_recibida` es 1:1 tanto en Python como en NetLogo. Pero `security_recibida` en Python subía con `energia_a_pasar * 0.1` en CUALQUIER intercambio (no solo los de Security) — un factor sin origen. Contra el NetLogo (`20260212 1212 filtros duros contra muerte.nlogo`): `security-recibida` sube 1:1 (sin multiplicador) al extraer de un parche no renovable; el único lugar que la tocaba por intercambio entre agentes estaba dentro del bloque `if false` ya descrito — nunca corrió, ni con 0.1 ni de ninguna otra forma. **No hay ningún precedente, activo o apagado, para el `× 0.1` de Python — es una adición sin base en el original, no una decisión de diseño.** Corregido: cada contador (`energy_recibida`, `security_recibida`) sube 1:1 solo con lo que el agente REALMENTE recibió — Energy si `necesidad_origen` fue "Energy" (o None), Security si fue "Security" — ya no suben los dos a la vez ni con un factor arbitrario. Esto es una **corrección de bug**, no un cambio de diseño: el `× 0.1` nunca fue un valor decidido por nadie.
+
+Compilado y verificado tras cada cambio. Pendiente: validar esta segunda corrección con una corrida nueva (afecta solo la clasificación visual `truck`/`wrench`, no las fórmulas de muerte ni reproducción, así que no se espera que cambie la dinámica poblacional — pero queda por confirmar con datos, no por supuesto).
+
+---
+
+## 5. Pendiente
+
+1. **Respaldar en Drive las versiones locales más recientes:** el simulador `20260721` (el "20260717" de Drive no incluye FIX-N..U) y el analytics con FIX-F/G/H (Drive termina en el 20260715 (3), previo a esos fixes).
+2. Decidir si estos changelogs se fusionan en el encabezado de cada programa o se mantienen como documento aparte.
+3. **20260731 — Revisar fraseo de Gompertz en `main.tex`.** Confirmado por inspección de código: Gompertz **no existe en el simulador** (ningún sistema de mortalidad — cuantiles, distribución normal, ni Kaplan-Meier — lo implementa); solo aparece en `20260721_maslow_analytics_integrado.py::run_gompertz_fit`, un ajuste post-hoc de curva de **crecimiento poblacional** $P(t)=K_0 e^{-de^{-Ct}}$ sobre `Poblacion_Total` vs. `Tick` (no es la ley de mortalidad de Gompertz $\mu(a)=K_0e^{da}$ por edad — son dos ecuaciones distintas que comparten nombre). `main.tex` debe decir que la mortalidad **emergente se contrasta** contra el modelo de Gompertz, nunca que el modelo la "usa" o "implementa". Revisar en particular §"Ajuste al Modelo de Gompertz" (línea ~1205), que hoy interpreta los parámetros $K_0$/$d$ del ajuste poblacional como si fueran de una función de hazard por edad — verificar si esa lectura es válida o si mezcla las dos formulaciones.

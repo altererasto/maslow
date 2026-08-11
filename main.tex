@@ -1,0 +1,1404 @@
+%% =============================================================================
+% PREÁMBULO - CONFIGURACIÓN Y METADATOS
+% =============================================================================
+\documentclass[twoside, 11pt, spanish, openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[numbers]{natbib}
+\usepackage{csquotes}
+\usepackage{ragged2e}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{longtable}
+
+
+
+
+
+% Configuración para listings
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=5pt,
+    backgroundcolor=\color{white},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    frame=single,
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    breakatwhitespace=true,
+    escapeinside={\%*}{*)},
+    morekeywords={self, lambda, import, from, class, def, return, if, elif, else, for, while, try, except, True, False, None, and, or, not}
+}
+
+% Configuración hyperref
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+}
+
+% Variables para la portada
+\newcommand{\universidad}{Universidad Autónoma de la Ciudad de México}
+\newcommand{\posgrado}{Maestría en Ciencias de la Complejidad}
+\newcommand{\titulotese}{Modelado Basado en Agentes de Necesidades Humanas según Maslow: Un Enfoque de Complejidad}
+\newcommand{\autor}{Edgar Erasto Rodríguez Martínez}
+\newcommand{\fechaentrega}{14 de mayo de 2026}
+\newcommand{\grado}{Maestro en Ciencias de la Complejidad}
+\newcommand{\lugar}{Ciudad de México}
+\newcommand{\leyenda}{\vspace{1cm} Tesis que para obtener el grado de \textbf{\grado}, presenta:}
+\newcommand{\palabrasclave}{Modelado basado en agentes, Jerarquía de Maslow, Complejidad social, Simulación computacional, Dinámica poblacional, Densidad poblacional, Espacio físico como recurso, Diseño experimental de simulaciones}
+\newcommand{\correo}{erasto.rodriguez@estudiantxs.uacm.edu.mx}
+\newcommand{\antecedentes}{Ingeniero Químico, Maestro en Administración Industrial, Licenciado en Mercadotecnia}
+\let\cleardoublepage\relax
+
+\begin{document}
+
+% =============================================================================
+% PORTADA
+% =============================================================================
+\thispagestyle{empty}
+\begin{titlepage}
+   \vspace{-3cm}
+    \centering
+    \includegraphics[width=6cm]{LogoUACM.png}\par\vspace{1.5cm}
+    
+    {\huge \textbf{\universidad}\par}\vspace{1cm}
+    
+    {\Large \textbf{\posgrado}\par}
+    \vspace{1cm}
+
+    \begin{center}
+    {\huge \textbf{\titulotese}\par}
+    \end{center}
+    
+    {\large \textbf{\leyenda}\par}
+    \vspace{1cm}
+
+    {\Large \textbf{\autor}\par}
+    
+    {\large \textbf{\lugar, \fechaentrega}\par}
+\end{titlepage}
+
+% =============================================================================
+% PRELIMINARES
+% =============================================================================
+
+\frontmatter
+
+% Hoja en blanco
+\newpage
+\thispagestyle{empty}
+\mbox{}
+
+% Dedicatoria
+\chapter*{Dedicatoria}
+\addcontentsline{toc}{chapter}{Dedicatoria}
+
+% Agradecimientos
+\chapter*{Agradecimientos}
+\addcontentsline{toc}{chapter}{Agradecimientos}
+
+% Resumen
+\chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
+\justifying
+Este proyecto desarrolla un modelo basado en agentes para simular computacionalmente la dinámica de satisfacción de necesidades humanas según la jerarquía de Maslow \cite{Maslow1943}. El modelo aborda la carencia de datos dinámicos para estudiar las interacciones no lineales entre necesidades básicas y superiores como sistemas complejos \cite{WilenskyRand2015}.
+
+Implementado originalmente en NetLogo 6.4 y reimplementado en Python utilizando el framework Mesa, la simulación explora emergencias sociales como cooperación, competencia, formación de redes sociales y especialización de roles en poblaciones artificiales \cite{Dunbar1996}.
+
+El modelo integra la Escalada Hedónica (Brickman y Campbell, 1971) para la adaptación de umbrales de satisfacción \cite{BrickmanCampbell1971} y se fundamenta en dinámica poblacional formalizada \cite{Gompertz1825, Hardin1968}. Se implementan mecanismos demográficos rigurosos que condicionan nacimientos y muertes a la satisfacción de necesidades, utilizando técnicas demográficas estándar \cite{CIPRES1990}.
+
+Los resultados preliminares ---obtenidos de cinco simulaciones exploratorias ejecutadas bajo condiciones uniformes (\texttt{KillSwitch=True}, distribución aleatoria de recursos y agentes, normalización por percentiles, 100 agentes iniciales, código de referencia 20260317)--- muestran que el acceso estable a recursos básicos fomenta la construcción de redes sociales y estrategias cooperativas \cite{Maslow1943}. La dinámica poblacional de largo plazo se ajusta a un modelo Gompertz \cite{Gompertz1825}. Se observa que los mecanismos de Escalada Hedónica y mortalidad por Maslow reducen significativamente la esperanza de vida real respecto a su potencial biológico.
+
+En dichas cinco simulaciones exploratorias, la esperanza de vida emergente promedio fue de \textbf{76.83 años} (rango: 70.0--85.3), con una tasa de mortalidad bruta media de \textbf{477.69 por mil} y una tasa de natalidad bruta media de \textbf{66.68 por mil}, resultando en un crecimiento natural negativo de $-411.01$ por mil. La duración media de las simulaciones fue de \textbf{29.76 años} (10\,860~ticks). El ajuste al modelo de Gompertz arrojó $K_0 = 64.45$ y $d = 0.000451$. Se identificó que el 14.5\% de los agentes son especialistas en reproducción (más de 5 hijos), y que el 10\% más fértil concentra el 53.9\% de la descendencia total. El mecanismo \texttt{KillSwitch} resultó crítico para la supervivencia poblacional, extendiendo la duración en hasta 10\,800~ticks respecto a escenarios sin extracción competitiva. El agotamiento de recursos no renovables correlacionó fuertemente con las caídas poblacionales ($r = 0.780$, $p < 0.05$ en todas las réplicas). Estas simulaciones exploratorias son preliminares y corresponden a la fase de validación del modelo; el experimento completo (100 simulaciones en 7 escenarios, diseño OFAT) se encuentra en ejecución.
+
+Para la validación demográfica, dado que no existen datos demográficos de poblaciones humanas completamente aisladas, el modelo se contrasta cualitativamente con registros de mamíferos sociales en poblaciones naturalmente aisladas monitoreadas de forma continua: los lobos de Isle Royale \cite{IsleRoyale2024}, las ovejas Soay de St.~Kilda \cite{CluttonBrock2004} y los gorilas de montaña del macizo Virunga \cite{Robbins2011}.
+
+Se incorpora una extensión novedosa que considera el espacio físico como recurso limitado, basada en estándares internacionales de vivienda adecuada \cite{ONUHABITAT2019} y normas humanitarias \cite{Sphere2018}. En esta extensión, la densidad poblacional actúa como factor de estrés que afecta las necesidades de seguridad y socialización, penalizando el bienestar de los agentes en condiciones de hacinamiento.
+
+La investigación incluye un diseño experimental sistemático OFAT que manipula múltiples variables independientes (edad promedio inicial, distribución de recursos, parámetros de densidad poblacional, tipo de normalización, KillSwitch) para estudiar sus efectos sobre variables dependientes clave como población máxima, duración de simulaciones, tasas de natalidad, esperanza de vida, desigualdad material, cohesión social y especialización de roles emergentes. La descripción operacional completa del modelo---ciclos de inicialización, metabolismo diario, evaluaciones semanales de riesgo, regeneración de recursos y recolección de datos---se documenta en el Capítulo~4.
+
+\textbf{Palabras clave:} \palabrasclave
+
+% Abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\justifying
+This project develops an agent-based model to computationally simulate the dynamics of human needs satisfaction according to Maslow's hierarchy \cite{Maslow1943}. The model addresses the lack of dynamic data to study nonlinear interactions between basic and higher needs as complex systems \cite{WilenskyRand2015}.
+
+Originally implemented in NetLogo 6.4 and reimplemented in Python using the Mesa framework, the simulation explores social emergences such as cooperation, competition, social network formation, and role specialization in artificial populations \cite{Dunbar1996}.
+
+The model integrates Hedonic Escalation (Brickman and Campbell, 1971) for the adaptation of satisfaction thresholds \cite{BrickmanCampbell1971} and is based on formalized population dynamics \cite{Gompertz1825, Hardin1968}. Rigorous demographic mechanisms are implemented that condition births and deaths on needs satisfaction, using standard demographic techniques \cite{CIPRES1990}.
+
+Preliminary results---obtained from five exploratory simulations run under uniform conditions (\texttt{KillSwitch=True}, random distribution of resources and agents, percentile normalization, 100 initial agents, reference code 20260317)---show that stable access to basic resources fosters the construction of social networks and cooperative strategies. Long-term population dynamics fit a Gompertz model \cite{Gompertz1825}. Hedonic Escalation and Maslow mortality mechanisms significantly reduce actual life expectancy relative to biological potential.
+
+In the five exploratory simulations, the mean emergent life expectancy was \textbf{76.83 years} (range: 70.0--85.3), with a mean crude mortality rate of \textbf{477.69 per thousand} and a mean crude birth rate of \textbf{66.68 per thousand}, yielding a negative natural growth rate of $-411.01$ per thousand. Mean simulation duration was \textbf{29.76 years} (10,860 ticks). The Gompertz fit yielded $K_0 = 64.45$ and $d = 0.000451$. 14.5\% of agents were reproduction specialists ($>$5 offspring), with the top 10\% most fertile agents concentrating 53.9\% of total descendants. The \texttt{KillSwitch} mechanism was critical for population survival, extending duration by up to 10,800 ticks. Non-renewable resource depletion was strongly correlated with population declines ($r = 0.780$, $p < 0.05$ in all replicas). These exploratory simulations are preliminary; the full experiment (100 simulations across 7 scenarios, OFAT design) is currently in progress.
+
+For demographic validation, since no demographic data exists for completely isolated human populations, the model is qualitatively contrasted with records of social mammals in naturally isolated populations with continuous monitoring: Isle Royale wolves \cite{IsleRoyale2024}, St.~Kilda Soay sheep \cite{CluttonBrock2004}, and Virunga mountain gorillas \cite{Robbins2011}.
+
+A novel extension considers physical space as a limited resource, based on international standards for adequate housing \cite{ONUHABITAT2019} and humanitarian norms \cite{Sphere2018}. Population density acts as a stress factor affecting security and socialization needs, penalizing agent welfare under crowded conditions.
+
+The research includes a systematic OFAT experimental design that manipulates multiple independent variables (initial average age, resource distribution, population density parameters, normalization type, KillSwitch) to study their effects on key dependent variables such as maximum population, simulation duration, birth rates, life expectancy, material inequality, social cohesion, and emergent role specialization. A full operational description of the model is documented in Chapter~4.
+
+\textbf{Keywords:} Agent-based modeling, Maslow's hierarchy, Social complexity, Computational simulation, Population dynamics, Population density, Physical space as resource, OFAT experimental design, Demographic validation
+
+% Listas
+\listoffigures
+\addcontentsline{toc}{chapter}{Lista de Figuras}
+\listoftables
+\addcontentsline{toc}{chapter}{Lista de Tablas}
+
+% Índice
+\tableofcontents
+
+% =============================================================================
+% CUERPO PRINCIPAL
+% =============================================================================
+\mainmatter
+
+% ====================
+% CAPÍTULO 1: INTRODUCCIÓN
+% ====================
+\chapter{Introducción}
+
+\textit{``Macondo era entonces una aldea de veinte casas de barro y cañabrava construidas a la orilla de un río de aguas diáfanas que se precipitaban por un lecho de piedras pulidas, blancas y enormes como huevos prehistóricos.''} \\
+— Gabriel García Márquez, \textit{Cien años de soledad}
+
+\section{Propósito de la Investigación}
+El propósito general de éste trabajo es presentar un modelo basado en agentes que opere la teoría de Maslow, para fungir como un laboratorio que permita generar datos dinámicos \cite{WilenskyRand2015, Maslow1943} y analizar dichos datos desde la perspectiva de las ciencias de la complejidad o desde cualquier otra disciplina: administrativa, social o matemática, por ejemplo. La investigación aborda la carencia de datos dinámicos para estudiar las interacciones entre necesidades humanas básicas y superiores como sistemas complejos adaptativos sujetos a interacciones no lineales. Además, implementa un diseño experimental sistemático para evaluar el efecto de múltiples variables independientes sobre la dinámica poblacional y social emergente.
+
+En el espíritu de Macondo, el mítico pueblo creado por Gabriel García Márquez, este modelo crea un microcosmos social simplificado y encapsulado, en que las dinámicas esenciales de la necesidad humana pueden observarse en estado puro, liberadas del ruido de lo cotidiano pero fieles a los principios teóricos de Maslow. Al igual que Macondo, nuestro mundo simulado es un laboratorio virtual donde emergen patrones sociales arquetípicos---cooperación, competencia, desigualdad, especialización---a partir de reglas locales simples.
+
+Este trabajo consiste en el desarrollo de un \textbf{modelo generativo basado en agentes para la exploración teórica} (theory-exploratory generative agent-based model). No es un modelo predictivo dirigido a una solución aplicada, ni una mera ilustración de teoría estática. Es, más bien, un \textbf{laboratorio virtual} que \textbf{operacionaliza dinámicamente} la teoría de la jerarquía de necesidades de Maslow. A partir de reglas locales simples, el modelo \textbf{genera} patrones complejos a nivel macro, sirviendo como un \textbf{puente metodológico} entre la teoría psicológica clásica y la dinámica computacional, revelando consecuencias no triviales y propiedades emergentes. Es, en esencia, una \textbf{teoría ejecutable} (executable theory) que permite observar cómo las interacciones no lineales entre necesidades básicas y superiores dan lugar a emergencias sociales complejas.
+
+\section{Hipótesis}
+La investigación plantea que pueden modelarse de forma computacional las interacciones no lineales entre:
+\begin{itemize}
+    \item las necesidades básicas y superiores de cada agente,
+    \item  los agentes que integran la población simulada,
+    \item los agentes y el entorno
+\end{itemize}
+con la finalidad de observar emergencias sociales como cooperación, competencia, formación de redes sociales y especialización de roles. 
+Se hipotetiza que:
+\begin{enumerate}
+
+    \item El acceso estable a recursos básicos fomenta la construcción de redes sociales y estrategias cooperativas.
+    \item La escasez de recursos genera competencia y afecta la estabilidad poblacional.
+    \item La densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización.
+    \item La dinámica poblacional resultante se ajusta a modelos formales como el modelo Gompertz.
+    \item La edad promedio inicial y la distribución espacial de recursos interactúan significativamente afectando la sostenibilidad poblacional.
+    \item Los diferentes mecanismos de normalización (promedios vs. máximos) producen patrones demográficos cualitativamente distintos.
+    \item La distribución inicial de edades, controlada con precisión mediante un algoritmo de ajuste iterativo, determina de forma significativa la trayectoria demográfica de largo plazo.
+\end{enumerate}
+
+\section{Descripción del Modelo}
+El modelo opera en un espacio de cuadrícula toroidal (\textit{MultiGrid}) con agentes que representan personas virtuales dotadas de cuatro satisfactores jerarquizados: Energía (necesidad fisiológica), Seguridad, Social y Estima, más el estado binario de Autorrealización. Estos satisfactores se consumen metabólicamente cada día simulado (\textit{tick}) y se reponen a través de interacciones con el entorno y con otros agentes.
+
+El modelo incluye un conjunto de parámetros que permiten configurar tanto los comportamientos de los agentes como del entorno, además de las condiciones iniciales a las que se sujetan ambos (agentes y entorno), siendo este un factor crucial para el desempeño de cada simulación.
+
+Se incorporan ciclos operativos interconectados:
+\begin{itemize}
+    \item \textbf{Ciclo de Agentes}: Procesos individuales: nacimiento, obtención y consumo de recursos, transición entre grupos etarios, reproducción y muerte.
+    \item \textbf{Ciclo Ambiental}: Gestión del entorno: agotamiento de recursos no renovables y renovación de recursos renovables.
+\end{itemize}
+
+El modelo implementa mecanismos demográficos rigurosos que condicionan nacimientos y muertes a la satisfacción de necesidades, utilizando técnicas demográficas estándar \cite{CIPRES1990}. La formación de amistades es un proceso emergente: los vínculos surgen entre agentes que se reencuentran con frecuencia inusualmente alta respecto a la población mientras obtienen recursos del entorno, se disuelven cuando el reencuentro decae, y están acotados por un cupo cognitivo derivado de la propia sociabilidad de cada agente \cite{Dunbar1996}.
+
+La investigación emplea un \textbf{diseño experimental paramétrico} que permite al usuario manipular sistemáticamente múltiples variables independientes para evaluar sus efectos individuales e interactivos sobre variables dependientes clave, permitiendo identificar relaciones causales en el sistema complejo simulado.
+
+\section{Anticipo de Hallazgos}
+Los resultados muestran que:
+\begin{itemize}
+    \item La distribución espacial de los recursos y de los agentes en el entorno tiene efectos directos sobre la dinámica poblacional y sobre la emergencia de roles especializados. 
+    \item El acceso estable a recursos básicos fomenta la construcción de redes sociales y estrategias cooperativas.
+    \item La dinámica poblacional de largo plazo puede ajustar a un \textbf{modelo Gompertz} \cite{Gompertz1825}.
+    \item La densidad poblacional alta actúa como factor de estrés, reduciendo la satisfacción de necesidades de seguridad y socialización.
+    \item Emergen roles especializados: \textbf{intercambiadores} que priorizan cooperación mediante el intercambio de recursos, remitiendo al concepto de "comercio", y \textbf{extractores}, que priorizan la obtención de los recursos directamente del entorno, remitiendo a los conceptos asociados a las actividades económicas primarias modernas.
+    \item Se identifican \textbf{zonas de cruce recurrente} que actúan como nodos centrales de interacción social.
+    \item La edad promedio inicial determina cualitativamente la trayectoria demográfica: poblaciones con edad promedio de 5~años presentan extinción sistemática antes del tick~3\,600 (sin alcanzar la edad reproductiva mínima de 12~años), mientras que poblaciones con edad promedio de 40~años sostienen dinámicas reproductivas completas por 11\,000--13\,000~ticks. La condición de edad promedio de 25~años constituye el escenario de incertidumbre científica de mayor interés.
+    \item La interacción entre distribución de recursos y parámetros de densidad produce regímenes cualitativamente distintos de organización social.
+    \item La elección del método de normalización (promedios vs. máximos vs. percentiles) influye en la distribución de probabilidades de muerte y reproducción, afectando la estructura poblacional resultante.
+    \item Se confirma la formación de \textbf{élites intermediarias} cuando se implementan mecanismos de acumulación con margen.
+\end{itemize}
+
+\section{Plan de la Obra}
+Esta tesis se organiza de la siguiente manera: el Capítulo~2 presenta el planteamiento del problema, objetivos y preguntas de investigación; el Capítulo~3 detalla el marco teórico, incluyendo la formalización matemática de todas las ecuaciones que gobiernan el modelo; el Capítulo~4 expone la metodología de investigación, incluyendo la descripción operacional completa del modelo (Sección~4.3), el plan de análisis por pregunta de investigación, la estrategia de validación demográfica y el diseño experimental completo; el Capítulo~5 presenta el análisis de resultados de las cinco simulaciones exploratorias completadas; el Capítulo~6 discute las conclusiones finales, limitaciones y líneas de investigación futuras; el Apéndice~A contiene un glosario de las técnicas analíticas utilizadas (índice de Gini, correlaciones, FFT, Shannon, Mann-Whitney, entre otras), con definiciones breves orientadas a lectores de distintas disciplinas.
+
+% ====================
+% CAPÍTULO 2: PLANTEAMIENTO DEL PROBLEMA
+% ====================
+\chapter{Planteamiento del Problema}
+\section{Problemática General}
+Existe una carencia de datos dinámicos para estudiar la satisfacción de necesidades humanas en sistemas sociales complejos \cite{Maslow1943, WilenskyRand2015}. Los enfoques tradicionales en psicología y ciencias sociales suelen utilizar métodos estáticos o transversales que no capturan la dinámica temporal y las interacciones no lineales entre necesidades.
+
+El modelo basado en agentes propuesto busca suplir esta falta mediante simulación computacional, permitiendo analizar interacciones no lineales y patrones emergentes en poblaciones artificiales. La implementación en Python con el framework Mesa permite escalar las simulaciones e implementar mecanismos complejos que modelen fielmente la teoría de Maslow en un entorno dinámico.
+
+Adicionalmente, se requiere un enfoque sistemático para entender cómo múltiples factores interactúan en la dinámica de necesidades humanas. Variables como la edad promedio inicial, distribución espacial de recursos, parámetros de densidad poblacional, y opciones metodológicas como el tipo de normalización, pueden tener efectos individuales e interactivos significativos que deben ser estudiados experimentalmente.
+
+\section{Objetivos}
+\subsection{Objetivo General}
+Presentar un modelo basado en agentes que opere la teoría de Maslow para generar datos dinámicos y analizarlos desde la perspectiva de las ciencias de la complejidad, implementando mecanismos avanzados de satisfacción de necesidades, formación de redes sociales, dinámica poblacional condicionada por necesidades, y un diseño experimental completo para evaluar efectos multivariados.
+
+\subsection{Objetivos Específicos}
+\begin{enumerate}
+    \item Modelar una población artificial bajo reglas derivadas de la jerarquía de necesidades de Maslow, implementando las cinco categorías de necesidades con umbrales dinámicos y mecanismos de adaptación (Escalada Hedónica).
+    \item Simular procesos de intercambio y cooperación entre agentes, implementando la formación de amistades e identificando la emergencia de roles especializados, (por ejemplo, agentes intercambiadores vs. extractores).
+    \item Implementar mecanismos demográficos formales (nacimientos y muertes condicionados por la satisfacción de necesidades) que reflejen la teoría de Maslow.
+    \item Implementar una extensión que incorpore el espacio físico como recurso, donde la densidad poblacional actúe como factor de estrés que afecte las necesidades de seguridad y socialización, basada en estándares internacionales \cite{Sphere2018, ONUHABITAT2019}.
+    \item Diseñar y ejecutar un experimento factorial que manipule sistemáticamente múltiples variables independientes clave para evaluar sus efectos individuales e interactivos.
+    \item Analizar resultados mediante técnicas estadísticas multivariadas, series de tiempo, redes de interacción, comparación estadística y métricas de complejidad (fractalidad, entropía).
+    \item Identificar y caracterizar patrones emergentes (cooperación, competencia, especialización de roles) mediante análisis estadístico multivariado, series de tiempo y métricas de complejidad.
+\end{enumerate}
+
+\section{Preguntas de Investigación}
+
+\subsection*{Preguntas Macro (Diseño del Sistema)}
+\begin{enumerate}
+    \item ¿Cómo interactúan no linealmente las necesidades básicas y superiores de Maslow para generar emergencias sociales como cooperación, competencia y especialización de roles?
+    \item ¿En qué medida la densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización?
+    \item ¿Qué efectos individuales e interactivos producen la edad promedio inicial, la distribución de recursos y el tipo de normalización sobre la dinámica poblacional de largo plazo?
+    \item ¿Bajo qué condiciones la dinámica poblacional emergente se ajusta al modelo Gompertz?
+\end{enumerate}
+
+\subsection*{Preguntas de Especialización y División del Trabajo}
+\begin{enumerate}
+    \setcounter{enumi}{4}
+    \item ¿Emergen individuos que se especializan en reproducción, concentrando la mayor parte de la descendencia en un subconjunto de la población?
+    \item ¿Son los roles Mariposa (autorealizado), Camión (receptor) y Llave (extractor) estrategias de vida estables a lo largo de la simulación, o son transitorios?
+    \item ¿Hay agentes que donan energía sistemáticamente sin recibirla a cambio, y cuánto tiempo sobreviven en ese estado?
+\end{enumerate}
+
+\subsection*{Preguntas de Linajes y Herencia Social}
+\begin{enumerate}
+    \setcounter{enumi}{7}
+    \item ¿Hay linajes genea\-lógicos más fértiles que otros, con mayor número total de descendientes a partir de un fundador?
+    \item ¿Los linajes que se extinguen tempranamente muestran patrones identificables en la generación fundadora (edad, causa de muerte)?
+    \item ¿Los agentes con más amistades acumuladas viven más tiempo, y la red social actúa como factor protector de longevidad?
+    \item ¿Los progenitores que se reproducen jóvenes tienen menor esperanza de vida que los que se reproducen tarde?
+    \item ¿Los linajes más fértiles exhiben menor tasa de mortalidad neonatal (antes de los 12 años) en su descendencia?
+\end{enumerate}
+
+\subsection*{Preguntas de Geografía y Recursos}
+\begin{enumerate}
+    \setcounter{enumi}{12}
+    \item ¿Los parches más visitados (top-5) corresponden preferentemente a fuentes de recursos renovables o no renovables?
+    \item ¿En configuraciones de recursos concentrados emerge un corredor de tránsito de alta densidad con mayor concentración espacial de visitas que en distribución aleatoria?
+    \item ¿El agotamiento de los recursos no renovables se correlaciona temporalmente con caídas poblacionales?
+    \item ¿Qué impacto tiene la forma de distribución espacial de los recursos y de los agentes (\texttt{ConcentratedResources} $\times$ \texttt{ConcentratedStart}) sobre duración, población máxima, desigualdad y autorrealización?
+\end{enumerate}
+
+\subsection*{Preguntas de Desigualdad y Colapso}
+\begin{enumerate}
+    \setcounter{enumi}{16}
+    \item ¿El índice de Gini material predice la extinción poblacional? ¿Existe un umbral de Gini por encima del cual el colapso es inevitable?
+    \item ¿Con \texttt{KillSwitch = True} emerge una clase extractora estable o el sistema colapsa más rápido que sin extracción?
+    \item ¿La desigualdad material (Gini) y la desigualdad relacional (CV Social + Estima) se correlacionan o pueden disociarse?
+    \item ¿Las simulaciones con recursos concentrados producen mayor desigualdad material que las de distribución aleatoria?
+\end{enumerate}
+
+\subsection*{Preguntas de Dinámica Poblacional}
+\begin{enumerate}
+    \setcounter{enumi}{20}
+    \item ¿La densidad local actúa como anticonceptivo efectivo, reduciendo la tasa de nacimientos cuando la densidad supera el umbral $\rho^*$?
+    \item ¿Existe oscilación cíclica tipo Lotka-Volterra entre la población y los recursos renovables?
+    \item ¿Qué combinación de parámetros (\texttt{KillSwitch}, \texttt{ConcentratedResources}, \texttt{NeedsGrowthFactor}) produce la mayor diversidad simultánea de roles medida por el índice de Shannon?
+\end{enumerate}
+
+% ====================
+% CAPÍTULO 3: MARCO TEÓRICO
+% ====================
+\chapter{Marco Teórico}
+
+\section{Teoría de la Motivación Humana: La Jerarquía de Maslow (1943)}
+
+\subsection{Naturaleza de la Teoría}
+La base ontológica del agente en este modelo reside en la teoría de Abraham Maslow, quien postula que las necesidades humanas no son unidades discretas ni elementos aislados, sino que se organizan en una \textbf{jerarquía de prepotencia relativa} \cite{maslow1943theory, Maslow1943}. El modelo clasifica el esfuerzo humano en cinco niveles de necesidades básicas: Fisiológicas, de Seguridad, de Amor/Pertenencia, de Estima y de Autorrealización. El principio central es que el organismo es un \textbf{``animal perpetuamente deseante''}: una vez que una necesidad es satisfecha, pierde su poder motivador activo y surge una necesidad ``superior'' que domina la vida consciente y organiza el comportamiento \cite{maslow1943theory}.
+
+En el presente modelo, estos niveles se operacionalizan como cuatro satisfactores cuantitativos discontinuos (Energía, Seguridad, Social, Estima) más un estado binario de Autorrealización, que se activa cuando los cuatro satisfactores superan simultáneamente sus umbrales personales.
+
+\subsection{Actores del Marco Teórico}
+Los principales actores teóricos y operacionales son:
+\begin{itemize}
+    \item \textbf{Abraham Maslow (1943):} Autor original que desarrolló el marco cualitativo y clínico de la jerarquía.
+    \item \textbf{Edgar Erasto Rodríguez Martínez (2025):} Investigador que operacionaliza esta teoría en el presente Modelado Basado en Agentes (MBA).
+    \item \textbf{Agentes (``tortugas''):} Son las entidades autónomas dentro de la simulación que poseen un metabolismo, buscan recursos y experimentan estados subjetivos de carencia o satisfacción.
+\end{itemize}
+
+\subsection{Mecanismo de Operacionalización}
+El modelo transforma los conceptos psicológicos en \textbf{satisfactores cuantitativos discontinuos}. Cuando un agente experimenta una privación extrema, su conciencia es monopolizada por esa necesidad; por ejemplo, para un agente peligrosamente hambriento, la utopía se define simplemente como un lugar con abundante comida, y todas sus capacidades (inteligencia, memoria, percepción) se convierten en \textbf{herramientas de gratificación} de esa carencia específica \cite{maslow1943theory}.
+
+\subsection{Temporalidad y Espacialidad}
+La dinámica ocurre de forma continua durante la simulación (ciclos de ``ticks''). El metabolismo diario aplica un decremento constante ($\Delta E$), mientras que la satisfacción ocurre mediante la recolección de recursos en el entorno. El proceso se sitúa en un entorno bidimensional compuesto por ``parches'' que contienen recursos (energía y seguridad) y donde ocurren las interacciones sociales.
+
+\subsection{Relevancia de la Integración}
+La integración de Maslow permite modelar la \textbf{interdependencia no lineal} entre necesidades básicas y superiores. Ayuda a explicar fenómenos emergentes como la transición de comportamientos competitivos (bajo escasez) a roles altruistas (cuando se alcanza la Autorrealización), donde el agente deja de buscar solo su beneficio y comienza a transferir recursos excedentes a su red social sin esperar reciprocidad.
+
+\subsection{Dinámica de Emergencia Gradual}
+Maslow advierte que la aparición de una necesidad superior no es un fenómeno de ``todo o nada'', sino una \textbf{emergencia gradual} \cite{maslow1943theory}. Por ejemplo, si una necesidad básica A se satisface al 25\%, la necesidad B puede emerger apenas un 5\%. El modelo operacionaliza esto mediante satisfactores cuantitativos donde la privación crónica de un nivel inferior monopoliza la conciencia y las capacidades del organismo, desplazando cualquier interés por niveles superiores \cite{maslow1943theory, hagerty1999testing}.
+
+En la simulación, se evita el comportamiento binario. Los umbrales de emergencia funcionan de tal manera que:
+\begin{enumerate}
+    \item \textbf{La privación crónica} de un nivel inferior pre-ocupa las capacidades del agente.
+    \item \textbf{La gratificación} libera al organismo para enfocarse en objetivos más sociales y creativos.
+    \item \textbf{El umbral de emergencia:} A medida que los niveles inferiores se estabilizan, los satisfactores superiores ganan peso en la toma de decisiones de movimiento y elección de destino del agente.
+\end{enumerate}
+
+\subsection{Homeostasis y Apetitos}
+Las necesidades fisiológicas se fundamentan en dos mecanismos biológicos:
+\begin{itemize}
+    \item \textbf{Homeostasis:} Es el esfuerzo automático del cuerpo por mantener un estado constante y normal en el flujo sanguíneo (niveles de sal, azúcar, temperatura, etc.) \cite{maslow1943theory}.
+    \item \textbf{Apetitos:} Son elecciones preferenciales entre alimentos que actúan como indicadores eficientes de carencias reales o necesidades del cuerpo.
+\end{itemize}
+
+En la simulación, el metabolismo diario ($\Delta E = -0.05$ unidades/día) reproduce esta tendencia al desequilibrio que obliga al agente a buscar activamente recursos para mantener la homeostasis energética. Este mecanismo opera de la siguiente manera:
+\begin{enumerate}
+    \item \textbf{El Desequilibrio Energético:} Se representa mediante un costo metabólico basal que reproduce la tendencia natural hacia la entropía biológica.
+    \item \textbf{La Búsqueda Activa:} Este déficit obliga al agente a calcular la Ganancia Neta de sus acciones, considerando el costo del movimiento (distancia y consumo metabólico) frente al valor del recurso encontrado.
+    \item \textbf{Consecuencia de la Insatisfacción:} Si el agente no logra mantener su homeostasis y sus niveles caen por debajo de un umbral crítico, se activa una probabilidad de muerte por inanición, eliminándolo del sistema. Un hombre privado de sus necesidades básicas es, para efectos del modelo, un ``hombre enfermo'', lo que afecta su capacidad de socialización y estima.
+\end{enumerate}
+
+\subsection{Autorrealización como Altruismo}
+El nivel máximo, la Autorrealización, se define como el deseo de llegar a ser todo lo que uno es capaz de ser \cite{maslow1943theory}. En la simulación, esto se traduce en una mutación del comportamiento: el agente pasa de ser un recolector individualista a un \textbf{Donador Altruista}, cuya función principal es la transferencia de recursos excedentes a la red social para fomentar la resiliencia colectiva. Los agentes autorrealizados quedan protegidos de la evaluación de muerte probabilística, reflejando empíricamente la correlación entre bienestar psicológico integral y longevidad.
+
+\section{Adaptación y Escalada Hedónica (Hedonic Treadmill)}
+
+\subsection{Naturaleza del Fenómeno}
+La \textbf{Escalada Hedónica}, también conocida como la ``cinta de correr hedónica'' (\textit{Hedonic Treadmill}), es un proceso psicológico de adaptación en el que el bienestar subjetivo de un individuo tiende a regresar a un nivel base estable a pesar de experimentar mejoras significativas en sus condiciones materiales o éxitos personales \cite{brickman1971hedonic, BrickmanCampbell1971, foramitti2023framework}. En el contexto de esta tesis, se define como la \textbf{insaciabilidad adaptativa} de las necesidades humanas: a medida que el agente consume y satisface sus carencias, sus expectativas y umbrales de exigencia se desplazan hacia arriba, neutralizando el incremento inicial de felicidad \cite{bauman2007felicidad}.
+
+El modelo integra la teoría de Brickman y Campbell (1971) sobre el relativismo hedónico, que explica por qué el incremento de satisfactores no siempre deriva en un aumento de la felicidad a largo plazo \cite{brickman1971hedonic, BrickmanCampbell1971}.
+
+\subsection{Calidad de Vida (QOL): Dos Dimensiones}
+La \textbf{Calidad de Vida (QOL)}, por su parte, se define como la evaluación integral de la experiencia humana \cite{foramitti2023framework}. El modelo distingue dos dimensiones críticas de este concepto:
+\begin{enumerate}
+    \item \textbf{Utilidad Hedónica:} Basada en la tradición de Bentham, centrada en la maximización del placer inmediato y la minimización del dolor \cite{foramitti2023framework, bauman2007felicidad}.
+    \item \textbf{Eudaimonía:} Basada en la ética aristotélica, centrada en el proceso de ``vivir bien'' y alcanzar el máximo potencial individual dentro de un contexto social \cite{foramitti2023framework, bauman2007felicidad}.
+\end{enumerate}
+
+El marco distingue entre la búsqueda de placer inmediato (utilidad hedónica) y el proceso de vivir bien alcanzando el potencial máximo dentro de un contexto social (eudaimonía) \cite{foramitti2023framework}. La Escalada Hedónica actúa como una presión adaptativa endógena que impide el estancamiento poblacional, pero que puede precipitar crisis de supervivencia si el entorno no es capaz de proveer recursos al ritmo del crecimiento de los umbrales.
+
+\subsection{Actores Teóricos}
+Los principales contribuyentes teóricos son:
+\begin{itemize}
+    \item \textbf{Brickman y Campbell (1971):} Propusieron la base de la adaptación hedónica \cite{brickman1971hedonic}.
+    \item \textbf{Zygmunt Bauman (2007):} Aporta la crítica sociológica sobre cómo la sociedad de consumo moderna transforma la búsqueda de felicidad en una carrera sin meta \cite{bauman2007felicidad}.
+    \item \textbf{Joël Foramitti (2023):} Proporciona el marco computacional de ``Necesidades y Límites'' (N\&L) para modelar estos estados psicológicos \cite{foramitti2023framework}.
+\end{itemize}
+
+En la simulación, los \textbf{agentes (``tortugas'')} son los protagonistas heterogéneos que poseen umbrales internos mutables y que experimentan esta deriva entre sus necesidades biológicas y sus deseos sociales crecientes.
+
+\subsection{Insaciabilidad de las Necesidades}
+Se modela mediante un \texttt{NeedsGrowthFactor} ($\delta = 0.0001$): cada vez que un agente satisface una necesidad, su umbral personal para esa necesidad crece en un factor multiplicativo $u_{t+1} = u_t \times (1 + \delta)$. Este mecanismo sugiere que las necesidades son insaciables desde una perspectiva de largo plazo, ya que el aumento del ingreso o recursos dispara un incremento adaptativo de los deseos materiales \cite{foramitti2023framework, royo2007wellbeing}. Esto operacionaliza el principio de que ``cuanto más se tiene, más se necesita'', generando una presión adaptativa endógena sostenida.
+
+El proceso técnico sigue estos pasos:
+\begin{enumerate}
+    \item \textbf{Satisfacción:} El agente recolecta recursos y supera su umbral actual.
+    \item \textbf{Ajuste:} El sistema interpreta este éxito no como un estado de reposo, sino como el nuevo ``piso'' de exigencia.
+    \item \textbf{Insaciabilidad:} El agente debe dedicar más tiempo y energía en el siguiente ciclo para alcanzar el mismo nivel de satisfacción percibida, simulando la ambición materialista y la pérdida de efectividad de los satisfactores con el tiempo.
+\end{enumerate}
+
+\subsection{Temporalidad y Espacialidad}
+Es un fenómeno de \textbf{largo plazo}. Mientras que la satisfacción es transitoria y ocurre en ciclos diarios (ticks), la escalada hedónica se manifiesta como una tendencia secular que afecta la longevidad real de la población. Se produce en el entorno de simulación donde los recursos son finitos, predominantemente en escenarios de \textbf{prosperidad económica}, donde el aumento de la riqueza (PIB) deja de correlacionar con el bienestar una vez superado el nivel de supervivencia esencial \cite{bauman2007felicidad, foramitti2023framework}.
+
+\subsection{Relevancia}
+La inclusión de este rubro es fundamental por tres razones:
+\begin{enumerate}
+    \item \textbf{Explicación del Bienestar Estancado:} Permite al modelo reproducir datos empíricos que muestran que el crecimiento económico en naciones desarrolladas no ha aumentado la felicidad subjetiva de sus ciudadanos en las últimas décadas \cite{bauman2007felicidad, foramitti2023framework}.
+    \item \textbf{Métrica de Sostenibilidad:} Proporciona una medida más rigurosa del colapso poblacional. La brecha entre la longevidad potencial biológica y la supervivencia real se ensancha debido a que los agentes agotan el entorno intentando satisfacer umbrales psicológicos cada vez más altos \cite{foramitti2023framework}.
+    \item \textbf{Diferenciación Necesidad vs. Deseo:} El marco N\&L permite tratar el bienestar no como una utilidad infinita, sino como un estado psicológico acotado resultante de la satisfacción en diferentes dominios de vida, lo que facilita el análisis de políticas climáticas y de redistribución de ingresos \cite{foramitti2023framework}.
+\end{enumerate}
+
+\section{Dinámica Poblacional: De Malthus a Gompertz}
+
+\subsection{Naturaleza de la Dinámica}
+Es el estudio del comportamiento macroscópico de la población artificial entendida como un \textbf{sistema complejo adaptativo}. Representa la transición teórica de la visión clásica del crecimiento geométrico infinito (\textbf{Malthus}) hacia una dinámica de crecimiento restringido y asimétrico (\textbf{Gompertz}), donde la evolución del número de individuos ($P$) es un fenómeno emergente condicionado por los límites biofísicos del entorno y la satisfacción de necesidades internas.
+
+La dinámica de los agentes se rige por la Ecuación Demográfica Fundamental ($P_{t+1} = P_t + N - M$), donde los nacimientos ($N$) y muertes ($M$) son funciones probabilísticas dependientes de la satisfacción de Maslow.
+
+\subsection{Actores Teóricos}
+Los principales contribuyentes teóricos son:
+\begin{itemize}
+    \item \textbf{Thomas Malthus (1798):} Quien postuló que mientras la población crece en progresión geométrica, los recursos lo hacen en progresión aritmética, generando un límite inevitable.
+    \item \textbf{Benjamin Gompertz (1825):} Propuso una función logística asimétrica donde el crecimiento se desacelera a medida que la población se satura \cite{gompertz1825law, Gompertz1825}.
+    \item \textbf{Garrett Hardin (1968):} Aportó el concepto de la \textbf{Tragedia de los Comunes}, describiendo cómo la extracción individual no regulada degrada el acervo colectivo \cite{hardin1968tragedy, Hardin1968}.
+    \item \textbf{Epstein y Axtell (1996):} Pioneros en el uso de modelos basados en agentes (MBA) para ``cultivar'' sociedades artificiales y observar trayectorias demográficas desde abajo hacia arriba \cite{epstein1996growing}.
+\end{itemize}
+
+\subsection{Modelo de Gompertz}
+A diferencia del crecimiento exponencial puro (Malthus), la población artificial tiende a seguir una función logística asimétrica de Gompertz, que describe cómo el crecimiento se desacelera a medida que la población se acerca a la capacidad de carga del sistema \cite{gompertz1825law, Gompertz1825, dyatlov2020demographic}. La dinámica de largo plazo emergente se contrasta con el modelo de Gompertz para evaluar el ajuste entre la simulación y los patrones demográficos formales.
+
+\subsection{Mecanismos Técnicos de Funcionamiento}
+La dinámica se rige por tres pilares operativos integrados en el modelo:
+\begin{enumerate}
+    \item \textbf{Ecuación Demográfica Fundamental:} El sistema actualiza el estado poblacional en cada unidad de tiempo (\textit{tick}) mediante la fórmula $P_{t+1} = P_t + N - M$, donde los nacimientos ($N$) y las muertes ($M$) no son tasas fijas, sino resultados probabilísticos.
+    \item \textbf{Mecánica de Satisfacción de Maslow:}
+    \begin{itemize}
+        \item \textbf{Natalidad ($N$):} Un agente solo es elegible para reproducirse si cumple simultáneamente seis umbrales (edad fértil, energía mínima, intervalo tras último parto, límite de crías, socialización y disponibilidad de pareja).
+        \item \textbf{Mortalidad ($M$):} Aunque existe una edad de muerte potencial (distribución normal), la muerte real es una probabilidad disparada por la \textbf{insatisfacción crítica} de necesidades fisiológicas y de seguridad.
+    \end{itemize}
+    \item \textbf{Externalidades y Tragedia de los Comunes:} Las actividades de los agentes (recolección y consumo) generan \textbf{externalidades negativas} como la contaminación o el agotamiento de recursos no renovables. Esto se modela mediante matrices de impacto que devalúan la calidad de los sitios, aumentan los costos metabólicos de desplazamiento y deprimen el bienestar agregado, precipitando colapsos poblacionales o estabilizando la población bajo el modelo de Gompertz.
+\end{enumerate}
+
+\subsection{Tragedia de los Comunes y Externalidades}
+Siguiendo a Hardin (1968), el modelo simula la degradación del acervo colectivo cuando los agentes priorizan la extracción individual de recursos (renovables y no renovables) \cite{hardin1968tragedy, Hardin1968}. La competencia por recursos escasos reproduce la \textit{Tragedia de los Comunes}: agentes que priorizan la extracción individual degradan el acervo colectivo, deprimiendo el bienestar poblacional agregado. Además, se considera que las actividades de los agentes generan externalidades negativas (como contaminación o agotamiento del suelo), que aumentan los costos metabólicos de desplazamiento y reducen la esperanza de vida real de la población artificial \cite{epstein1996growing}.
+
+\subsection{Temporalidad y Espacialidad}
+La dinámica ocurre de forma continua a través de \textbf{ciclos operativos interconectados}: el ``Ciclo de Agentes'' (procesos individuales) y el ``Ciclo Ambiental'' (gestión de recursos) a lo largo de simulaciones de largo plazo. El ajuste a la curva de Gompertz se manifiesta en el largo plazo, conforme la población se aleja de su estado inicial y se aproxima a la capacidad de carga del entorno.
+
+Se sitúa en un \textbf{entorno bidimensional de parches} (\textit{patches}) que representan un paisaje de recursos finitos. La distribución espacial (concentrada o dispersa) determina si la estructura social resultante será una pirámide estable (cooperación) o si tenderá al envejecimiento prematuro y la extinción por competencia.
+
+\subsection{Relevancia}
+Este enfoque permite:
+\begin{enumerate}
+    \item \textbf{Demostrar la insostenibilidad:} Prueba que las reglas de extracción individual sin gobernanza colectiva crean ``precipicios'' ambientales que llevan a la extinción endógena sin necesidad de choques externos.
+    \item \textbf{Medir la resiliencia:} Proporciona una métrica de sostenibilidad más rigurosa al mostrar la brecha entre la \textbf{longevidad biológica potencial} y la \textbf{supervivencia real} condicionada por la degradación del entorno.
+    \item \textbf{Vincular Economía y Demografía:} Supera el vacío de estudiar la población de forma aislada, demostrando que la política económica (acceso a recursos) es, en última instancia, una política de población.
+\end{enumerate}
+
+\section{Espacio Físico, Densidad y Entropía Espacial}
+El espacio en la simulación no es un mero escenario vacío, sino una infraestructura crítica que impone restricciones físicas y biológicas.
+
+\subsection{Estándares Sphere y ONU-Hábitat}
+La extensión de densidad del modelo se fundamenta en los estándares del Sphere Handbook \cite{Sphere2018, sphere2018handbook} (mínimo 3.5~m² por persona en asentamientos de emergencia) y en las directrices de ONU-Hábitat \cite{ONUHABITAT2019, onu2019habitat}. El umbral operativo del modelo es $\rho^* = 0.25$ agentes/celda, equivalente a 16~m² por persona, asumiendo una celda de 4~m². La densidad crítica se basa en el Sphere Handbook, que define el mínimo de 3.5~m² por persona como estándar para la dignidad humana en situaciones de crisis.
+
+\subsection{Penalizaciones por Hacinamiento}
+Superar este umbral activa penalizaciones en los satisfactores de Seguridad y Social, y reduce la velocidad de desplazamiento a un mínimo del 40\% de su valor normal (reducción de hasta el 60\%). Esto representa el aumento de conflictos y riesgos sanitarios en entornos densos \cite{agentsociety2024}. Se reduce la velocidad de movimiento (fricción espacial) hasta un 60\% y se penalizan los satisfactores de Seguridad y Socialización, representando el aumento de conflictos y riesgos sanitarios en entornos densos.
+
+La relación entre densidad poblacional y fertilidad está empíricamente respaldada: un estudio de 174 países en 69 años muestra que el aumento de densidad poblacional predice caídas sostenidas en las tasas de fertilidad, incluso controlando variables socioeconómicas \cite{Rotella2021}. Asimismo, investigaciones en mamíferos documentan una compensación evolutiva entre esfuerzo reproductivo y longevidad: suprimir la reproducción aumenta la esperanza de vida en promedio un 10\%, porque la energía limitada se redirige del esfuerzo reproductivo al mantenimiento corporal \cite{MaxPlanck2026}. Ambos hallazgos son congruentes con los mecanismos del modelo.
+
+\subsection{Entropía Espacial}
+Se utiliza el concepto de Entropía Espacial de Batty (1974) para medir la organización de los agentes en el territorio, permitiendo identificar patrones de segregación o aglomeración espontánea a través de la medida de incertidumbre en la distribución de la población \cite{batty1974spatial}.
+
+\section{Estructura Social y Dinámica de Opinión Colectiva}
+La interacción entre agentes genera redes sociales complejas cuya estructura está limitada por la biología y la psicología del agente.
+
+\subsection{El Número de Dunbar}
+El modelo incorpora la teoría de Dunbar (1996) sobre la relación entre la capacidad cognitiva y el tamaño del grupo social \cite{dunbar1996grooming, Dunbar1996}, pero no como una constante universal (el célebre número de $\sim$150), sino como un \textbf{tope emergente y heterogéneo} entre individuos. De la teoría se toma el principio ---la capacidad social es limitada--- y no la magnitud: cada agente sostiene un número de amistades que emerge de su propia sociabilidad, derivado del promedio de socios únicos de los agentes con un nivel de contactos comparable (véase la descripción operacional en el Capítulo~4). Conviene precisar que los ``amigos'' de este modelo no son los $\sim$150 conocidos del círculo externo de Dunbar, sino vínculos fuertes que activan la protección de supervivencia (filtro OR): corresponden por tanto al círculo íntimo, cuya magnitud típica es de un solo dígito. El mecanismo completo ---formación por percentil alto, olvido por percentil bajo y cupo por deciles--- es enteramente emergente y se detalla en la Sección~\ref{sec:descripcion_operacional}.
+
+\subsection{Modelos de Influencia Social}
+La formación de opiniones se basa en una genealogía que va desde French (1956) y DeGroot (1974) hasta el modelo de Confianza Acotada de Hegselmann y Krause (2002) \cite{hegselmann2002opinion}. Los agentes solo ajustan su opinión con aquellos que están dentro de su umbral de apertura ($\rho$).
+
+\subsection{Emergencia de Estados Oscilatorios}
+Investigaciones recientes en este marco muestran que la inclusión de agentes ``tercos'' o minorías radicales puede evitar el consenso, llevando al sistema a estados de polarización extrema o oscilaciones periódicas, donde las mayorías moderadas son arrastradas por los polos ideológicos \cite{rodriguez2025extremism, lorenz2005continuous}.
+
+\section{Metodología de Modelado Basado en Agentes (MBA)}
+Este trabajo se inscribe en el paradigma de la Ciencia Social Generativa, cuya máxima es: ``si no puedes crecerlo, no lo has explicado'' \cite{epstein1996growing}.
+
+\subsection{Agentes Heterogéneos y Autónomos}
+El MBA permite relajar los supuestos de la economía neoclásica sobre el ``agente racional'' perfectamente informado. Aquí, los agentes poseen racionalidad limitada, información local y características heterogéneas (diferentes metabolismos, visiones y umbrales) \cite{wilensky2015introduction, WilenskyRand2015, epstein1996growing}.
+
+\subsection{Sistemas Complejos Adaptativos (SCA)}
+La simulación permite observar cómo de interacciones locales simples (recolección, trueque, conversación) emergen macroestructuras globales no lineales, como mercados, tribus o pirámides poblacionales \cite{foramitti2023framework, agentsociety2024}.
+
+\section{Formalización: Índices de Riesgo de Muerte ($R_m$) y Aptitud Reproductiva ($R_r$)}
+
+\subsection{Descripción General}
+El modelo calcula semanalmente (cada 7 ticks) dos índices individuales mediante suma algebraica de factores normalizados. $R_m$ tiene 9 factores (3 positivos y 6 negativos) y $R_r$ tiene 9 factores (6 positivos y 3 negativos).
+
+\begin{equation}
+R_m = \sum_{i=1}^{3} f_i^{+} + \sum_{j=1}^{6} f_j^{-}
+\qquad
+R_r = \sum_{i=1}^{6} g_i^{+} + \sum_{j=1}^{3} g_j^{-}
+\end{equation}
+
+\noindent donde los factores positivos aumentan el riesgo/aptitud y los negativos lo protegen/inhiben.
+
+\subsection{Factores de $R_m$ (Riesgo de Muerte)}
+
+\begin{longtable}{p{0.05\textwidth} p{0.18\textwidth} p{0.06\textwidth} p{0.22\textwidth} p{0.25\textwidth} p{0.14\textwidth}}
+\caption{Factores del índice de riesgo de muerte $R_m$.} \label{tab:factores_Rm} \\
+\toprule
+\textbf{\#} & \textbf{Factor} & \textbf{Signo} & \textbf{Definición} & \textbf{Justificación} & \textbf{Rango} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Factor} & \textbf{Signo} & \textbf{Definición} & \textbf{Justificación} & \textbf{Rango} \\
+\midrule
+\endhead
+1 & \texttt{edad\_factor} & $+$ & Riesgo por distancia a la mediana poblacional & Edades extremas (muy jóvenes y muy mayores) presentan mayor fragilidad biológica & $[0,\infty)$ \\
+2 & \texttt{crias\_factor} & $+$ & Riesgo por cargas familiares & Los adultos con más hijos tienen mayor desgaste energético & $[0,1]$ \\
+3 & \texttt{densidad\_factor} & $+$ & Estrés por hacinamiento & Mayor densidad = mayor estrés psicológico y físico \cite{Rotella2021} & $[0,1]$ \\
+\midrule
+4 & \texttt{energia\_factor} & $-$ & Protección por recursos energéticos & Más recursos = mejor capacidad de recuperación & $[-1,0]$ \\
+5 & \texttt{seguridad\_factor} & $-$ & Protección por seguridad satisfecha & Seguridad reduce estrés crónico & $[-1,0]$ \\
+6 & \texttt{social\_factor} & $-$ & Protección por conexiones sociales & Apoyo social mejora salud \cite{Dunbar1996} & $[-1,0]$ \\
+7 & \texttt{estima\_factor} & $-$ & Protección por autoestima & Autoestima alta mejora resiliencia \cite{Maslow1943} & $[-1,0]$ \\
+8 & \texttt{familia\_factor} & $-$ & Protección por red familiar viva (padre, hijos y hermanos vivos) & Familiares vivos brindan apoyo sostenido & $[-1,0]$ \\
+9 & \texttt{amistad\_factor} & $-$ & Protección por amistades activas & Las amistades reducen el aislamiento y la mortalidad \cite{Dunbar1996} & $[-1,0]$ \\
+\bottomrule
+\end{longtable}
+
+\noindent \textbf{Nota sobre el factor edad en $R_m$:} La edad no se compara con un valor fijo ideal. Se calcula la distancia absoluta del agente a la mediana de la distribución de edades de la población viva, normalizada por la desviación media absoluta respecto a dicha mediana. La fórmula exacta implementada es:
+
+\begin{equation}
+\texttt{edad\_factor} = \frac{|a_i - \tilde{a}|}{\bar{d}_a}
+\qquad \text{donde} \quad
+\bar{d}_a = \frac{1}{N}\sum_{j=1}^{N}\,|a_j - \tilde{a}|
+\label{eq:edad_factor}
+\end{equation}
+
+\noindent siendo $a_i$ la edad del agente en días, $\tilde{a}$ la mediana de las edades de la población viva y $\bar{d}_a$ la desviación media absoluta respecto a $\tilde{a}$. Para la normalización por \texttt{maximos}, el denominador es $\max_j |a_j - \tilde{a}|$ en lugar de la media. El riesgo es máximo en los extremos del espectro (muy jóvenes y muy mayores) y mínimo en la mediana.
+
+\noindent \textbf{Nota sobre \texttt{amistad\_factor}:} Este factor reemplazó al anterior \texttt{aislamiento\_factor} (que se computaba como $1 - \texttt{amistad\_factor}$ con signo positivo). La versión actual lo computa directamente como factor negativo: $\texttt{amistad\_factor} = -\textit{norm}(|\text{amigos}|, \text{amigos\_poblacion})$, eliminando la doble negación y simplificando el cálculo.
+
+\subsection{Factores de $R_r$ (Aptitud Reproductiva)}
+
+\begin{longtable}{p{0.05\textwidth} p{0.18\textwidth} p{0.06\textwidth} p{0.22\textwidth} p{0.25\textwidth} p{0.14\textwidth}}
+\caption{Factores del índice de aptitud reproductiva $R_r$.} \label{tab:factores_Rr} \\
+\toprule
+\textbf{\#} & \textbf{Factor} & \textbf{Signo} & \textbf{Definición} & \textbf{Justificación} & \textbf{Rango} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Factor} & \textbf{Signo} & \textbf{Definición} & \textbf{Justificación} & \textbf{Rango} \\
+\midrule
+\endhead
+1 & \texttt{energia\_factor} & $+$ & Capacidad energética para reproducción & Más recursos = mayor capacidad reproductiva \cite{MaxPlanck2026} & $[0,1]$ \\
+2 & \texttt{seguridad\_factor} & $+$ & Seguridad para criar & La seguridad facilita la crianza & $[0,1]$ \\
+3 & \texttt{social\_factor} & $+$ & Red social de apoyo & Conexiones sociales ayudan durante la crianza \cite{Dunbar1996} & $[0,1]$ \\
+4 & \texttt{estima\_factor} & $+$ & Autoestima como impulsor reproductivo & Agentes con mayor estima invierten más en descendencia \cite{Maslow1943} & $[0,1]$ \\
+5 & \texttt{familia\_factor} & $+$ & Red familiar viva como apoyo a la crianza & Familiares vivos (padre, hijos, hermanos) facilitan el cuidado & $[0,1]$ \\
+6 & \texttt{amistad\_factor} & $+$ & Amistades como apoyo emocional & Amigos brindan apoyo durante la crianza & $[0,1]$ \\
+\midrule
+7 & \texttt{edad\_factor} & $-$ & Penalización por distancia a la mediana poblacional & Edades extremas limitan la aptitud reproductiva; misma fórmula que Ec.~\ref{eq:edad_factor} pero con signo negativo & $(-\infty,0]$ \\
+8 & \texttt{crias\_factor} & $-$ & Limitación por hijos existentes & Más hijos = menos recursos disponibles para nuevos & $[-1,0]$ \\
+9 & \texttt{densidad\_factor} & $-$ & Limitación por hacinamiento & Alta densidad inhibe reproducción \cite{Rotella2021} & $[-1,0]$ \\
+\bottomrule
+\end{longtable}
+
+\noindent \textbf{Nota sobre factores eliminados en $R_r$:} Las versiones anteriores incluían \texttt{cooldown\_factor} (espera post-reproducción), \texttt{carga\_energetica} (inverso energético) y \texttt{estres\_reproductivo} (déficits de estima y familia combinados). Los tres fueron eliminados en febrero de 2026 por redundancia con factores ya presentes en el índice. \texttt{edad\_optima\_factor} (que era positivo, con lógica intra-cohorte) fue reemplazado por \texttt{edad\_factor} con signo negativo, usando la misma lógica de distancia a la mediana que $R_m$, para mantener coherencia entre ambos índices.
+
+\subsection{Balance del Sistema}
+
+\begin{table}[h!]
+\centering
+\caption{Balance de factores en los índices $R_m$ y $R_r$.}
+\label{tab:balance_indices}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Índice} & \textbf{Total factores} & \textbf{Independientes} & \textbf{Derivados} & \textbf{Balance de signos} \\
+\midrule
+$R_m$ & 9 & 8 & 1 & $3{+},\; 6{-}$ \\
+$R_r$ & 9 & 8 & 1 & $6{+},\; 3{-}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Varios factores aparecen en ambos índices (como \texttt{energia\_factor}, \texttt{densidad\_factor}, \texttt{crias\_factor}, \texttt{edad\_factor}), pero con signo y lógica de cálculo diferente según el contexto. Ambos índices son asimétricos: $R_m$ pondera las protecciones (6 negativos vs 3 positivos), mientras que $R_r$ pondera los impulsores (6 positivos vs 3 negativos). La simetría entre ambos índices es intencional: los factores que protegen de la muerte son, en su mayoría, los mismos que promueven la reproducción, pero con signo opuesto.
+
+\section{Mecanismos de Normalización}
+\label{sec:normalizacion}
+
+El modelo ofrece tres tipos de normalización para convertir valores brutos de los factores en valores comparables dentro de la población:
+
+\begin{enumerate}
+    \item \textbf{Promedios} (\texttt{``promedios''}): $\texttt{norm}(v, L) = v \,/\, \overline{L}$ donde $\overline{L}$ es la media de la lista $L$.
+    \item \textbf{Máximos} (\texttt{``maximos''}): $\texttt{norm}(v, L) = v \,/\, \max(L)$.
+    \item \textbf{Percentiles} (\texttt{``percentiles''}): posición relativa del agente en la distribución ordenada de valores de la población.
+\end{enumerate}
+
+El proceso de normalización por percentiles sigue los siguientes pasos: (1)~se calcula el valor bruto $R_m/R_r$ como suma algebraica de los factores normalizados; (2)~se recolectan todos los valores $R_m/R_r$ de agentes vivos; (3)~se ordenan de menor a mayor; (4)~se localiza la posición del agente mediante interpolación lineal si cae entre dos valores; (5)~se convierte la posición a cuantil: $p = \text{posición} / n_{\text{total}}$, resultando en $p \in [0,1]$ donde $p=0$ es el menor riesgo y $p=1$ el mayor. La probabilidad semanal de muerte o reproducción se obtiene dividiendo entre 52.
+
+Los factores positivos tienen rango $[0,1]$ y los negativos $[-1, 0]$, a excepción del \texttt{edad\_factor} cuyo rango depende de la variabilidad de la distribución de edades y puede exceder la unidad. La elección del tipo de normalización es una variable independiente del diseño experimental, pues produce distribuciones de probabilidad cualitativamente distintas que afectan la estructura demográfica resultante.
+
+% ====================
+% CAPÍTULO 4: METODOLOGÍA
+% ====================
+\chapter{Metodología}
+
+\section{Diseño de la Investigación}
+\label{sec:disenio}
+
+La investigación adopta un \textbf{diseño experimental de variación sistemática de un factor a la vez} (OFAT, \textit{One Factor At a Time}), organizado en dos niveles de prioridad. El enfoque OFAT consiste en modificar una sola variable independiente entre escenarios, manteniendo todas las demás constantes; esto permite atribuir causalmente las diferencias en las variables dependientes al factor que se varió \cite{Montgomery2017}. A diferencia del diseño factorial completo ---que requeriría ejecutar todas las combinaciones posibles de factores y sería computacionalmente inviable en este contexto--- el diseño OFAT permite responder preguntas específicas con el menor número de simulaciones posible.
+
+Las variables independientes manipuladas son: presencia de extracción competitiva (\texttt{KillSwitch}), distribución espacial de recursos (\texttt{ConcentratedResources}), distribución espacial inicial de agentes (\texttt{ConcentratedStart}), tipo de normalización (\texttt{normalizacion\_tipo}) y edad promedio inicial (\texttt{edad\_objetivo}). Las variables dependientes incluyen: duración de la simulación, población máxima, esperanza de vida emergente, tasas brutas de natalidad y mortalidad, desigualdad material (índice de Gini), cohesión social (CV relacional), y especialización de roles.
+
+\subsection{Criterio de Término de las Simulaciones}
+\label{sec:criterio_paro}
+
+El criterio de término de cada simulación es el primero de los dos eventos siguientes que ocurra: (a)~extinción total de la población ($P = 0$), o (b)~alcanzar \textbf{10\,000 ticks} ($\approx 27.4$ años simulados). Este límite uniforme se eligió por tres razones:
+
+\begin{itemize}
+    \item La duración media de las cinco simulaciones de la fase exploratoria fue de 10\,860 ticks (29.8 años), lo que establece 10\,000 ticks como el umbral que captura la trayectoria demográfica completa sin exceder en exceso el período observado.
+    \item Hace comparables entre sí todas las simulaciones, incluyendo las que no alcanzan la extinción, permitiendo el análisis estadístico de todas las variables dependientes en el mismo horizonte temporal.
+    \item La extinción no se produjo en la mayoría de las simulaciones de larga duración, aun después de agotar los recursos no renovables, porque los agentes adaptan su estrategia y extraen recursos de otros agentes mediante trueque o \texttt{KillSwitch}. Este comportamiento emergente no es un artefacto del modelo, sino un resultado científicamente relevante que no debe ser forzado a extinguirse.
+\end{itemize}
+
+\subsection{Descripción de Escenarios}
+\label{sec:escenarios}
+
+El experimento se organiza en siete escenarios distribuidos en dos niveles de prioridad, cada uno replicado bajo \textbf{dos condiciones de edad promedio inicial} (\texttt{edad\_objetivo=5} y \texttt{edad\_objetivo=25} años), más un escenario adicional con \texttt{edad\_objetivo=40} (E7), resultando en \textbf{100 simulaciones totales}. Los parámetros comunes a todos los escenarios son: \texttt{N\_AGENTS=100}, \texttt{RecursosNoRenovables=1\,000}, normalización por percentiles (salvo E6), y límite de 10\,000 ticks.
+
+\paragraph{Nivel A --- Escenarios Indispensables (20 réplicas cada uno: 10 con \texttt{edad=5} y 10 con \texttt{edad=25}).}
+
+\begin{description}
+    \item[E1 --- Línea base (baseline):] Recursos dispersos, agentes dispersos, \texttt{KillSwitch=True}. Se ejecuta con \texttt{edad\_objetivo=5} (10 réplicas, \textbf{ya completadas (10 con \texttt{edad=5}, 10 con \texttt{edad=25})} con el código 20260710 y parámetros de densidad por defecto: \texttt{DENSITY\_PENALTY\_SECURITY\_MAX=30.0}, \texttt{DENSITY\_PENALTY\_SOCIAL\_MAX=20.0}) y con \texttt{edad\_objetivo=25} (10 réplicas pendientes, con los mismos parámetros de densidad para comparabilidad). Responde principalmente PI~1, 2, 4, 5, 6, 8, 11, 17 y 20, así como las hipótesis H1 y H4. La condición \texttt{edad=5} produce extinción sistemática antes del tick 3\,600, lo que constituye en sí mismo un resultado del modelo.
+
+    \item[E2 --- Con extracción competitiva habilitada:] Idéntico a E1, con \texttt{KillSwitch=True}. La única diferencia respecto a E1 es la desactivación del mecanismo de extracción agresiva. Responde PI~13 (¿el KillSwitch genera extractores o colapso?) e H1 (¿el acceso estable a recursos fomenta cooperación?). Sin este escenario, los resultados de E1 no tienen término de comparación para evaluar el efecto del KillSwitch.
+
+    \item[E3 --- Recursos concentrados:] Idéntico a E1, con \texttt{ConcentratedResources=True}. Responde PI~9, 10, 15 y 19 (tipo de recurso en parches top-5, emergencia de corredor de tránsito, efecto de concentración sobre desigualdad, concentración de visitas). Los resultados actuales de PI~15 reportan Gini(concentrado) = 0.0000 por ausencia de datos; este escenario provee los datos necesarios.
+\end{description}
+
+\paragraph{Nivel B --- Escenarios Importantes (10 réplicas cada uno: 5 con \texttt{edad=5} y 5 con \texttt{edad=25}; E7 usa \texttt{edad=40}).}
+
+\begin{description}
+    \item[E4 --- Agentes concentrados, recursos dispersos:] \texttt{ConcentratedStart=True}, \texttt{ConcentratedResources=False}, demás parámetros iguales a E1. Junto con E3 y E5 completa el diseño factorial $2 \times 2$ sobre distribución de recursos $\times$ distribución de agentes. Responde PI~3 y PI~16.
+
+    \item[E5 --- Recursos y agentes concentrados:] \texttt{ConcentratedStart=True}, \texttt{ConcentratedResources=True}. Cuarta celda del factorial $2 \times 2$ mencionado.
+
+    \item[E6 --- Normalización por promedios:] Idéntico a E1, con \texttt{normalizacion\_tipo=promedios}. Responde directamente la Hipótesis~H6 (los mecanismos de normalización producen patrones demográficos cualitativamente distintos), que permanece sin datos en la fase exploratoria.
+
+    \item[E7 --- Edad objetivo madura:] Idéntico a E1 en todos los demás parámetros, con \texttt{edad\_objetivo=40} años (10 réplicas). E7 opera como condición madura de referencia (\texttt{edad=40}), complementando los grupos principales (\texttt{edad=5} y \texttt{edad=25}) y formando una comparación de tres puntos sobre el efecto de la distribución inicial de edades. Evalúa H5 y H7.
+\end{description}
+
+\subsection{Tamaño Muestral y Justificación de Réplicas}
+\label{sec:replicas}
+
+\textbf{Justificación del tamaño muestral.} La asignación de réplicas ($n = 10$ por condición de edad en el Nivel~A y $n = 5$ por condición en el Nivel~B) responde a criterios estadísticos y computacionales.
+
+Para los escenarios del Nivel~A, con $n = 10$ réplicas es posible aplicar la \textbf{prueba U de Mann-Whitney} \cite{MannWhitney1947} para comparar pares de escenarios sin asumir normalidad en la distribución de las variables dependientes. La prueba U de Mann-Whitney es un test no paramétrico que contrasta si dos muestras independientes provienen de la misma distribución, ordenando conjuntamente las observaciones de ambos grupos y calculando la estadística $U$ como el número de veces que las observaciones de un grupo preceden a las del otro. Su principal ventaja en este contexto es que no requiere que las variables emergentes (como la duración de la simulación o la esperanza de vida) sigan una distribución normal, lo que no puede garantizarse a priori en sistemas complejos \cite{RailsbackGrimm2012}. Con $n = 10$ se alcanza potencia estadística suficiente para detectar diferencias medianas entre escenarios ($d \geq 0.8$ de Cohen) con un nivel de significancia de $\alpha = 0.05$ \cite{Montgomery2017}.
+
+Para los escenarios del Nivel~B, $n = 5$ réplicas permiten estimar la media y la varianza de cada variable dependiente con error estándar aceptable para el alcance exploratorio declarado. En la literatura de modelado basado en agentes exploratorio, Railsback y Grimm \citeyear{RailsbackGrimm2012} y Grimm et al.\ \citeyear{Grimm2006} señalan que entre 5 y 10 réplicas son suficientes para identificar patrones robustos en estudios cuyo objetivo es la generación de hipótesis, siempre que los resultados se interpreten en términos de magnitud del efecto y no de significancia estadística formal.
+
+\textbf{Restricción computacional.} El hardware disponible para las simulaciones son dos computadoras portátiles personales: (1)~AMD Ryzen~5 3500U, 24~GB RAM, y (2)~AMD Ryzen~7 PRO 5850U, 16~GB RAM. Ambas cuentan con entre 8 y 16 hilos disponibles para procesamiento paralelo. La versión del código utilizada para el experimento completo es la \textbf{20260710}, que incorpora un conjunto de optimizaciones de infraestructura (paralelización de lotes, vectores de condiciones iniciales compartidos entre réplicas, búsqueda de agentes en $O(1)$ mediante diccionario, cálculo vectorizado del índice de Gini) manteniendo el cálculo per-agente de $R_m / R_r$ en $O(N^2)$ por ciclo semanal con el fin de preservar exacta equivalencia con el código de referencia 20260317. Se estima un tiempo de 2 a 6 horas por simulación, dependiendo del tamaño de la población. Las 50 simulaciones pendientes se distribuirán entre ambas computadoras, con una estimación total de 4 a 8 semanas de ejecución continua.
+
+\textbf{Estado actual de ejecución.} A la fecha de redacción de este documento, se completaron \textbf{5 simulaciones} de la variante E1 (\texttt{edad\_objetivo} = 1, 2 y 7 años, distribución aleatoria, \texttt{KillSwitch=True}, normalización por percentiles), ejecutadas con el código de referencia 20260317. Estas réplicas constituyen el \textbf{experimento exploratorio preliminar}, cuyos resultados se reportan en el Capítulo~5; fueron generadas con una versión previa del código en un servidor en la nube y no son directamente comparables con el código 20260710 que se empleará en el experimento completo. Por esta razón metodológica, las 5 réplicas exploratorias se tratan como fase de diseño y validación del modelo, no como las primeras réplicas del experimento OFAT. El experimento completo (100 simulaciones en 7 escenarios $\times$ 2 condiciones de edad, más E7) se declara como trabajo en curso. A la fecha de redacción se han completado \textbf{10 réplicas de E1 con \texttt{edad\_objetivo=5} y \texttt{KillSwitch=False}} bajo el código 20260710, con parámetros de densidad por defecto (\texttt{DENSITY\_PENALTY\_SECURITY\_MAX=30.0}, \texttt{DENSITY\_PENALTY\_SOCIAL\_MAX=20.0}, \texttt{DENSITY\_SPEED\_REDUCTION\_MAX=0.4}); a la fecha se han completado adicionalmente 20 réplicas de E2 (10 con \texttt{edad=5} y 10 con \texttt{edad=25}) y 10 réplicas de E3 con \texttt{edad=5}; las 50 simulaciones restantes están pendientes de ejecución y deberán utilizar los mismos parámetros de densidad para garantizar la comparabilidad. Las conclusiones del Capítulo~5 deben interpretarse en ese contexto, como hallazgos que identifican patrones y generan hipótesis para las fases subsecuentes.
+
+Un hallazgo emergente del proceso de validación del código 20260710 es que el Escenario~E1 con \texttt{edad\_objetivo=5} produce extinción poblacional antes del tick 3\,600 en todas las réplicas de prueba, sin que ocurran nacimientos. Esto se debe a que con el 78\% de la población en el rango 0--14 años, los agentes adultos (quienes podrían reproducirse en los primeros ticks) mueren antes de acumular presión reproductiva suficiente, y los agentes jóvenes supervivientes no alcanzan la edad mínima de reproducción (12 años $= 4\,380$ ticks) antes de que colapse la población. Este resultado es en sí mismo un hallazgo del modelo y no un error: refleja la fragilidad demográfica de una población con distribución de edades extremadamente joven bajo las condiciones de los parámetros fijos del experimento.
+
+Los resultados se presentan con medidas de tendencia central (media) y dispersión (desviación estándar) sobre las 5 réplicas disponibles. Las comparaciones entre escenarios del Nivel~A se realizarán mediante la prueba U de Mann-Whitney \cite{MannWhitney1947} una vez completadas las 10 réplicas de cada escenario; las del Nivel~B se interpretan en términos de magnitud del efecto (diferencia entre medias en unidades de desviación estándar).
+
+\section{Implementación Técnica}
+El modelo fue implementado originalmente en NetLogo~6.4 y posteriormente reimplementado en Python~3 utilizando el framework Mesa \cite{WilenskyRand2015}. El espacio es una cuadrícula toroidal (\texttt{MultiGrid}) de $30 \times 30 = 900$ celdas. La activación de agentes sigue un esquema de \texttt{RandomActivation}, garantizando que el orden de ejecución entre agentes sea aleatorio en cada tick, lo que evita sesgos sistemáticos derivados del orden de procesamiento. El registro de datos se realiza cada 50 ticks en la versión optimizada para procesamiento en paralelo (parámetro \texttt{DATA\_COLLECTION\_INTERVAL}, configurable por el usuario; valor original: 7 ticks).
+
+\section{Descripción Operacional del Modelo}
+\label{sec:descripcion_operacional}
+
+Esta sección documenta el funcionamiento completo del modelo tick a tick.
+
+\subsection{Configuración Inicial}
+Los parámetros configurables antes de ejecutar la simulación son:
+
+\begin{itemize}
+    \item \textbf{Número de agentes} (\texttt{N\_AGENTS}): habitantes iniciales. Valor por defecto: 100.
+    \item \textbf{Tamaño del mundo} (\texttt{GridSize}): cuadrícula de $\texttt{GridSize} \times \texttt{GridSize}$ celdas. Valor por defecto: $30 \times 30$.
+    \item \textbf{Recursos no renovables} (\texttt{RecursosNoRenovables}): unidades totales de recursos que no se regeneran. Valor por defecto: 1\,000 unidades.
+    \item \textbf{Límite de hijos} (\texttt{MaxCrias}): número máximo de descendientes por agente; 0 = sin límite.
+    \item \textbf{Edad objetivo} (\texttt{edad\_objetivo}): edad promedio inicial de la población en años. El algoritmo ajusta iterativamente el vector de edades hasta que el promedio coincide exactamente con el valor especificado. El vector resultante se almacena en caché para reproducibilidad. Valor por defecto: 40 años.
+    \item \textbf{Mecanismo de muerte} (\texttt{MuerteProb}): si \texttt{True}, se usa probabilidad dinámica basada en $R_m$ (opción por defecto); si \texttt{False}, se usa una curva de supervivencia Kaplan-Meier con esperanza de vida fija.
+    \item \textbf{Densidad como factor de estrés}: activa el cálculo de $\rho_{\text{local}}$ y penalizaciones cuando $\rho_{\text{local}} > \rho^* = 0.25$ agentes/celda $\approx$ 16~m²/agente \cite{Sphere2018}.
+    \item \textbf{Tipo de normalización} (\texttt{normalizacion\_tipo}): \texttt{promedios}, \texttt{maximos} o \texttt{percentiles} (véase Sección~\ref{sec:normalizacion}).
+\end{itemize}
+
+\subsection{Ciclo de Inicialización}
+Al arrancar la simulación se ejecutan los siguientes pasos en orden:
+
+\begin{enumerate}
+    \item Se crea el territorio: cuadrícula toroidal donde cada celda es un parche del entorno.
+    \item Se distribuyen los recursos en dos conjuntos disjuntos de igual tamaño, cada uno en el 10\% de los parches:
+        \begin{itemize}
+            \item \textbf{Recursos renovables} (energía, alimento): 100 unidades por parche; se regeneran cada tick según la ecuación de regeneración (véase Sección~\ref{sec:regeneracion}).
+            \item \textbf{Recursos no renovables} (seguridad material): el total definido por el usuario se reparte equitativamente entre los parches asignados; no se regeneran.
+        \end{itemize}
+        La distribución espacial puede ser aleatoria (todo el mapa) o concentrada (zona central del cuadrante positivo, radio $\approx 15\%$ del área).
+    \item Se generan los agentes con el vector de edades ajustado. Cada agente inicializa con recursos = \texttt{energiaminima} = 10 unidades de energía.
+    \item Se construyen las familias iniciales: cada agente menor de 12 años recibe un progenitor tomado de los adultos de 15--50 años; los hijos del mismo progenitor se registran como hermanos entre sí.
+    \item Se asignan las primeras amistades: los adultos \textbf{sin hijos} se emparejan aleatoriamente uno a uno, formando vínculos recíprocos desde el inicio de la simulación.
+    \item Los agentes se ubican en el mapa: concentrados cerca del centro si \texttt{ConcentratedStart = True}, o dispersos al azar en celdas vacías si es \texttt{False}.
+\end{enumerate}
+
+\subsection{Ciclo Diario (cada tick = 1 día)}
+\label{sec:ciclo_diario}
+En cada tick, todos los agentes vivos ejecutan los siguientes pasos en el orden indicado. Este orden es crítico: fue corregido durante el desarrollo para garantizar que el agente pueda buscar recursos antes de ser evaluado por muerte, replicando la lógica del modelo original en NetLogo.
+
+\paragraph{1. Metabolismo.}
+El agente envejece un día ($a \leftarrow a + 1$) y sus satisfactores disminuyen proporcional al parámetro de disminución $\delta_m = 0.05$:
+\begin{align}
+E(t+1) &= \max\bigl(0,\; E(t) - \delta_m\bigr) \notag \\
+S_{\text{seg}}(t+1) &= \max\bigl(0,\; S_{\text{seg}}(t) - 0.08\,\delta_m\bigr) \notag \\
+S_{\text{soc}}(t+1) &= \max\bigl(0,\; S_{\text{soc}}(t) - 0.06\,\delta_m\bigr) \notag \\
+S_{\text{est}}(t+1) &= \max\bigl(0,\; S_{\text{est}}(t) - 0.04\,\delta_m\bigr) \notag
+\end{align}
+Con los valores por defecto ($\delta_m = 0.05$) los decrementos absolutos diarios son: $\Delta E = -0.05$, $\Delta S_{\text{seg}} = -0.004$, $\Delta S_{\text{soc}} = -0.003$, $\Delta S_{\text{est}} = -0.002$ unidades.
+
+\paragraph{2. Efectos de densidad.}
+Se cuenta el número de agentes en un radio de 3 celdas ($\rho_{\text{local}}$). Si $\rho_{\text{local}} > \rho^* = 0.25$ agentes/celda, el exceso relativo activa penalizaciones lineales en Seguridad (máximo 30 unidades) y Social (máximo 20 unidades), y reduce la velocidad de movimiento hasta un mínimo del 40\% de su valor base.
+
+\paragraph{3. Cálculo de $R_m$ y $R_r$ (solo en ticks múltiplos de 7).}
+El sistema reúne datos de todos los agentes vivos y calcula los índices individuales de riesgo de muerte y aptitud reproductiva para cada agente (véanse Tablas~\ref{tab:factores_Rm} y~\ref{tab:factores_Rr}).
+
+\paragraph{4. Motor de búsqueda y movimiento.}
+El agente identifica su necesidad más urgente en orden jerárquico (Energía $\to$ Seguridad $\to$ Social $\to$ Estima) y evalúa todos los destinos candidatos en su radio de visión (30 celdas), incluyendo tanto parches con recursos como otros agentes. Selecciona el destino con mejor relación beneficio/distancia y avanza hacia él. El destino elegido es \textbf{persistente}: se conserva entre ticks y solo se recalcula cuando deja de ser válido ---porque su recurso se agotó o el agente objetivo murió---, en fidelidad al comportamiento del modelo NetLogo original. Esta persistencia es necesaria para que un agente pueda alcanzar destinos que requieren varios pasos; sin ella, la reelección desde cero cada tick, combinada con la prioridad jerárquica de la Energía (que decae de continuo), impide sistemáticamente llegar a recursos alejados. Si la búsqueda resulta exitosa (extracción $> 0$), regresa verdadero; de lo contrario el agente se desplaza aleatoriamente a una celda adyacente. El movimiento tiene un costo energético que depende del tipo de desplazamiento: para movimientos aleatorios (sin objetivo identificado) el costo es fijo e igual a $\delta_m = 0.05$~unidades de Energía; para movimientos dirigidos hacia un objetivo (parche o agente), el costo es proporcional a la distancia euclídea al destino: $c_{\text{mov}} = d_{\text{destino}} \times \delta_m$. Los reencuentros con agentes co-localizados y activos se registran, por episodio, para la formación de amistades (véase el paso~10). Si \texttt{KillSwitch = True}, el agente puede en último recurso apropiarse de todos los recursos de un vecino con déficit crítico.
+
+Un caso particular gobierna la necesidad de Seguridad. Esta se satisface primordialmente extrayendo recursos no renovables de los parches. De manera subsidiaria, un agente puede obtener Seguridad de otro agente por intercambio ---mecanismo que aquí se denomina \textbf{transmutación}, pues convierte recursos renovables (obtenidos por el donante) en satisfacción de Seguridad del receptor---. Para evitar que la transmutación entre vecinos vuelva prescindibles los recursos no renovables (y con ello impida el agotamiento que gobierna el colapso poblacional), esta vía se habilita \emph{solo cuando los recursos no renovables se han agotado}. El comportamiento es configurable mediante el parámetro \texttt{TRANSMUTATION\_SWITCH}, que permite además deshabilitar por completo la transmutación como brazo de contraste experimental.
+
+\paragraph{5. Muerte por inanición.}
+Si $E \leq 0$ tras el paso anterior, el agente muere inmediatamente con causa ``falta de energía'', con independencia de su red social o estado de autorrealización.
+
+\paragraph{6. Evaluación de muerte por hazard acumulado (solo en ticks múltiplos de 7).}
+Primero se evalúa la \textbf{ruleta rusa}: agentes con edad $\geq 100$ años tienen probabilidad \texttt{prob\_ruleta} $= 0.10$ (por defecto) de morir en cada tick, sin posibilidad de evasión por red social ni autorrealización. Este mecanismo establece un límite biológico efectivo de longevidad.
+
+Luego se aplica el \textbf{filtro de protección}: el agente queda protegido si está autorrealizado \textbf{o} si tiene al menos uno de los siguientes vínculos vivo: padre, hermano o amigo (condición OR). Los agentes no protegidos acumulan su probabilidad semanal ($p_{\text{cuantil}}(R_m) / 52$) en un contador de riesgo interno; cuando el contador $\geq 1.0$, el agente muere.
+
+\paragraph{7. Evaluación de reproducción por hazard acumulado (solo en ticks múltiplos de 7).}
+No existe filtro de protección: todos los agentes acumulan presión reproductiva. La presión semanal acumulada es $p_{\text{cuantil}}(R_r) / 52$. Cuando la presión acumulada $\geq 1.0$ y el agente tiene edad entre 12 y 55 años, ocurre la reproducción: (a)~se crea un bebé con $1.2 \times \texttt{energiaminima} \times 4 = 48$ unidades de energía; (b)~el progenitor pierde Energía y Seguridad en $(n_{\text{hijos\_previos}} + 1) \times \texttt{energiaminima}$ unidades (escala progresiva con el número total acumulado de hijos); (c)~gana Social y Estima por la misma cantidad. La selección de pareja también requiere que el candidato tenga entre 12 y 55 años y posea al menos \texttt{energiaminima} unidades de recursos.
+
+\paragraph{8. Actualización de umbrales (adaptación hedónica).}
+Si una necesidad está satisfecha en el tick actual (satisfactor $\geq$ umbral personal), su umbral personal crece multiplicativamente:
+\begin{equation}
+u_{t+1} = u_t \times (1 + \delta), \quad \delta = 0.0001
+\end{equation}
+Este crecimiento opera con retardo: el umbral crece solo si la necesidad estuvo satisfecha en el tick \textit{anterior}, evitando oscilaciones de un solo tick \cite{BrickmanCampbell1971}.
+
+\paragraph{9. Verificación de autorrealización.}
+Un agente está autorrealizado si en ese tick los cuatro satisfactores superan simultáneamente sus umbrales personales:
+\begin{equation}
+\text{autorrealizado} \;\Leftrightarrow\; E > u_E \;\wedge\; S_{\text{seg}} > u_{\text{seg}} \;\wedge\; S_{\text{soc}} > u_{\text{soc}} \;\wedge\; S_{\text{est}} > u_{\text{est}}
+\end{equation}
+El estado es volátil y puede ganarse o perderse en cualquier tick.
+
+\paragraph{10. Formación, mantenimiento y disolución de amistades.}
+El mecanismo social es enteramente \textbf{emergente}: ningún umbral se fija por constante, sino que todos se derivan de la distribución poblacional del momento, en coherencia con la normalización de los índices $R_m$ y $R_r$. Opera en cuatro componentes:
+
+\textit{(a) Definición de contacto (por episodio de encuentro).} Se registra un contacto entre dos agentes únicamente cuando, no habiendo estado juntos el tick anterior, pasan a estar co-localizados (distancia $\leq 1.5$ celdas) y ambos se hallan \emph{activos} (extrayendo del parche o intercambiando). Permanecer juntos no acumula contactos adicionales: es necesario separarse y reencontrarse. Así, la variable mide \emph{reencuentros} (afinidad) y no tiempo compartido (co-localización pasiva).
+
+\textit{(b) Formación.} En cada reencuentro, dos agentes forman una amistad recíproca si la frecuencia de contacto del par supera el umbral emergente $\theta_f$, definido como el percentil alto (por defecto $P_{97}$, parámetro \texttt{UMBRAL\_AMISTAD\_PERCENTIL}) de la distribución poblacional de frecuencias de contacto. La semántica es: ``nos hacemos amigos si nos encontramos mucho más seguido que la mayoría de los pares de la población, en este momento''.
+
+\textit{(c) Olvido.} Una amistad se disuelve si la frecuencia de reencuentro del par cae por debajo de un umbral emergente bajo $\theta_o$ (percentil $P_{10}$, parámetro \texttt{AMISTAD\_OLVIDO\_PERCENTIL}). Como los contactos residen en un búfer de tamaño acotado, un amigo que se deja de cruzar cae del búfer y su frecuencia tiende a cero: el propio búfer opera como ventana de memoria adaptativa. La disolución se registra con la etiqueta \texttt{examigo\_olvido}.
+
+\textit{(d) Cupo cognitivo (tipo Dunbar, emergente).} Cada agente tiene un tope de amistades que no es una constante, sino que emerge de la conducta observada: la población se divide en diez deciles según su número de contactos y cada agente hereda como cupo el promedio de \emph{socios únicos} de su decil \cite{Dunbar1996}. Cuando una amistad nueva excede el cupo, se desplaza el vínculo más frío (menor frecuencia de reencuentro). El recorte es gradual (un vínculo por ciclo de mantenimiento de 7 ticks) para evitar podas abruptas, y la disolución por esta causa se registra como \texttt{examigo\_cupo}. Un periodo de gracia inicial de $\max(90,\ 0{.}10 \times \texttt{MAX\_TICKS})$ ticks permite que la red se forme sin tope antes de que el cupo entre en vigor, de modo que este se derive de conducta ya estabilizada.
+
+Los umbrales ($\theta_f$, $\theta_o$) y el cupo se recalculan cada 7 ticks, la misma cadencia de $R_m$ y $R_r$; la formación se evalúa en cada tick. El número de amistades por agente deja de ser una constante impuesta y pasa a ser un \emph{equilibrio emergente} entre formación, olvido y cupo.
+
+\subsection{Regeneración de Recursos}
+\label{sec:regeneracion}
+Cada tick, los parches de recursos renovables regeneran unidades según la fórmula:
+\begin{equation}
+r(t+1) = r(t) + \bigl(c_{\max} - r(t)\bigr) \times (1 - \delta), \quad r(t+1) \leq c_{\max}
+\end{equation}
+donde $c_{\max}$ es la capacidad máxima del parche (fijada en la inicialización) y $\delta = 0.0001$ es el \texttt{NeedsGrowthFactor}. El parche recupera el 99.99\% del déficit respecto a su capacidad máxima en cada tick, permitiendo regeneración casi instantánea. Los recursos no renovables nunca se regeneran.
+
+\subsection{Medición de Desigualdad y Densidad}
+El modelo mide la desigualdad en dos dimensiones: (a)~\textbf{desigualdad material}: índice de Gini sobre Energía y Seguridad, de 0 (perfecta igualdad) a 1 (concentración total); (b)~\textbf{desigualdad relacional}: coeficiente de variación (CV) sobre vínculos sociales y autoestima. La densidad local se calcula como el número de agentes en un radio de 3 celdas dividido entre el área correspondiente ($\pi r^2$ celdas).
+
+\subsection{Recolección de Datos}
+\label{sec:recoleccion}
+Cada 50 ticks (configurable mediante \texttt{DATA\_COLLECTION\_INTERVAL}) se registra en archivos CSV acumulativos: población total y por grupo etario, recursos medios, índices de desigualdad, probabilidades medias de muerte y reproducción, densidad media, número de agentes autorrealizados y proporciones de roles. Cada evento de muerte genera un registro individual con: identificador del agente, tick, edad al morir, causa de muerte y probabilidad de muerte en ese momento. El modelo registra adicionalmente los 5 parches más visitados en cada período, los intercambios de energía entre agentes y las relaciones sociales y familiares formadas.
+
+\subsection{Sistema de Análisis de Datos}
+\label{sec:sistema_analisis}
+
+Los datos generados por el simulador se analizan mediante el script \texttt{20260707\_maslow\_analytics\_integrado.py}, que implementa las 20 preguntas de investigación descritas en la Sección~\ref{sec:plan_analisis}. El sistema lee los archivos CSV acumulativos generados por el simulador y produce: un reporte narrativo por pregunta (\texttt{reporte\_investigacion\_*.txt/.csv}), estadísticas completas por simulación (\texttt{estadisticas\_completas\_*.csv}), métricas normalizadas para comparación entre escenarios (\texttt{tabla\_normalizada\_*.csv}), esperanza de vida estimada (\texttt{esperanza\_vida\_*.csv}), y gráficas PNG para cada análisis (directorio \texttt{graficas/}).
+
+El script opera en dos modos seleccionables al inicio de cada ejecución:
+
+\textbf{Modo~1 --- Análisis individual:} analiza una sola carpeta de escenario. Es el modo apropiado para las preguntas de investigación que dependen únicamente de la dinámica interna de una condición experimental (PI~4, PI~6, PI~10, PI~11, PI~12, PI~17, PI~22).
+
+\textbf{Modo~2 --- Combinación de escenarios:} el sistema solicita interactivamente las rutas de las carpetas de los escenarios a combinar, prefija los identificadores de simulación para garantizar su unicidad, y genera una carpeta de datos combinados. Este modo es indispensable para las preguntas que comparan condiciones experimentales (PI~3, PI~13, PI~15, PI~18, PI~19, PI~23): por ejemplo, la comparación de duración entre E1 (KillSwitch=False) y E2 (KillSwitch=True) requiere combinar ambas carpetas antes de ejecutar el análisis.
+
+El flujo de trabajo completo consta de tres fases: (1)~análisis individual de cada carpeta de escenario; (2)~combinación de carpetas para los análisis cruzados; y (3)~comparación formal entre escenarios mediante pruebas estadísticas (Mann-Whitney~U para el Nivel~A, magnitud del efecto para el Nivel~B), que se ejecuta con los archivos \texttt{estadisticas\_completas\_*.csv} generados en las fases anteriores.
+Para garantizar la estabilidad del sistema de referencia, los percentiles P25, P50 y P75 de la distribución de edades inicial se congelan al inicio de la simulación y sirven como ancla de referencia durante toda su duración, independientemente de cómo evolucione la población. Esto permite comparar estados futuros con la línea base original y evita artefactos de retroalimentación estadística.
+
+
+% ====================
+% PLAN DE ANÁLISIS POR PREGUNTA DE INVESTIGACIÓN
+% ====================
+\section{Plan de Análisis por Pregunta de Investigación}
+\label{sec:plan_analisis}
+
+Cada pregunta de investigación se responde a partir de los archivos CSV generados por el simulador, procesados mediante el script \texttt{20260707\_maslow\_analytics\_integrado.py}. A continuación se describe para cada una: los datos que utiliza, la técnica analítica empleada y los posibles resultados con sus implicaciones. Para las definiciones de cada técnica, véase el Apéndice~\ref{ap:tecnicas}.
+
+\subsection*{PI~5 / P1 — ¿Emergen especialistas en reproducción?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} (eventos tipo \texttt{padre}). \textbf{Técnica:} Percentil~90 del número de hijos por agente reproductor; proporción que lo supera. \textbf{Posibles resultados:} (a)~$>10\%$ supera el umbral → especialización reproductiva emergente, la distribución de Maslow filtra quién se reproduce; (b)~$<5\%$ → distribución aproximadamente uniforme, el sistema es igualitario en reproducción; (c)~sin reproducciones → extinción antes de que la presión reproductiva se acumule.
+
+\subsection*{PI~8 / P2 — ¿Hay linajes más fértiles?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} (rastreo de descendencia desde fundadores). \textbf{Técnica:} Concentración del top~10\% de fundadores medida como porcentaje de la descendencia total; mediana de hijos por fundador. \textbf{Posibles resultados:} (a)~top~10\% $>$ 50\% → inequidad reproductiva marcada (desigualdad de Pareto en reproducción); (b)~top~10\% $<$ 30\% → distribución sin linajes dominantes.
+
+\subsection*{PI~16 / P3 — ¿Qué efectos produce la distribución espacial de recursos y agentes?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (merge de carpetas E1–E5). \textbf{Técnica:} Comparación de medianas de duración, población máxima, Gini y autorrealización por condición (\texttt{ConcentratedResources} $\times$ \texttt{ConcentratedStart}); Mann-Whitney~U entre pares. \textbf{Posibles resultados:} (a)~recursos concentrados acortan duración → la accesibilidad homogénea de recursos es condición de supervivencia; (b)~sin efecto → la concentración espacial es irrelevante a escala de 100 agentes; (c)~agentes concentrados prolongan duración → la densidad inicial facilita la formación de redes.
+
+\subsection*{PI~6 / P4 — ¿Son los roles estables o transitorios?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (proporciones de Camión, Llave, Mariposa, Persona por tick). \textbf{Técnica:} Coeficiente de variación (CV) de la proporción de cada rol a lo largo del tiempo; umbral CV~$< 0.5$ para estabilidad. \textbf{Posibles resultados:} (a)~CV~$< 0.5$ en todos los roles → los roles son estrategias de vida estables; (b)~CV~$> 0.5$ → los roles son estados transitorios que el agente ocupa y abandona según sus condiciones de satisfacción.
+
+\subsection*{PI~7 / P5 — ¿Hay donadores crónicos de energía?}
+\textbf{Datos:} \texttt{cambios\_energia\_ACUMULADO} (fuente, destino, cantidad). \textbf{Técnica:} Balance neto por agente (recibido~$-$~donado); proporción con balance negativo. \textbf{Posibles resultados:} (a)~$>0\%$ con balance negativo en E2 (KillSwitch=True) → emerge una clase extractora que sostiene a otros a su costa; (b)~0\% → los intercambios son siempre bidireccionales o el KillSwitch no genera asimetría sostenida.
+
+\subsection*{PI~11 / P6 — ¿La reproducción joven acorta la vida del progenitor?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} (tick del primer hijo) + \texttt{muertes\_ACUMULADO} (edad al morir). \textbf{Técnica:} Correlación de Spearman entre tick del primer hijo y edad de muerte; mínimo 10 casos. \textbf{Posibles resultados:} (a)~$r < 0$ significativo → reproducción temprana acorta la vida (costo reproductivo, hipótesis clásica de historia de vida); (b)~$r > 0$ → selección positiva: agentes sanos se reproducen jóvenes Y viven más; (c)~sin correlación → el modelo no captura este efecto.
+
+\subsection*{PI~9 / P7 — ¿Los linajes extintos muestran patrones en el fundador?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} + \texttt{muertes\_ACUMULADO} (causa, tick, edad). \textbf{Técnica:} Clasificación de linajes como extintos o supervivientes según si todos sus miembros mueren antes del percentil~25 de ticks; comparación de edad y causa de muerte del fundador entre grupos. \textbf{Posibles resultados:} (a)~fundadores extintos más jóvenes o muertos por inanición → la causa del colapso del linaje está en la fragilidad bioenergética del fundador; (b)~sin diferencia → la extinción es aleatoria.
+
+\subsection*{PI~10 / P8 — ¿Los agentes con más amigos viven más?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} (tipo \texttt{amigo}) + \texttt{muertes\_ACUMULADO} (edad). \textbf{Técnica:} Correlación de Spearman entre número de amistades acumuladas y edad de muerte; cuartiles de amistad. \textbf{Posibles resultados:} (a)~$r > 0$ significativo → el mecanismo de protección OR funciona: la red social eleva la esperanza de vida; (b)~$r \approx 0$ → las amistades se forman demasiado tarde para proteger, o se forman entre agentes igualmente vulnerables.
+
+\subsection*{PI~13 / P9 — ¿Los parches top-5 son renovables o no renovables?}
+\textbf{Datos:} \texttt{parches\_transito\_ACUMULADO} (columna \texttt{Es\_Top\_5}); identificación de tipo por posición en condición concentrada. \textbf{Técnica:} Frecuencia de tipo en los 5 parches más visitados versus el resto. \textbf{Posibles resultados:} (a)~dominan renovables → los agentes priorizan energía (Nivel~1 de Maslow) sobre seguridad; (b)~dominan no renovables → la seguridad es el recurso en escasez que determina el movimiento; (c)~Desconocido~100\% → aplica solo a E1 con recursos dispersos; analizar en E3/E5.
+
+\subsection*{PI~14 / P10 — ¿Emerge un corredor de tránsito?}
+\textbf{Datos:} \texttt{parches\_transito\_ACUMULADO} (visitas por coordenada XY). \textbf{Técnica:} Mapa de calor 30$\times$30; índice de Gini de la distribución de visitas entre parches. \textbf{Posibles resultados:} (a)~Gini $>$ 0.4 con recursos concentrados → corredor emergente entre zonas de recurso; (b)~Gini $<$ 0.1 con recursos dispersos → movimiento sin patrón espacial; (c)~Gini intermedio → patrones parciales o dependientes de la trayectoria de cada réplica.
+
+\subsection*{PI~15 / P11 — ¿El agotamiento de no-renovables correlaciona con caída poblacional?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (columnas \texttt{No\_Renovables\_restantes} y \texttt{Poblacion\_Total}). \textbf{Técnica:} Correlación de Pearson por simulación entre las dos series temporales; se reporta la mediana y el porcentaje con $p < 0.05$. \textbf{Posibles resultados:} (a)~$r > 0.6$, 100\% significativas → el Nivel~2 (seguridad) es el cuello de botella demográfico dominante; (b)~$r$ bajo → otros mecanismos (red social, densidad) amortiguan el efecto del agotamiento.
+
+\subsection*{PI~17 / P12 — ¿El Gini predice la extinción?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (Gini en el último 20\% de ticks, clasificación extinta/superviviente). \textbf{Técnica:} Mann-Whitney~U entre Gini de fase final de simulaciones extintas versus supervivientes. \textbf{Posibles resultados:} (a)~Gini más alto en extintas ($p < 0.05$) → la desigualdad material precede y predice el colapso; (b)~sin diferencia → la extinción ocurre con cualquier nivel de Gini, depende de los no renovables.
+
+\subsection*{PI~18 / P13 — ¿El KillSwitch genera extractores o colapso?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (merge E1+E2); columnas \texttt{KillSwitch}, duración, Gini, Wrench. \textbf{Técnica:} Comparación de medianas de duración y Gini entre KS=True y KS=False; Mann-Whitney~U. \textbf{Posibles resultados:} (a)~KS=True dura más → la extracción redistribuye recursos y actúa como resiliencia emergente; (b)~KS=True colapsa antes → la extracción agota los agentes periféricos y acelera la extinción; (c)~sin diferencia → el mecanismo es neutral a escala de 100 agentes.
+
+\subsection*{PI~19 / P14 — ¿Gini material y CV relacional se disocian?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (Gini\_Material y CV\_Relacional, tick a tick). \textbf{Técnica:} Correlación de Pearson entre los dos índices en el tiempo; umbral $|r| < 0.3$ para disociación. \textbf{Posibles resultados:} (a)~$|r| < 0.3$ → las dos dimensiones de desigualdad son independientes: es posible alta desigualdad material con igualdad relacional o viceversa; (b)~$r > 0.7$ → ambas dimensiones evolucionan juntas; en E1(edad=5) esto es un artefacto del colapso simultáneo.
+
+\subsection*{PI~20 / P15 — ¿Los recursos concentrados producen mayor desigualdad?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (merge E1+E3); columna \texttt{ConcentratedResources} y Gini. \textbf{Técnica:} Comparación de Gini promedio entre condición concentrada y dispersa; Mann-Whitney~U. \textbf{Posibles resultados:} (a)~Gini más alto con concentración → quien nace cerca del recurso acumula ventaja; (b)~Gini similar → la jerarquía de Maslow nivela las condiciones iniciales de acceso.
+
+\subsection*{PI~21 / P16 — ¿La densidad actúa como anticonceptivo?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (Densidad\_Promedio y Nacimientos\_30ticks). \textbf{Técnica:} Correlación de Spearman entre densidad local y nacimientos por período; requiere varianza en ambas variables. \textbf{Posibles resultados:} (a)~$r < 0$ significativo → la penalización de densidad inhibe la reproducción (vía reducción de satisfacción de seguridad y social); (b)~sin correlación → la densidad en el rango observado no es suficientemente alta para inhibir.
+
+\subsection*{PI~22 / P17 — ¿Existe oscilación cíclica tipo Lotka-Volterra?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (series temporales de población y recursos renovables; mínimo 100 registros = 5\,000 ticks). \textbf{Técnica:} Autocorrelación de la serie de población para detectar periodicidad; FFT para identificar frecuencias dominantes. \textbf{Posibles resultados:} (a)~pico de autocorrelación significativo con retardo $k$ → ciclos con período de $k \times 50$ ticks; (b)~sin estructura periódica → la dinámica es decaimiento monótono o ruido estocástico sin oscilación.
+
+\subsection*{PI~23 / P18 — ¿Qué parámetros maximizan la diversidad de roles?}
+\textbf{Datos:} \texttt{datos\_simulacion\_ACUMULADO} (merge de E1--E6; proporciones de cuatro roles por tick). \textbf{Técnica:} Índice de entropía de Shannon $H = -\sum p_k \log p_k$; máximo teórico $\log(4) \approx 1.386$. \textbf{Posibles resultados:} (a)~Shannon más alto en E2 (KillSwitch) → la extracción genera diferenciación funcional sostenida; (b)~más alto en E3/E5 (concentración) → los recursos escasos en zonas fijas crean especialistas de explotación; (c)~diferencias menores a 0.1 → el modelo no genera diversidad de roles robusta.
+
+\subsection*{P19 — ¿Los top-5 concentran más visitas en recursos concentrados?}
+\textbf{Datos:} \texttt{parches\_transito\_ACUMULADO} (merge E1+E3); columna \texttt{Es\_Top\_5}. \textbf{Técnica:} Porcentaje de visitas totales acumulado en los top-5; comparación entre condición concentrada y dispersa. \textbf{Posibles resultados:} (a)~porcentaje mucho mayor con concentración → los agentes aprenden a visitar sistemáticamente los mismos parches cuando el recurso está fijo; (b)~porcentaje similar → el comportamiento de búsqueda es oportunista en ambas condiciones.
+
+\subsection*{PI~12 / P20 — ¿Los linajes fértiles tienen menor mortalidad neonatal?}
+\textbf{Datos:} \texttt{relaciones\_ACUMULADO} (descendencia total por fundador) + \texttt{muertes\_ACUMULADO} (muertes antes de 12~años por linaje). \textbf{Técnica:} Correlación de Spearman entre descendencia total del fundador y tasa de mortalidad neonatal del linaje. \textbf{Posibles resultados:} (a)~$r < 0$ → los linajes más fértiles tienen menor mortalidad neonatal, consistente con ventajas transmitidas (red social heredada, posición espacial); (b)~$r \approx 0$ → la mortalidad neonatal es independiente del linaje.
+
+% ====================
+% ESTRATEGIA DE VALIDACIÓN DEMOGRÁFICA
+% ====================
+\section{Estrategia de Validación Demográfica}
+\label{sec:validacion_demografica}
+
+\subsection{El Problema de la Validación en Sistemas Cerrados}
+
+Toda validación empírica de un modelo requiere datos de un sistema real que comparta las condiciones estructurales del modelo. El presente modelo simula poblaciones humanas pequeñas (N~=~100) en entornos completamente aislados, sin inmigración ni emigración, con dependencia directa del entorno para la satisfacción de necesidades básicas. Este conjunto de condiciones no tiene equivalente en la demografía humana registrada: los sistemas de información demográfica nacional suponen fronteras permeables, economías de intercambio y acceso a tecnología de subsistencia acumulada culturalmente, ninguna de las cuales está presente en el modelo.
+
+Las únicas comunidades humanas que se aproximan a estas condiciones ---como el pueblo Sentinelés de las Islas Andamán del Norte--- no tienen datos demográficos precisos precisamente porque el nivel de aislamiento que los hace relevantes impide el contacto necesario para obtenerlos. Esta es una limitación estructural, no técnica: tener los datos destruiría la condición que los hace comparables con el modelo.
+
+\subsection{Alternativa: Mamíferos Sociales en Poblaciones Aisladas Monitoreadas}
+
+Ante la imposibilidad de validación con datos humanos, la estrategia adoptada utiliza como referencia empírica bases de datos demográficas de mamíferos sociales en poblaciones naturalmente aisladas con monitoreo continuo. Los criterios de selección fueron: (a)~aislamiento real sin inmigración posible, (b)~dependencia directa del entorno para alimentación y protección, (c)~estructuras sociales con vínculos parentales y territoriales, y (d)~series de datos anuales de al menos 30~años.
+
+El sistema de referencia principal es la población de lobos (\textit{Canis lupus}) de la isla Isle Royale, Michigan (EUA): una isla de 544~km² en el Lago Superior, aislada desde 1949, con registro demográfico anual ininterrumpido desde 1959 \cite{IsleRoyale2024, Vucetich2012}. Sus dinámicas de mortalidad, natalidad, estructura social y dependencia de los recursos (principalmente alce) comparten con el modelo la escala pequeña, el aislamiento, la jerarquía social y la variabilidad estocástica interanual.
+
+Como sistemas de referencia secundarios se consideran: (a)~las ovejas Soay (\textit{Ovis aries}) de la isla de St.~Kilda, Escocia, una población naturalizada en una isla atlántica remota desde el siglo~IV~a.C., con monitoreo individual continuo desde 1985 y series de datos publicadas sobre natalidad, mortalidad, estructura etaria y vínculos entre individuos \cite{CluttonBrock2004, CluttonBrock1991}; y (b)~los gorilas de montaña (\textit{Gorilla beringei beringei}) del macizo Virunga, en la frontera de República Democrática del Congo, Rwanda y Uganda, cuya población de aproximadamente 600 individuos ha sido monitoreada individualmente de forma ininterrumpida desde la década de 1960, con registros de estructura social, tasas demográficas y vínculos de parentesco \cite{Robbins2011, Robbins2017}.
+
+\subsection{Criterio de Validación Adoptado}
+
+Dado el carácter generativo del modelo ---cuyo objetivo es producir patrones demográficos plausibles, no reproducir estadísticas demográficas específicas--- el criterio de validación no es el ajuste paramétrico sino la \textbf{coherencia de orden de magnitud y dirección}: los indicadores emergentes del modelo (tasa de mortalidad, esperanza de vida, concentración reproductiva) deben caer dentro de los rangos observados en los sistemas de referencia, y las relaciones entre variables (correlación depleción-colapso, protección de la red social) deben tener el mismo signo que el observado en los datos empíricos.
+
+\section{Dilema Epistemológico en Modelos Adaptativos Endógenos}
+\label{sec:dilema_epistemologico}
+
+\subsection{El Problema Identificado}
+Durante el desarrollo del modelo se detectó que versiones tempranas presentaban colapsos demográficos abruptos causados por un mecanismo de retroalimentación estadística: el sistema utilizaba las muertes observadas para recalibrar sus parámetros de referencia (esperanza de vida), lo que a su vez aumentaba la vulnerabilidad de los agentes, generando más muertes que validaban la recalibración inicial.
+
+\subsection{El Trilema de la Modelación Adaptativa}
+El análisis reveló una paradoja estructural en el diseño de sistemas adaptativos endógenos: \textbf{no existe una solución puramente endógena que sea simultáneamente adaptativa, estable y no paramétrica}. Las tres propiedades en tensión son:
+
+\begin{itemize}
+    \item \textbf{Adaptabilidad}: capacidad del sistema de ajustar sus reglas basándose en datos observados.
+    \item \textbf{Estabilidad}: ausencia de retroalimentación destructiva o colapsos artefactuales.
+    \item \textbf{Endogeneidad}: ausencia de parámetros o anclajes externos.
+\end{itemize}
+
+Solo se pueden maximizar dos de las tres propiedades simultáneamente. Esto configura tres opciones epistemológicas:
+
+\begin{enumerate}
+    \item \textbf{Observador Puro} (Estabilidad + Endogeneidad): referencia completamente externa (datos históricos, estándares internacionales). Ventaja: medición objetiva y estabilidad total. Costo: no captura adaptación endógena.
+    \item \textbf{Participante Reactivo} (Adaptabilidad + Estabilidad): anclaje mínimo con suavizado extremo (actualizaciones lentas, límites estrictos). Ventaja: captura adaptación realista sin colapsos. Costo: introduce parámetros de control externos.
+    \item \textbf{Experimental Extremo} (Adaptabilidad + Endogeneidad): cero anclajes, retroalimentación pura. Ventaja: emergencia no restringida. Costo: colapsos frecuentes y baja relevancia empírica directa.
+\end{enumerate}
+
+\subsection{La Solución Implementada: Compromiso Consciente}
+Se adoptó la \textbf{Opción B} con un compromiso explícito: un sistema de \textbf{referencia fija basada en cohortes iniciales}. Las características del compromiso son: (1)~endogeneidad parcial (los datos de referencia se generan internamente durante la inicialización); (2)~estabilidad máxima (la referencia se congela tras la inicialización); (3)~transparencia completa (el vector de referencia es observable y reproducible); (4)~adaptabilidad cero (el sistema no aprende de experiencias posteriores a la inicialización).
+
+\subsection{Justificación Epistemológica}
+Este compromiso reconoce que los sistemas sociales reales exhiben adaptación a cambios demográficos, pero esta adaptación opera en escalas temporales mucho más largas que las fluctuaciones estadísticas de una simulación. Al congelar la referencia inicial, se evitan \textit{artefactos de escala temporal} donde el sistema reacciona demasiado rápido a fluctuaciones aleatorias de corto plazo.
+
+El caso ilustra un principio general de la modelación computacional de sistemas complejos: \textbf{los límites computacionales revelan límites epistemológicos}. La imposibilidad de implementar un sistema perfectamente endógeno, adaptativo y estable no es una falla del modelador, sino una propiedad fundamental de los sistemas complejos adaptativos. La elección epistemológica más valiosa no es maximizar una propiedad teórica en abstracto, sino \textbf{seleccionar conscientemente qué propiedades sacrificar} para lograr los objetivos específicos de la investigación.
+
+% ====================
+% CAPÍTULO 5: ANÁLISIS DE RESULTADOS
+% ====================
+\chapter{Análisis de Resultados}
+\label{cap:resultados}
+
+% Nota metodológica sobre la decisión de título:
+% Se optó por "Análisis de Resultados" en lugar de "Resultados" porque el carácter
+% exploratorio del estudio hace indisoluble la presentación de los datos de su
+% interpretación. Con 10 réplicas por condición, reportar datos sin interpretación
+% simultánea aportaría poco valor analítico. Esta práctica es estándar en la
+% literatura de MBA exploratoria (Wilensky & Rand, 2015).
+
+El presente capítulo reporta los resultados de las cinco simulaciones completadas durante la fase exploratoria del experimento (véase Sección~\ref{sec:replicas} para la justificación metodológica del tamaño muestral). Todas las réplicas analizadas comparten los mismos parámetros fijos: distribución aleatoria de recursos y agentes, \texttt{KillSwitch=True}, normalización por percentiles y $N_{\text{agents}}=100$; la edad promedio inicial (\texttt{edad\_objetivo}) varió entre los valores 1, 2 y 7~años, constituyendo un subconjunto del Escenario~E1 descrito en la Sección~\ref{sec:escenarios}. Los resultados se interpretan en términos de magnitud del efecto, no de significancia estadística formal.
+
+\section{Variables Dependientes Analizadas}
+\label{sec:variables_dep}
+
+Para cada réplica se calculan las siguientes variables dependientes. Los valores se reportan como media $\pm$ desviación estándar sobre las réplicas disponibles de cada condición.
+
+\subsection{Variables de Dinámica Poblacional}
+
+\begin{itemize}
+    \item \textbf{Duración de la simulación} [$\bar{T}$]: número de ticks desde el inicio hasta la extinción total ($P = 0$). Captura la resiliencia global de la población.
+    \item \textbf{Tick de la primera muerte} [$T_1$]: momento en que ocurre el primer deceso. Indica la vulnerabilidad inicial de la población.
+    \item \textbf{Tick de población máxima} [$T_{\max}$]: tick en que se alcanza $P_{\max}$. Junto con $T_1$ delimita la fase de crecimiento.
+    \item \textbf{Población máxima} [$P_{\max}$]: mayor número de agentes vivos simultáneamente durante la simulación.
+    \item \textbf{Tasa de crecimiento en la fase expansiva}: pendiente promedio de $P(t)$ entre $T_1$ y $T_{\max}$.
+    \item \textbf{Ajuste al modelo Gompertz}: parámetros $\alpha$ y $\beta$ del ajuste $P(t) = P_{\max}\,\exp(-e^{-\beta(t - T_{\max})})$ sobre la trayectoria completa \cite{Gompertz1825}.
+\end{itemize}
+
+\subsection{Variables de Esperanza de Vida y Mortalidad}
+
+\begin{itemize}
+    \item \textbf{Esperanza de vida emergente} [$\bar{e}_0$]: edad promedio al morir de todos los agentes fallecidos durante la simulación (en años).
+    \item \textbf{Distribución de causas de muerte}: proporción de muertes por inanición, por hazard acumulado y por ruleta rusa (longevidad extrema).
+    \item \textbf{Tasa de mortalidad neonatal}: proporción de agentes que mueren antes de los 12 años simulados.
+    \item \textbf{Curva de supervivencia poblacional}: fracción de la población original que sobrevive a cada tick (análogo a Kaplan-Meier a nivel poblacional).
+\end{itemize}
+
+\subsection{Variables de Especialización de Roles}
+
+El modelo clasifica a los agentes en dos roles emergentes según su comportamiento de intercambio de recursos:
+\begin{itemize}
+    \item \textbf{Intercambiadores} (\textit{trucks}): agentes cuya seguridad recibida supera el promedio poblacional; priorizan la cooperación.
+    \item \textbf{Extractores} (\textit{wrenches}): agentes que obtienen recursos predominantemente del entorno (parches).
+\end{itemize}
+
+Las variables analizadas son:
+\begin{itemize}
+    \item \textbf{Proporción de intercambiadores} [$\bar{\pi}_T$] y \textbf{extractores} [$\bar{\pi}_W$] en el tick de máxima población.
+    \item \textbf{Estabilidad del rol}: coeficiente de variación de la proporción de intercambiadores a lo largo del tiempo.
+    \item \textbf{Entropía de roles}: índice de Shannon $H = -\sum_k \pi_k \ln \pi_k$ sobre las proporciones de roles, como medida de diversidad funcional.
+    \item \textbf{Tasa de autorrealización}: proporción media de la población autorrealizada durante los ticks de máxima población.
+    \item \textbf{Volumen total de intercambios de energía}: suma acumulada de energía transferida entre agentes, como medida del altruismo agregado.
+\end{itemize}
+
+\subsection{Variables de Desigualdad}
+
+\begin{itemize}
+    \item \textbf{Índice de Gini material} [$G_m$]: sobre la distribución de Energía + Seguridad en el tick de máxima población y en el tick de extinción.
+    \item \textbf{Coeficiente de variación relacional} [$CV_r$]: sobre la distribución de vínculos sociales (amigos + familia) en los mismos ticks.
+    \item \textbf{Trayectoria del Gini}: evolución de $G_m$ a lo largo del tiempo, para identificar si la desigualdad precede o acompaña al colapso.
+    \item \textbf{Disociación entre desigualdades}: correlación entre $G_m$ y $CV_r$ a lo largo de la simulación.
+\end{itemize}
+
+\subsection{Variables de Redes Sociales y Familiares}
+
+\begin{itemize}
+    \item \textbf{Tamaño de la red de amistades}: número promedio de amigos por agente vivo en el tick de máxima población.
+    \item \textbf{Tamaño de la red familiar}: número promedio de familiares vivos (padre + hijos + hermanos) por agente.
+    \item \textbf{Tamaño de la red comunitaria}: suma de las dos anteriores (red total de vínculos).
+    \item \textbf{Extensión de los linajes}: número total de descendientes (todas las generaciones) del agente fundador más fértil de cada réplica.
+    \item \textbf{Concentración reproductiva}: proporción de descendientes totales atribuibles al 10\% más reproductivo de los agentes fundadores.
+\end{itemize}
+
+\subsection{Variables Geográficas y Espaciales}
+
+\begin{itemize}
+    \item \textbf{Concentración espacial de tránsito}: cociente entre las visitas a los 5 parches más frecuentados y el total de visitas; mide la emergencia de nodos centrales de interacción.
+    \item \textbf{Dimensión fractal de la distribución poblacional}: calculada mediante conteo de cajas (\textit{box-counting}) sobre las posiciones de los agentes en el tick de máxima densidad \cite{batty1974spatial}.
+    \item \textbf{Correlación agotamiento--colapso}: correlación temporal entre la caída de recursos no renovables y la caída de población.
+\end{itemize}
+
+\section{Variables Adicionales Propuestas}
+\label{sec:var_adicionales}
+
+Con base en la información disponible en los archivos de salida de la simulación, se proponen adicionalmente las siguientes variables para análisis complementarios:
+
+\begin{itemize}
+    \item \textbf{Hazard promedio al nacer}: valor medio de $R_m$ en el tick 0, como indicador de la presión de mortalidad inicial impuesta por la distribución de edades.
+    \item \textbf{Velocidad de extinción}: tasa de descenso de la población en la fase de declive final (pendiente de $P(t)$ entre $T_{\max}$ y $T_{\text{extinción}}$).
+    \item \textbf{Proporción de muertes protegidas vs. no protegidas}: fracción de agentes que murieron a pesar de tener red de soporte activa (condición OR satisfecha), como medida de la saturación del mecanismo de protección.
+    \item \textbf{Edad promedio de reproducción por primera vez}: indica si la dinámica del escenario favorece la reproducción temprana o tardía.
+    \item \textbf{Correlación longevidad--amistades}: a nivel individual, ¿los agentes con más amigos viven más?\ Verificación de la hipótesis de protección social.
+    \item \textbf{Varianza de la edad de extinción entre réplicas}: como medida de la sensibilidad del sistema a las condiciones iniciales aleatorias, es decir, de su carácter caótico o estable.
+\end{itemize}
+
+\section{Notas sobre la Presentación de Resultados}
+\label{sec:notas_resultados}
+
+Los resultados se organizan en subsecciones por variable dependiente, comparando el comportamiento de las réplicas disponibles mediante tablas de estadísticas descriptivas. Dado el carácter exploratorio del estudio (Sección~\ref{sec:replicas}), las comparaciones se interpretan en términos de tamaño del efecto más que en términos de significancia estadística formal. Las 5~simulaciones analizadas comparten el mismo conjunto de parámetros: distribución aleatoria de recursos y agentes, \texttt{KillSwitch=True}, normalización por percentiles, 100~agentes iniciales, 1\,000 unidades de recursos no renovables, sin límite de hijos; la variable que difiere entre ellas es la edad promedio inicial (\texttt{edad\_objetivo} = 1, 2 y 7~años).
+
+% ====================
+% SECCIÓN 5.4: PANORAMA GENERAL
+% ====================
+\section{Panorama General de Simulaciones Ejecutadas}
+\label{sec:panorama_general}
+
+Las cinco simulaciones analizadas se identifican por su código interno (prefijo numérico + timestamp de arranque). La Tabla~\ref{tab:panorama_sims} sintetiza los parámetros fijos y los indicadores de resultado primario; la Tabla~\ref{tab:ev_sims} detalla las estadísticas de esperanza de vida; y la Tabla~\ref{tab:tasas_sims} presenta las tasas demográficas brutas calculadas sobre el total del período de simulación.
+\begin{table}[h!]
+\centering
+\caption{Parámetros fijos y métricas primarias de las cinco simulaciones analizadas. Todos los escenarios tienen: \texttt{N\_AGENTS}=100, \texttt{NoRenovables}=1\,000, \texttt{KillSwitch=Permitidos}, distribución aleatoria, normalización por percentiles.}
+\label{tab:panorama_sims}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Sim.} & \textbf{Dur.} & \textbf{$P_{\max}$} & \textbf{AR} & \textbf{Nac.} & \textbf{Muertes} & \textbf{$\bar{e}_0$} & \textbf{Trucks / Wr.} \\
+ & (años) & & (máx.) & (total) & (total) & (años) & (prom.) \\
+\midrule
+1\_225344 & 23.4 & 100 & 11 & 10  & 115 & 85.3 & 1.13 / 2.19 \\
+1\_232046 & 30.0 & 100 & 12 & 17  & 126 & 78.6 & 1.11 / 2.13 \\
+2\_225344 & 29.6 & 100 & 14 & 21  & 133 & 75.1 & 1.50 / 3.43 \\
+7\_225344 & 37.4 & 100 & 16 & 30  & 145 & 70.0 & 1.38 / 2.15 \\
+7\_232046 & 28.4 & 100 & 16 & 19  & 133 & 75.0 & 1.68 / 2.75 \\
+\midrule
+\textbf{Media}  & \textbf{29.8} & \textbf{100} & \textbf{13.8} & \textbf{19.4} & \textbf{130.4} & \textbf{76.8} & \textbf{1.36 / 2.53} \\
+\textbf{DS}     & 4.8  & 0   & 2.3          & 7.2           & 11.3           & 5.6           & 0.24 / 0.52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En todas las réplicas, la población máxima ($P_{\max}=100$) coincide con la población inicial, lo que indica que no se registró crecimiento neto positivo en ningún momento: la mortalidad superó a la natalidad desde el primer tick. El número de agentes autorrealizados simultáneamente ($AR$) osciló entre 11 y 16, con una media de 13.8~agentes sobre 100, equivalente al 13.8\% de la población. Los extractores (\textit{wrenches}) superaron sistemáticamente a los intercambiadores (\textit{trucks}) en una proporción de aproximadamente 2:1.
+\begin{table}[h!]
+\centering
+\caption{Estadísticas de esperanza de vida emergente por simulación.}
+\label{tab:ev_sims}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Sim.} & \textbf{$\bar{e}_0$ (años)} & \textbf{DS} & \textbf{Mín. (años)} & \textbf{Mediana (años)} & \textbf{Muertes} \\
+\midrule
+1\_225344 & 85.3 & 30.5 & 3.62 & $\approx$100.0 & 115 \\
+1\_232046 & 78.6 & 36.6 & 4.02 & $\approx$100.0 & 126 \\
+2\_225344 & 75.1 & 38.9 & 4.43 & $\approx$100.0 & 133 \\
+7\_225344 & 70.0 & 39.8 & 4.62 & $\approx$100.0 & 145 \\
+7\_232046 & 75.0 & 38.5 & 4.60 & $\approx$100.0 & 133 \\
+\midrule
+\textbf{Media} & \textbf{76.8} & 36.9 & 4.26 & $\approx$100.0 & 130.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La mediana de la edad al morir fue de aproximadamente 100~años en todas las simulaciones, mientras que la media se ubicó en 76.8~años. Esta divergencia revela una distribución bimodal de la mortalidad: un grupo de agentes falleció muy joven (mín.\ 3.6--4.6~años, muertes por inanición en las primeras semanas de vida simulada), y un grupo mayoritario sobrevivió hasta el límite biológico de 100~años impuesto por la ruleta rusa. La desviación estándar de la esperanza de vida (\(\approx 37\)~años) confirma la alta dispersión interna.
+\begin{table}[h!]
+\centering
+\caption{Tasas demográficas brutas por simulación (por mil personas-año).}
+\label{tab:tasas_sims}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Sim.} & \textbf{Natalidad bruta} & \textbf{Mortalidad bruta} & \textbf{Crec.\ natural} \\
+\midrule
+1\_225344 & 52.69  & 605.96 & $-553.27$ \\
+1\_232046 & 69.06  & 511.85 & $-442.79$ \\
+2\_225344 & 70.17  & 444.43 & $-374.26$ \\
+7\_225344 & 75.77  & 366.24 & $-290.46$ \\
+7\_232046 & 65.71  & 459.97 & $-394.26$ \\
+\midrule
+\textbf{Media} & \textbf{66.68} & \textbf{477.69} & $\mathbf{-411.01}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El crecimiento natural negativo en todas las réplicas confirma que la población es inviable de forma autónoma bajo estos parámetros: la mortalidad supera a la natalidad en una proporción promedio de 7.2:1. La simulación con mayor duración (37.4~años, ID:7\_225344) fue también la que presentó la mayor natalidad bruta (75.77~por mil) y la menor mortalidad bruta (366.24~por mil), sugiriendo que la extensión temporal de la población está asociada al balance demográfico relativo.
+
+\subsection{Estructura Relativa de Población (ERP)}
+
+La Tabla~\ref{tab:erp_sims} presenta el ERP por grupo etario. El ERP mide cuánto se aparta la estructura de edades de la simulación respecto a una distribución de referencia estacionaria; un valor de 100\% indica coincidencia perfecta con la referencia, y valores superiores indican sobrerepresentación en ese grupo.
+\begin{table}[h!]
+\centering
+\caption{Estructura Relativa de Población (ERP) por grupo etario. Fuente: \texttt{validacion\_demografica\_20260418\_152618.csv}.}
+\label{tab:erp_sims}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Sim.} & \textbf{ERP 0--14 (\%)} & \textbf{ERP 15--64 (\%)} & \textbf{ERP 65+ (\%)} & \textbf{ERP prom. (\%)} \\
+\midrule
+1\_225344 & 263.8 & 98.3 & 221.8 & 194.6 \\
+1\_232046 & 263.9 & 91.2 & 174.3 & 176.5 \\
+2\_225344 & 263.6 & 93.9 & 188.6 & 182.0 \\
+7\_225344 & 283.3 & 88.4 & 156.4 & 176.0 \\
+7\_232046 & 263.3 & 92.2 & 181.5 & 179.0 \\
+\midrule
+\textbf{Media} & \textbf{267.6} & \textbf{92.8} & \textbf{184.5} & \textbf{181.6} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los ERP revelan una estructura etaria marcadamente distorsionada: los grupos jóvenes (0--14) y los mayores de 65~años están sobrerepresentados (\(\approx 268\%\) y \(\approx 185\%\) respectivamente), mientras que el grupo en edad reproductiva y productiva (15--64) está subrepresentado (\(\approx 93\%\)), lo que es consistente con una población en declive donde los mecanismos de mortalidad Maslow afectan principalmente al grupo de adultos activos (alta extracción, alta densidad, alto metabolismo).
+% ====================
+% SECCIÓN 5.5: HALLAZGOS POR PREGUNTA DE INVESTIGACIÓN
+% ====================
+\section{Hallazgos por Pregunta de Investigación}
+\label{sec:hallazgos_pq}
+
+Esta sección reporta los hallazgos para cada una de las 20~preguntas de investigación (PIs) definidas en el Capítulo~2. Los valores se extraen directamente de los archivos \texttt{reporte\_investigacion\_20260418\_152618.csv} y \texttt{estadisticas\_completas\_20260418\_152618.csv}, sin inferencia adicional.
+
+\subsection{Especialización y División del Trabajo (PI~1, 2, 4, 5)}
+
+\textbf{PI~1: ¿Existen especialistas en reproducción?} El 14.5\% de los agentes superó el percentil~90 de fecundidad (P90 = 5.0~hijos). Esto confirma la emergencia de una subpoblación diferenciada de agentes con alta aptitud reproductiva, que se separa cuantitativamente del resto de la población.
+
+\textbf{PI~2: ¿Hay linajes genealógicos más fértiles?} El 10\% más fértil de los fundadores concentró el 53.9\% de la descendencia total (mediana de hijos = 2.0). La alta concentración indica una distribución asimétrica de la fertilidad con cola derecha pronunciada, congruente con dinámicas de selección natural emergente.
+
+\textbf{PI~4: ¿Son los roles estables?} Los roles son \textbf{transitorios}: el coeficiente de variación máximo observado fue CV = 1.441, lo que indica altísima fluctuación temporal en la composición de roles a lo largo de la simulación. Ningún agente mantiene un rol fijo; la especialización es contextual y dependiente del estado instantáneo de sus satisfactores.
+
+\textbf{PI~5: ¿Existen donadores crónicos?} El 100\% de los agentes con balance energético negativo tuvo un balance \(\leq\) P10 = 0.0. Este resultado indica que todos los agentes que donan energía tienen un balance neto no positivo: no existe ningún agente que done de forma crónica y mantenga simultáneamente un balance positivo. El altruismo agota invariablemente las reservas del donador.
+
+\subsection{Linajes y Herencia Social (PI~6, 7, 8, 20)}
+
+\textbf{PI~6: ¿La reproducción joven acorta la vida?} La correlación de Spearman entre edad al primer nacimiento y longevidad fue \(r = -0.518\) (significativa). Los agentes que se reprodujeron jóvenes vivieron en promedio \textbf{94.6~años}, frente a los 67.8~años de los que se reprodujeron tardíamente. \textit{Este hallazgo es contraintuitivo respecto a la hipótesis original}: en el modelo, la capacidad de reproducción temprana es un marcador de alta aptitud bioenergética (el agente posee suficiente energía, seguridad y red social para reproducirse antes), lo que a su vez predice mayor longevidad. El costo fisiológico de la reproducción no supera el efecto de selección positiva asociado a la alta aptitud.
+
+\textbf{PI~7: ¿Los linajes extintos presentan patrones identificables?} El 0.0\% de las extinciones de linaje ocurrió tempranamente. La edad de fundación de los linajes sobrevivientes fue de 93.8~años en promedio. No se identificó ningún patrón diferenciador en los fundadores de linajes extintos, lo que sugiere que la extinción de linajes es en gran medida estocástica bajo las condiciones simuladas.
+
+\textbf{PI~8: ¿Más amigos implica mayor longevidad?} La correlación de Spearman entre número de amigos y longevidad fue \(r = 0.300\), con \(p = 0.1137\), resultado \textbf{no significativo} al nivel \(\alpha = 0.05\). La hipótesis de protección social vía amistades no se confirma estadísticamente en este conjunto de datos; sin embargo, el signo positivo de la correlación es consistente con la dirección esperada.
+
+\textbf{PI~20: ¿Los linajes más fértiles tienen menor mortalidad neonatal?} La correlación de Spearman entre fertilidad del linaje y mortalidad neonatal fue \(r = -0.507\) (\(p < 0.0001\)). Los linajes fértiles exhiben una tasa media de mortalidad neonatal de 0.458 (antes de los 12~años simulados), significativamente menor que la del resto. Esto indica que la alta aptitud reproductiva se transmite intergeneracionalmente, reduciendo la vulnerabilidad de la descendencia.
+
+\subsection{Geografía y Recursos (PI~3, 9, 10, 11, 13, 15, 16, 19)}
+
+\textbf{PI~3: ¿Qué impacto tiene la distribución espacial?} La mayor duración de simulación se observó en el escenario con recursos dispersos y agentes dispersos (\texttt{Rec=Disp\_Agt=Disp}), con 10\,800~ticks. La distribución aleatoria de ambos componentes favorece la supervivencia poblacional respecto a configuraciones concentradas.
+
+\textbf{PI~9: ¿Los parches más visitados (top-5) son renovables o no renovables?} El tipo de recurso dominante en el top-5 de parches más visitados fue \textit{Desconocido} en el 100\% de los casos. Este resultado refleja una limitación del sistema de clasificación de parches en el programa de análisis: no fue posible asignar una categoría de recurso a los parches con mayor tráfico bajo las condiciones de las simulaciones analizadas.
+
+\textbf{PI~10: ¿Emerge un corredor de tránsito?} El índice de Gini de visitas para el escenario de recursos dispersos fue de 0.107, indicando una distribución \textbf{relativamente uniforme} del tráfico espacial. No emergió un corredor de tránsito dominante: la concentración de visitas en los 5~parches más frecuentados fue mínima (1.1\%, véase PI~19), sin nodos de alta centralidad.
+
+\textbf{PI~11: ¿El agotamiento de recursos no renovables se correlaciona con caídas poblacionales?} La correlación de Pearson entre recursos no renovables y población fue de \(r = 0.780\) (mediana sobre réplicas), con el 100\% de las simulaciones mostrando \(p < 0.05\). Este es el hallazgo de mayor magnitud estadística del estudio: el agotamiento de recursos no renovables es el principal predictor temporal de la caída poblacional.
+
+\textbf{PI~13: ¿El KillSwitch genera extractores o colapso?} Las simulaciones con \texttt{KillSwitch=True} presentaron una duración \textbf{mayor en 10\,800 ticks} respecto a las condiciones sin extracción competitiva. Contrariamente a la hipótesis de que el KillSwitch precipitaría el colapso, el mecanismo actúa como estabilizador: al permitir que los agentes en estado crítico redistribuyan recursos de vecinos menos vulnerables, se prolonga la supervivencia agregada de la población.
+
+\textbf{PI~15: ¿Los recursos concentrados producen mayor desigualdad?} Contradiciendo la hipótesis, los recursos dispersos produjeron \textbf{mayor} desigualdad material: Gini(disperso) = 0.0788, Gini(concentrado) = 0.0000, diferencia = $-$0.0788. En el escenario concentrado, todos los agentes confluyen en la misma zona y tienen acceso simétrico a los mismos recursos, generando perfecta igualdad material. En el disperso, los agentes en ubicaciones con recursos superiores acumulan ventajas diferenciales.
+
+\textbf{PI~16: ¿La densidad frena la reproducción?} La correlación de Spearman entre densidad local y nacimientos fue \(r = 0.197\), resultado \textbf{no significativo}. La hipótesis de que la densidad actúa como anticonceptivo efectivo no se confirma en este conjunto de datos. El mecanismo de penalización por densidad afecta los satisfactores de seguridad y socialización, pero su efecto sobre la tasa de reproducción no alcanza significancia estadística.
+
+\textbf{PI~19: ¿El top-5 de parches concentra visitas?} La mayor concentración de visitas en el top-5 se observó en el escenario disperso, pero solo alcanzó el 1.1\% del total de visitas, confirmando la ausencia de nodos espaciales dominantes.
+
+\subsection{Desigualdad y Colapso (PI~12, 14)}
+
+\textbf{PI~12: ¿El índice de Gini predice la extinción?} Ninguna de las cinco simulaciones se extinguió de forma prematura atribuible al Gini. El índice de Gini por sí solo no predice el colapso en este conjunto de datos, posiblemente porque los valores de Gini observados (0.0--0.079) son bajos en términos absolutos y no alcanzan el umbral hipotético de desequilibrio crítico.
+
+\textbf{PI~14: ¿El Gini y el CV se disocian?} La correlación de Pearson entre el índice de Gini material y el coeficiente de variación relacional fue \(r = 0.390\). Ambas métricas de desigualdad \textbf{se mueven en la misma dirección}: cuando aumenta la desigualdad material, también lo hace la desigualdad en vínculos sociales, sin disociación.
+
+\subsection{Dinámica Poblacional (PI~17, 18)}
+
+\textbf{PI~17: ¿Existe oscilación cíclica tipo Lotka-Volterra?} Se detectaron \textbf{ciclos poblacionales} (resultado = \texttt{True}), pero \textbf{no se detectaron ciclos en los recursos renovables} (resultado = \texttt{False}). Esta asimetría sugiere que las oscilaciones poblacionales son endógenas al sistema de mortalidad-natalidad y no están acopladas con los ciclos de regeneración de recursos, a diferencia del modelo clásico de Lotka-Volterra.
+
+\textbf{PI~18: ¿Qué parámetros maximizan la diversidad de roles?} La mayor diversidad simultánea de roles se obtuvo con la combinación \texttt{KillSwitch=True} y \texttt{ResourcesConcentrated=False} (Shannon \(H = 0.791\)). Esta combinación genera suficiente variabilidad en los estados de los agentes como para mantener simultáneamente roles de intercambiador, extractor y donador, maximizando la heterogeneidad funcional de la población.
+% ====================
+% SECCIÓN 5.6: ANÁLISIS DEMOGRÁFICO INTEGRADO
+% ====================
+\section{Análisis Demográfico Integrado}
+\label{sec:analisis_demografico}
+
+\subsection{Ajuste al Modelo de Gompertz}
+
+El programa de análisis ajustó los datos de mortalidad al modelo de Gompertz, obteniendo los parámetros: \(K_0 = 64.45\) y \(d = 0.000451\). Estos valores caracterizan la función de hazard de mortalidad emergente del modelo:
+
+\begin{equation}
+h(t) = K_0 \cdot e^{d \cdot t}
+\label{eq:gompertz_resultado}
+\end{equation}
+
+\noindent La constante \(K_0 = 64.45\) representa la mortalidad basal a la edad cero, sustancialmente elevada respecto a datos demográficos reales (típicamente $<$1 por mil), lo que refleja que en el modelo simulado la mortalidad por inanición neonatal es alta. El coeficiente de aceleración \(d = 0.000451\) indica que el riesgo de muerte se duplica aproximadamente cada \(\ln(2)/0.000451 \approx 1\,538\) días simulados ($\approx$4.2~años). La media aritmética de esperanza de vida obtenida (\(\bar{e}_0 = 76.83\)~años) es consistente con los parámetros Gompertz ajustados, y refleja el resultado combinado de la mortalidad neonatal elevada y la supervivencia prolongada de los agentes que superan la infancia.
+
+\subsection{Balance Demográfico y Viabilidad Poblacional}
+
+La relación entre natalidad bruta y mortalidad bruta en todas las réplicas (Tabla~\ref{tab:tasas_sims}) confirma que bajo las condiciones analizadas la población artificial es \textbf{demográficamente inviable}: la mortalidad supera a la natalidad en promedio 7.2 veces. El ERP promedio de 181.6\% (Tabla~\ref{tab:erp_sims}) indica que la estructura etaria emergente está distorsionada respecto a una población estacionaria de referencia, con sobrerepresentación de los grupos extremos (jóvenes menores de 14~años y mayores de 65~años) y subrepresentación del grupo en edad de máxima capacidad reproductiva y productiva (15--64~años).
+
+Esta disfunción demográfica tiene causas identificables en el diseño del modelo: (a)~los 1\,000 unidades de recursos no renovables se agotan durante la primera mitad de la simulación, disparando la mortalidad por insatisfacción de seguridad; (b)~el costo metabólico de los adultos en edad fértil (\(\Delta E = -0.05\) diario) es el más alto en términos absolutos; (c)~el umbral de reproducción (satisfacción simultánea de energía, seguridad, social y disponibilidad de pareja) restringe severamente la natalidad. Estos tres factores conjuntos producen el balance demográfico negativo observado.
+
+\subsection{Longevidad: Distribución Bimodal}
+
+La divergencia consistente entre la media (\(\bar{e}_0 \approx 77\)~años) y la mediana (\(\approx 100\)~años) de la edad al morir, junto con la elevada desviación estándar (\(\approx 37\)~años), indica una distribución bimodal de la mortalidad compuesta por dos subpoblaciones:
+
+\begin{enumerate}
+\item \textbf{Mortalidad neonatal y juvenil} (0--12~años): agentes que no logran superar la fase de alta vulnerabilidad inicial, muriendo por inanición (satisfactor energético $\leq 0$) o por acumulación rápida de hazard (\(R_m\) elevado por edad extrema). Las edades mínimas observadas al morir (3.6--4.6~años) corresponden a esta población.
+\item \textbf{Mortalidad por longevidad extrema} ($\approx 100$~años): agentes que sobrevivieron mediante protección social (\textit{filtro OR}: autorrealización o vínculo vivo) y acumularon riesgo hasta el umbral de ruleta rusa (100~años, probabilidad = 0.10 por tick). La mediana $\approx 100$~años confirma que la mayoría de las muertes ocurren en este grupo.
+\end{enumerate}
+
+Esta distribución bimodal no es un artefacto computacional sino una propiedad emergente del modelo: refleja que el mecanismo de protección social es altamente efectivo para los agentes con red de vínculos activa, pero inoperante para los que nacen sin red o la pierden en los primeros ticks de vida.
+% ====================
+% SECCIÓN 5.7: DISCUSIÓN
+% ====================
+\section{Discusión}
+\label{sec:discusion}
+
+Los resultados obtenidos permiten evaluar las hipótesis planteadas en el Capítulo~1 frente a los datos generados por el modelo.
+
+\textbf{H1 — Acceso estable a recursos básicos fomenta cooperación.} Confirmada parcialmente. El mecanismo \texttt{KillSwitch}, que habilita la extracción competitiva entre agentes, extendió la duración de las simulaciones (+10\,800 ticks), indicando que la redistribución forzada de recursos —aunque asimétrica— es más favorable para la supervivencia colectiva que la ausencia de intercambio. La correlación entre recursos no renovables y población (\(r = 0.780\)) confirma que el acceso a recursos es el determinante primario de la dinámica poblacional.
+
+\textbf{H2 — La escasez genera competencia y afecta la estabilidad poblacional.} Confirmada. El agotamiento de recursos no renovables predice con alta fidelidad las caídas poblacionales. Sin embargo, la relación no es lineal ni instantánea: la población responde con retardo al agotamiento de recursos, sugiriendo que los mecanismos de protección social actúan como amortiguador temporal.
+
+\textbf{H3 — La densidad actúa como factor de estrés que penaliza seguridad y socialización.} Parcialmente confirmada. Las penalizaciones por densidad se aplican mecánicamente cuando $\rho_{\text{local}} > \rho^* = 0.25$~agentes/celda, pero su efecto sobre la tasa de reproducción agregada no alcanzó significancia estadística (\(r = 0.197\), PI~16). Esto sugiere que la densidad actúa como estresor individual pero no modifica el comportamiento reproductivo colectivo bajo las condiciones analizadas.
+
+\textbf{H4 — La dinámica poblacional se ajusta al modelo de Gompertz.} Confirmada. El ajuste produjo parámetros coherentes (\(K_0 = 64.45\), \(d = 0.000451\)), y la esperanza de vida media emergente (\(\bar{e}_0 = 76.83\)~años) es consistente con los valores predichos por esta función de hazard.
+
+\textbf{H5 — La edad promedio inicial y la distribución espacial de recursos interactúan significativamente.} Parcialmente explorada. Las cinco simulaciones analizadas varían la edad promedio inicial (\texttt{edad\_objetivo} = 1, 2 y 7 años) bajo una única distribución espacial (aleatoria). Los datos muestran una tendencia: las simulaciones con mayor edad inicial presentaron mayor duración (37.4 años para \texttt{edad\_objetivo=7} vs.\ 23.4~años para \texttt{edad\_objetivo=1}), consistente con la hipótesis. La interacción entre ambos factores no pudo evaluarse estadísticamente al no contar con réplicas de la condición concentrada.
+
+\textbf{H6 — Los mecanismos de normalización producen patrones demográficos cualitativamente distintos.} No evaluada en el presente análisis, pues las cinco simulaciones utilizaron exclusivamente la normalización por percentiles. La comparación con normalización por promedios o máximos queda como línea de trabajo futuro (véase Capítulo~6).
+
+\textbf{H7 — La distribución inicial de edades, controlada mediante el algoritmo iterativo, determina la trayectoria demográfica de largo plazo.} Apoyada cualitativamente. Las diferencias en duración entre simulaciones con distintos \texttt{edad\_objetivo} (Tabla~\ref{tab:panorama_sims}) muestran que la composición etaria inicial tiene efectos medibles sobre la resiliencia poblacional, en la dirección predicha por la hipótesis.
+
+Los resultados también revelan hallazgos inesperados. El más notable es la inversión del efecto esperado en PI~6: los agentes que se reprodujeron jóvenes vivieron más tiempo (94.6 vs.\ 67.8~años), contrariamente a la hipótesis de que la reproducción temprana acorta la vida. Este resultado es compatible con un efecto de selección positiva: la capacidad de reproducción temprana es señal de alta aptitud bioenergética que también predice longevidad, enmascarando el costo fisiológico de la reproducción. Asimismo, la ausencia de correlación significativa entre amistades y longevidad (PI~8) sugiere que el mecanismo de protección social opera de forma umbral (basta un solo vínculo vivo para activar el filtro de protección OR) más que de forma gradual proporcional al número de amistades.
+% ====================
+% CAPÍTULO 6: CONCLUSIONES FINALES
+% ====================
+\chapter{Conclusiones Finales}
+\label{cap:conclusiones}
+
+\section{Síntesis de Hallazgos}
+
+Esta tesis desarrolló un modelo basado en agentes (MBA) que operacionaliza la jerarquía de necesidades de Maslow como un sistema complejo adaptativo, implementado en Python~3 con el framework Mesa. A continuación se sintetizan los hallazgos más relevantes:
+
+\begin{enumerate}
+\item \textbf{Viabilidad demográfica negativa bajo los parámetros base.} En las cinco réplicas analizadas, la mortalidad bruta superó a la natalidad bruta en una proporción promedio de 7.2:1 (mortalidad media = 477.7 por mil; natalidad media = 66.7 por mil), produciendo un crecimiento natural de $-411.0$ por mil. Ninguna réplica registró crecimiento poblacional neto positivo. La población es demográficamente inviable bajo los parámetros por defecto, lo que constituye un resultado informativo: establece las condiciones límite del modelo e identifica los parámetros críticos que deben modificarse para producir poblaciones sostenibles.
+
+\item \textbf{Los recursos no renovables son el principal determinante del colapso.} La correlación entre el agotamiento de recursos no renovables y la caída poblacional fue de \(r = 0.780\) (significativa en el 100\% de las réplicas), el indicador de mayor magnitud observado en el estudio. Este hallazgo confirma la relevancia operacional de la Tragedia de los Comunes \cite{Hardin1968} en el modelo: la extracción individual no coordinada de un recurso común agota el bien colectivo y precipita el declive poblacional.
+
+\item \textbf{El mecanismo de KillSwitch prolonga la supervivencia.} Contrariamente a la hipótesis de que la extracción competitiva precipitaría el colapso, el \texttt{KillSwitch} extendió la duración de las simulaciones en hasta 10\,800~ticks. La redistribución forzada de recursos de agentes en estado crítico actúa como mecanismo de resiliencia colectiva emergente, retrasando la extinción.
+
+\item \textbf{La especialización reproductiva emerge como propiedad del sistema.} El 14.5\% de los agentes superó el percentil~90 de fecundidad, y el 10\% más fértil concentró el 53.9\% de la descendencia total. Esta concentración reproductiva es una emergencia no programada explícitamente: deriva de la interacción entre los índices \(R_r\), las condiciones iniciales y la heterogeneidad estocástica.
+
+\item \textbf{La aptitud reproductiva temprana no acorta la vida.} Contrariamente a la hipótesis teórica, la reproducción temprana se asoció con mayor longevidad (\(r = -0.518\)): agentes que se reprodujeron jóvenes vivieron en promedio 94.6~años, frente a 67.8~años de los tardíos. Este resultado es coherente con un modelo de selección positiva donde la alta aptitud bioenergética simultáneamente habilita la reproducción temprana y predice la longevidad.
+
+\item \textbf{La distribución bimodal de la mortalidad revela la efectividad del filtro de protección social.} La mayoría de los agentes murió a los $\approx$100~años (ruleta rusa), mientras que una minoría murió en la infancia por inanición. El mecanismo de protección OR (autorrealización o vínculo vivo) fue altamente efectivo para los agentes con red social activa, pero inoperante para los neonatos que no la habían formado aún.
+
+\item \textbf{La esperanza de vida emergente fue de 76.83 años}, con un ajuste Gompertz de \(K_0 = 64.45\) y \(d = 0.000451\), confirmando la H4.
+
+\item \textbf{Los roles son transitorios}, con CV = 1.441, confirmando que no emerge especialización de roles estable en el conjunto de parámetros analizado.
+\end{enumerate}
+
+\section{Aportaciones al Campo}
+
+Este trabajo realiza las siguientes contribuciones al campo de las ciencias de la complejidad y al modelado basado en agentes de sistemas sociales:
+
+\begin{enumerate}
+\item \textbf{Operacionalización dinámica de la jerarquía de Maslow.} Se transformó una teoría psicológica cualitativa y estática en una teoría ejecutable (\textit{executable theory}) que genera datos dinámicos sobre la satisfacción de necesidades, la formación de redes sociales y la dinámica poblacional. El modelo puede usarse como laboratorio virtual para probar hipótesis derivadas de la teoría de Maslow sin los costos éticos y logísticos de los estudios longitudinales con humanos.
+
+\item \textbf{Formalización de dos índices multidimensionales.} Los índices $R_m$ (riesgo de muerte, 9 factores) y $R_r$ (aptitud reproductiva, 9 factores) constituyen una propuesta formal para la cuantificación probabilística de la mortalidad y la fecundidad condicionadas por la satisfacción de necesidades. Su simetría de diseño (3+/6$-$ vs.\ 6+/3$-$) es una contribución metodológica explícita.
+
+\item \textbf{Identificación del trilema epistemológico en modelos adaptativos endógenos.} Durante el desarrollo se identificó una paradoja estructural: no es posible diseñar un sistema de referencia que sea simultáneamente adaptativo, estable y sin parámetros externos. Esta limitación, documentada en la Sección~\ref{sec:dilema_epistemologico}, es transferible a cualquier modelo social con referencia dinámica endógena.
+
+\item \textbf{Implementación del espacio físico como recurso.} La extensión de densidad, basada en estándares internacionales \cite{Sphere2018, ONUHABITAT2019}, incorpora el espacio como factor de estrés con consecuencias demográficas cuantificables, superando el tratamiento del espacio como mero escenario en los modelos clásicos.
+\end{enumerate}
+
+\section{Limitaciones}
+
+\begin{enumerate}
+\item \textbf{Muestra de análisis reducida.} Las cinco simulaciones analizadas corresponden a la fase exploratoria del Escenario~E1 (distribución aleatoria, KillSwitch habilitado, percentiles) con tres valores de edad promedio inicial. El diseño experimental completo contempla siete escenarios (véase Sección~\ref{sec:escenarios}) con un total de 100 simulaciones en dos condiciones de edad promedio inicial; los resultados aquí presentados son preliminares y las conclusiones deben interpretarse como exploratorias. Las restricciones de capacidad de cómputo ---disponibilidad limitada de dos computadoras portátiles personales con procesadores AMD Ryzen 5 y 7--- impidieron completar el experimento dentro del período de redacción.
+
+\item \textbf{Crecimiento natural negativo como resultado emergente.} El crecimiento natural negativo observado ($-411.0$ por mil) indica que bajo los parámetros de la fase exploratoria la mortalidad supera a la natalidad en proporción de 7.2:1. Este resultado no es un defecto del modelo sino una propiedad emergente del sistema bajo las condiciones específicas del Escenario~E1 (edad inicial joven, \texttt{KillSwitch=True}, recursos dispersos); constituye en sí mismo un hallazgo que establece las condiciones límite del modelo. Los escenarios E2--E7 del diseño propuesto en la Sección~\ref{sec:escenarios} explorarán sistemáticamente las condiciones bajo las cuales emerge un balance demográfico distinto.
+
+\item \textbf{Clasificación de recursos no resuelta.} La incapacidad del programa de análisis para clasificar el tipo de recurso en los parches más visitados (PI~9, resultado ``Desconocido'') es una limitación técnica del código de análisis que debe resolverse en versiones futuras.
+
+\item \textbf{Ausencia de validación cruzada con datos empíricos humanos.} Por su naturaleza generativa y teórica, el modelo no fue calibrado contra datos demográficos de poblaciones humanas. Ello se debe a que las condiciones del modelo ---aislamiento total, sin tecnología acumulada, dependencia directa del entorno--- no tienen equivalente en ninguna base de datos demográfica disponible. La estrategia de validación adoptada, descrita en la Sección~\ref{sec:validacion_demografica}, utiliza en su lugar datos de mamíferos sociales en poblaciones aisladas monitoreadas.
+
+\item \textbf{Mundo toroidal sin geografía heterogénea.} La cuadrícula toroidal homogénea de 30$\times$30 celdas simplifica el entorno real. La incorporación de geografía heterogénea (barreras, corredores, gradientes de recursos) podría producir patrones espaciales más ricos y más cercanos a los observados en sistemas socioecológicos reales.
+
+\item \textbf{Recursos no renovables sin sustitución tecnológica.} El modelo asume que los recursos no renovables se agotan sin ningún mecanismo de sustitución, innovación o descubrimiento de nuevas fuentes. Esta simplificación modela el escenario de colapso análogo al de la Isla de Pascua, donde la sociedad Rapa Nui no desarrolló alternativas al recurso crítico agotado (madera para construcción y rituales) a tiempo. La evidencia histórica general muestra que las sociedades suelen responder al agotamiento de un recurso con cambios tecnológicos que amplían el conjunto disponible ---del sílex al bronce, del carbón al petróleo, del petróleo a las energías renovables---. Esta capacidad de sustitución tecnológica endógena no está modelada y limita la generalización de los resultados sobre dinámica de largo plazo.
+
+\item \textbf{Series temporales insuficientes para detección de ciclos (PI~22).} La detección de oscilación cíclica tipo Lotka-Volterra requiere un mínimo de 100 registros (5\,000~ticks). Las simulaciones con \texttt{edad\_objetivo=5} se extinguen antes, produciendo a lo sumo 72 registros. Esta limitación desaparece con \texttt{edad\_objetivo=25} o superior.
+
+\item \textbf{Hipótesis H6 no evaluada.} La ausencia de réplicas con normalización por promedios o por máximos impidió contrastar la hipótesis de que el tipo de normalización produce patrones demográficos cualitativamente distintos. Este punto queda pendiente para el experimento factorial completo.
+
+\item \textbf{\texttt{edad\_objetivo} controla la media, no la estructura de cohortes.} El parámetro de edad inicial fija la \emph{media} de la distribución de edades de la población fundadora, no su estructura por cohortes ni su razón de dependencia. En consecuencia, regímenes de media muy baja (\texttt{edad\_objetivo=5}) resultan demográficamente incoherentes con un asentamiento fundacional ---equivaldrían a una población compuesta casi exclusivamente por menores, sin adultos que la sostengan---, mientras que \texttt{edad\_objetivo=25} produce una estructura de partida plausible. Una versión futura podría controlar directamente la estructura de cohortes (por ejemplo, mediante una razón de dependencia objetivo) en lugar de la media.
+
+\item \textbf{Invalidación de corridas previas por corrección del mecanismo social.} Durante el desarrollo se identificó y corrigió un defecto que impedía localizar agentes por identificador, lo que mantuvo inertes tanto la formación de amistades como la protección social/familiar (filtro OR) en todas las corridas anteriores. Al restaurarse ambos mecanismos ---junto con la reimplementación emergente de la amistad y el agotamiento efectivo de recursos no renovables--- el comportamiento demográfico del modelo cambió de forma sustancial. Por ello, el experimento OFAT completo debe re-ejecutarse bajo la versión corregida; los resultados demográficos previos a dicha corrección no son comparables con los de la versión vigente.
+\end{enumerate}
+
+\section{Líneas de Investigación Futuras}
+
+\begin{enumerate}
+\item \textbf{Completar el experimento propuesto.} Ejecutar las 50 simulaciones pendientes del diseño OFAT de siete escenarios descrito en la Sección~\ref{sec:escenarios}, contemplando dos condiciones de edad promedio inicial (\texttt{edad\_objetivo=5} y \texttt{edad\_objetivo=25}) para cada escenario, más 10 réplicas de E7 con \texttt{edad\_objetivo=40}. Una vez completado, comparar los escenarios del Nivel~A mediante la prueba U de Mann-Whitney \cite{MannWhitney1947} e interpretar los del Nivel~B en términos de magnitud del efecto.
+
+\item \textbf{Evaluar el efecto del tipo de normalización (H6).} El Escenario~E6 del diseño propuesto ejecutará réplicas con normalización por promedios para contrastar los patrones demográficos emergentes respecto a la normalización por percentiles de E1.
+
+\item \textbf{Calibrar parámetros para viabilidad demográfica.} Identificar las combinaciones de parámetros (densidad de recursos renovables, tasa metabólica, umbrales reproductivos) que producen crecimiento natural neutro o positivo, como condición mínima para estudiar la emergencia de estructuras sociales estables.
+
+\item \textbf{Extender el análisis a preguntas de escala meso.} Examinar la emergencia de estructuras de red (centralidad, modularidad, coeficiente de agrupamiento) y su relación con la resiliencia poblacional.
+
+\item \textbf{Incorporar transmisión cultural de umbrales.} Implementar herencia de umbrales hedónicos de padres a hijos con variación, para explorar si la Escalada Hedónica se amplifica o se amortigua intergeneracionalmente.
+
+\item \textbf{Incorporar sustitución tecnológica de recursos no renovables.} Agregar un mecanismo por el cual la presión de agotamiento de un recurso no renovable desencadene, con cierta probabilidad, la aparición de un recurso sustituto ---modelando el tránsito tecnológico histórico---. Esto permitiría explorar si el modelo puede sostener poblaciones a largo plazo bajo diferentes regímenes de innovación, y contrastar el escenario de colapso tipo Isla de Pascua con escenarios de resiliencia tecnológica.
+
+\item \textbf{Contrastar con datos de Isle Royale y otras poblaciones de referencia.} Una vez completado el experimento OFAT, sistematizar la comparación de los indicadores demográficos emergentes del modelo con los registros anuales de Isle Royale (lobos, 1959--presente), las ovejas Soay de St.~Kilda y los gorilas del Virunga, como referencia empírica de mamíferos sociales en sistemas aislados.
+
+\item \textbf{Comparar con estudios de comunidades pequeñas.} Contrastar las distribuciones de roles, la concentración reproductiva y los patrones de longevidad emergentes con estudios antropológicos de comunidades de cazadores-recolectores, que comparten con el modelo la escala de población (20--200~individuos) y la dependencia directa del entorno.
+
+\item \textbf{Ampliar el diseño OFAT con los nuevos factores del mecanismo social.} La reimplementación emergente de la amistad introduce factores manipulables que antes no existían: el criterio de formación (\texttt{UMBRAL\_AMISTAD\_TIPO}: por percentil frente a valor fijo), el criterio de olvido (\texttt{AMISTAD\_OLVIDO\_TIPO}), la activación del cupo cognitivo y la conmutación de la transmutación (\texttt{TRANSMUTATION\_SWITCH}). Cada uno constituye un brazo experimental que permite contrastar la variante emergente contra su equivalente de parámetro fijo, y estudiar el efecto de la capacidad social limitada sobre la resiliencia poblacional. El diseño OFAT puede así crecer de manera controlada, un factor a la vez, para aislar la contribución de cada componente del mecanismo social.
+
+\item \textbf{Determinar si la supervivencia poblacional bajo el mecanismo de mortalidad logística (FIX-AE) es indefinida o solo prolongada.} El rediseño del sistema de mortalidad --- que sustituye el ranking por cuantiles por una función logística sobre razones de los satisfactores del agente frente a la mediana de la población fundadora --- permitió que la población sobreviviera sin el filtro de protección social, revirtiendo el colapso casi inmediato observado bajo el mecanismo de ranking. Corridas piloto sin límite de ticks (tres semillas independientes, misma configuración) mostraron supervivencia de entre 126 y 202 años simulados, con cientos de nacimientos y varias generaciones completas; dos de las tres se extinguieron finalmente, mientras que la tercera fue detenida manualmente con población viva. Estos tres casos no bastan para determinar si la extinción es un desenlace eventual inevitable del sistema o si existen regímenes de parámetros o semillas bajo los cuales la población se estabiliza de forma indefinida. Resolver esta pregunta requiere un número mayor de réplicas independientes ejecutadas sin límite de ticks hasta su desenlace natural, lo cual excede la capacidad de cómputo disponible durante el periodo de redacción de este trabajo y se propone como línea de investigación futura.
+\end{enumerate}
+
+% ====================
+% APÉNDICE: GLOSARIO DE TÉCNICAS ANALÍTICAS
+% ====================
+\appendix
+\chapter{Glosario de Técnicas Analíticas}
+\label{ap:tecnicas}
+
+Este apéndice describe brevemente cada técnica analítica utilizada en la tesis, orientado a lectores de disciplinas distintas a la estadística o la dinámica de sistemas.
+
+\section*{Índice de Gini}
+Mide la desigualdad en la distribución de un recurso entre los miembros de una población \cite{WikiGini}. Varía de 0 (todos tienen exactamente lo mismo) a 1 (una sola persona tiene todo). Se calcula como el área entre la curva de Lorenz (distribución acumulada real) y la línea de perfecta igualdad. En este trabajo se aplica a los recursos materiales (energía + seguridad) de los agentes.
+
+\section*{Coeficiente de Variación (CV)}
+Mide la dispersión relativa de una variable: es la desviación estándar dividida entre la media, expresada como proporción o porcentaje \cite{WikiCV}. Permite comparar la variabilidad entre variables con distintas unidades o escalas. En este trabajo se usa para medir la desigualdad relacional (variabilidad de vínculos sociales y autoestima) y la estabilidad de los roles a lo largo del tiempo.
+
+\section*{Correlación de Pearson ($r$)}
+Mide el grado de asociación lineal entre dos variables continuas \cite{WikiPearson}. Varía de $-1$ (relación inversa perfecta) a $+1$ (relación directa perfecta), con $0$ indicando ausencia de relación lineal. Asume que ambas variables siguen distribuciones aproximadamente normales. Se usa aquí para la relación entre recursos no-renovables y población (PI~15), y entre Gini material y CV relacional (PI~19).
+
+\section*{Correlación de Spearman ($\rho$)}
+Versión no paramétrica de la correlación de Pearson: en lugar de los valores originales, opera sobre los rangos (posición en el ordenamiento) \cite{WikiSpearman}. No asume distribución normal, por lo que es más robusta cuando los datos son asimétricos o contienen valores extremos. Se usa para relaciones entre variables emergentes del modelo (reproducción joven y longevidad, amistades y longevidad) donde no puede garantizarse la normalidad.
+
+\section*{Prueba U de Mann-Whitney}
+Prueba no paramétrica para comparar dos grupos independientes \cite{WikiMannWhitney}. Evalúa si los valores de un grupo tienden a ser mayores que los del otro sin asumir distribución normal. Equivale a preguntar: si se escoge un elemento al azar de cada grupo, ¿con qué frecuencia el del grupo~A supera al del grupo~B? Se usa en la comparación formal entre escenarios (Nivel~A del diseño OFAT).
+
+\section*{Índice de Shannon ($H$)}
+Mide la diversidad o entropía de una distribución categórica: $H = -\sum p_k \log p_k$, donde $p_k$ es la proporción de la categoría $k$ \cite{WikiShannon}. Vale 0 cuando todos los individuos pertenecen a la misma categoría, y alcanza su máximo $\log(K)$ cuando las $K$ categorías están perfectamente equipartidas. En este trabajo se aplica a los cuatro roles de los agentes para cuantificar la diversidad funcional de la población.
+
+\section*{Transformada Rápida de Fourier (FFT)}
+Algoritmo que descompone una serie temporal en sus frecuencias componentes, identificando si la señal contiene oscilaciones periódicas y a qué período \cite{WikiFFT}. Análogo a separar un sonido complejo en sus notas individuales. En este trabajo se aplica a la serie temporal de población para detectar ciclos tipo Lotka-Volterra (PI~22), si la duración de la simulación es suficiente (mínimo 5\,000~ticks).
+
+\section*{Autocorrelación}
+Mide la correlación de una serie temporal consigo misma con un retardo $k$: qué tan parecido es el valor en el tick $t$ al valor en el tick $t-k$ \cite{WikiAutocorrelation}. Si la autocorrelación presenta picos regulares en ciertos retardos, indica periodicidad. Es el paso previo a la FFT en el análisis de PI~22.
+
+\section*{Modelo de Gompertz}
+Ecuación que describe la mortalidad humana como función exponencial del envejecimiento: $\mu(a) = K_0 e^{da}$ \cite{WikiGompertz, Gompertz1825}, donde $\mu(a)$ es la tasa de mortalidad a la edad $a$, $K_0$ es la tasa basal y $d$ es la velocidad de envejecimiento. Introduce la idea de que el riesgo de morir se multiplica con la edad. En este trabajo se usa para ajustar la distribución de edades de muerte observada en las simulaciones.
+
+\section*{Hazard Acumulado}
+En modelos de supervivencia, el \textit{hazard} es la probabilidad instantánea de que un evento (muerte, reproducción) ocurra en el siguiente instante, dado que no ha ocurrido aún \cite{WikiHazard}. El hazard acumulado suma estas probabilidades en el tiempo; cuando alcanza 1.0 el evento ocurre. En este trabajo, cada agente acumula hazard de muerte y de reproducción en cada período semanal simulado (7~ticks).
+
+\section*{Curva de Kaplan-Meier}
+Estimador no paramétrico de la función de supervivencia \cite{WikiKaplanMeier}: calcula la probabilidad de sobrevivir más allá de cada punto de tiempo observado, incluyendo casos censurados (individuos que no han muerto al final del período de observación). Produce una curva escalonada que permite comparar la longevidad entre grupos sin asumir ninguna distribución subyacente.
+
+\section*{Diseño OFAT (\textit{One Factor At a Time})}
+Estrategia experimental en la que solo se varía un factor en cada condición experimental, manteniendo todos los demás constantes \cite{WikiOFAT}. Permite aislar el efecto de cada factor individualmente. Su limitación es que no captura interacciones entre factores. En este trabajo se aplica para comparar los efectos individuales de KillSwitch, concentración de recursos, concentración de agentes, normalización y edad promedio inicial.
+
+\section*{Modelo Basado en Agentes (MBA / ABM)}
+Paradigma de modelado computacional en el que el sistema se representa como una colección de agentes autónomos que siguen reglas locales simples \cite{WikiABM}. El comportamiento global (emergente) no está programado explícitamente: surge de las interacciones entre agentes y entre agentes y su entorno. Es especialmente adecuado para modelar sistemas sociales donde la heterogeneidad individual y las interacciones locales son fundamentales.
+
+\section*{Sistema Complejo Adaptativo (SCA)}
+Sistema compuesto por múltiples agentes que interactúan, se adaptan a su entorno y entre sí, y producen patrones colectivos que no pueden predecirse sumando el comportamiento individual de sus partes \cite{WikiSCA}. Características centrales: emergencia, autoorganización, no linealidad y sensibilidad a condiciones iniciales. La jerarquía de Maslow operacionalizada como MBA es un ejemplo de SCA.
+
+\section*{Dinámica Lotka-Volterra}
+Sistema de ecuaciones diferenciales que describe la dinámica conjunta de dos poblaciones en relación de depredación \cite{WikiLotkaVolterra}: cuando la presa abunda el depredador crece; cuando el depredador es abundante la presa escasea; el colapso de la presa hace escasear al depredador, permitiendo que la presa se recupere. Produce oscilaciones cíclicas desfasadas. En este trabajo, el equivalente son los recursos renovables (presa) y la población de agentes (depredador).
+
+% ====================
+% BIBLIOGRAFÍA
+% ====================
+\bibliographystyle{plainnat}
+\bibliography{referencias}
+\end{document}
