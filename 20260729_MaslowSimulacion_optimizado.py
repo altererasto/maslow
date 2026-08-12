@@ -3969,36 +3969,46 @@ class TurtleAgent(Agent):
 
     def _calcular_probabilidad_reproduccion_logistica_semilla(self):
         """
-        20260811 (v2, decidido con el usuario) — crías_factor CAMBIA DE SIGNO
-        en esta ecuación: pasa de "riesgo" (penaliza reproducir de nuevo) a
-        formar parte de "protección" (más hijos → más probabilidad de
-        reproducirse otra vez). Justificación del usuario: crías_factor habla
-        de fecundidad demostrada, y debe fomentar tanto la reproducción como
-        la muerte (desgaste fisiológico), no la reproducción y la muerte en
-        direcciones opuestas como estaba.
+        20260811 (v3, decidido con el usuario) — REVERTIDO el cambio de
+        signo de v2 (que duró una sola corrida de prueba). Vuelve al diseño
+        original: crías_factor es RIESGO en las dos ecuaciones — a favor de
+        la muerte, en contra de la reproducción. Confirmado explícitamente
+        por el usuario tras ver el resultado de v2 (34 nacimientos en vez de
+        22, pero extinción igual de rápida — más movimiento, no más
+        sostenibilidad) y la advertencia metodológica que se dejó en v2.
 
-        🐛/⚠️ ADVERTENCIA METODOLÓGICA (dejada explícita a petición de
-        Claude, no del usuario — el usuario pidió el cambio con esta
-        advertencia ya sobre la mesa, decisión consciente, no un descuido):
-        la literatura demográfica real (razón de progresión de paridad —
-        probabilidad de tener OTRO hijo dado que ya se tienen N) muestra el
-        patrón EMPÍRICO CONTRARIO en poblaciones humanas: cada hijo adicional
-        reduce la probabilidad del siguiente, no la aumenta. Este cambio aleja
-        deliberadamente al modelo de ese patrón — documentado aquí para que
-        quede claro en la tesis que fue una decisión de diseño, no un intento
-        fallido de replicar demografía real. La muerte SÍ sigue alineada con
-        literatura real (costo de la reproducción — Williams 1966, Stearns
-        1992): crías_factor no cambia de signo en
-        `_calcular_probabilidad_muerte_logistica_semilla`, solo aquí.
+        Fundamento teórico (petición del usuario: cita completa para la
+        tesis en los dos lados):
 
-        Como consecuencia, YA NO se cumple la simetría exacta P_reproducción
-        = 1 − P_muerte que se verificó y confirmó unos turnos atrás (ver
-        changelog) — es intencional: ahora un agente con muchos hijos puede
-        tener AMBAS probabilidades elevadas a la vez, no una a costa de la
-        otra.
+        Muerte — costo de la reproducción (biología evolutiva, teoría de
+        historias de vida): la energía invertida en reproducirse compite con
+        la energía disponible para el mantenimiento del propio cuerpo, y eso
+        acelera el deterioro fisiológico.
+          Williams, G. C. (1966). "Natural selection, the costs of
+          reproduction, and a refinement of Lack's principle." The American
+          Naturalist, 100(916), 687–690.
+          Stearns, S. C. (1992). The Evolution of Life Histories. Oxford
+          University Press. (modelo estándar de reparto de recursos entre
+          crecimiento, mantenimiento y reproducción — marco dominante en
+          teoría de historias de vida).
 
-        D = (protección + log(crías_factor)) ; P_reproducción = 1/(1+e⁻ᴰ)
-        Antes (v1, hasta este cambio): D = protección − log(crías_factor).
+        Reproducción — razón de progresión de paridad (demografía): la
+        probabilidad de tener OTRO hijo, dado que ya se tienen N, decrece
+        empíricamente con cada hijo adicional en poblaciones humanas — pasar
+        de 0 a 1 hijo es sistemáticamente más común que de 3 a 4. Es el
+        patrón opuesto al que tendría v2 (premiar fecundidad ya demostrada
+        con más fecundidad futura).
+          Preston, S. H., Heuveline, P., & Guillot, M. (2001). Demography:
+          Measuring and Modeling Population Processes. Blackwell
+          Publishers. (capítulo dedicado a razones de progresión de
+          paridad — parity progression ratios — como herramienta estándar
+          para medir exactamente este patrón).
+
+        D_muerte = riesgo − protección (crías_factor dentro de riesgo, sin
+        cambios). D_reproducción = protección − riesgo (mismo crías_factor,
+        mismo riesgo, signo invertido respecto a muerte — la simetría
+        algebraica P_reproducción = 1 − P_muerte, verificada y confirmada
+        unos turnos atrás, vuelve a cumplirse exacto).
 
         El filtro de edad 12-55 se mantiene igual: binario e incondicional,
         no depende de FIX_AD_REPRO_RESTRINGIDA_EDAD.
@@ -4032,20 +4042,21 @@ class TurtleAgent(Agent):
         else:
             crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
 
-        # 20260811 v2: crías_factor se suma a protección (fomenta reproducir
-        # de nuevo) en vez de restarse como riesgo — ver docstring completo
-        # arriba para la justificación y la advertencia metodológica.
+        # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
+        # (resta), no protección. Ver docstring completo arriba (fundamento
+        # teórico: costo de la reproducción en muerte, razón de progresión
+        # de paridad en reproducción — las dos citadas para la tesis).
         proteccion = (
             log(max(PISO_LOG, razon_energy)) +
             log(max(PISO_LOG, razon_security)) +
             log(max(PISO_LOG, razon_social)) +
             log(max(PISO_LOG, razon_esteem)) +
             log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad)) +
-            log(max(PISO_LOG, crias_factor))
+            log(max(PISO_LOG, factor_amistad))
         )
+        riesgo = log(max(PISO_LOG, crias_factor))
 
-        D = proteccion
+        D = proteccion - riesgo
         P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
 
         self.probabilidad_reproduccion_actual = P_repro
