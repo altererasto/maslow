@@ -4056,7 +4056,58 @@ class TurtleAgent(Agent):
         )
         riesgo = log(max(PISO_LOG, crias_factor))
 
-        D = proteccion - riesgo
+        # 20260812 — corrección de dilución por candado de edad (idea del
+        # usuario, formalizada en log-momios en vez de multiplicar la
+        # probabilidad final).
+        #
+        # Problema que corrige: la probabilidad de MUERTE se evalúa sobre
+        # TODA la población viva; la de REPRODUCCIÓN solo sobre quienes
+        # están en edad fértil (12-55 años, filtro de arriba). Eso hace que
+        # el promedio poblacional de P(reproducción) esté artificialmente
+        # diluido frente al de P(muerte) — no porque cada agente fértil
+        # tenga peor suerte, sino porque hay agentes de fuera de rango que
+        # cuentan como 0 en el promedio de reproducción y no tienen
+        # contraparte equivalente en el de muerte. Confirmado con datos de
+        # la corrida 20260811_1229_validacion_completa.
+        #
+        # Analogía demográfica (no es un parámetro inventado): la razón
+        # (población total viva) / (población en edad fértil) es exactamente
+        # la razón entre la Tasa Bruta de Natalidad (nacimientos ÷ población
+        # total) y la Tasa General de Fecundidad (nacimientos ÷ población en
+        # edad fértil) — dos medidas estándar de demografía cuya relación se
+        # usa precisamente para reexpresar una tasa específica-por-edad como
+        # si aplicara a toda la población.
+        #   Preston, S. H., Heuveline, P., & Guillot, M. (2001). Demography:
+        #   Measuring and Modeling Population Processes. Blackwell
+        #   Publishers. (tasas crudas vs. tasas específicas por edad).
+        #   Poston, D. L., & Bouvier, L. F. (2010). Population and Society:
+        #   An Introduction to Demography. Cambridge University Press.
+        #   (Tasa Bruta de Natalidad vs. Tasa General de Fecundidad como
+        #   medidas estándar de fecundidad).
+        #
+        # Por qué se suma a D (log-momios) y NO se multiplica la
+        # probabilidad final: multiplicar P por la razón puede empujarla por
+        # encima de 1.0, y el recorte final a [0,1] aplasta de golpe a
+        # exactamente 1.0 a cualquier agente que se pase, borrando la
+        # diferencia entre agentes que ya venían con distinta protección
+        # individual. Sumar log(razón) a D dentro de la misma función
+        # logística usa el mismo mecanismo de suavizado que ya trae la
+        # curva para protección y riesgo (ver los `log(...)` de arriba): la
+        # probabilidad se acerca a 1.0 asintóticamente, nunca choca contra
+        # un muro, y sigue reflejando la protección propia de cada agente.
+        # No se le puso ningún tope adicional (número inventado tipo "2x" o
+        # "3x") porque el usuario señaló correctamente que sería arbitrario;
+        # el único límite que actúa es el [0,1] de la probabilidad misma,
+        # que no es opcional, es la definición de probabilidad.
+        agentes_vivos = self.model.get_agentes_vivos()
+        n_total_vivos = len(agentes_vivos)
+        n_fertil = sum(1 for a in agentes_vivos if (12 * 365) <= a.age <= (55 * 365))
+        if n_fertil > 0 and n_total_vivos > 0:
+            correccion_dilucion_edad = log(n_total_vivos / n_fertil)
+        else:
+            correccion_dilucion_edad = 0.0
+
+        D = proteccion - riesgo + correccion_dilucion_edad
         P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
 
         self.probabilidad_reproduccion_actual = P_repro
