@@ -3969,12 +3969,36 @@ class TurtleAgent(Agent):
 
     def _calcular_probabilidad_reproduccion_logistica_semilla(self):
         """
-        20260811 RESTAURADA (decidido con el usuario — ver la nota gemela en
-        `_calcular_probabilidad_muerte_logistica_semilla`). Fórmula original
-        de FIX-AF: espejo exacto de FIX-AE, signo de D invertido. Activa del
-        5 al 10 de agosto, y de nuevo desde el 11.
+        20260811 (v2, decidido con el usuario) — crías_factor CAMBIA DE SIGNO
+        en esta ecuación: pasa de "riesgo" (penaliza reproducir de nuevo) a
+        formar parte de "protección" (más hijos → más probabilidad de
+        reproducirse otra vez). Justificación del usuario: crías_factor habla
+        de fecundidad demostrada, y debe fomentar tanto la reproducción como
+        la muerte (desgaste fisiológico), no la reproducción y la muerte en
+        direcciones opuestas como estaba.
 
-        D = protección − riesgo ; P_reproducción = 1 / (1 + e⁻ᴰ)
+        🐛/⚠️ ADVERTENCIA METODOLÓGICA (dejada explícita a petición de
+        Claude, no del usuario — el usuario pidió el cambio con esta
+        advertencia ya sobre la mesa, decisión consciente, no un descuido):
+        la literatura demográfica real (razón de progresión de paridad —
+        probabilidad de tener OTRO hijo dado que ya se tienen N) muestra el
+        patrón EMPÍRICO CONTRARIO en poblaciones humanas: cada hijo adicional
+        reduce la probabilidad del siguiente, no la aumenta. Este cambio aleja
+        deliberadamente al modelo de ese patrón — documentado aquí para que
+        quede claro en la tesis que fue una decisión de diseño, no un intento
+        fallido de replicar demografía real. La muerte SÍ sigue alineada con
+        literatura real (costo de la reproducción — Williams 1966, Stearns
+        1992): crías_factor no cambia de signo en
+        `_calcular_probabilidad_muerte_logistica_semilla`, solo aquí.
+
+        Como consecuencia, YA NO se cumple la simetría exacta P_reproducción
+        = 1 − P_muerte que se verificó y confirmó unos turnos atrás (ver
+        changelog) — es intencional: ahora un agente con muchos hijos puede
+        tener AMBAS probabilidades elevadas a la vez, no una a costa de la
+        otra.
+
+        D = (protección + log(crías_factor)) ; P_reproducción = 1/(1+e⁻ᴰ)
+        Antes (v1, hasta este cambio): D = protección − log(crías_factor).
 
         El filtro de edad 12-55 se mantiene igual: binario e incondicional,
         no depende de FIX_AD_REPRO_RESTRINGIDA_EDAD.
@@ -4008,17 +4032,20 @@ class TurtleAgent(Agent):
         else:
             crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
 
+        # 20260811 v2: crías_factor se suma a protección (fomenta reproducir
+        # de nuevo) en vez de restarse como riesgo — ver docstring completo
+        # arriba para la justificación y la advertencia metodológica.
         proteccion = (
             log(max(PISO_LOG, razon_energy)) +
             log(max(PISO_LOG, razon_security)) +
             log(max(PISO_LOG, razon_social)) +
             log(max(PISO_LOG, razon_esteem)) +
             log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad))
+            log(max(PISO_LOG, factor_amistad)) +
+            log(max(PISO_LOG, crias_factor))
         )
-        riesgo = log(max(PISO_LOG, crias_factor))
 
-        D = proteccion - riesgo
+        D = proteccion
         P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
 
         self.probabilidad_reproduccion_actual = P_repro
