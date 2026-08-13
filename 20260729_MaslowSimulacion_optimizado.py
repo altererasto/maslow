@@ -5090,6 +5090,73 @@ class TurtleAgent(Agent):
         if self.model.KillSwitch:
             energia_a_pasar = min(deficit_energy, self.recursos)
 
+        # ======================================================================
+        # 🐛 CORRECCIÓN 2026-08-12 (decidida con el usuario): Social y Esteem
+        # ya NO dependen de que además exista una transferencia real de
+        # Energy (energia_a_pasar > 0) entre self y vecino. Antes, TODA la
+        # sección 5 (ganancia de Social/Esteem) vivía adentro del
+        # `if energia_a_pasar > 0:` de abajo — así que una búsqueda de Social
+        # o Esteem que sí encontraba pareja válida podía no ganar nada si esa
+        # pareja no tenía además una oportunidad de trueque de Energy (vecino
+        # sin déficit de Energy, o self sin superávit) — un acoplamiento sin
+        # relación con Social ni Esteem. Verificado en el código: Social y
+        # Esteem no tienen ninguna otra vía de ganancia (ni parches ni dote
+        # post-nacimiento), así que este acoplamiento era el único cuello de
+        # botella real para reponerlos.
+        #
+        # Magnitud de Social: antes escalaba con `energia_a_pasar * 0.1`
+        # (dependía de cuánta Energy se movía); ahora, al no depender de
+        # Energy, usa `factor * 10` — la MISMA escala que ya usa Esteem
+        # (basada en la fuerza del vínculo, `factor` 0.1-0.4), sin inventar
+        # un número nuevo. A diferencia de Esteem, Social se mantiene
+        # SIEMPRE positiva (decisión ya vigente desde el 20260807: Social
+        # sube garantizado en cualquier intercambio, Esteem no).
+        #
+        # La transferencia de Energy/Security (abajo) sigue exactamente
+        # igual, gated por `energia_a_pasar > 0` — eso sí depende
+        # legítimamente de que haya Energy real que mover.
+        # ======================================================================
+        self.satisfactores["Social"] = min(100.0, self.satisfactores["Social"] + (factor * 10))
+        vecino.satisfactores["Social"] = min(100.0, vecino.satisfactores["Social"] + (factor * 10))
+
+        if tipo_interaccion is None or tipo_interaccion == "estima":
+            es_red = ((vecino in self.amigos) or (self in vecino.amigos) or
+                      (vecino.parent == self) or (self.parent == vecino) or
+                      (vecino in self.children) or (self in vecino.children))
+
+            if es_red:
+                signo_esteem_self = 1
+                signo_esteem_partner = 1
+            else:
+                signo_esteem_self = random.choice([1, -1])
+                signo_esteem_partner = random.choice([1, -1])
+
+            self.satisfactores["Esteem"] = min(100.0,
+                                               self.satisfactores["Esteem"] + (signo_esteem_self * (factor * 10)))
+            self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"])
+
+            vecino.satisfactores["Esteem"] = min(100.0, vecino.satisfactores["Esteem"] + (
+                    signo_esteem_partner * (factor * 10)))
+            vecino.satisfactores["Esteem"] = max(0.0, vecino.satisfactores["Esteem"])
+
+            if not hasattr(self.model, '_dbg_esteem'):
+                self.model._dbg_esteem = {'red_total': 0, 'red_pos': 0,
+                                          'extrano_total': 0, 'extrano_pos': 0}
+            _dbg_e = self.model._dbg_esteem
+            clave = 'red' if es_red else 'extrano'
+            _dbg_e[f'{clave}_total'] += 2
+            if signo_esteem_self == 1:
+                _dbg_e[f'{clave}_pos'] += 1
+            if signo_esteem_partner == 1:
+                _dbg_e[f'{clave}_pos'] += 1
+
+        self.model.total_intercambios_altruistas += 1
+
+        self.actuo_este_tick = True
+        if hasattr(vecino, 'actuo_este_tick'):
+            vecino.actuo_este_tick = True
+        self._formar_amistades_netlogo()
+
         if energia_a_pasar > 0:
             # 4. TRANSFERENCIA Y REGISTRO
             self.recursos = max(0.0, self.recursos - energia_a_pasar)
@@ -5158,100 +5225,9 @@ class TurtleAgent(Agent):
             registrar_cambio_energia_acumulativo(self.model, vecino.unique_id, self.unique_id, energia_a_pasar,
                                                  self.model.sim_id_actual)
 
-            # 5. ACTUALIZACIÓN DE NECESIDADES (Social y Estima) - MODIFICADO
-            # ======================================================================
-            # 🆕 MODIFICACIÓN 2026-02-16: SEPARAR EFECTOS SEGÚN TIPO DE INTERACCIÓN
-            # ======================================================================
-            # Siempre aumentar Social (base de cualquier interacción)
-            self.satisfactores["Social"] = min(100.0, self.satisfactores["Social"] + (energia_a_pasar * 0.1))
-            vecino.satisfactores["Social"] = min(100.0, vecino.satisfactores["Social"] + (energia_a_pasar * 0.1))
-
-            # Actualizar Estima SOLO si es interacción de tipo "estima" o no especificada (compatibilidad)
-            if tipo_interaccion is None or tipo_interaccion == "estima":
-                # ==============================================================
-                # 20260807 CORRECCIÓN ESTEEM (decidida con el usuario): antes el
-                # signo era SIEMPRE un volado 50/50 (random.choice([1,-1])) sin
-                # importar la relación — a diferencia de Social, que sube
-                # garantizado en cualquier intercambio, Esteem no tenía ningún
-                # componente con valor esperado positivo. Diagnóstico (20260807,
-                # 1,984 volados, semilla 20260730): 85.7% de los volados ocurren
-                # con un desconocido (no con la red), y en ambos grupos la tasa
-                # de positivos ya era ~50% — sin sesgo alguno hoy.
-                #
-                # Corrección: con la red (amigo, padre/hijo) el signo es SIEMPRE
-                # positivo — ya no es un volado. Con un desconocido, se conserva
-                # el volado 50/50 sin cambios. Esto mueve el promedio esperado
-                # del signo, sobre TODA la población, de 0 a +0.143 (0.143 =
-                # fracción medida de interacciones con la red; ver arriba) — un
-                # sesgo positivo real, aunque modesto, no cero como antes.
-                # ==============================================================
-                es_red = ((vecino in self.amigos) or (self in vecino.amigos) or
-                          (vecino.parent == self) or (self.parent == vecino) or
-                          (vecino in self.children) or (self in vecino.children))
-
-                if es_red:
-                    signo_esteem_self = 1
-                    signo_esteem_partner = 1
-                else:
-                    signo_esteem_self = random.choice([1, -1])
-                    signo_esteem_partner = random.choice([1, -1])
-
-                self.satisfactores["Esteem"] = min(100.0,
-                                                   self.satisfactores["Esteem"] + (signo_esteem_self * (factor * 10)))
-                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"])
-
-                vecino.satisfactores["Esteem"] = min(100.0, vecino.satisfactores["Esteem"] + (
-                        signo_esteem_partner * (factor * 10)))
-                vecino.satisfactores["Esteem"] = max(0.0, vecino.satisfactores["Esteem"])
-
-                # ==============================================================
-                # 🔍 DIAGNÓSTICO 2026-08-07: mismo contador que reveló el 85.7%
-                # de arriba — se conserva para poder medir el efecto de esta
-                # corrección en la próxima corrida (¿sigue igual la proporción
-                # red/desconocido, y qué pasa con el % de muertes con razón de
-                # Esteem<1?). Solo cuenta, no cambia ningún sorteo.
-                # ==============================================================
-                if not hasattr(self.model, '_dbg_esteem'):
-                    self.model._dbg_esteem = {'red_total': 0, 'red_pos': 0,
-                                              'extrano_total': 0, 'extrano_pos': 0}
-                _dbg_e = self.model._dbg_esteem
-                clave = 'red' if es_red else 'extrano'
-                _dbg_e[f'{clave}_total'] += 2
-                if signo_esteem_self == 1:
-                    _dbg_e[f'{clave}_pos'] += 1
-                if signo_esteem_partner == 1:
-                    _dbg_e[f'{clave}_pos'] += 1
-            # Si tipo_interaccion == "social", NO se modifica Estima
-            # ======================================================================
-
-            self.model.total_intercambios_altruistas += 1
-
-            # ======================================================================
-            # 🆕 MODIFICACIÓN: 2026-01-23 - SISTEMA DE CONTACTOS MEJORADO
-            # ======================================================================
-            # MOTIVO: El sistema actual no registra duplicados en contactos, haciendo
-            #         imposible contar frecuencias para formación de amistades
-            # CAMBIO: Añadir vecino.unique_id a contactos CON duplicados y reducir
-            #         umbral de 100 contactos a 10, y de 30 interacciones a 5
-            # ARCHIVOS NETLOGO DE REFERENCIA: Líneas ~1400-1420 (interactuar)
-            # ======================================================================
-            # REGISTRAR CONTACTO (CON DUPLICADOS PARA CONTAR FRECUENCIA)
-            # 20260716 FIX-I6: registro centralizado (ver _add_contacto).
-            # El límite deja de estar hardcodeado en 100 y pasa a leer
-            # MAX_CONTACTOS del modelo.
-            # 20260716 FIX-K7: el intercambio ES actividad. Se marcan ambas
-            # banderas y el registro lo hace _registrar_contactos_actividad()
-            # a nivel de modelo.
-            # 20260716 FIX-L2: se retira el _add_contacto() directo de aquí. Al
-            # registrar en este punto se saltaba el control de episodio y un
-            # intercambio sostenido volvía a contar un contacto por tick,
-            # reintroduciendo la saturación que FIX-L1 corrige.
-            self.actuo_este_tick = True
-            if hasattr(vecino, 'actuo_este_tick'):
-                vecino.actuo_este_tick = True
-
-            # Intentar formar amistad según lógica NetLogo (con umbrales reducidos)
-            self._formar_amistades_netlogo()
+            # Social/Esteem, contador de intercambios, contactos y amistad ya
+            # se resolvieron arriba (20260812), fuera de este gate — no
+            # depende de que haya habido transferencia de Energy.
 
     # 20260129 Se elimina _check_and_add_friend
 
