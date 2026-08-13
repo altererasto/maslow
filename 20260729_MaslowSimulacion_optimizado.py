@@ -6031,6 +6031,17 @@ class TurtleAgent(Agent):
             self.model._dbg_oportunista = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0}
         self.model._dbg_oportunista[tipo] += 1
 
+    def _reg_dbg_via_normal(self, necesidad_activa):
+        """
+        20260812 — mismo contador que _reg_dbg_oportunista pero para la vía
+        NO oportunista (búsqueda dirigida normal, `_ejecutar_busqueda`), para
+        poder comparar cuánto pesa cada vía por tipo de necesidad.
+        """
+        if not hasattr(self.model, '_dbg_via_normal'):
+            self.model._dbg_via_normal = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0}
+        if necesidad_activa in self.model._dbg_via_normal:
+            self.model._dbg_via_normal[necesidad_activa] += 1
+
     def _ejecutar_busqueda(self, necesidad_activa, destino_elegido):
         """
         Ejecuta la búsqueda hacia el destino elegido.
@@ -6170,6 +6181,7 @@ class TurtleAgent(Agent):
                 elif necesidad_activa == "Esteem":
                     # Interacción para estima CON efecto en Estima
                     self.interact(agente_destino, tipo_interaccion="estima")
+                self._reg_dbg_via_normal(necesidad_activa)
 
                 # 20260716 FIX-L5: se retira el _add_contacto() de aquí.
                 # FIX-I5 lo dejó registrando un contacto POR TICK al alcanzar al
@@ -6200,6 +6212,7 @@ class TurtleAgent(Agent):
                         self.interact(agente_destino, tipo_interaccion="social")
                     elif necesidad_activa == "Esteem":
                         self.interact(agente_destino, tipo_interaccion="estima")
+                    self._reg_dbg_via_normal(necesidad_activa)
 
                     # 20260716 FIX-L5: retirado (ver arriba). Solo se marca la
                     # actividad; el registro pasa por el barrido del modelo.
