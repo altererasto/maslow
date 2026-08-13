@@ -3808,15 +3808,28 @@ class TurtleAgent(Agent):
         else:
             crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
 
+        # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
+        # factor) — se guarda cada uno de los 7 términos por separado en
+        # `self`, antes de sumarlos, para que el modelo pueda promediarlos
+        # población-ancha en `step()` sin recalcular nada. Solo lectura,
+        # no cambia el sorteo.
+        self._term_muerte_energy = log(max(PISO_LOG, razon_energy))
+        self._term_muerte_security = log(max(PISO_LOG, razon_security))
+        self._term_muerte_social = log(max(PISO_LOG, razon_social))
+        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem))
+        self._term_muerte_familia = log(max(PISO_LOG, factor_familia))
+        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad))
+        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
+
         proteccion = (
-            log(max(PISO_LOG, razon_energy)) +
-            log(max(PISO_LOG, razon_security)) +
-            log(max(PISO_LOG, razon_social)) +
-            log(max(PISO_LOG, razon_esteem)) +
-            log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad))
+            self._term_muerte_energy +
+            self._term_muerte_security +
+            self._term_muerte_social +
+            self._term_muerte_esteem +
+            self._term_muerte_familia +
+            self._term_muerte_amistad
         )
-        riesgo = log(max(PISO_LOG, crias_factor))
+        riesgo = self._term_muerte_riesgo
 
         D = riesgo - proteccion
         P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
@@ -9258,6 +9271,40 @@ class MaslowModel(Model):
             if _es_primera_vez:
                 _f_prob.write("Tick,Poblacion,P_Muerte_Promedio,P_Reproduccion_Promedio,N_EdadFertil,P_Reproduccion_EdadFertil_Promedio,P_Muerte_EdadFertil_Promedio,Energy_avg,Security_avg,Social_avg,Esteem_avg\n")
             _f_prob.write(f"{self.schedule.steps},{_n_prom},{_p_muerte_prom},{_p_repro_prom},{_n_fertil},{_p_repro_fertil_prom},{_p_muerte_fertil_prom},{_energy_prom},{_security_prom},{_social_prom},{_esteem_prom}\n")
+
+        # ======================================================================
+        # 20260812 (petición del usuario: medir qué tan "fuerte" es el efecto
+        # de cada factor protector/de riesgo en cada probabilidad). Promedia,
+        # población-ancha, cada uno de los 7 términos log(razón) que arma
+        # _calcular_probabilidad_muerte_logistica_semilla (protección=6
+        # términos, riesgo=1) — guardados ya calculados en cada agente, no se
+        # recalcula nada aquí. También cuenta cuántas veces cada término tocó
+        # el piso (PISO_LOG=1e-3 → log≈-6.9), para medir el rango real de
+        # cada factor, no solo su promedio.
+        # ======================================================================
+        _PISO_LOG_TERM = log(1e-3)
+        _terminos_nombres = ['energy', 'security', 'social', 'esteem', 'familia', 'amistad', 'riesgo']
+        if _vivos_ahora_prob:
+            _term_prom = {}
+            _term_piso_pct = {}
+            for _n in _terminos_nombres:
+                _valores = [getattr(a, f'_term_muerte_{_n}', None) for a in _vivos_ahora_prob]
+                _valores = [v for v in _valores if v is not None]
+                _term_prom[_n] = calcular_media(_valores) if _valores else 0.0
+                _term_piso_pct[_n] = (sum(1 for v in _valores if v <= _PISO_LOG_TERM + 1e-9) / len(_valores)) if _valores else 0.0
+        else:
+            _term_prom = {_n: 0.0 for _n in _terminos_nombres}
+            _term_piso_pct = {_n: 0.0 for _n in _terminos_nombres}
+        _nombre_csv_terminos = f"terminos_formula_S{getattr(self, 'sim_id_actual', 1)}.csv"
+        _es_primera_vez_terminos = not os.path.exists(_nombre_csv_terminos)
+        with open(_nombre_csv_terminos, "a", encoding="utf-8") as _f_term:
+            if _es_primera_vez_terminos:
+                _cols = ",".join(f"term_{_n}_avg" for _n in _terminos_nombres) + "," + \
+                        ",".join(f"term_{_n}_pct_piso" for _n in _terminos_nombres)
+                _f_term.write(f"Tick,Poblacion,{_cols}\n")
+            _vals = ",".join(f"{_term_prom[_n]}" for _n in _terminos_nombres) + "," + \
+                    ",".join(f"{_term_piso_pct[_n]}" for _n in _terminos_nombres)
+            _f_term.write(f"{self.schedule.steps},{_n_prom},{_vals}\n")
 
         # 20260730: diagnóstico demográfico por tick (petición del usuario,
         # investigación de la extinción temprana del piloto de Tanda 1).
