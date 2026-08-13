@@ -5249,23 +5249,35 @@ class TurtleAgent(Agent):
         # ARCHIVOS NETLOGO DE REFERENCIA: buscar-recursos (líneas ~700-800)
         # ======================================================================
 
+        # 20260812 — diagnóstico puntual (a petición del usuario): confirmar
+        # si "Social" alguna vez llega a ser la necesidad activa, o si la
+        # jerarquía estricta nunca la deja aparecer (Social se satisface por
+        # el lado, vía oportunista, antes de que le toque su turno).
+        if not hasattr(self.model, '_dbg_necesidad_activa'):
+            self.model._dbg_necesidad_activa = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0, "None": 0}
+
         # 1. Energy - verificar si está por debajo del umbral
         if self.recursos < self.umbral_energia_personal:
+            self.model._dbg_necesidad_activa["Energy"] += 1
             return "Energy"
 
         # 2. Security - solo evaluar si Energy está satisfecha
         if self.satisfactores["Security"] < self.umbral_seguridad_personal:
+            self.model._dbg_necesidad_activa["Security"] += 1
             return "Security"
 
         # 3. Social - solo evaluar si Energy y Security están satisfechas
         if self.satisfactores["Social"] < self.umbral_social_personal:
+            self.model._dbg_necesidad_activa["Social"] += 1
             return "Social"
 
         # 4. Esteem - solo evaluar si Energy, Security y Social están satisfechas
         if self.satisfactores["Esteem"] < self.umbral_estima_personal:
+            self.model._dbg_necesidad_activa["Esteem"] += 1
             return "Esteem"
 
         # Todas las necesidades están satisfechas
+        self.model._dbg_necesidad_activa["None"] += 1
         return None
 
     def _generar_destinos_candidatos(self, tipo_satisfactor):
@@ -6031,6 +6043,22 @@ class TurtleAgent(Agent):
             self.model._dbg_oportunista = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0}
         self.model._dbg_oportunista[tipo] += 1
 
+    def _reg_dbg_busqueda(self, necesidad_activa, resultado_tipo):
+        """
+        20260812 — diagnóstico puntual para investigar por qué la vía normal
+        da 0 en Social/Security (a petición del usuario). Cuenta, por
+        necesidad, si el agente ya estaba cerca, si llegó tras moverse, si se
+        movió sin llegar (el destino se descarta igual — ver FIX-T2/motor de
+        búsqueda: `resultado` de _ejecutar_busqueda controla si se suelta el
+        destino persistente, y hoy vale True con solo moverse, no solo al
+        interactuar), o si no se movió en absoluto.
+        """
+        if not hasattr(self.model, '_dbg_busqueda'):
+            self.model._dbg_busqueda = {}
+        d = self.model._dbg_busqueda.setdefault(necesidad_activa,
+            {"ya_cerca": 0, "llega_tras_moverse": 0, "se_movio_sin_llegar": 0, "no_se_movio": 0})
+        d[resultado_tipo] += 1
+
     def _reg_dbg_via_normal(self, necesidad_activa):
         """
         20260812 — mismo contador que _reg_dbg_oportunista pero para la vía
@@ -6182,6 +6210,7 @@ class TurtleAgent(Agent):
                     # Interacción para estima CON efecto en Estima
                     self.interact(agente_destino, tipo_interaccion="estima")
                 self._reg_dbg_via_normal(necesidad_activa)
+                self._reg_dbg_busqueda(necesidad_activa, "ya_cerca")
 
                 # 20260716 FIX-L5: se retira el _add_contacto() de aquí.
                 # FIX-I5 lo dejó registrando un contacto POR TICK al alcanzar al
@@ -6213,11 +6242,13 @@ class TurtleAgent(Agent):
                     elif necesidad_activa == "Esteem":
                         self.interact(agente_destino, tipo_interaccion="estima")
                     self._reg_dbg_via_normal(necesidad_activa)
+                    self._reg_dbg_busqueda(necesidad_activa, "llega_tras_moverse")
 
                     # 20260716 FIX-L5: retirado (ver arriba). Solo se marca la
                     # actividad; el registro pasa por el barrido del modelo.
                     self.actuo_este_tick = True
                     return True
+                self._reg_dbg_busqueda(necesidad_activa, "se_movio_sin_llegar" if movio else "no_se_movio")
                 return movio
 
     def _motor_busqueda_netlogo(self):
