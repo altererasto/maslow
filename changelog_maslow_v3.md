@@ -478,6 +478,28 @@ Confirmado con una corrida de repetición (`20260811_2128_post_revert_confirmaci
 
 **Pendiente:** correr varias semillas para separar el efecto real de esta corrección del ruido de una sola secuencia aleatoria; investigar el colapso de `N_EdadFertil` a 0 como el cuello de botella más urgente ahora que la brecha de probabilidad promedio está resuelta.
 
+### 20260812 (tarde) — Social/Esteem desacoplados de la transferencia de Energy en `interact()`; hallazgo: Social nunca es la necesidad activa
+
+**Diagnóstico (a petición del usuario), verificado en el código, no supuesto:** Social y Esteem no tienen ninguna vía de reposición desde el entorno (a diferencia de Energy/Security, que sí tienen parches) — su única fuente es `interact()`. Pero toda la sección que las incrementa vivía dentro de `if energia_a_pasar > 0:` — una búsqueda de Social/Esteem con pareja válida no ganaba nada si esa pareja no tenía además una oportunidad de trueque de Energy, un acoplamiento sin relación con Social ni Esteem.
+
+**Corregido:** Social/Esteem (y el registro de contacto/amistad/`total_intercambios_altruistas`) se resuelven ahora siempre que self/vecino sean elegibles, fuera del gate de Energy. La transferencia de Energy/Security sigue igual, gated por `energia_a_pasar > 0`. Magnitud de Social pasa de `energia_a_pasar × 0.1` a `factor × 10` (misma escala que ya usa Esteem, sin inventar número nuevo), siempre positiva (diseño vigente desde el 20260807).
+
+**Instrumentación añadida para verificar la vía oportunista (FIX-Z-a), a petición del usuario:** ¿está en el código? Sí (`_extraccion_interaccion_oportunista`, ya llama a `interact()`). ¿Se usa? Verificado con datos (semilla 20260730, 6,848 ticks): Social 120 veces, Esteem 8, Energy 437, Security 90 vía oportunista.
+
+**Hallazgo mayor, verificado al comparar contra la vía normal (búsqueda dirigida):** Social da **0** por la vía normal — nunca. Instrumentando `_identificar_necesidad_activa` (99,922 evaluaciones agente-tick): Energy 1,294, Security 6,948, **Social 0**, Esteem 701, ninguna necesidad 90,179. **Social nunca llega a ser la necesidad activa** — se satisface entero como efecto colateral oportunista mientras el agente todavía busca Energy/Security; para cuando "le tocaría su turno" en la jerarquía, ya está por encima del umbral. Security=0 en la vía normal es un hallazgo distinto y más benigno: sí es necesidad activa frecuente (6,948), pero se resuelve casi siempre con parches (vía no instrumentada), no agente-a-agente (esa vía tiene una compuerta, `_promedio_nivel_no_renovable >= 1.0`, que esta corrida nunca cruzó).
+
+**Verificado con una corrida formal** (`W_20260812_1918_verificacion_social_esteem_desacoplados`, semilla 20260730, mismos parámetros que `20260812_1036_correccion_dilucion_edad`, resultado idéntico en 3 corridas independientes con la misma semilla):
+
+| | Antes (T, sin desacoplar) | Después (W, desacoplado) |
+|---|---|---|
+| Ticks hasta extinción | 2,872 | 6,848 |
+| Muertes | 118 | 139 |
+| Nacimientos | 18 | 39 |
+| Social_avg, tick 1 → pico | 24.2 → (solo baja) | 24.2 → 78.2 (tick ~3,425) |
+| Esteem_avg, tick 1 → pico | 12.2 → (solo baja) | 12.2 → 38.3 (tick ~3,425) |
+
+**Extinción sigue sin resolverse, pero el patrón cambia de forma importante:** Social y Esteem ya NO declinan de forma monótona — suben con el tiempo (confirmado con datos, no estimado). **Caveat metodológico que hay que tener presente:** los promedios de Social/Esteem en la segunda mitad de la corrida se calculan sobre una población cada vez más chica (15, luego 4, luego 3 agentes) — parte de la subida puede ser un artefacto de supervivencia (quedan vivos justo los agentes con mejores satisfactores, no que el mecanismo mejore a todos por igual). Lo que SÍ es un hecho simple, no un promedio sesgable — más del doble de ticks sobrevividos y más del doble de nacimientos — es la mejora real, no artefacto.
+
 ---
 
 ## 3. Changelog del analytics (reconstrucción por diff)
