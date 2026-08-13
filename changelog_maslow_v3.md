@@ -500,6 +500,18 @@ Confirmado con una corrida de repetición (`20260811_2128_post_revert_confirmaci
 
 **Extinción sigue sin resolverse, pero el patrón cambia de forma importante:** Social y Esteem ya NO declinan de forma monótona — suben con el tiempo (confirmado con datos, no estimado). **Caveat metodológico que hay que tener presente:** los promedios de Social/Esteem en la segunda mitad de la corrida se calculan sobre una población cada vez más chica (15, luego 4, luego 3 agentes) — parte de la subida puede ser un artefacto de supervivencia (quedan vivos justo los agentes con mejores satisfactores, no que el mecanismo mejore a todos por igual). Lo que SÍ es un hecho simple, no un promedio sesgable — más del doble de ticks sobrevividos y más del doble de nacimientos — es la mejora real, no artefacto.
 
+**Verificación con 2 semillas adicionales (999 y 555, mismas 3 semillas históricas del proyecto), a petición del usuario, para separar el efecto real del ruido de una sola secuencia aleatoria:**
+
+| Semilla | Ticks hasta extinción | Muertes | Nacimientos |
+|---|---|---|---|
+| 20260730 | 6,848 | 139 | 39 |
+| 999 | 4,517 | 128 | 28 |
+| 555 | 7,268 | 143 | 43 |
+
+Las tres semillas, con el código actual (dilución por edad + Social/Esteem desacoplados), sobreviven 4,500-7,300 ticks con reproducción real y sostenida (28-43 nacimientos) — un orden de magnitud consistente, no el resultado de una sola semilla con suerte. **Advertencia honesta: no es una comparación pareada completa** — solo se tiene el "antes" (sin el desacople) para la semilla 20260730 (2,872 ticks/18 nacimientos); no se corrieron 999 y 555 con el código viejo para comparar directamente. Aun así, ninguna de las tres semillas nuevas colapsa rápido (como si lo hacía la única corrida "antes" que sí se tiene) — es evidencia razonable, no una prueba estadística formal, de que la mejora es real y no un artefacto de una semilla particular.
+
+**¿Social/Esteem siguen siendo el cuello de botella? No, ya no — verificado con datos, el patrón cambió de raíz.** Antes del 12 de agosto, Social y Esteem caían de forma monótona sin recuperarse nunca (la firma clásica de un cuello de botella activo). Después del desacople, ambos SUBEN con el tiempo en las tres semillas, y la probabilidad de reproducción del grupo en edad fértil se mantiene alta (0.4-1.0) mientras hay alguien elegible. **El cuello de botella se movió, no desapareció:** ahora es demográfico — el grupo en edad fértil (12-55 años) llega a 0 de forma periódica o definitiva bien antes de que la población entera se extinga (confirmado en la corrida de la semilla 20260730: hueco sin nadie fértil entre los ticks ~2,600 y ~5,200). Sin nadie en esa ventana de edad, ninguna probabilidad individual —por alta que esté— puede sostener la población. Ese colapso de estructura de edad, no Social/Esteem, es ahora la investigación pendiente más urgente.
+
 ---
 
 ## 3. Changelog del analytics (reconstrucción por diff)
