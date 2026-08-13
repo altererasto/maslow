@@ -5997,6 +5997,7 @@ class TurtleAgent(Agent):
                 # revisar si se quiere extender.
                 if self._extraer_renovable(self.pos, 0):
                     self.actuo_este_tick = True
+                    self._reg_dbg_oportunista("Energy")
                     return  # una sola extracción/intercambio por celda
 
             elif _tipo == "Security":
@@ -6005,6 +6006,7 @@ class TurtleAgent(Agent):
                     consumo = min(self.model.energiaminima, recurso_no_renov)
                     if consumo > 0 and self._extraer_no_renovable_con_costo(self.pos, consumo):
                         self.actuo_este_tick = True
+                        self._reg_dbg_oportunista("Security")
                         return
 
             elif _tipo in ("Social", "Esteem"):
@@ -6014,9 +6016,20 @@ class TurtleAgent(Agent):
                         _tipo_interaccion = "social" if _tipo == "Social" else "estima"
                         self.interact(_otro, tipo_interaccion=_tipo_interaccion)
                         self.actuo_este_tick = True
+                        self._reg_dbg_oportunista(_tipo)
                         return
                 # sin agentes en la celda: ni Social ni Esteem son posibles
                 # aquí — sigue al siguiente tipo de la lista (o termina)
+
+    def _reg_dbg_oportunista(self, tipo):
+        """
+        20260812 — instrumentación para verificar con datos si la vía
+        oportunista (FIX-Z-a) realmente se usa para Social/Esteem, a
+        petición del usuario. Solo cuenta, no cambia ningún sorteo.
+        """
+        if not hasattr(self.model, '_dbg_oportunista'):
+            self.model._dbg_oportunista = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0}
+        self.model._dbg_oportunista[tipo] += 1
 
     def _ejecutar_busqueda(self, necesidad_activa, destino_elegido):
         """
