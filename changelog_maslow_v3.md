@@ -654,6 +654,35 @@ Cambios estructurales verificados por comparación de procedimientos/variables/w
 
 Compilado y verificado tras cada cambio. Pendiente: validar esta segunda corrección con una corrida nueva (afecta solo la clasificación visual `truck`/`wrench`, no las fórmulas de muerte ni reproducción, así que no se espera que cambie la dinámica poblacional — pero queda por confirmar con datos, no por supuesto).
 
+### 20260813 — cascada padres→hermanos→amigos→extraños para menores de 12 años; bono de Social/Estima al donador; Security como regalo a menores
+
+**Contexto:** el usuario recordaba haber programado, para menores de 12 años, un orden de prioridad al buscar CUALQUIER satisfactor: padres → (si huérfano) hermanos → (si no hay familia) amigos → (si no hay amigos) el resto de agentes. Verificado en el código y en todo el historial de git (que arranca el 11 de agosto): solo existían los primeros dos niveles (padres→hermanos, como prioridad que se ANTEPONÍA a la lista general, sin excluir nada) — los niveles de amigos/extraños nunca estuvieron como una cascada excluyente, los amigos solo tenían un bono de puntaje (×1.5) dentro de la lista completa de agentes. No se pudo verificar si la cascada completa existió antes del 11 de agosto (fuera del alcance del git de este proyecto).
+
+**Tres puntos aclarados con el usuario antes de implementar (vía pregunta explícita, para no adivinar en algo que podía dejar a un menor sin ninguna fuente de recursos):**
+1. Los parches (Energy/Security) siguen disponibles como respaldo para menores, en paralelo a la cascada de personas — no se reemplazan. Evita que un menor se quede sin ninguna fuente si nadie en la cascada puede ayudar.
+2. La cascada avanza de nivel si nadie en el nivel actual PUEDE ayudar ahora mismo (no solo si nadie sigue vivo) — salvo que KillSwitch esté activo, en cuyo caso el menor puede tomar TODO lo que tiene el donador (mismo mecanismo de "robo total de Energy" que ya existía, no es nuevo). Security vía agente sigue respetando su candado existente (`transmutation_switch` + `_promedio_nivel_no_renovable >= 1.0`) — la cascada solo decide a quién preferir dentro de quienes ya son elegibles, no lo pasa por alto.
+3. El bono al donador se SUMA al aumento de Social que ya recibe en cualquier interacción (`factor×10`, 20260812) — no lo reemplaza.
+
+**Implementado:** `_obtener_niveles_cascada_menor` (arma los 4 niveles), `_agente_puede_ayudar_menor` (decide si un candidato puede ayudar AHORA para un tipo de satisfactor dado), `_generar_candidatos_menor` (recorre los niveles y devuelve el primero con al menos un candidato usable) — reemplazan, solo para menores, la lista de candidatos-agente en `_generar_destinos_candidatos` (antes: "cualquier agente con excedente"/"todos los agentes vivos"). Se quita el bloque viejo que solo anteponía padre/hermanos.
+
+**Bono al donador — `_bonificar_donador_por_menor`:** quien dona cualquier satisfactor a un menor (padres, hermanos, amigos, extraños) gana Social Y Estima, por la misma cantidad donada × el mismo bono de vínculo (`factor`, 0.1-0.4) que ya usa `interact()`.
+
+**Extensión pedida por el usuario en el mismo hilo:** un adulto que busca Social/Esteem ya podía elegir a un menor como destino (sin cambios, la lista de candidatos para Social/Esteem de un adulto siempre incluyó a todos los agentes vivos). Lo que faltaba: que ese adulto también pudiera darle Security al menor "de regalo" (sin el mecanismo de compra que ya existe entre adultos) si tiene de sobra y el menor tiene déficit.
+
+**Bug propio, encontrado y corregido antes de reportar el resultado:** la primera versión del regalo de Security quedó anidada dentro de `if energia_a_pasar > 0:` — exactamente el mismo acoplamiento con Energy que se corrigió el 20260812 para Social/Esteem, reintroducido sin querer. Detectado porque el resultado salía idéntico byte por byte al de antes del cambio (imposible si el mecanismo se estuviera activando). Corregido: se movió fuera de ese gate, se evalúa siempre.
+
+**Verificado con instrumentación de depuración, no solo supuesto, que el mecanismo corregido funciona:** `_dbg_vecino_menor_en_interact` (semilla 999: 293 veces un menor fue destino de una interacción), `_dbg_menor_con_deficit_security` (34 veces el menor sí tenía déficit), `_dbg_regalo_security_menor` (13 regalos efectivos). En las semillas 20260730 y 555, el regalo dio 0 activaciones — no por bug, sino porque en esas corridas los menores nunca llegaron a tener déficit de Security (la dote de nacimiento, Security=36, muy por encima del umbral de 16, decae demasiado despacio para que les haga falta a tiempo) — conecta con el pendiente de calibrar la dote (ver más abajo, sección de menor prioridad).
+
+**Validación formal, 3 semillas (20260730/999/555), código completo con todo lo de hoy:**
+
+| Semilla | Ticks | Muertes | Nacimientos | Regalos Security a menores |
+|---|---|---|---|---|
+| 20260730 | 7,093 | 153 | 53 | 0 |
+| 999 | 7,884 | 135 | 35 | 13 |
+| 555 | 4,216 | 141 | 41 | 0 |
+
+Comparado contra las mismas 3 semillas SIN la cascada/bono/regalo de hoy (6,848/139/39; 4,517/128/28; 7,268/143/43): dos semillas mejoran (20260730: +245 ticks, +14 nacimientos; 999: +3,367 ticks, +7 nacimientos), una empeora (555: −3,052 ticks, −2 nacimientos). **Resultado mixto, no una mejora limpia — mismo caveat de siempre: un cambio de código desvía la secuencia aleatoria completa desde el primer sorteo que toca, así que un peor resultado en una semilla no prueba que el cambio sea malo, ni el promedio de 3 alcanza para conclusión estadística.** Extinción sigue sin resolverse en las tres.
+
 ---
 
 ## 5. Pendiente
