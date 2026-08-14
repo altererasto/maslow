@@ -5170,6 +5170,38 @@ class TurtleAgent(Agent):
             vecino.actuo_este_tick = True
         self._formar_amistades_netlogo()
 
+        # ======================================================================
+        # 20260813 (petición del usuario): Security como REGALO, sin pago,
+        # cuando el receptor (vecino) es un menor de 12 años — mismo criterio
+        # de excedente/déficit que ya usa Energy, pero NO el mecanismo de
+        # compra de Security (ese sigue igual para el resto de los adultos,
+        # gated por transmutation_switch/_promedio_nivel_no_renovable — este
+        # es un mecanismo aparte, no lo sustituye). Va AQUÍ, fuera del
+        # `if energia_a_pasar > 0:` de abajo, a propósito — si quedara adentro
+        # dependería de que TAMBIÉN hubiera transferencia de Energy en esta
+        # misma llamada, el mismo acoplamiento con Energy que se corrigió
+        # ayer para Social/Esteem (verificado con un contador de depuración:
+        # con el regalo adentro del gate, 0 activaciones en 2 semillas
+        # completas — la condición de Security nunca coincidía con que
+        # ADEMÁS hubiera Energy de sobra en la misma llamada).
+        # ======================================================================
+        if vecino.age < (12 * 365):
+            self.model._dbg_vecino_menor_en_interact = getattr(self.model, '_dbg_vecino_menor_en_interact', 0) + 1
+            _deficit_security = max(0.0, vecino.umbral_seguridad_personal - vecino.satisfactores["Security"])
+            _superavit_security = max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal)
+            if _deficit_security > 0:
+                self.model._dbg_menor_con_deficit_security = getattr(self.model, '_dbg_menor_con_deficit_security', 0) + 1
+            if _superavit_security > 0:
+                self.model._dbg_self_con_superavit_security = getattr(self.model, '_dbg_self_con_superavit_security', 0) + 1
+            _security_regalada = min(max_mov, _superavit_security, _deficit_security)
+            if _security_regalada > 0:
+                # Sin tope en 100 (mismo criterio que la compra de Security:
+                # nunca tuvo techo, solo piso en 0).
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _security_regalada)
+                vecino.satisfactores["Security"] = vecino.satisfactores["Security"] + _security_regalada
+                self._bonificar_donador_por_menor(self, vecino, _security_regalada, factor)
+                self.model._dbg_regalo_security_menor = getattr(self.model, '_dbg_regalo_security_menor', 0) + 1
+
         if energia_a_pasar > 0:
             # 4. TRANSFERENCIA Y REGISTRO
             self.recursos = max(0.0, self.recursos - energia_a_pasar)
