@@ -5228,9 +5228,19 @@ class TurtleAgent(Agent):
                 vecino.recursos += energia_a_pasar
                 vecino.energy_recibida += energia_a_pasar
                 vecino.satisfactores["Security"] = max(0.0, vecino.satisfactores["Security"] - security_comprada)
+
+                # 20260813 (petición del usuario): quien dona a un menor de 12
+                # años gana Social+Estima extra — ver _bonificar_donador_por_menor.
+                # Aquí hay DOS donaciones simultáneas: vecino dona Security a
+                # self, y self dona Energy a vecino.
+                self._bonificar_donador_por_menor(vecino, self, security_comprada, factor)
+                self._bonificar_donador_por_menor(self, vecino, energia_a_pasar, factor)
             else:
                 vecino.recursos += energia_a_pasar
                 vecino.energy_recibida += energia_a_pasar
+
+                # 20260813 (petición del usuario): self dona Energy a vecino.
+                self._bonificar_donador_por_menor(self, vecino, energia_a_pasar, factor)
 
             # 🆕 REGISTRAR CAMBIOS DE ENERGÍA EN INTERCAMBIO (versión acumulativa)
             registrar_cambio_energia_acumulativo(self.model, self.unique_id, vecino.unique_id, -energia_a_pasar,
@@ -5241,6 +5251,22 @@ class TurtleAgent(Agent):
             # Social/Esteem, contador de intercambios, contactos y amistad ya
             # se resolvieron arriba (20260812), fuera de este gate — no
             # depende de que haya habido transferencia de Energy.
+
+    def _bonificar_donador_por_menor(self, donador, receptor, cantidad, factor):
+        """
+        20260813 (petición del usuario): quien dona CUALQUIER satisfactor
+        (padres, hermanos, amigos, extraños) a un menor de 12 años gana
+        Social Y Estima — por la MISMA cantidad que donó, multiplicada por
+        el mismo bono de vínculo (`factor`, 0.1-0.4) que ya usa interact()
+        para calcular cuánto se puede mover entre familiares/amigos. Se
+        SUMA al aumento de Social que el donador ya recibe en cualquier
+        interacción (factor×10, 20260812) — no lo reemplaza.
+        """
+        if cantidad <= 0 or receptor.age >= (12 * 365):
+            return
+        bono = cantidad * factor
+        donador.satisfactores["Social"] = min(100.0, donador.satisfactores["Social"] + bono)
+        donador.satisfactores["Esteem"] = min(100.0, donador.satisfactores["Esteem"] + bono)
 
     # 20260129 Se elimina _check_and_add_friend
 
@@ -5293,6 +5319,83 @@ class TurtleAgent(Agent):
         self.model._dbg_necesidad_activa["None"] += 1
         return None
 
+    def _obtener_niveles_cascada_menor(self):
+        """
+        20260813 (petición del usuario): para menores de 12 años, orden de
+        prioridad de personas a las que recurrir para CUALQUIER satisfactor
+        — padres → hermanos → amigos → el resto de agentes. Cada nivel se
+        prueba completo antes de caer al siguiente (ver
+        `_generar_candidatos_menor`, que decide si un nivel "puede ayudar
+        ahora" o hay que avanzar).
+        """
+        padres = [self.parent] if (self.parent and self.parent.is_alive) else []
+        hermanos = []
+        for hermano_id in self.hermanos:
+            hermano = _get_agent_by_id(self.model.schedule, hermano_id)
+            if hermano and hermano.is_alive:
+                hermanos.append(hermano)
+        amigos = [a for a in self.amigos if getattr(a, 'is_alive', False)]
+        ids_excluidos = {a.unique_id for a in (padres + hermanos + amigos)}
+        ids_excluidos.add(self.unique_id)
+        extranos = [a for a in self.model.get_agentes_vivos() if a.unique_id not in ids_excluidos]
+        return [padres, hermanos, amigos, extranos]
+
+    def _agente_puede_ayudar_menor(self, agente, tipo_satisfactor):
+        """
+        20260813 — si `agente` tiene algo que dar AHORA MISMO a un menor
+        para `tipo_satisfactor`, dentro de la cascada padres→hermanos→
+        amigos→extraños. Decide cuándo un nivel de la cascada "no puede
+        ayudar" y hay que caer al siguiente (petición explícita del
+        usuario: no basta con que esté vivo, tiene que poder ayudar).
+
+        - Social/Esteem: SIEMPRE puede (desde el 20260812 ya no dependen de
+          ningún excedente de Energy — ver interact()).
+        - Energy: su propio excedente normal (mismo umbral que ya usa
+          `_generar_destinos_candidatos` para adultos) — SALVO que
+          KillSwitch esté activo, en cuyo caso basta con que tenga
+          cualquier cantidad > 0 (mismo criterio de "robo total" que ya
+          aplica en interact(), no es un caso nuevo — ver el bloque
+          KILLSWITCH ahí).
+        - Security: respeta el mismo candado que ya existe para la vía
+          agente-a-agente (`transmutation_switch` +
+          `_promedio_nivel_no_renovable >= 1.0`) — la cascada de menores no
+          lo pasa por alto, solo decide A QUIÉN preferir dentro de quienes
+          ya son elegibles.
+        """
+        if tipo_satisfactor in ("Social", "Esteem"):
+            return True
+        umbral2 = self.model.energiaminima * 2
+        if tipo_satisfactor == "Energy":
+            if agente.recursos > umbral2:
+                return True
+            return bool(getattr(self.model, 'KillSwitch', False)) and agente.recursos > 0
+        if tipo_satisfactor == "Security":
+            if not getattr(self.model, 'transmutation_switch', True):
+                return False
+            if getattr(self.model, '_promedio_nivel_no_renovable', 0.0) < 1.0:
+                return False
+            return agente.satisfactores["Security"] > umbral2
+        return False
+
+    def _generar_candidatos_menor(self, tipo_satisfactor):
+        """
+        20260813 (petición del usuario): candidatos-agente para un menor de
+        12 años, siguiendo la cascada padres→hermanos→amigos→extraños —
+        se devuelve el primer nivel que tenga al menos un candidato que
+        pueda ayudar AHORA; si ninguno puede, se avanza al siguiente nivel
+        (no solo por estar vivo). Reemplaza, SOLO para menores, la lista de
+        "cualquier agente con excedente"/"todos los agentes vivos" que usan
+        los adultos — los parches (Energy/Security) NO se tocan aquí, se
+        agregan aparte, siempre disponibles como respaldo (decisión del
+        usuario: un menor sin nadie en la cascada no debe quedarse sin
+        ninguna fuente).
+        """
+        for nivel in self._obtener_niveles_cascada_menor():
+            usables = [a for a in nivel if self._agente_puede_ayudar_menor(a, tipo_satisfactor)]
+            if usables:
+                return [("agente", a) for a in usables]
+        return []
+
     def _generar_destinos_candidatos(self, tipo_satisfactor):
         """
         Genera lista de destinos candidatos para satisfacer una necesidad.
@@ -5343,11 +5446,16 @@ class TurtleAgent(Agent):
                     destinos.append(("parche", celda, recurso, 0))
                     for _k in range(1, _niveles_renovables_desbloqueados + 1):
                         destinos.append(("parche", celda, recurso, _k))
-            # Agentes con excedente
-            umbral2 = self.model.energiaminima * 2
-            for agente in self.model.get_agentes_vivos():
-                if agente.unique_id != self.unique_id and agente.recursos > umbral2:
-                    destinos.append(("agente", agente))
+            # Agentes con excedente — cascada padres→hermanos→amigos→
+            # extraños para menores de 12 años (20260813, petición del
+            # usuario); comportamiento sin cambios para adultos.
+            if self.age < (12 * 365):
+                destinos.extend(self._generar_candidatos_menor("Energy"))
+            else:
+                umbral2 = self.model.energiaminima * 2
+                for agente in self.model.get_agentes_vivos():
+                    if agente.unique_id != self.unique_id and agente.recursos > umbral2:
+                        destinos.append(("agente", agente))
 
         elif tipo_satisfactor == "Security":
             # Parches no renovables
@@ -5400,29 +5508,24 @@ class TurtleAgent(Agent):
             # vuelta de era (arriba).
             if getattr(self.model, 'transmutation_switch', True):
                 if getattr(self.model, '_promedio_nivel_no_renovable', 0.0) >= 1.0:
-                    for agente in self.model.get_agentes_vivos():
-                        if agente.unique_id != self.unique_id and agente.satisfactores["Security"] > umbral2:
-                            destinos.append(("agente", agente))
+                    # Cascada para menores (20260813) — respeta el mismo
+                    # candado de arriba (transmutation_switch +
+                    # _promedio_nivel_no_renovable), solo decide a quién
+                    # preferir DENTRO de quienes ya son elegibles.
+                    if self.age < (12 * 365):
+                        destinos.extend(self._generar_candidatos_menor("Security"))
+                    else:
+                        for agente in self.model.get_agentes_vivos():
+                            if agente.unique_id != self.unique_id and agente.satisfactores["Security"] > umbral2:
+                                destinos.append(("agente", agente))
 
         elif tipo_satisfactor in ["Social", "Esteem"]:
-            for agente in self.model.get_agentes_vivos():
-                if agente.unique_id != self.unique_id:
-                    destinos.append(("agente", agente))
-
-        # ======================================================================
-        # Priorizar familiares para menores de 12 años (se mantiene igual)
-        # ======================================================================
-        if self.age < (12 * 365):
-            familiares_prioritarios = []
-            if self.parent and self.parent.is_alive:
-                familiares_prioritarios.append(("agente", self.parent))
-            if not familiares_prioritarios:
-                for hermano_id in self.hermanos:
-                    hermano = _get_agent_by_id(self.model.schedule, hermano_id)
-                    if hermano and hermano.is_alive:
-                        familiares_prioritarios.append(("agente", hermano))
-            if familiares_prioritarios:
-                destinos = familiares_prioritarios + destinos
+            if self.age < (12 * 365):
+                destinos.extend(self._generar_candidatos_menor(tipo_satisfactor))
+            else:
+                for agente in self.model.get_agentes_vivos():
+                    if agente.unique_id != self.unique_id:
+                        destinos.append(("agente", agente))
 
         return destinos
 
