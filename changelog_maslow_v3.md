@@ -683,6 +683,24 @@ Compilado y verificado tras cada cambio. Pendiente: validar esta segunda correcc
 
 Comparado contra las mismas 3 semillas SIN la cascada/bono/regalo de hoy (6,848/139/39; 4,517/128/28; 7,268/143/43): dos semillas mejoran (20260730: +245 ticks, +14 nacimientos; 999: +3,367 ticks, +7 nacimientos), una empeora (555: −3,052 ticks, −2 nacimientos). **Resultado mixto, no una mejora limpia — mismo caveat de siempre: un cambio de código desvía la secuencia aleatoria completa desde el primer sorteo que toca, así que un peor resultado en una semilla no prueba que el cambio sea malo, ni el promedio de 3 alcanza para conclusión estadística.** Extinción sigue sin resolverse en las tres.
 
+### 20260814 — corregido FIX-T2: el destino persistente se soltaba con cualquier movimiento, no solo con éxito real
+
+**Contexto:** discutiendo por qué "reagruparse" (moverse hacia otro agente disperso) podría no bastar para evitar el colapso de población, el usuario recordó que esto ya se había resuelto con FIX-T2 (persistencia de destino, 20260719): un agente debe conservar su destino elegido entre ticks, no reelegir uno nuevo cada vez, hasta que el destino deje de ser válido o la búsqueda tenga éxito.
+
+**Bug real encontrado al revisar el código con ese recordatorio como guía:** `_ejecutar_busqueda()` devolvía un solo `bool`, y `_motor_busqueda_netlogo()` soltaba el destino persistente con CUALQUIER valor truthy — pero en la rama "el agente se movió pero todavía no llegó", ese bool era literalmente `movio` (¿se movió este tick?), no "¿tuvo éxito la búsqueda?". Un agente que daba un paso legítimo hacia su destino, sin llegar todavía, perdía igual el destino guardado y podía reelegir uno distinto al siguiente tick — exactamente el "rebote entre objetivos" que FIX-T2 se suponía que evitaba, y la razón real (candidata, no la única) de por qué la dispersión de la población podía no resolverse sola con el paso del tiempo.
+
+**Corregido:** `_ejecutar_busqueda()` ahora devuelve `(accion_tomada, exito)` en vez de un solo bool — `exito=True` SOLO cuando hay extracción/interacción real (llegó y consiguió algo); `accion_tomada` sigue indicando si el agente hizo algo este tick (para que `step()` no le sume además un movimiento aleatorio encima), sin cambios en ese comportamiento. `_motor_busqueda_netlogo()` solo suelta `destinos_persistentes[n]` cuando `exito=True`. Todos los `return` de `_ejecutar_busqueda` actualizados (parche y agente, con y sin movimiento previo).
+
+**Validado, 3 semillas (20260730/999/555), código completo:**
+
+| Semilla | Antes de esta corrección | Después |
+|---|---|---|
+| 20260730 | 7,093 t / 153 m / 53 n | 6,288 t / 153 m / 53 n |
+| 999 | 7,884 t / 135 m / 35 n | 4,748 t / 132 m / 32 n |
+| 555 | 4,216 t / 141 m / 41 n | 8,822 t / 125 m / 25 n |
+
+Otra vez mixto — una semilla más que duplica su supervivencia (555), dos empeoran. Mismo caveat de siempre sobre secuencias aleatorias distintas; no se puede concluir mejora/empeoramiento sistemático con 3 semillas. Compila y corre sin errores en las tres. **Pendiente, no verificado todavía:** instrumentar directamente si un agente ahora sí conserva el MISMO destino (misma posición/mismo `unique_id` de agente) a través de varios ticks consecutivos, en vez de inferirlo indirectamente de los conteos de `_dbg_busqueda`.
+
 ---
 
 ## 5. Pendiente
