@@ -6253,10 +6253,21 @@ class TurtleAgent(Agent):
             destino_elegido: destino seleccionado
 
         Returns:
-            bool: True si se completó la búsqueda con extracción efectiva, False en caso contrario
+            tuple (accion_tomada, exito): `accion_tomada` (bool) — True si el
+            agente hizo algo este tick (se movió o interactuó/extrajo), para
+            que step() no le sume además un _move_randomly() encima.
+            `exito` (bool) — True SOLO si se completó la búsqueda con
+            extracción/interacción efectiva; es lo único que debe soltar el
+            destino persistente (FIX-T2). Antes del 20260814 esta función
+            devolvía un solo bool y `_motor_busqueda_netlogo` soltaba el
+            destino con CUALQUIER movimiento exitoso, no solo con éxito real
+            — bug encontrado por el usuario: un agente que solo se acercaba
+            (sin llegar) perdía su destino guardado y podía terminar
+            reeligiendo otro distinto al siguiente tick, en vez de seguir
+            caminando hacia el mismo. Ver `_motor_busqueda_netlogo`.
         """
         if not destino_elegido:
-            return False
+            return False, False
 
         tipo_destino = destino_elegido[0] if isinstance(destino_elegido, tuple) else "agente"
 
@@ -6271,7 +6282,7 @@ class TurtleAgent(Agent):
                     if self._extraer_renovable(posicion, nivel_paquete):
                         # 20260716 FIX-K6: extracción efectiva → hubo actividad
                         self.actuo_este_tick = True
-                        return True
+                        return True, True
 
                 elif necesidad_activa == "Security":
                     recurso_disponible = self.model.recursos_no_renovables.get(posicion, 0)
@@ -6288,14 +6299,16 @@ class TurtleAgent(Agent):
                             _dbg['total_extraido'] += consumo
                         # 20260716 FIX-K6: extracción efectiva → hubo actividad
                         self.actuo_este_tick = True
-                        return True
+                        return True, True
 
                 # ======================================================================
                 # 🆕 MODIFICACIÓN 2026-02-17: RETORNO False EN PARCHE SIN RECURSOS — BUG 4
                 # ANTES: return True  (el agente reportaba éxito aunque consumo == 0)
-                # AHORA: return False (el step() activará _move_randomly() como fallback)
+                # AHORA: accion_tomada=False (el step() activará _move_randomly() como
+                # fallback); exito=False, el destino no se suelta aquí — igual quedará
+                # invalidado la próxima vez que se consulte (parche sin recurso).
                 # ======================================================================
-                return False
+                return False, False
 
             else:
                 # Mover hacia el parche
@@ -6311,7 +6324,7 @@ class TurtleAgent(Agent):
                     # Ahora está cerca, consumir (misma lógica que arriba, simplificada)
                     if necesidad_activa == "Energy":
                         if self._extraer_renovable(posicion, nivel_paquete):
-                            return True
+                            return True, True
 
                     elif necesidad_activa == "Security":
                         recurso_disponible = self.model.recursos_no_renovables.get(posicion, 0)
@@ -6326,18 +6339,24 @@ class TurtleAgent(Agent):
                                     # 20260716 FIX-K5: retirado (ver arriba)
                                     pass
 
-                            return True
+                            return True, True
 
                     # ======================================================================
                     # 🆕 MODIFICACIÓN 2026-02-17: RETORNO False TRAS LLEGADA SIN RECURSOS — BUG 4
                     # El agente se movió y llegó al parche (nueva_distancia <= 1.5) pero
                     # consumo == 0 porque otro agente ya lo había vaciado en el mismo tick.
-                    # ANTES: caía implícitamente a `return movio` (True si se movió), reportando éxito.
-                    # AHORA: return False explícito dentro del bloque if nueva_distancia <= 1.5.
+                    # accion_tomada=False (dispara _move_randomly()); exito=False.
                     # ======================================================================
-                    return False
+                    return False, False
 
-                return movio
+                # 20260814 (petición del usuario, corrección FIX-T2): todavía
+                # en camino, no llegó — accion_tomada=movio (evita el
+                # _move_randomly() de step() si sí se movió), pero exito=False
+                # SIEMPRE, para que el destino persistente NO se suelte solo
+                # por haber dado un paso. Antes: `return movio` (un solo bool)
+                # hacía que _motor_busqueda_netlogo soltara el destino con
+                # cualquier movimiento exitoso, no solo con éxito real.
+                return movio, False
 
         else:  # tipo_destino == "agente"
             # Destino es otro agente
@@ -6369,7 +6388,7 @@ class TurtleAgent(Agent):
                 # El contacto lo registra ahora _registrar_contactos_actividad().
                 self.actuo_este_tick = True
 
-                return True
+                return True, True
             else:
                 # Mover hacia el agente
                 movio = self._move_towards_target(agente_destino.pos)
@@ -6395,9 +6414,12 @@ class TurtleAgent(Agent):
                     # 20260716 FIX-L5: retirado (ver arriba). Solo se marca la
                     # actividad; el registro pasa por el barrido del modelo.
                     self.actuo_este_tick = True
-                    return True
+                    return True, True
                 self._reg_dbg_busqueda(necesidad_activa, "se_movio_sin_llegar" if movio else "no_se_movio")
-                return movio
+                # 20260814 (corrección FIX-T2, petición del usuario): todavía en
+                # camino — accion_tomada=movio, exito=False SIEMPRE (ver nota
+                # igual más arriba, rama "parche").
+                return movio, False
 
     def _motor_busqueda_netlogo(self):
         """
@@ -6444,15 +6466,23 @@ class TurtleAgent(Agent):
         self.destino_elegido = guardado
 
         # 4. Ejecutar búsqueda hacia el destino (da el paso y extrae si llega)
-        resultado = self._ejecutar_busqueda(n, guardado)
+        accion_tomada, exito = self._ejecutar_busqueda(n, guardado)
 
-        # 20260719 FIX-T2: si la búsqueda consumió el recurso o satisfizo la
-        # necesidad, _ejecutar_busqueda ya devolvió True; soltamos el destino
-        # para reevaluar en el siguiente tick.
-        if resultado:
+        # 20260719 FIX-T2, CORREGIDO 20260814 (petición del usuario): antes se
+        # soltaba el destino con CUALQUIER `resultado` truthy — incluido
+        # simplemente haberse movido un paso sin llegar (`_ejecutar_busqueda`
+        # devolvía `movio`, no si la búsqueda tuvo éxito real). Eso hacía que
+        # un agente en camino pudiera perder su destino guardado y reelegir
+        # uno distinto al siguiente tick, en vez de seguir caminando hacia el
+        # mismo — justo lo que FIX-T2 se suponía que evitaba. Ahora
+        # `_ejecutar_busqueda` devuelve `(accion_tomada, exito)` por separado:
+        # el destino SOLO se suelta con `exito=True` (extracción/interacción
+        # real). `accion_tomada` sigue controlando si step() además dispara
+        # _move_randomly() como fallback — sin cambios en ese comportamiento.
+        if exito:
             self.destinos_persistentes[n] = None
 
-        return resultado
+        return accion_tomada
 
     def _destino_sigue_valido(self, destino, necesidad):
         """
