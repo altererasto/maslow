@@ -425,6 +425,24 @@ Las dos semillas que ya terminaron sobrevivieron muchísimo más que el piloto c
 
 **Investigación abierta, en curso:** por qué la banda 12-18 muere a una tasa tan alta incluso con FIX-AD activo — instrumentando qué satisfactor está en cero al morir, y comparando contra jóvenes adultos que sobreviven, para descartar que sea un artefacto de la transición de etapa (que contaminaría el ajuste a Gompertz si no se corrige antes). Resultado: ver más abajo.
 
+### 20260810 (tarde) — renovables rediseñados con "paquetes": ley de rendimientos acelerados de Kurzweil, cita PENDIENTE de pasar a la tesis
+
+**Nota añadida el 20260813:** esta sección faltaba en este changelog — el mecanismo y la cita completa sí estaban documentados en el código (`_extraer_renovable`, `_evaluar_destino`) y en la memoria del proyecto, pero nunca se habían escrito aquí. Se agrega ahora para que quede completo en un solo lugar.
+
+Antes de esto (mismo día, más temprano), se había construido una "pérdida de eficiencia continua" en renovables que iba en la dirección contraria a la que quería el usuario — **revertida por completo**: los renovables vuelven a ser gratis 1:1 siempre, sin excepción, como al principio.
+
+**Mecanismo nuevo — "paquetes":** el agente puede pagar Energy propia para sacar de un parche renovable MÁS de lo normal. Costo(k)=k (aritmético); rendimiento(k)=k! (factorial), sin ninguna constante elegida a mano — k es el número de veces que el sistema completo de no-renovables ya cambió de "era" (el mismo contador que dispara el reinicio de `precio_propio` en la transmutación de Security).
+
+**Fundamento explícito pedido por el usuario, para citar en la tesis:**
+> Kurzweil, R. (2001). "The Law of Accelerating Returns."
+> Kurzweil, R. (2005). *The Singularity Is Near: When Humans Transcend Biology*. Viking.
+
+Aclarado con el usuario: no es una fórmula única citable tal cual (Kurzweil la ajusta empíricamente distinto según el texto, sobre datos de cómputo) — lo que se tomó de la ley es su contenido matemático: la TASA de crecimiento se acelera, no solo el valor — de ahí crecimiento vía factorial (acelera) en vez de exponencial de base fija (constante).
+
+**PENDIENTE, sigue sin resolverse (petición explícita del usuario, 20260810):** la sección de la tesis que describa este mecanismo necesita la cita completa arriba y suficiente contexto sobre la ley — el mecanismo y la cita están completos en el código y aquí, pero todavía no están redactados en el documento de tesis en sí.
+
+De paso, se corrigió un bug relacionado: no-renovables en nivel 0 cobraban la comisión `disminucion` aunque debían ser gratis — ahora nivel 0 es 100% gratis, el costo (`10^nivel` + comisión) empieza en nivel 1.
+
 ### 20260810 — control de versiones real; bug de desbordamiento numérico corregido; ablación exhaustiva de la extinción a los 688 ticks
 
 **Control de versiones:** hasta esta fecha `.venv2` no tenía git. Inicializado, `.gitignore` creado (excluye entorno virtual, CSV de salida, PDFs/imágenes, `DETENER.txt`, `.claude/`), usuario configurado con la identidad real. Desde aquí, cada cambio de código se comitea por separado y cada corrida experimental guarda su propia copia del `.py` usado (`shutil.copy2`) antes de correr — proceso acordado con el usuario para que cualquier resultado sea rastreable a una versión exacta del código.
