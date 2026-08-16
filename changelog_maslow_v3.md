@@ -751,6 +751,22 @@ Repite exactamente la matriz de 6 semillas (20260730/999/555/42/2024/8675309) ×
 
 Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~5,443; 45: ~5,990): los promedios apenas se mueven, siguen dentro del mismo rango de ruido ya documentado (2,200-15,700 ticks de variación entre semillas). **Misma conclusión que antes, ahora reconfirmada con el código completo de hoy: no hay evidencia de que la edad inicial (25/35/45) cambie de forma sistemática la supervivencia — el ruido de semilla domina por completo.** Ninguno de los arreglos de hoy alteró esa conclusión de fondo.
 
+### 20260815 (noche) — coetaneidad: reemplazada la referencia dual por la propuesta 1, "mejor-de-dos" ("nunca esconde colapso")
+
+**Reemplaza** el mecanismo aditivo de la sección anterior (12 términos en protección, 2 en riesgo) por la propuesta 1 de las 4 discutidas: para cada uno de los 6 factores de protección, la vara (denominador de la razón) es la MÁS ALTA de las dos medianas (semilla o población actual) — nunca se vuelve más fácil de superar solo porque la población entera colapsó. Para el riesgo (crías), la vara es la MÁS BAJA de las dos — tampoco se vuelve más fácil de evitar el riesgo por la misma razón. Ambas reglas son la misma idea con signo distinto: siempre la referencia más exigente, nunca la más cómoda. Vuelve a la estructura de 6+1=7 términos (uno por factor, con la vara ya resuelta), no 12+2=14.
+
+**Validado con las MISMAS 3 semillas y la MISMA estructura de script que la corrida de referencia dual (JJ)** — mismo bucle en un solo proceso, mismo vector de edades compartido entre semillas (bug de caché ya documentado, aceptado a propósito aquí para que la comparación aísle SOLO el cambio de mecanismo, no una población inicial distinta):
+
+| Semilla | Referencia dual (aditiva, 14/8) | Mejor-de-dos (15/8) |
+|---|---|---|
+| 20260730 | 9,039 t / 151 m / 51 n | 2,921 t / 137 m / 37 n |
+| 999 | 5,602 t / 149 m / 49 n | 2,529 t / 127 m / 27 n |
+| 555 | 5,434 t / 129 m / 29 n | 2,515 t / 123 m / 23 n |
+
+**A diferencia de todas las comparaciones anteriores (siempre mixtas, 2 mejoran/1 empeora o viceversa), esta vez las TRES semillas empeoran, de forma consistente.** No es ruido de semilla — tiene una explicación matemática directa: "mejor-de-dos" por construcción SIEMPRE elige la referencia más difícil de superar para protección (nunca da crédito por que la población actual esté mejor que los fundadores, aunque lo esté) y SIEMPRE la más difícil de evitar para riesgo — es estructuralmente más severa que la referencia dual (que si sumaba crédito cuando la población actual iba mejor) y que la semilla sola. El propio diseño de "nunca esconder el colapso" hace que la fórmula sea más punitiva en general, no solo cuando hay colapso real.
+
+**Extinción sigue sin resolverse, y con este mecanismo específico ocurre notablemente más rápido en las tres semillas probadas.**
+
 ---
 
 ## 5. Pendiente
