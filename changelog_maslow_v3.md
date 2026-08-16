@@ -842,6 +842,24 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **Mixto respecto a solo-referencia-cómoda** (una semilla baja bastante, dos suben) — vuelve al patrón de ruido habitual en vez de la consistencia excepcional de la sección anterior. Aun así, las tres semillas siguen muy por encima del punto de partida del día (2,500-9,000 ticks con las primeras variantes) — entre 12,600 y 17,000 ticks en las tres. Extinción sigue sin resolverse.
 
+### 20260816 — "cohorte anterior" (generación de los padres, genealógica) como tercera referencia — PRIMERA corrida que NO se extingue en 30,000 ticks
+
+**Aclaración del usuario sobre "cohorte anterior":** no es un estado actual (no es "agentes que hoy tienen hijos vivos") — es una noción **genealógica**: la generación inmediatamente anterior a la propia (padres, abuelos, etc.), definida por linaje, no por si el padre sigue vivo o sigue teniendo ese hijo en particular. Verificado que el modelo no tenía ese dato — se agregó `TurtleAgent.generacion` (0 = fundador, heredada del padre +1 para nacidos en simulación) y `MaslowModel.medianas_por_generacion` (recalculada cada tick, una mediana por número de generación, mismo patrón que `medianas_poblacion_actual`).
+
+**Decisión del usuario: tercera referencia, para todos los factores.** "Referencia más cómoda" pasa de comparar 2 referencias (semilla, población actual) a 3 (+ cohorte anterior = generación propia − 1, con respaldo a la semilla si no hay nadie vivo en esa generación — incluye a los fundadores, que no tienen "generación −1"). Aplica igual a los 6 factores de protección (mínimo de las 3), el riesgo (máximo de las 3), y también al factor de contactos con amigos (mínimo de población actual y cohorte anterior — sigue sin lado de semilla, pero la cohorte anterior SÍ acumula contactos reales con el tiempo, a diferencia de la semilla congelada en el tick 0).
+
+**Validado con las mismas 3 semillas de siempre:**
+
+| Semilla | Resultado |
+|---|---|
+| 20260730 | 13,918 t / 223 m / 123 n |
+| 999 | 8,941 t / 167 m / 67 n |
+| **555** | **30,000 t (tope de la corrida) / 229 m / 130 n / población final: 1 — NO se extinguió** |
+
+**Primera vez en toda esta investigación (desde el 30 de julio) que una corrida no llega a la extinción dentro del límite de ticks probado.** Verificado directamente en el `resultado.json`: `poblacion_final: 1`, no 0 — quedaba un agente vivo cuando la corrida se detuvo por alcanzar el tope de 30,000 ticks, no porque la población se acabara. Las otras dos semillas sí se extinguieron (`poblacion_final: 0` confirmado en ambas).
+
+**Advertencia honesta antes de celebrar:** con 1 solo sobreviviente, "no extinta" no es lo mismo que "estable" — un único agente no tiene con quién interactuar ni reproducirse; podría extinguirse en el tick 30,001 igual de fácil. No se ha corrido más allá de 30,000 para saber qué pasa después. **Pendiente:** repetir la semilla 555 con un tope de ticks más alto para ver si ese único sobreviviente se sostiene, se multiplica, o eventualmente muere.
+
 ---
 
 ## 5. Pendiente
