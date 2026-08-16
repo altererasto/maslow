@@ -729,6 +729,28 @@ Mixto otra vez — dos semillas mejoran, una empeora. Mismo caveat de siempre so
 
 **Pendiente, explícitamente en pausa por decisión del usuario:** factor de red de amigos, ahora definido como número de CONTACTOS con amigos (no el conteo de amigos ya existente), normalizado igual contra semilla y población actual (mismo mecanismo de esta sección) — como protección de muerte y promoción de reproducción. Se espera el resultado de esta corrida antes de implementarlo.
 
+### 20260815 — hallazgo de bug: el vector de edades iniciales se comparte entre semillas dentro del mismo proceso
+
+**Contexto:** al responder "¿qué edad promedio inicial tiene cada semilla?", verificado directamente en código: `generar_edades_ajustadas()` guarda el vector generado en una caché de módulo (`EDADES_CACHE`) indexada SOLO por `(n_agentes, edad_objetivo)` — sin incluir la semilla — con `usar_cache=True` por defecto. La primera vez que se pide `(100, 25.0)` en un proceso de Python se genera y se cachea; cualquier llamada posterior con la misma combinación, aunque haya cambiado la semilla, reutiliza el vector viejo en vez de generar uno nuevo.
+
+**Verificado con una prueba directa:** `random.seed(20260730)` → genera vector, promedio 25.000049 años; `random.seed(999)` y `random.seed(555)` inmediatamente después, misma combinación `(100, 25.0)`, en el MISMO proceso → devuelven el vector IDÉNTICO (`v1==v2==v3: True`), ignorando por completo las semillas nuevas.
+
+**Afecta a los scripts que corren varias semillas en un solo proceso** (`for semilla in [...]:` dentro del mismo `.py`) — específicamente las validaciones de 3 semillas de cascada de menores (GG), corrección de FIX-T2 (HH) y referencia dual/coetaneidad (JJ): en las tres, las semillas 999 y 555 heredaron el vector de edades de la semilla 20260730 en vez de generar uno propio. **No afecta** a los scripts corridos como procesos separados (W, X, Y, Z, AA, FF, II, y la corrida de 6 semillas × 3 edades más abajo).
+
+**Decisión del usuario: aceptar el comportamiento tal cual por ahora** (no corregir la caché todavía) — las comparaciones de esas 3 corridas siguen siendo válidas como medida de sensibilidad a la secuencia aleatoria de eventos POSTERIORES al arranque, pero no son 3 poblaciones iniciales independientes. Queda como bug conocido, no corregido.
+
+### 20260815 — matriz de 6 semillas × 3 edades iniciales, código completo de hoy (repite la corrida del 13 de agosto para comparar)
+
+Repite exactamente la matriz de 6 semillas (20260730/999/555/42/2024/8675309) × 3 edades (25/35/45) corrida el 13 de agosto, pero con el código de hoy completo — Social/Esteem desacoplados, dilución por edad, cascada de menores, bono al donador, regalo de Security, FIX-T2 corregido, y referencia dual/coetaneidad. Cada combinación semilla×edad corrida en su propio proceso — sin el bug de caché de la sección anterior.
+
+| Edad inicial | 20260730 | 999 | 555 | 42 | 2024 | 8675309 | Promedio |
+|---|---|---|---|---|---|---|---|
+| 25 | 9,039 | 5,602 | 5,434 | 8,500 | 3,397 | 5,602 | ~6,262 |
+| 35 | 5,399 | 5,350 | 7,800 | 3,768 | 6,288 | 4,741 | ~5,558 |
+| 45 | 6,596 | 4,692 | 7,975 | 4,111 | 6,967 | 8,367 | ~6,451 |
+
+Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~5,443; 45: ~5,990): los promedios apenas se mueven, siguen dentro del mismo rango de ruido ya documentado (2,200-15,700 ticks de variación entre semillas). **Misma conclusión que antes, ahora reconfirmada con el código completo de hoy: no hay evidencia de que la edad inicial (25/35/45) cambie de forma sistemática la supervivencia — el ruido de semilla domina por completo.** Ninguno de los arreglos de hoy alteró esa conclusión de fondo.
+
 ---
 
 ## 5. Pendiente
