@@ -2557,6 +2557,14 @@ class TurtleAgent(Agent):
         self.children = []
         self.hermanos = []
 
+        # 20260816 (petición del usuario — "cohorte anterior" = generación
+        # de los padres, definición demográfica genealógica, no un estado
+        # actual). Número de generación: 0 = fundador, por defecto aquí —
+        # correcto para fundadores (nunca se les asigna `.parent` después).
+        # Para nacidos en simulación, `create_new_agent()` lo recalcula
+        # justo después de asignar `.parent` (generación_del_padre + 1).
+        self.generacion = 0
+
         # --- LISTA DE FAMILIARES (para factor de mortalidad) ---
         self.familiares = []
 
@@ -8115,6 +8123,52 @@ class MaslowModel(Model):
             'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in vivos])),
         }
 
+    @staticmethod
+    def _medianas_de_grupo(grupo):
+        """
+        20260816 — mismas 8 cantidades (las 7 de siempre + contactos con
+        amigos), calculadas sobre un grupo arbitrario de agentes VIVOS. Se
+        extrae aparte para no duplicar la fórmula entre
+        `_actualizar_medianas_poblacion_actual` (toda la población) y
+        `_actualizar_medianas_por_generacion` (una por generación).
+        """
+        return {
+            'mediana_energy': float(np.median([a.recursos for a in grupo])),
+            'mediana_security': float(np.median([a.satisfactores["Security"] for a in grupo])),
+            'mediana_social': float(np.median([a.satisfactores["Social"] for a in grupo])),
+            'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
+            'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
+            'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
+            'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+            'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo])),
+        }
+
+    def _actualizar_medianas_por_generacion(self):
+        """
+        20260816 (petición del usuario — "cohorte anterior" = generación de
+        los padres, definición demográfica genealógica: 0=fundadores,
+        1=hijos de fundadores, 2=nietos, etc. — ver `TurtleAgent.generacion`
+        y `create_new_agent`). Agrupa a la población VIVA por generación y
+        calcula las mismas 8 medianas de `_medianas_de_grupo` para cada una.
+        Guardado en `self.medianas_por_generacion` (dict: número de
+        generación → dict de medianas), recalculado cada tick igual que
+        `medianas_poblacion_actual`.
+
+        Con generaciones sin nadie vivo (la propia, o la anterior a la que
+        un agente quisiera comparar) no hay entrada en el dict — quien
+        consulte esto debe resolver el respaldo (a `medianas_poblacion_
+        actual` o a la semilla), no se decide aquí.
+        """
+        vivos = self.get_agentes_vivos()
+        self.medianas_por_generacion = {}
+        if not vivos:
+            return
+        por_generacion = {}
+        for a in vivos:
+            por_generacion.setdefault(getattr(a, 'generacion', 0), []).append(a)
+        for gen, grupo in por_generacion.items():
+            self.medianas_por_generacion[gen] = self._medianas_de_grupo(grupo)
+
     # ======================================================================
     # 🆕 MÉTODO CORREGIDO: INICIALIZACIÓN DE RECURSOS - EXACTA NETLOGO
     # ======================================================================
@@ -8362,6 +8416,11 @@ class MaslowModel(Model):
         new_agent = TurtleAgent(self._next_id(), self, age_in_days,
                                 initial_resources=base_resources, is_trader=random.choice([True, False]))
         new_agent.parent = _get_agent_by_id(self.schedule, parent_id)
+        # 20260816 (petición del usuario — "cohorte anterior"): generación
+        # heredada del padre (+1); si por algún motivo no se encontró el
+        # padre, se queda en 0 (el default de __init__) en vez de romperse.
+        if new_agent.parent is not None:
+            new_agent.generacion = getattr(new_agent.parent, 'generacion', 0) + 1
         self.schedule.add(new_agent)
         # 20260717 FIX-O2: registrar al recién nacido en _agentes_dict (ver FIX-O1).
         # Sin esto, cada nacimiento reproducía el defecto para el nuevo agente.
@@ -9633,6 +9692,12 @@ class MaslowModel(Model):
         # las lean como snapshot estable durante todo el tick.
         # ======================================================================
         self._actualizar_medianas_poblacion_actual()
+
+        # 20260816 (petición del usuario — "cohorte anterior" = generación
+        # de los padres, definición demográfica genealógica). Mismo patrón
+        # que arriba, pero UNA mediana POR NÚMERO DE GENERACIÓN, no una
+        # sola para toda la población — ver `_actualizar_medianas_por_generacion`.
+        self._actualizar_medianas_por_generacion()
 
         # 1. Ejecutar step() de todos los agentes
         self.schedule.step()
