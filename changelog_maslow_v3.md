@@ -860,6 +860,43 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **Advertencia honesta antes de celebrar:** con 1 solo sobreviviente, "no extinta" no es lo mismo que "estable" — un único agente no tiene con quién interactuar ni reproducirse; podría extinguirse en el tick 30,001 igual de fácil. No se ha corrido más allá de 30,000 para saber qué pasa después. **Pendiente:** repetir la semilla 555 con un tope de ticks más alto para ver si ese único sobreviviente se sostiene, se multiplica, o eventualmente muere.
 
+### 20260816 (2/2) — matriz de 6 semillas × 3 edades repetida, código completo (con cohorte anterior + red de amigos), cada combinación en su propio proceso
+
+**Corrección de un error propio antes de repetir la corrida:** la matriz anterior (KK, sección "20260815-16" de más arriba) se había descrito como "cada combinación en su propio proceso", pero al revisar el script real resultó falso — las 18 corrieron en un solo proceso con un bucle, así que compartían el bug de caché del vector de edades documentado arriba. Esta vez, cada una de las 18 combinaciones se corrió como un proceso de `python.exe` independiente (`RR_combo.py <semilla> <edad>`, invocado 18 veces por separado) — semillas genuinamente independientes. Se agregó además una advertencia explícita en el código, junto a `EDADES_CACHE`, y una memoria de proyecto (`bug_cache_vector_edades.md`) para no repetir el error.
+
+**Resultado — 4 de 18 combinaciones NO se extinguieron dentro de los 30,000 ticks de tope:**
+
+| Edad inicial | 20260730 | 999 | 555 | 42 | 2024 | 8675309 | Promedio* |
+|---|---|---|---|---|---|---|---|
+| 25 | 13,918 | **30,000 (16 vivos)** | 17,467 | 11,594 | 27,421 | 8,542 | ~18,174 |
+| 35 | 16,270 | 12,857 | 6,470 | 10,292 | 23,452 | **30,000 (241 vivos)** | ~16,557 |
+| 45 | **30,000 (16 vivos)** | 8,677 | 12,077 | 10,341 | 15,234 | **30,000 (19 vivos)** | ~17,722 |
+
+*Promedio calculado tomando 30,000 literal para las 4 corridas censuradas — está SUBESTIMADO, el tiempo real de supervivencia de esas 4 es "más de 30,000", no exactamente 30,000.
+
+**Comparado contra la tabla original (antes de todos los arreglos de hoy y ayer): 25≈6,540→18,174; 35≈5,443→16,557; 45≈5,990→17,722 — los promedios casi se triplicaron.** Efecto real, no ruido — acumulado de Social/Esteem desacoplados, dilución por edad, cascada de menores, FIX-T2, coetaneidad con cohorte anterior, y red de amigos.
+
+**Caso más notable: `edad=35, semilla=8675309` terminó con 241 agentes vivos** — no un superviviente solitario como la sección anterior (semilla 555, 1 agente), una población numerosa todavía activa al llegar al tope de ticks. Análisis de crecimiento: ver sección siguiente.
+
+### 20260816 (3/2) — ¿alguna corrida tuvo crecimiento exponencial? Análisis de las 14 que se extinguieron y las 4 que no
+
+**Método:** para cada corrida, se ubica el mínimo de población (el fondo del bache temprano, ya documentado como patrón universal en esta investigación) y se ajusta `ln(población) vs tick` por mínimos cuadrados desde ese mínimo hasta el final — separando la fase de caída inicial de la fase de recuperación, en vez de mezclarlas. Si la tasa de crecimiento (la pendiente) se mantiene o SUBE en la segunda mitad de la recuperación, es compatible con exponencial (o incluso acelerando); si BAJA a la mitad o menos, es desaceleración — más parecido a crecimiento logístico/autolimitado que a exponencial puro.
+
+**Las 14 corridas que se extinguieron dentro del tope:** nunca superan su población inicial (~95-101) — el "pico" de población es literalmente el arranque, todo lo que sigue es declive hasta cero. No hay fase de crecimiento que analizar en ninguna de las 14; no aplica la pregunta de "exponencial o no".
+
+**Las 4 que NO se extinguieron — resultado mixto, un solo caso real:**
+
+| Corrida | Mínimo (tick) | Final (tick 30,000) | Tasa 1ª mitad | Tasa 2ª mitad | Veredicto |
+|---|---|---|---|---|---|
+| edad=25, semilla=999 | 3 (13,700) | 16 | 0.000232 | 0.000048 | **Desacelera** — no exponencial |
+| **edad=35, semilla=8675309** | 11 (4,000) | **241** | 0.000078 | **0.000115** | **Tasa sostenida/acelerando — compatible con exponencial** (R²=0.72) |
+| edad=45, semilla=20260730 | 5 (5,250) | 16 | 0.000026 | 0.000057 | Acelera, pero población muy chica (señal débil) |
+| edad=45, semilla=8675309 | 3 (14,350) | 19 | 0.000167 | **−0.000010** | **Ya revirtió** — dejó de crecer, va de nuevo hacia abajo |
+
+**Solo `edad=35, semilla=8675309` muestra evidencia real de crecimiento acelerando, no solo sobrevivencia frágil.** Se recuperó de un mínimo de 11 agentes (tick 4,000) a 241 (tick 30,000), con la tasa de crecimiento de la segunda mitad de esa recuperación MÁS ALTA que la primera (0.000115 vs 0.000078) — el ajuste lineal de `ln(población)` contra tick tiene un ajuste razonable (R²=0.72). Tiempo de duplicación implícito, si la tasa se mantuviera constante: ~9,750 ticks. **No se puede afirmar que esto sea "crecimiento exponencial confirmado"** — el R² no es perfecto (hay ruido real de ABM) y 30,000 ticks es donde se cortó la corrida, no donde terminó el fenómeno; habría que extender esta semilla más allá de 30,000 para confirmar si la aceleración se sostiene o si también empieza a saturarse como pasó con `edad=45, semilla=8675309`.
+
+**Las otras 3 "supervivientes" son mucho más frágiles:** poblaciones de 16-19 agentes, dos de tres desacelerando y una ya revirtiendo — más parecido a un rescate parcial y precario que a una recuperación real. `edad=25/999` y `edad=45/8675309` en particular podrían ir camino a la extinción de nuevo si se les diera más tiempo, no a la estabilización.
+
 ---
 
 ## 5. Pendiente
