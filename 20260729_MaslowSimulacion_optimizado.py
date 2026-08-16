@@ -3534,6 +3534,20 @@ class TurtleAgent(Agent):
 
         return familia_viva
 
+    def _referencia_cohorte_anterior(self, semilla):
+        """
+        20260816 (petición del usuario — tercera referencia de coetaneidad:
+        "cohorte anterior" = generación de los padres, genealógica). Medianas
+        de la generación inmediatamente anterior a la propia
+        (`self.generacion - 1`), o `semilla` como respaldo neutro si no hay
+        nadie vivo en esa generación — incluido el caso de ser fundador
+        (generación 0, no existe una generación "-1"). El respaldo hace que
+        el mínimo/máximo de tres referencias se comporte igual que el de
+        dos (semilla, actual) sin necesitar un caso especial en la fórmula.
+        """
+        por_gen = getattr(self.model, 'medianas_por_generacion', {})
+        return por_gen.get(self.generacion - 1, semilla)
+
     def _contar_contactos_con_amigos(self):
         """
         20260815 (petición del usuario — factor de red de amigos, protección
@@ -3831,28 +3845,31 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (decidido con el usuario — GANADORA de las 5 variantes de
-        # coetaneidad probadas el mismo día; ver changelog_maslow_v3.md,
-        # secciones "20260815", para la comparativa completa: referencia
-        # dual, mejor-de-dos, coetáneos de la semilla, solo riesgo, y esta.
-        # Las otras 4 quedan conservadas, apagadas, en
-        # _coetaneidad_variantes_20260815_desactivadas más abajo.
+        # 20260815-16 (decidido con el usuario — "referencia más cómoda" fue
+        # la GANADORA de las 5 variantes de coetaneidad probadas el
+        # 20260815, ver changelog_maslow_v3.md, secciones "20260815"; las
+        # otras 4 quedan conservadas, apagadas, en
+        # _coetaneidad_variantes_20260815_desactivadas. El 20260816 se
+        # amplía de DOS a TRES referencias: semilla, población actual, y
+        # "cohorte anterior" (generación de los padres, genealógica — ver
+        # `_referencia_cohorte_anterior`).
         #
         # "Referencia más cómoda": para los 6 factores de protección, la
-        # vara (denominador) es la MÁS BAJA de las dos medianas (semilla o
-        # población actual) — la más fácil de superar. Para el riesgo
-        # (crías), la vara es la MÁS ALTA de las dos — la más difícil de
-        # alcanzar, o sea menos riesgo. Al agente siempre se le da el
-        # beneficio de la duda con la referencia que más le favorezca.
+        # vara (denominador) es la MÁS BAJA de las tres medianas — la más
+        # fácil de superar. Para el riesgo (crías), la vara es la MÁS ALTA
+        # de las tres — la más difícil de alcanzar, o sea menos riesgo. Al
+        # agente siempre se le da el beneficio de la duda con la referencia
+        # que más le favorezca.
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+        cohorte_anterior = self._referencia_cohorte_anterior(semilla)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'], cohorte_anterior['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'], cohorte_anterior['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'], cohorte_anterior['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'], cohorte_anterior['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'], cohorte_anterior['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'], cohorte_anterior['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'], cohorte_anterior['mediana_hijos'])
 
         razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
         razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
@@ -3863,17 +3880,20 @@ class TurtleAgent(Agent):
         factor_familia = (num_familiares + 1) / (vara_familiares + 1)
         factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
 
-        # 20260815 (petición del usuario) — red de amigos: número de
+        # 20260815-16 (petición del usuario) — red de amigos: número de
         # CONTACTOS con amigos (no el conteo de amigos, ya cubierto por
         # factor_amistad arriba) como protección de muerte y promoción de
         # reproducción. Sin lado de semilla: los fundadores no tienen
         # historial de contactos en el tick 0 (la amistad inicial se asigna
         # directo, sin pasar por _add_contacto — no hay dato real que
-        # congelar). Se normaliza SOLO contra la mediana de la población
-        # viva actual (decisión explícita del usuario).
+        # congelar). Sí tiene lado de "cohorte anterior" — a diferencia de
+        # la semilla, esa referencia se recalcula cada tick de agentes
+        # VIVOS, así que sí acumulan contactos reales con el tiempo.
         num_contactos_amigos = self._contar_contactos_con_amigos()
         mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
-        factor_contactos_amigos = (num_contactos_amigos + 1) / (mediana_contactos_amigos_actual + 1)
+        mediana_contactos_amigos_cohorte = cohorte_anterior.get('mediana_contactos_amigos', mediana_contactos_amigos_actual)
+        vara_contactos_amigos = min(mediana_contactos_amigos_actual, mediana_contactos_amigos_cohorte)
+        factor_contactos_amigos = (num_contactos_amigos + 1) / (vara_contactos_amigos + 1)
 
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
@@ -4178,19 +4198,20 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (decidido con el usuario — GANADORA de las 5 variantes de
-        # coetaneidad, "referencia más cómoda"; mismo mecanismo que la
-        # fórmula de muerte, ver comentario completo ahí y en
-        # changelog_maslow_v3.md sección "20260815").
+        # 20260815-16 (decidido con el usuario — "referencia más cómoda",
+        # ampliada de dos a tres referencias el 20260816; mismo mecanismo
+        # que la fórmula de muerte, ver comentario completo ahí y en
+        # changelog_maslow_v3.md secciones "20260815"/"20260816").
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+        cohorte_anterior = self._referencia_cohorte_anterior(semilla)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'], cohorte_anterior['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'], cohorte_anterior['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'], cohorte_anterior['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'], cohorte_anterior['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'], cohorte_anterior['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'], cohorte_anterior['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'], cohorte_anterior['mediana_hijos'])
 
         razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
         razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
@@ -4201,12 +4222,14 @@ class TurtleAgent(Agent):
         factor_familia = (num_familiares + 1) / (vara_familiares + 1)
         factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
 
-        # 20260815 (petición del usuario) — red de amigos: mismo mecanismo
-        # que la fórmula de muerte (número de contactos con amigos, sin
-        # lado de semilla, normalizado contra la población actual).
+        # 20260815-16 (petición del usuario) — red de amigos: mismo
+        # mecanismo que la fórmula de muerte (contactos con amigos, sin
+        # lado de semilla, mínimo entre población actual y cohorte anterior).
         num_contactos_amigos = self._contar_contactos_con_amigos()
         mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
-        factor_contactos_amigos = (num_contactos_amigos + 1) / (mediana_contactos_amigos_actual + 1)
+        mediana_contactos_amigos_cohorte = cohorte_anterior.get('mediana_contactos_amigos', mediana_contactos_amigos_actual)
+        vara_contactos_amigos = min(mediana_contactos_amigos_actual, mediana_contactos_amigos_cohorte)
+        factor_contactos_amigos = (num_contactos_amigos + 1) / (vara_contactos_amigos + 1)
 
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
