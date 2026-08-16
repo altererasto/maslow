@@ -3483,6 +3483,20 @@ class TurtleAgent(Agent):
     """
 
 
+    def _referencia_semilla_por_edad(self, semilla_completa, cohortes):
+        """
+        20260815 (petición del usuario — coetaneidad, propuesta 3:
+        "coetáneos de la semilla"). Devuelve la mediana de los fundadores
+        de la MISMA franja de edad que `self` en vez de la mediana de toda
+        la semilla — `cohortes_referencia['semilla_satisfactores_por_franja']`,
+        calculada desde 20260804 (respaldo automático a `semilla_completa`
+        si la franja propia se quedó sin fundadores, ya resuelto en
+        `_crear_referencia_fija`, no se duplica ese respaldo aquí).
+        """
+        por_franja = cohortes.get('semilla_satisfactores_por_franja', {}) if cohortes else {}
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        return por_franja.get(banda_propia, semilla_completa)
+
     def _contar_familia_viva(self):
         """Función auxiliar para contar familiares vivos (padre + hijos + hermanos).
 
@@ -3794,35 +3808,29 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, VARIANTE "referencia
-        # más cómoda", espejo exacto de la propuesta 1 "mejor-de-dos" de
-        # arriba en este mismo día, ahora invertida: para los 6 factores de
-        # protección, la vara (denominador) es la MÁS BAJA de las dos
-        # medianas (semilla o población actual) — la más fácil de superar.
-        # Para el riesgo (crías), la vara es la MÁS ALTA de las dos — la más
-        # difícil de alcanzar, o sea la más cómoda (menos riesgo). Al
-        # agente siempre se le da el beneficio de la duda con la referencia
-        # que más le favorezca. `self.model.medianas_poblacion_actual` se
-        # recalcula cada tick en MaslowModel.step() — ver
-        # `_actualizar_medianas_poblacion_actual`.
-        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+        # 20260815 (petición del usuario — coetaneidad, PROPUESTA 3:
+        # "coetáneos de LA SEMILLA", para tener el panorama completo de las
+        # 4 propuestas. REEMPLAZA a la variante "referencia más cómoda" —
+        # ya no interviene `medianas_poblacion_actual` en absoluto. En vez
+        # de comparar contra la mediana de TODA la semilla, compara contra
+        # la mediana de los fundadores de la MISMA franja de edad
+        # (`cohortes_referencia['semilla_satisfactores_por_franja']`, ya
+        # calculada desde 20260804, con respaldo automático a la mediana
+        # completa si la franja propia se quedó sin fundadores — ver
+        # `_crear_referencia_fija`). Esto YA se probó y se revirtió el
+        # 20260804-05 (muestra chica: la franja 5-12 solo tenía 3
+        # fundadores) — se repite ahora con el código completo de hoy para
+        # ver si el panorama cambió.
+        semilla = self._referencia_semilla_por_edad(semilla, cohortes)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
-
-        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
+        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
-        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
+        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
+        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
 
         # crías_factor: cuando MaxCrias>0 el tope es un PARÁMETRO fijo, no
         # una mediana poblacional — ahí no hay "semilla" ni "actual" que
@@ -3830,7 +3838,7 @@ class TurtleAgent(Agent):
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
+            crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
         # factor) — se guarda cada uno de los 7 términos por separado en
@@ -4065,36 +4073,25 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, VARIANTE "referencia
-        # más cómoda", espejo exacto de la propuesta 1 "mejor-de-dos" de
-        # este mismo día — ver el comentario completo en
-        # _calcular_probabilidad_muerte_logistica_semilla: la vara de los 6
-        # factores de protección es la MÁS BAJA de las dos medianas
-        # (semilla o actual); la del riesgo (crías) es la MÁS ALTA — al
-        # agente siempre se le da el beneficio de la duda.
-        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+        # 20260815 (petición del usuario — coetaneidad, PROPUESTA 3:
+        # "coetáneos de LA SEMILLA" — mismo mecanismo que en la fórmula de
+        # muerte, ver el comentario completo ahí. REEMPLAZA a "referencia
+        # más cómoda"; ya no interviene `medianas_poblacion_actual`.
+        semilla = self._referencia_semilla_por_edad(semilla, cohortes)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
-
-        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
+        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
-        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
+        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
+        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
 
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
+            crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
