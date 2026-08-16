@@ -3794,27 +3794,26 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, propuesta 1:
-        # "mejor-de-dos", REEMPLAZA a la referencia dual/aditiva del
-        # 20260814). "Nunca esconde colapso": para los 6 factores de
-        # protección, la vara (denominador) es la MÁS ALTA de las dos
-        # medianas (semilla o población actual) — nunca se vuelve más fácil
-        # de superar solo porque la población entera colapsó. Para el
-        # riesgo (crías), la vara es la MÁS BAJA de las dos — tampoco se
-        # vuelve más fácil de evitar el riesgo por la misma razón. Las dos
-        # reglas dicen lo mismo con signos distintos: siempre se usa la
-        # referencia más exigente, nunca la más cómoda. `self.model.
-        # medianas_poblacion_actual` se recalcula cada tick en
-        # MaslowModel.step() — ver `_actualizar_medianas_poblacion_actual`.
+        # 20260815 (petición del usuario — coetaneidad, VARIANTE "referencia
+        # más cómoda", espejo exacto de la propuesta 1 "mejor-de-dos" de
+        # arriba en este mismo día, ahora invertida: para los 6 factores de
+        # protección, la vara (denominador) es la MÁS BAJA de las dos
+        # medianas (semilla o población actual) — la más fácil de superar.
+        # Para el riesgo (crías), la vara es la MÁS ALTA de las dos — la más
+        # difícil de alcanzar, o sea la más cómoda (menos riesgo). Al
+        # agente siempre se le da el beneficio de la duda con la referencia
+        # que más le favorezca. `self.model.medianas_poblacion_actual` se
+        # recalcula cada tick en MaslowModel.step() — ver
+        # `_actualizar_medianas_poblacion_actual`.
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
 
-        vara_energy = max(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = max(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = max(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = max(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = max(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = max(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = min(semilla['mediana_hijos'], actual['mediana_hijos'])
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
 
         razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
         razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
@@ -4066,22 +4065,22 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, propuesta 1:
-        # "mejor-de-dos", REEMPLAZA a la referencia dual/aditiva del
-        # 20260814). Mismo mecanismo que en la fórmula de muerte — ver el
-        # comentario completo en _calcular_probabilidad_muerte_logistica_
-        # semilla: la vara de los 6 factores de protección es la MÁS ALTA
-        # de las dos medianas (semilla o actual); la del riesgo (crías) es
-        # la MÁS BAJA — nunca se usa la referencia más cómoda.
+        # 20260815 (petición del usuario — coetaneidad, VARIANTE "referencia
+        # más cómoda", espejo exacto de la propuesta 1 "mejor-de-dos" de
+        # este mismo día — ver el comentario completo en
+        # _calcular_probabilidad_muerte_logistica_semilla: la vara de los 6
+        # factores de protección es la MÁS BAJA de las dos medianas
+        # (semilla o actual); la del riesgo (crías) es la MÁS ALTA — al
+        # agente siempre se le da el beneficio de la duda.
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
 
-        vara_energy = max(semilla['mediana_energy'], actual['mediana_energy'])
-        vara_security = max(semilla['mediana_security'], actual['mediana_security'])
-        vara_social = max(semilla['mediana_social'], actual['mediana_social'])
-        vara_esteem = max(semilla['mediana_esteem'], actual['mediana_esteem'])
-        vara_familiares = max(semilla['mediana_familiares'], actual['mediana_familiares'])
-        vara_amigos = max(semilla['mediana_amigos'], actual['mediana_amigos'])
-        vara_hijos = min(semilla['mediana_hijos'], actual['mediana_hijos'])
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
 
         razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
         razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
