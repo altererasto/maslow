@@ -6421,6 +6421,23 @@ class TurtleAgent(Agent):
                 # igual más arriba, rama "parche").
                 return movio, False
 
+    def _destino_id_para_racha(self, destino):
+        """
+        20260814 — identidad estable de un destino, solo para medir rachas de
+        persistencia (ver _motor_busqueda_netlogo). Un parche se identifica
+        por su posición; un agente, por su unique_id — así una tupla
+        ("parche", pos, recurso, nivel) recién regenerada con el mismo
+        recurso pero un `nivel` distinto sigue contando como "el mismo
+        destino" (lo que importa es A DÓNDE va, no el detalle del paquete).
+        """
+        if destino is None:
+            return None
+        if isinstance(destino, tuple):
+            if destino[0] == "parche":
+                return ("parche", destino[1])
+            return ("agente", destino[1].unique_id)
+        return ("agente", destino.unique_id)
+
     def _motor_busqueda_netlogo(self):
         """
         Motor de búsqueda principal según la lógica de NetLogo.
@@ -6464,6 +6481,29 @@ class TurtleAgent(Agent):
             self.destinos_persistentes[n] = guardado
 
         self.destino_elegido = guardado
+
+        # ==================================================================
+        # 20260814 (petición del usuario): verificar con datos, no solo con
+        # lectura de código, que un agente de verdad conserva el MISMO
+        # destino varios ticks seguidos tras la corrección de FIX-T2 — no
+        # solo que la lógica lo permita. Mide "rachas": ticks consecutivos
+        # persiguiendo el mismo destino (mismo parche o mismo agente) antes
+        # de que cambie. Una racha de longitud 1 en TODOS los casos
+        # significaría que la corrección no tuvo efecto real; rachas largas
+        # confirman que sí se sostiene.
+        # ==================================================================
+        _id_destino_actual = self._destino_id_para_racha(guardado)
+        if not hasattr(self, '_racha_destino_actual'):
+            self._racha_destino_actual = {}
+        _previa = self._racha_destino_actual.get(n)
+        if _previa is not None and _previa[0] == _id_destino_actual:
+            self._racha_destino_actual[n] = (_id_destino_actual, _previa[1] + 1)
+        else:
+            if _previa is not None:
+                if not hasattr(self.model, '_dbg_rachas_destino'):
+                    self.model._dbg_rachas_destino = []
+                self.model._dbg_rachas_destino.append(_previa[1])
+            self._racha_destino_actual[n] = (_id_destino_actual, 1)
 
         # 4. Ejecutar búsqueda hacia el destino (da el paso y extrae si llega)
         accion_tomada, exito = self._ejecutar_busqueda(n, guardado)
