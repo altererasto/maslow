@@ -3794,75 +3794,67 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260814 (petición del usuario — referencia dual/coetaneidad,
-        # decidido: aplica a los 6 factores de protección Y al de riesgo).
-        # Cada razón se calcula DOS veces: contra la semilla congelada (como
-        # siempre) y contra la mediana de la población VIVA actual
-        # (`self.model.medianas_poblacion_actual`, recalculada cada tick en
-        # MaslowModel.step() — ver `_actualizar_medianas_poblacion_actual`).
-        # Con población muy chica la mediana actual se vuelve inestable —
-        # decisión explícita del usuario: sin resguardo adicional, la
-        # fórmula ya se autolimita (si el agente ES la mediana, razón≈1,
-        # log≈0, término neutro).
+        # 20260815 (petición del usuario — coetaneidad, propuesta 1:
+        # "mejor-de-dos", REEMPLAZA a la referencia dual/aditiva del
+        # 20260814). "Nunca esconde colapso": para los 6 factores de
+        # protección, la vara (denominador) es la MÁS ALTA de las dos
+        # medianas (semilla o población actual) — nunca se vuelve más fácil
+        # de superar solo porque la población entera colapsó. Para el
+        # riesgo (crías), la vara es la MÁS BAJA de las dos — tampoco se
+        # vuelve más fácil de evitar el riesgo por la misma razón. Las dos
+        # reglas dicen lo mismo con signos distintos: siempre se usa la
+        # referencia más exigente, nunca la más cómoda. `self.model.
+        # medianas_poblacion_actual` se recalcula cada tick en
+        # MaslowModel.step() — ver `_actualizar_medianas_poblacion_actual`.
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
 
-        razon_energy_semilla = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security_semilla = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social_semilla = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem_semilla = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        vara_energy = max(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = max(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = max(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = max(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = max(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = max(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = min(semilla['mediana_hijos'], actual['mediana_hijos'])
 
-        razon_energy_actual = (self.recursos + pequeño) / (actual['mediana_energy'] + pequeño)
-        razon_security_actual = (self.satisfactores["Security"] + pequeño) / (actual['mediana_security'] + pequeño)
-        razon_social_actual = (self.satisfactores["Social"] + pequeño) / (actual['mediana_social'] + pequeño)
-        razon_esteem_actual = (self.satisfactores["Esteem"] + pequeño) / (actual['mediana_esteem'] + pequeño)
+        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia_semilla = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad_semilla = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
-        factor_familia_actual = (num_familiares + 1) / (actual['mediana_familiares'] + 1)
-        factor_amistad_actual = (len(self.amigos) + 1) / (actual['mediana_amigos'] + 1)
+        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
+        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
 
         # crías_factor: cuando MaxCrias>0 el tope es un PARÁMETRO fijo, no
         # una mediana poblacional — ahí no hay "semilla" ni "actual" que
-        # comparar, el término de riesgo se queda único (no se duplica para
-        # no pesar doble sin necesidad).
+        # comparar, se queda igual que siempre.
         if self.model.MaxCrias > 0:
-            crias_factor_semilla = (len(self.children) + 1) / (self.model.MaxCrias + 1)
-            crias_factor_actual = None
+            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            crias_factor_semilla = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
-            crias_factor_actual = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
+            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
-        # factor) — se guarda cada uno de los términos por separado en
+        # factor) — se guarda cada uno de los 7 términos por separado en
         # `self`, antes de sumarlos, para que el modelo pueda promediarlos
         # población-ancha en `step()` sin recalcular nada. Solo lectura,
-        # no cambia el sorteo. Ampliado 20260814 con el lado "_actual".
-        self._term_muerte_energy = log(max(PISO_LOG, razon_energy_semilla))
-        self._term_muerte_security = log(max(PISO_LOG, razon_security_semilla))
-        self._term_muerte_social = log(max(PISO_LOG, razon_social_semilla))
-        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem_semilla))
-        self._term_muerte_familia = log(max(PISO_LOG, factor_familia_semilla))
-        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad_semilla))
-        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor_semilla))
-
-        self._term_muerte_energy_actual = log(max(PISO_LOG, razon_energy_actual))
-        self._term_muerte_security_actual = log(max(PISO_LOG, razon_security_actual))
-        self._term_muerte_social_actual = log(max(PISO_LOG, razon_social_actual))
-        self._term_muerte_esteem_actual = log(max(PISO_LOG, razon_esteem_actual))
-        self._term_muerte_familia_actual = log(max(PISO_LOG, factor_familia_actual))
-        self._term_muerte_amistad_actual = log(max(PISO_LOG, factor_amistad_actual))
-        self._term_muerte_riesgo_actual = log(max(PISO_LOG, crias_factor_actual)) if crias_factor_actual is not None else 0.0
+        # no cambia el sorteo.
+        self._term_muerte_energy = log(max(PISO_LOG, razon_energy))
+        self._term_muerte_security = log(max(PISO_LOG, razon_security))
+        self._term_muerte_social = log(max(PISO_LOG, razon_social))
+        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem))
+        self._term_muerte_familia = log(max(PISO_LOG, factor_familia))
+        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad))
+        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
 
         proteccion = (
-            self._term_muerte_energy + self._term_muerte_energy_actual +
-            self._term_muerte_security + self._term_muerte_security_actual +
-            self._term_muerte_social + self._term_muerte_social_actual +
-            self._term_muerte_esteem + self._term_muerte_esteem_actual +
-            self._term_muerte_familia + self._term_muerte_familia_actual +
-            self._term_muerte_amistad + self._term_muerte_amistad_actual
+            self._term_muerte_energy +
+            self._term_muerte_security +
+            self._term_muerte_social +
+            self._term_muerte_esteem +
+            self._term_muerte_familia +
+            self._term_muerte_amistad
         )
-        riesgo = self._term_muerte_riesgo + self._term_muerte_riesgo_actual
+        riesgo = self._term_muerte_riesgo
 
         D = riesgo - proteccion
         P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
@@ -4074,51 +4066,50 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260814 (petición del usuario — referencia dual/coetaneidad,
-        # misma decisión y mismo mecanismo que en la fórmula de muerte: ver
-        # el comentario completo en _calcular_probabilidad_muerte_logistica_
-        # semilla). Cada razón se calcula contra la semilla congelada Y
-        # contra la mediana de la población viva actual.
+        # 20260815 (petición del usuario — coetaneidad, propuesta 1:
+        # "mejor-de-dos", REEMPLAZA a la referencia dual/aditiva del
+        # 20260814). Mismo mecanismo que en la fórmula de muerte — ver el
+        # comentario completo en _calcular_probabilidad_muerte_logistica_
+        # semilla: la vara de los 6 factores de protección es la MÁS ALTA
+        # de las dos medianas (semilla o actual); la del riesgo (crías) es
+        # la MÁS BAJA — nunca se usa la referencia más cómoda.
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
 
-        razon_energy_semilla = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security_semilla = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social_semilla = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem_semilla = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        vara_energy = max(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = max(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = max(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = max(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = max(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = max(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = min(semilla['mediana_hijos'], actual['mediana_hijos'])
 
-        razon_energy_actual = (self.recursos + pequeño) / (actual['mediana_energy'] + pequeño)
-        razon_security_actual = (self.satisfactores["Security"] + pequeño) / (actual['mediana_security'] + pequeño)
-        razon_social_actual = (self.satisfactores["Social"] + pequeño) / (actual['mediana_social'] + pequeño)
-        razon_esteem_actual = (self.satisfactores["Esteem"] + pequeño) / (actual['mediana_esteem'] + pequeño)
+        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia_semilla = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad_semilla = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
-        factor_familia_actual = (num_familiares + 1) / (actual['mediana_familiares'] + 1)
-        factor_amistad_actual = (len(self.amigos) + 1) / (actual['mediana_amigos'] + 1)
+        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
+        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
 
         if self.model.MaxCrias > 0:
-            crias_factor_semilla = (len(self.children) + 1) / (self.model.MaxCrias + 1)
-            crias_factor_actual = None
+            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            crias_factor_semilla = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
-            crias_factor_actual = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
+            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
         # teórico: costo de la reproducción en muerte, razón de progresión
         # de paridad en reproducción — las dos citadas para la tesis).
         proteccion = (
-            log(max(PISO_LOG, razon_energy_semilla)) + log(max(PISO_LOG, razon_energy_actual)) +
-            log(max(PISO_LOG, razon_security_semilla)) + log(max(PISO_LOG, razon_security_actual)) +
-            log(max(PISO_LOG, razon_social_semilla)) + log(max(PISO_LOG, razon_social_actual)) +
-            log(max(PISO_LOG, razon_esteem_semilla)) + log(max(PISO_LOG, razon_esteem_actual)) +
-            log(max(PISO_LOG, factor_familia_semilla)) + log(max(PISO_LOG, factor_familia_actual)) +
-            log(max(PISO_LOG, factor_amistad_semilla)) + log(max(PISO_LOG, factor_amistad_actual))
+            log(max(PISO_LOG, razon_energy)) +
+            log(max(PISO_LOG, razon_security)) +
+            log(max(PISO_LOG, razon_social)) +
+            log(max(PISO_LOG, razon_esteem)) +
+            log(max(PISO_LOG, factor_familia)) +
+            log(max(PISO_LOG, factor_amistad))
         )
-        riesgo = log(max(PISO_LOG, crias_factor_semilla))
-        if crias_factor_actual is not None:
-            riesgo += log(max(PISO_LOG, crias_factor_actual))
+        riesgo = log(max(PISO_LOG, crias_factor))
 
         # 20260812 — corrección de dilución por candado de edad (idea del
         # usuario, formalizada en log-momios en vez de multiplicar la
