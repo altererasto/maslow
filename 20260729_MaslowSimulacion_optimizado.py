@@ -1159,7 +1159,20 @@ def merge_sim_files(sim_start_time, sim_ids):
 # DICCIONARIO GLOBAL PARA ALMACENAR VECTORES DE EDADES POR CONFIGURACIÓN
 # ======================================================================
 # Almacena vectores de edades generados para reutilización
-# Clave: (n_agentes, edad_objetivo)
+# Clave: (n_agentes, edad_objetivo) — SIN LA SEMILLA. Es a propósito
+# (garantiza que varias sims de un mismo lote OFAT compartan el mismo
+# vector inicial cuando así se quiere, ver docstring de
+# generar_edades_ajustadas), pero tiene una consecuencia que ya causó
+# resultados mal interpretados más de una vez (20260815-16, ver
+# changelog_maslow_v3.md): si se corren VARIAS SEMILLAS DISTINTAS en el
+# MISMO proceso de Python (ej. un script con `for semilla in [...]:`
+# llamando run_simulation_optimizada varias veces), solo la primera
+# llamada con cada (n_agentes, edad_objetivo) genera un vector fresco a
+# partir de esa semilla — las siguientes, aunque cambien la semilla con
+# random.seed(), heredan el vector YA CACHEADO de la primera. Para
+# comparar semillas como si fueran poblaciones iniciales independientes,
+# cada semilla debe correr en su PROPIO proceso de Python (o pasar
+# usar_cache=False explícitamente a generar_edades_ajustadas).
 # Valor: lista de edades en días
 EDADES_CACHE = {}
 
