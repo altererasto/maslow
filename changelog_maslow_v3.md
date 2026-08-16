@@ -767,6 +767,27 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **Extinción sigue sin resolverse, y con este mecanismo específico ocurre notablemente más rápido en las tres semillas probadas.**
 
+### 20260815 (noche, 2/2) — coetaneidad, variante "referencia más cómoda": mejora dramática y consistente en las 3 semillas
+
+**Diseño iterativo del mismo día — tres variantes del mecanismo de coetaneidad, probadas en orden, mismas 3 semillas cada vez, para aislar el efecto de CÓMO se combinan semilla y población actual (no si se combinan):**
+1. Referencia dual (aditiva, 20260814): suma ambos lados como términos separados.
+2. Mejor-de-dos "nunca esconde colapso" (más arriba, hoy): siempre la referencia MÁS EXIGENTE.
+3. Referencia "más cómoda" (esta sección): espejo invertido — siempre la referencia MÁS FAVORABLE al agente.
+
+**Implementación (espejo exacto de la propuesta 1):** para los 6 factores de protección, la vara es la MÁS BAJA de las dos medianas (semilla o población actual) — la más fácil de superar. Para el riesgo (crías), la vara es la MÁS ALTA de las dos — la más difícil de alcanzar, o sea menos riesgo. Al agente siempre se le da el beneficio de la duda con la referencia que más le favorezca.
+
+**Resultado — mismas 3 semillas, misma estructura de script (bucle en un proceso, mismo vector de edades compartido) que las dos variantes anteriores:**
+
+| Semilla | Mejor-de-dos (dura) | Referencia dual | Referencia cómoda |
+|---|---|---|---|
+| 20260730 | 2,921 t / 137 m / 37 n | 9,039 t / 151 m / 51 n | **28,324 t / 194 m / 94 n** |
+| 999 | 2,529 t / 127 m / 27 n | 5,602 t / 149 m / 49 n | **11,181 t / 173 m / 73 n** |
+| 555 | 2,515 t / 123 m / 23 n | 5,434 t / 129 m / 29 n | **12,147 t / 178 m / 78 n** |
+
+**Las tres semillas mejoran de forma consistente y con un margen grande (3x a casi 10x más ticks que "mejor-de-dos"; también claramente por encima de la referencia dual) — mismo patrón de consistencia que la variante anterior, en la dirección opuesta.** Explicación matemática directa, simétrica a la de "mejor-de-dos": esta variante SIEMPRE le da al agente el beneficio de la duda, nunca lo penaliza más de lo que ya haría la semilla sola — es estructuralmente la más permisiva de las tres, así que sostiene población más tiempo casi por construcción.
+
+**Extinción sigue sin resolverse en las tres semillas — pero es, con mucho, la variante que más ha alargado la supervivencia de todo lo probado hoy.** Advertencia metodológica de siempre: 3 semillas, mismo vector de edades inicial compartido entre ellas (bug de caché aceptado) — la consistencia de dirección en las tres es una señal más fuerte que el ruido habitual, pero sigue sin ser prueba estadística formal.
+
 ---
 
 ## 5. Pendiente
