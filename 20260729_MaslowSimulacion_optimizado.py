@@ -3794,42 +3794,75 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        # 20260814 (petición del usuario — referencia dual/coetaneidad,
+        # decidido: aplica a los 6 factores de protección Y al de riesgo).
+        # Cada razón se calcula DOS veces: contra la semilla congelada (como
+        # siempre) y contra la mediana de la población VIVA actual
+        # (`self.model.medianas_poblacion_actual`, recalculada cada tick en
+        # MaslowModel.step() — ver `_actualizar_medianas_poblacion_actual`).
+        # Con población muy chica la mediana actual se vuelve inestable —
+        # decisión explícita del usuario: sin resguardo adicional, la
+        # fórmula ya se autolimita (si el agente ES la mediana, razón≈1,
+        # log≈0, término neutro).
+        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+
+        razon_energy_semilla = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
+        razon_security_semilla = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
+        razon_social_semilla = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
+        razon_esteem_semilla = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+
+        razon_energy_actual = (self.recursos + pequeño) / (actual['mediana_energy'] + pequeño)
+        razon_security_actual = (self.satisfactores["Security"] + pequeño) / (actual['mediana_security'] + pequeño)
+        razon_social_actual = (self.satisfactores["Social"] + pequeño) / (actual['mediana_social'] + pequeño)
+        razon_esteem_actual = (self.satisfactores["Esteem"] + pequeño) / (actual['mediana_esteem'] + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia_semilla = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
+        factor_amistad_semilla = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia_actual = (num_familiares + 1) / (actual['mediana_familiares'] + 1)
+        factor_amistad_actual = (len(self.amigos) + 1) / (actual['mediana_amigos'] + 1)
 
+        # crías_factor: cuando MaxCrias>0 el tope es un PARÁMETRO fijo, no
+        # una mediana poblacional — ahí no hay "semilla" ni "actual" que
+        # comparar, el término de riesgo se queda único (no se duplica para
+        # no pesar doble sin necesidad).
         if self.model.MaxCrias > 0:
-            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor_semilla = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor_actual = None
         else:
-            crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
+            crias_factor_semilla = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
+            crias_factor_actual = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
-        # factor) — se guarda cada uno de los 7 términos por separado en
+        # factor) — se guarda cada uno de los términos por separado en
         # `self`, antes de sumarlos, para que el modelo pueda promediarlos
         # población-ancha en `step()` sin recalcular nada. Solo lectura,
-        # no cambia el sorteo.
-        self._term_muerte_energy = log(max(PISO_LOG, razon_energy))
-        self._term_muerte_security = log(max(PISO_LOG, razon_security))
-        self._term_muerte_social = log(max(PISO_LOG, razon_social))
-        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem))
-        self._term_muerte_familia = log(max(PISO_LOG, factor_familia))
-        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad))
-        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
+        # no cambia el sorteo. Ampliado 20260814 con el lado "_actual".
+        self._term_muerte_energy = log(max(PISO_LOG, razon_energy_semilla))
+        self._term_muerte_security = log(max(PISO_LOG, razon_security_semilla))
+        self._term_muerte_social = log(max(PISO_LOG, razon_social_semilla))
+        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem_semilla))
+        self._term_muerte_familia = log(max(PISO_LOG, factor_familia_semilla))
+        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad_semilla))
+        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor_semilla))
+
+        self._term_muerte_energy_actual = log(max(PISO_LOG, razon_energy_actual))
+        self._term_muerte_security_actual = log(max(PISO_LOG, razon_security_actual))
+        self._term_muerte_social_actual = log(max(PISO_LOG, razon_social_actual))
+        self._term_muerte_esteem_actual = log(max(PISO_LOG, razon_esteem_actual))
+        self._term_muerte_familia_actual = log(max(PISO_LOG, factor_familia_actual))
+        self._term_muerte_amistad_actual = log(max(PISO_LOG, factor_amistad_actual))
+        self._term_muerte_riesgo_actual = log(max(PISO_LOG, crias_factor_actual)) if crias_factor_actual is not None else 0.0
 
         proteccion = (
-            self._term_muerte_energy +
-            self._term_muerte_security +
-            self._term_muerte_social +
-            self._term_muerte_esteem +
-            self._term_muerte_familia +
-            self._term_muerte_amistad
+            self._term_muerte_energy + self._term_muerte_energy_actual +
+            self._term_muerte_security + self._term_muerte_security_actual +
+            self._term_muerte_social + self._term_muerte_social_actual +
+            self._term_muerte_esteem + self._term_muerte_esteem_actual +
+            self._term_muerte_familia + self._term_muerte_familia_actual +
+            self._term_muerte_amistad + self._term_muerte_amistad_actual
         )
-        riesgo = self._term_muerte_riesgo
+        riesgo = self._term_muerte_riesgo + self._term_muerte_riesgo_actual
 
         D = riesgo - proteccion
         P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
@@ -4041,33 +4074,51 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        # 20260814 (petición del usuario — referencia dual/coetaneidad,
+        # misma decisión y mismo mecanismo que en la fórmula de muerte: ver
+        # el comentario completo en _calcular_probabilidad_muerte_logistica_
+        # semilla). Cada razón se calcula contra la semilla congelada Y
+        # contra la mediana de la población viva actual.
+        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+
+        razon_energy_semilla = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
+        razon_security_semilla = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
+        razon_social_semilla = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
+        razon_esteem_semilla = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+
+        razon_energy_actual = (self.recursos + pequeño) / (actual['mediana_energy'] + pequeño)
+        razon_security_actual = (self.satisfactores["Security"] + pequeño) / (actual['mediana_security'] + pequeño)
+        razon_social_actual = (self.satisfactores["Social"] + pequeño) / (actual['mediana_social'] + pequeño)
+        razon_esteem_actual = (self.satisfactores["Esteem"] + pequeño) / (actual['mediana_esteem'] + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia_semilla = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
+        factor_amistad_semilla = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia_actual = (num_familiares + 1) / (actual['mediana_familiares'] + 1)
+        factor_amistad_actual = (len(self.amigos) + 1) / (actual['mediana_amigos'] + 1)
 
         if self.model.MaxCrias > 0:
-            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor_semilla = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor_actual = None
         else:
-            crias_factor = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
+            crias_factor_semilla = (len(self.children) + 1) / (semilla['mediana_hijos'] + 1)
+            crias_factor_actual = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
         # teórico: costo de la reproducción en muerte, razón de progresión
         # de paridad en reproducción — las dos citadas para la tesis).
         proteccion = (
-            log(max(PISO_LOG, razon_energy)) +
-            log(max(PISO_LOG, razon_security)) +
-            log(max(PISO_LOG, razon_social)) +
-            log(max(PISO_LOG, razon_esteem)) +
-            log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad))
+            log(max(PISO_LOG, razon_energy_semilla)) + log(max(PISO_LOG, razon_energy_actual)) +
+            log(max(PISO_LOG, razon_security_semilla)) + log(max(PISO_LOG, razon_security_actual)) +
+            log(max(PISO_LOG, razon_social_semilla)) + log(max(PISO_LOG, razon_social_actual)) +
+            log(max(PISO_LOG, razon_esteem_semilla)) + log(max(PISO_LOG, razon_esteem_actual)) +
+            log(max(PISO_LOG, factor_familia_semilla)) + log(max(PISO_LOG, factor_familia_actual)) +
+            log(max(PISO_LOG, factor_amistad_semilla)) + log(max(PISO_LOG, factor_amistad_actual))
         )
-        riesgo = log(max(PISO_LOG, crias_factor))
+        riesgo = log(max(PISO_LOG, crias_factor_semilla))
+        if crias_factor_actual is not None:
+            riesgo += log(max(PISO_LOG, crias_factor_actual))
 
         # 20260812 — corrección de dilución por candado de edad (idea del
         # usuario, formalizada en log-momios en vez de multiplicar la
@@ -7919,6 +7970,46 @@ class MaslowModel(Model):
         """Marcar cache como obsoleta"""
         self._cache_dirty = True
 
+    def _actualizar_medianas_poblacion_actual(self):
+        """
+        20260814 (petición del usuario — referencia dual/coetaneidad,
+        decidido: aplica a los 6 factores de protección Y al de riesgo).
+        Mismas 7 cantidades que `semilla_satisfactores` (congelada en el
+        tick 0 por `_crear_referencia_fija`), pero recalculadas de la
+        población VIVA de este tick — sin congelar. Se llama UNA vez por
+        tick, antes de `schedule.step()`, para que todos los agentes usen
+        el mismo snapshot estable durante su turno (evita O(N²): recalcular
+        dentro del step() de cada agente recorrería a todos los demás por
+        cada agente).
+
+        Con población muy chica la mediana se vuelve inestable/poco
+        significativa — decisión explícita del usuario: no se le pone
+        ningún resguardo especial, la fórmula ya se autolimita (si el
+        agente ES la mediana, razon_actual≈1, log≈0, término neutro).
+        """
+        vivos = self.get_agentes_vivos()
+        if not vivos:
+            # Sin nadie vivo no hay a quién calcularle nada este tick — se
+            # deja el valor previo (o el default de abajo si es el primero),
+            # inofensivo porque no habrá agentes que lo consulten.
+            if not hasattr(self, 'medianas_poblacion_actual'):
+                self.medianas_poblacion_actual = {
+                    'mediana_energy': self.energiaminima, 'mediana_security': self.energiaminima,
+                    'mediana_social': 0.0, 'mediana_esteem': 0.0,
+                    'mediana_familiares': 0.0, 'mediana_amigos': 0.0, 'mediana_hijos': 0.0,
+                }
+            return
+
+        self.medianas_poblacion_actual = {
+            'mediana_energy': float(np.median([a.recursos for a in vivos])),
+            'mediana_security': float(np.median([a.satisfactores["Security"] for a in vivos])),
+            'mediana_social': float(np.median([a.satisfactores["Social"] for a in vivos])),
+            'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in vivos])),
+            'mediana_familiares': float(np.median([a._contar_familia_viva() for a in vivos])),
+            'mediana_amigos': float(np.median([len(a.amigos) for a in vivos])),
+            'mediana_hijos': float(np.median([len(a.children) for a in vivos])),
+        }
+
     # ======================================================================
     # 🆕 MÉTODO CORREGIDO: INICIALIZACIÓN DE RECURSOS - EXACTA NETLOGO
     # ======================================================================
@@ -9424,6 +9515,19 @@ class MaslowModel(Model):
         # 20260709: OPT-1/OPT-6 revertidos. Rₘ/Rᵣ y densidad se calculan
         # dentro del step() de cada agente con las frecuencias originales:
         # densidad: cada tick; Rₘ/Rᵣ: cada 7 ticks; amistades: cada tick.
+
+        # ======================================================================
+        # 20260814 (petición del usuario — referencia dual/coetaneidad):
+        # medianas de la población VIVA actual, mismas 7 cantidades que ya
+        # congela `semilla_satisfactores` (Energy/Security/Social/Esteem/
+        # familiares/amigos/hijos), pero recalculadas cada tick en vez de
+        # congeladas en el tick 0. Se computan UNA vez por tick aquí (no
+        # dentro del step() de cada agente, que sería O(N²)) y se guardan
+        # en `self.medianas_poblacion_actual` para que
+        # _calcular_probabilidad_muerte_logistica_semilla/_reproduccion...
+        # las lean como snapshot estable durante todo el tick.
+        # ======================================================================
+        self._actualizar_medianas_poblacion_actual()
 
         # 1. Ejecutar step() de todos los agentes
         self.schedule.step()
