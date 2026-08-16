@@ -701,6 +701,34 @@ Comparado contra las mismas 3 semillas SIN la cascada/bono/regalo de hoy (6,848/
 
 Otra vez mixto — una semilla más que duplica su supervivencia (555), dos empeoran. Mismo caveat de siempre sobre secuencias aleatorias distintas; no se puede concluir mejora/empeoramiento sistemático con 3 semillas. Compila y corre sin errores en las tres. **Pendiente, no verificado todavía:** instrumentar directamente si un agente ahora sí conserva el MISMO destino (misma posición/mismo `unique_id` de agente) a través de varios ticks consecutivos, en vez de inferirlo indirectamente de los conteos de `_dbg_busqueda`.
 
+**Verificación de la persistencia con datos (mismo día):** instrumentadas "rachas" — ticks consecutivos persiguiendo el mismo destino. Semilla 20260730: 817 rachas, máxima 491 ticks, 11.3% con 3+ ticks. Confirma que la persistencia sí se sostiene cuando hace falta; la mayoría de las rachas de 1 tick corresponden a éxito inmediato (agente ya cerca del destino), no a fallas de persistencia — distinción no separada con exactitud, evaluada como innecesaria para la pregunta de fondo (estabilidad poblacional) y no perseguida más.
+
+**Comparación con `transmutacion_fix` (7 de agosto), el único caso que sí se estabilizó:** verificado con los parámetros reales de esa corrida, `FIX_Y_PROTECCION_ACTIVA=False` — no tenía ninguna protección ni piso de población activo. Sobrevivió su propio bache temprano (mínimo 95 agentes) por tamaño de población suficiente más suerte, no por ningún seguro de diseño. **No existe, en ningún punto del código, un mecanismo de piso de población.**
+
+**Marco demográfico para nombrar lo que se observa (petición del usuario, para la tesis):** el patrón de poblaciones chicas con más dificultad para sostenerse — que empeora mientras más chicas se ponen — corresponde al **efecto Allee** (Allee, W. C., 1931, *Animal Aggregations*), con compensación parcial documentada en poblaciones pequeñas vía cooperación reforzada (Courchamp, Berec & Gascoigne, 2008, *Allee Effects in Ecology and Conservation*). El umbral de sostenibilidad tiene su propio concepto en conservación: **Población Mínima Viable** (Shaffer, M. L., 1981, "Minimum population sizes for species conservation," *BioScience*, 31(2), 131-134; regla general "50/500"). Dato humano más comparable al escenario del modelo (población fundadora chica, aislada, sosteniéndose generaciones): simulación Monte Carlo en *Scientific Reports* (Nature, 2020) calcula 98 personas como mínimo para 100% de éxito en un viaje generacional de 6,300 años — con 32 fundadores, la endogamia lleva el éxito a 0%.
+
+**Decisión del usuario: Población Mínima Viable se agrega como dato a recopilar** de las simulaciones y del programa de analytics, para usarla como validación indirecta de los resultados del modelo (contrastar el tamaño de colapso irreversible que emerge del modelo contra estos rangos documentados) — **no implementado todavía**, queda anotado aquí para la próxima sesión.
+
+**Cooperación reforzada en poblaciones chicas: decisión del usuario — ya está cubierta por las reglas existentes (cascada de menores, `interact()` con bonos de vínculo), no hace falta un mecanismo nuevo.** Cerrado, sin acción pendiente.
+
+### 20260815 — referencia dual/coetaneidad: 6 factores de protección + riesgo, contra semilla Y población viva actual
+
+**Decisión del usuario, de las 4 propuestas de coetaneidad discutidas:** la propuesta 2 ("referencia dual, dos términos separados y auditables") — cada uno de los 6 factores de protección (Energy/Security/Social/Esteem/familia/amistad) y el de riesgo (crías) se comparan DOS veces: contra la semilla congelada (como siempre) y contra la mediana de la población VIVA actual, sumados como términos separados (protección pasa de 6 a 12 términos; riesgo de 1 a 2). Aplica igual en las dos fórmulas (muerte y reproducción).
+
+**Implementado:** `MaslowModel._actualizar_medianas_poblacion_actual()` — mismas 7 cantidades que `semilla_satisfactores`, recalculadas de la población viva, llamada una vez por tick (antes de `schedule.step()`, no dentro del step de cada agente — evita O(N²)). `_calcular_probabilidad_muerte_logistica_semilla`/`_calcular_probabilidad_reproduccion_logistica_semilla` actualizadas para sumar ambos lados. Caso especial: cuando `MaxCrias>0` el tope de crías es un parámetro fijo, no una mediana — ahí el término de riesgo no se duplica (no hay "semilla" ni "actual" que comparar). Con población chica, sin resguardo (decisión explícita del usuario): la fórmula se autolimita sola (agente=mediana → razón≈1 → log≈0).
+
+**Validado con 3 semillas (20260730/999/555), encima de todo lo aprobado hasta ahora (incluida la corrección de FIX-T2):**
+
+| Semilla | Antes (con FIX-T2 corregido, sin coetaneidad) | Después (con coetaneidad) |
+|---|---|---|
+| 20260730 | 6,288 t / 153 m / 53 n | 9,039 t / 151 m / 51 n |
+| 999 | 4,748 t / 132 m / 32 n | 5,602 t / 149 m / 49 n |
+| 555 | 8,822 t / 125 m / 25 n | 5,434 t / 129 m / 29 n |
+
+Mixto otra vez — dos semillas mejoran, una empeora. Mismo caveat de siempre sobre secuencias aleatorias distintas. Compila y corre sin errores en las tres. Extinción sigue sin resolverse.
+
+**Pendiente, explícitamente en pausa por decisión del usuario:** factor de red de amigos, ahora definido como número de CONTACTOS con amigos (no el conteo de amigos ya existente), normalizado igual contra semilla y población actual (mismo mecanismo de esta sección) — como protección de muerte y promoción de reproducción. Se espera el resultado de esta corrida antes de implementarlo.
+
 ---
 
 ## 5. Pendiente
