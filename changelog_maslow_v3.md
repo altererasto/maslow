@@ -822,6 +822,26 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **"Referencia más cómoda" (variante invertida de la 1, sección anterior) sigue siendo, con mucho, la que más alarga la supervivencia** (28,324/11,181/12,147) — muy por encima de las 4 propuestas originales. Extinción sigue sin resolverse en todas.
 
+### 20260816 — decisión final de coetaneidad: "referencia más cómoda" queda activa; las otras 4 variantes quedan como código histórico; nuevo factor de red de amigos
+
+**Decisión del usuario, cierre del diseño iterativo de coetaneidad:** de las 5 variantes probadas el 20260815 (referencia dual, mejor-de-dos, coetáneos de la semilla, solo riesgo, referencia más cómoda), se queda "referencia más cómoda" como la activa en las dos fórmulas — fue la que dio, con mucho, la mayor supervivencia en las tres semillas de prueba. Las otras 4 quedan conservadas, sin activarse, en `_coetaneidad_variantes_20260815_desactivadas()` — mismo patrón que `_formula_hibrida_20260810_desactivada`, código real conservado para la tesis y para retomar si hace falta, no borrado.
+
+**Nuevo, mismo día — factor de red de amigos:** el usuario recordó que ya se había hablado de usar el número de CONTACTOS con amigos (no el conteo de amigos, que ya es `factor_amistad`) como protección de muerte y promoción de reproducción. Implementado: `TurtleAgent._contar_contactos_con_amigos()` cuenta cuántas entradas de `self.contactos` (ventana móvil de encuentros recientes, con duplicados) corresponden a agentes que hoy son amigos. Se suma como séptimo término de protección en las dos fórmulas — mismo mecanismo que los otros 6, mismo signo (protege de la muerte, promueve la reproducción, porque es la misma variable `protección` reutilizada).
+
+**Sin lado de semilla, decisión del usuario:** "no habrá datos de referencia cómoda porque los fundadores no tienen esa información" — verificado: la amistad inicial de los fundadores se asigna directo (`_asignar_amistades_entre_adultos_sin_hijos`), sin pasar por `_add_contacto`, así que su `self.contactos` está vacío en el tick 0 — no hay dato real que congelar. Se normaliza SOLO contra `medianas_poblacion_actual['mediana_contactos_amigos']` (ampliada con esta séptima cantidad en `_actualizar_medianas_poblacion_actual`).
+
+**Nota pendiente sin resolver, mencionada por el usuario mismo turno:** "habíamos mencionado una normalización usando la cohorte anterior como referencia" — buscado en este changelog y en la memoria del proyecto, no hay registro de esa idea específica. Queda pendiente aclarar con el usuario qué significa exactamente "cohorte anterior" (¿la generación de los padres? ¿una foto de la población de ticks atrás?) antes de intentar implementarla.
+
+**Validado con las mismas 3 semillas y misma estructura de script que las corridas anteriores de coetaneidad:**
+
+| Semilla | Referencia cómoda sola | + Red de amigos (contactos) |
+|---|---|---|
+| 20260730 | 28,324 t / 194 m / 94 n | 12,660 t / 172 m / 72 n |
+| 999 | 11,181 t / 173 m / 73 n | 17,029 t / 167 m / 67 n |
+| 555 | 12,147 t / 178 m / 78 n | 13,021 t / 178 m / 78 n |
+
+**Mixto respecto a solo-referencia-cómoda** (una semilla baja bastante, dos suben) — vuelve al patrón de ruido habitual en vez de la consistencia excepcional de la sección anterior. Aun así, las tres semillas siguen muy por encima del punto de partida del día (2,500-9,000 ticks con las primeras variantes) — entre 12,600 y 17,000 ticks en las tres. Extinción sigue sin resolverse.
+
 ---
 
 ## 5. Pendiente
