@@ -3526,6 +3526,21 @@ class TurtleAgent(Agent):
 
         return familia_viva
 
+    def _contar_contactos_con_amigos(self):
+        """
+        20260815 (petición del usuario — factor de red de amigos, protección
+        de muerte / promoción de reproducción). Cuenta cuántas entradas de
+        `self.contactos` (ventana móvil de los últimos MAX_CONTACTOS
+        encuentros, con duplicados — ver `_add_contacto`) corresponden a
+        agentes que HOY son amigos — no el conteo de amigos en sí (eso ya
+        es `factor_amistad`), sino qué tan seguido se encuentra realmente
+        con ellos.
+        """
+        if not self.amigos or not self.contactos:
+            return 0
+        ids_amigos = {getattr(a, 'unique_id', None) for a in self.amigos}
+        return sum(1 for c in self.contactos if c in ids_amigos)
+
     def _esta_protegido_de_muerte(self):
         """
         Verifica si el agente está protegido de evaluación de muerte por filtros duros.
@@ -3808,36 +3823,57 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, PROPUESTA 4:
-        # "coetáneos actuales SOLO para riesgo, nunca para protección" —
-        # última de las 4 propuestas, para completar el panorama. REEMPLAZA
-        # a la propuesta 3. Protección vuelve exactamente al diseño
-        # original (semilla completa, sin franjas de edad ni población
-        # actual — sin cambios respecto a antes del 20260814). Solo el
-        # riesgo (crías, más abajo) se recalibra contra la población viva.
-        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        # 20260815 (decidido con el usuario — GANADORA de las 5 variantes de
+        # coetaneidad probadas el mismo día; ver changelog_maslow_v3.md,
+        # secciones "20260815", para la comparativa completa: referencia
+        # dual, mejor-de-dos, coetáneos de la semilla, solo riesgo, y esta.
+        # Las otras 4 quedan conservadas, apagadas, en
+        # _coetaneidad_variantes_20260815_desactivadas más abajo.
+        #
+        # "Referencia más cómoda": para los 6 factores de protección, la
+        # vara (denominador) es la MÁS BAJA de las dos medianas (semilla o
+        # población actual) — la más fácil de superar. Para el riesgo
+        # (crías), la vara es la MÁS ALTA de las dos — la más difícil de
+        # alcanzar, o sea menos riesgo. Al agente siempre se le da el
+        # beneficio de la duda con la referencia que más le favorezca.
+        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
+
+        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
+        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
 
-        # crías_factor: PROPUESTA 4 — coetáneos actuales SOLO aquí. Cuando
-        # MaxCrias>0 el tope sigue siendo el parámetro fijo (sin cambios).
-        # Si no, el "cuántos hijos es normal tener" se recalibra contra la
-        # población VIVA actual (no la semilla) — los fundadores empezaron
-        # todos en 0 hijos, una referencia posiblemente obsoleta para una
-        # población que ya lleva generaciones reproduciéndose.
+        # 20260815 (petición del usuario) — red de amigos: número de
+        # CONTACTOS con amigos (no el conteo de amigos, ya cubierto por
+        # factor_amistad arriba) como protección de muerte y promoción de
+        # reproducción. Sin lado de semilla: los fundadores no tienen
+        # historial de contactos en el tick 0 (la amistad inicial se asigna
+        # directo, sin pasar por _add_contacto — no hay dato real que
+        # congelar). Se normaliza SOLO contra la mediana de la población
+        # viva actual (decisión explícita del usuario).
+        num_contactos_amigos = self._contar_contactos_con_amigos()
+        mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
+        factor_contactos_amigos = (num_contactos_amigos + 1) / (mediana_contactos_amigos_actual + 1)
+
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
-            crias_factor = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
+            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
-        # factor) — se guarda cada uno de los 7 términos por separado en
+        # factor) — se guarda cada uno de los términos por separado en
         # `self`, antes de sumarlos, para que el modelo pueda promediarlos
         # población-ancha en `step()` sin recalcular nada. Solo lectura,
         # no cambia el sorteo.
@@ -3847,6 +3883,7 @@ class TurtleAgent(Agent):
         self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem))
         self._term_muerte_familia = log(max(PISO_LOG, factor_familia))
         self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad))
+        self._term_muerte_contactos_amigos = log(max(PISO_LOG, factor_contactos_amigos))
         self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
 
         proteccion = (
@@ -3855,7 +3892,8 @@ class TurtleAgent(Agent):
             self._term_muerte_social +
             self._term_muerte_esteem +
             self._term_muerte_familia +
-            self._term_muerte_amistad
+            self._term_muerte_amistad +
+            self._term_muerte_contactos_amigos
         )
         riesgo = self._term_muerte_riesgo
 
@@ -3867,6 +3905,69 @@ class TurtleAgent(Agent):
         self.riesgo_muerte = P_muerte
 
         return P_muerte
+
+    def _coetaneidad_variantes_20260815_desactivadas(self, semilla, actual, cohortes):
+        """
+        CONSERVADAS SOLO COMO REFERENCIA HISTÓRICA — no se llaman desde
+        ningún lado. Las 4 variantes de coetaneidad probadas y descartadas
+        el 20260815, antes de decidirse por "referencia más cómoda" (la que
+        sí quedó activa en _calcular_probabilidad_muerte_logistica_semilla
+        y _calcular_probabilidad_reproduccion_logistica_semilla). Detalle y
+        comparativa completa de las 5: changelog_maslow_v3.md, secciones
+        "20260815". Cada bloque calcula solo las "varas" (denominadores) de
+        los 6 factores de protección + 1 de riesgo, mismo patrón que usa la
+        activa — se muestran sin ejecutar la fórmula completa alrededor.
+        """
+        # --- Variante A (20260814): referencia dual/aditiva — cada razón
+        # se suma DOS veces (semilla + actual) como términos separados, en
+        # vez de resolverse a una sola vara por factor. Protección pasaba
+        # de 6 a 12 términos; riesgo de 1 a 2. Resultado: mixto, 2 de 3
+        # semillas mejoraban.
+        def _varas_referencia_dual():
+            return None  # no aplica: esta variante no usa "vara" única, ver arriba
+
+        # --- Variante B (propuesta 1, "mejor-de-dos", 20260815): la vara de
+        # protección es la MÁS ALTA de las dos medianas (nunca esconde
+        # colapso); la de riesgo es la MÁS BAJA. Resultado: las 3 semillas
+        # EMPEORAN de forma consistente — por construcción, siempre la
+        # referencia más exigente.
+        def _varas_mejor_de_dos():
+            return {
+                'energy': max(semilla['mediana_energy'], actual['mediana_energy']),
+                'security': max(semilla['mediana_security'], actual['mediana_security']),
+                'social': max(semilla['mediana_social'], actual['mediana_social']),
+                'esteem': max(semilla['mediana_esteem'], actual['mediana_esteem']),
+                'familiares': max(semilla['mediana_familiares'], actual['mediana_familiares']),
+                'amigos': max(semilla['mediana_amigos'], actual['mediana_amigos']),
+                'hijos': min(semilla['mediana_hijos'], actual['mediana_hijos']),
+            }
+
+        # --- Variante C (propuesta 3, "coetáneos de la semilla", 20260815):
+        # compara contra la mediana de los fundadores de la MISMA franja de
+        # edad (semilla_satisfactores_por_franja), no contra la población
+        # actual en absoluto. Ya se había probado y revertido el
+        # 20260804-05 por muestra chica (franja 5-12 con solo 3
+        # fundadores) — se repitió con el código completo de hoy, mismo
+        # resultado: sigue sin ayudar.
+        def _varas_coetaneos_semilla():
+            return self._referencia_semilla_por_edad(semilla, cohortes)
+
+        # --- Variante D (propuesta 4, "solo riesgo", 20260815): protección
+        # se queda con la semilla completa sin ningún cambio; solo el
+        # riesgo (crías) se recalibra contra la población actual. Hallazgo
+        # verificado: SIN EFECTO PRÁCTICO — la mediana de hijos vale 0.0
+        # tanto en la semilla como en la población viva casi siempre (más
+        # de la mitad de cualquier población tiene 0 hijos), así que
+        # cambiar la fuente no cambia el resultado.
+        def _varas_solo_riesgo():
+            return {
+                'energy': semilla['mediana_energy'], 'security': semilla['mediana_security'],
+                'social': semilla['mediana_social'], 'esteem': semilla['mediana_esteem'],
+                'familiares': semilla['mediana_familiares'], 'amigos': semilla['mediana_amigos'],
+                'hijos': actual['mediana_hijos'],
+            }
+
+        return _varas_referencia_dual, _varas_mejor_de_dos, _varas_coetaneos_semilla, _varas_solo_riesgo
 
     def _formula_hibrida_20260810_desactivada(self):
         """
@@ -4069,23 +4170,40 @@ class TurtleAgent(Agent):
         pequeño = 1e-6
         PISO_LOG = 1e-3
 
-        # 20260815 (petición del usuario — coetaneidad, PROPUESTA 4: mismo
-        # mecanismo que en la fórmula de muerte, ver comentario completo
-        # ahí. Protección vuelve al diseño original (solo semilla).
-        razon_energy = (self.recursos + pequeño) / (semilla['mediana_energy'] + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (semilla['mediana_security'] + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (semilla['mediana_social'] + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (semilla['mediana_esteem'] + pequeño)
+        # 20260815 (decidido con el usuario — GANADORA de las 5 variantes de
+        # coetaneidad, "referencia más cómoda"; mismo mecanismo que la
+        # fórmula de muerte, ver comentario completo ahí y en
+        # changelog_maslow_v3.md sección "20260815").
+        actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
+
+        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'])
+        vara_security = min(semilla['mediana_security'], actual['mediana_security'])
+        vara_social = min(semilla['mediana_social'], actual['mediana_social'])
+        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'])
+        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'])
+        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'])
+        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'])
+
+        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
+        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
+        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
+        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (semilla['mediana_familiares'] + 1)
-        factor_amistad = (len(self.amigos) + 1) / (semilla['mediana_amigos'] + 1)
+        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
+        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
+
+        # 20260815 (petición del usuario) — red de amigos: mismo mecanismo
+        # que la fórmula de muerte (número de contactos con amigos, sin
+        # lado de semilla, normalizado contra la población actual).
+        num_contactos_amigos = self._contar_contactos_con_amigos()
+        mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
+        factor_contactos_amigos = (num_contactos_amigos + 1) / (mediana_contactos_amigos_actual + 1)
 
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
         else:
-            actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
-            crias_factor = (len(self.children) + 1) / (actual['mediana_hijos'] + 1)
+            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
@@ -4097,7 +4215,8 @@ class TurtleAgent(Agent):
             log(max(PISO_LOG, razon_social)) +
             log(max(PISO_LOG, razon_esteem)) +
             log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad))
+            log(max(PISO_LOG, factor_amistad)) +
+            log(max(PISO_LOG, factor_contactos_amigos))
         )
         riesgo = log(max(PISO_LOG, crias_factor))
 
@@ -7978,6 +8097,7 @@ class MaslowModel(Model):
                     'mediana_energy': self.energiaminima, 'mediana_security': self.energiaminima,
                     'mediana_social': 0.0, 'mediana_esteem': 0.0,
                     'mediana_familiares': 0.0, 'mediana_amigos': 0.0, 'mediana_hijos': 0.0,
+                    'mediana_contactos_amigos': 0.0,
                 }
             return
 
@@ -7989,6 +8109,10 @@ class MaslowModel(Model):
             'mediana_familiares': float(np.median([a._contar_familia_viva() for a in vivos])),
             'mediana_amigos': float(np.median([len(a.amigos) for a in vivos])),
             'mediana_hijos': float(np.median([len(a.children) for a in vivos])),
+            # 20260815 (petición del usuario — factor de red de amigos):
+            # mediana de CONTACTOS con amigos, sin lado de semilla (los
+            # fundadores no tienen historial de contactos en el tick 0).
+            'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in vivos])),
         }
 
     # ======================================================================
