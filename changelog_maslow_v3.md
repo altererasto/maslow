@@ -788,6 +788,40 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **Extinción sigue sin resolverse en las tres semillas — pero es, con mucho, la variante que más ha alargado la supervivencia de todo lo probado hoy.** Advertencia metodológica de siempre: 3 semillas, mismo vector de edades inicial compartido entre ellas (bug de caché aceptado) — la consistencia de dirección en las tres es una señal más fuerte que el ruido habitual, pero sigue sin ser prueba estadística formal.
 
+### 20260815 (noche, 3/4) — coetaneidad, propuestas 3 y 4: panorama completo de las 4 propuestas originales
+
+**Petición del usuario: probar las dos propuestas restantes, para tener el panorama completo.** Mismas 3 semillas y misma estructura de script (bucle en un proceso, mismo vector de edades compartido) que las dos anteriores.
+
+**Propuesta 3 — "coetáneos de LA SEMILLA":** compara contra la mediana de los fundadores de la MISMA franja de edad (`semilla_satisfactores_por_franja`, calculada desde el 20260804, con respaldo automático si la franja propia se queda sin fundadores) en vez de la mediana de toda la semilla — sin intervenir `medianas_poblacion_actual` en absoluto. Ya se había probado y revertido el 20260804-05 por muestra chica (la franja 5-12 años solo tenía 3 fundadores). Se repite con el código completo de hoy:
+
+| Semilla | Resultado |
+|---|---|
+| 20260730 | 6,316 t / 148 m / 48 n |
+| 999 | 3,838 t / 121 m / 21 n |
+| 555 | 4,279 t / 134 m / 34 n |
+
+**Confirma el hallazgo de agosto — sigue sin ayudar.** Peor que la referencia dual y que "referencia cómoda"; en el mismo rango (algo mejor) que "mejor-de-dos". La muestra chica por franja de edad sigue siendo un problema estructural que el resto de los arreglos de hoy no resuelve.
+
+**Propuesta 4 — "coetáneos actuales SOLO para riesgo, nunca para protección":** protección vuelve exactamente al diseño original (solo semilla completa, sin cambios desde antes del 20260814); solo el riesgo (`crias_factor`) se recalibra contra la mediana de hijos de la población VIVA actual en vez de la semilla, cuando `MaxCrias=0`.
+
+| Semilla | Resultado |
+|---|---|
+| 20260730 | 6,288 t / 153 m / 53 n |
+| 999 | 4,748 t / 132 m / 32 n |
+| 555 | 8,822 t / 125 m / 25 n |
+
+**Hallazgo verificado, no solo supuesto: estos resultados son IDÉNTICOS byte por byte a la corrida HH (FIX-T2, antes de que existiera cualquier coetaneidad).** Verificado directamente por qué: `semilla['mediana_hijos']` es 0.0 por construcción (todos los fundadores empiezan con 0 hijos en el tick 0), y `medianas_poblacion_actual['mediana_hijos']` se mantuvo en 0.0 durante toda una corrida de prueba de 2,000 ticks — más de la mitad de la población viva en cualquier momento tiene 0 hijos, así que la mediana nunca se mueve de 0 en ninguna de las dos referencias. **La propuesta 4, tal como está planteada, no tiene ningún efecto práctico — cambia la fuente de una mediana que vale 0 en los dos lados.**
+
+**Resumen de las 4 propuestas, mismas 3 semillas, código completo de hoy:**
+
+| Semilla | 1. Mejor-de-dos | 2. Referencia dual | 3. Coetáneos de la semilla | 4. Solo riesgo (=sin coetaneidad) |
+|---|---|---|---|---|
+| 20260730 | 2,921 | 9,039 | 6,316 | 6,288 |
+| 999 | 2,529 | 5,602 | 3,838 | 4,748 |
+| 555 | 2,515 | 5,434 | 4,279 | 8,822 |
+
+**"Referencia más cómoda" (variante invertida de la 1, sección anterior) sigue siendo, con mucho, la que más alarga la supervivencia** (28,324/11,181/12,147) — muy por encima de las 4 propuestas originales. Extinción sigue sin resolverse en todas.
+
 ---
 
 ## 5. Pendiente
