@@ -2219,17 +2219,76 @@ _FRANJAS_EDAD_DIAS = [
 # mucho más rápido que la línea base). Promediar log(razón) equivale a usar
 # la media GEOMÉTRICA de las 3 razones en vez de su producto -- mismo
 # mecanismo, escala comparable a un solo término.
-# Mapa único: modo -> (combinación, ¿usa bandas de edad?). Se usa en los 3
-# puntos que antes revisaban tuplas de nombres sueltas (step(), las dos
-# fórmulas, y _termino_coetaneidad) para no tener que acordarse de agregar
-# cada modo nuevo en 4 lugares distintos.
+#
+# 20260817 (4/4) -- modo "bandas_suavizadas" (config F): la matriz de
+# 6 semillas x 3 edades de bandas_comoda (config A) sobrevivió las 11
+# corridas completadas antes de detenerla, pero con 5.8%-47.4% de "ruido de
+# muestra chica" (ver diagnóstico DIAGNOSTICO_VARA_GANADORA) -- confirma que
+# el efecto es real pero contaminado, variable de corrida a corrida.
+# "bandas_suavizadas" aplica encogimiento (shrinkage, Small Area Estimation
+# -- Rao & Molina 2015; tablas de vida relacionales de Brass 1971 como
+# antecedente demográfico) a cada mediana por banda ANTES de que "más
+# cómoda" elija entre las 3 referencias: en vez de usar la mediana de la
+# banda tal cual (o la plana si la banda está vacía, blanco/negro), se
+# MEZCLA banda y plana, ponderando por dos señales de confiabilidad:
+#   1. Tamaño de la muestra (cuántos agentes hay en esa banda ahora mismo)
+#      -- peso_muestra = n / (n + K_MUESTRA_SUAVIZADO); crece hacia 1 con
+#      más agentes, cae hacia 0 con pocos.
+#   2. Tamaño/ancho de la banda en años (cuántos años de edad abarca) --
+#      peso_ancho = ANCHO_REFERENCIA_DIAS / (ANCHO_REFERENCIA_DIAS + ancho);
+#      una banda angosta (0-1 año) agrupa gente más parecida entre sí que
+#      una ancha (65+, con techo práctico de 100 años para no dividir entre
+#      infinito) -- se le da más peso aunque tenga la misma n.
+# peso_final = peso_muestra * peso_ancho. Ninguno de los otros modos usa
+# esto -- son parámetros nuevos, elegidos por criterio (no calibrados con
+# datos), documentados como tales, no derivados de la fórmula original.
+K_MUESTRA_SUAVIZADO = 10
+ANCHO_REFERENCIA_DIAS = 365
+TECHO_EDAD_DIAS_SUAVIZADO = 100 * 365  # tope práctico para el ancho de "65_plus" (de otro modo, infinito)
+
+def _ancho_franja_dias(nombre_franja):
+    """Ancho en días de una franja de _FRANJAS_EDAD_DIAS, con techo práctico
+    para la última franja (abierta hacia arriba)."""
+    for nombre, lo, hi in _FRANJAS_EDAD_DIAS:
+        if nombre == nombre_franja:
+            return min(hi, TECHO_EDAD_DIAS_SUAVIZADO) - lo
+    return ANCHO_REFERENCIA_DIAS  # respaldo neutro si el nombre no se reconoce
+
+def _combinar_banda_con_plana(banda, plana, ancho_dias):
+    """
+    20260817 (4/4) -- mezcla una mediana por banda de edad con la mediana
+    plana de la misma referencia, ponderando por tamaño de muestra y ancho
+    de la banda (ver nota junto a K_MUESTRA_SUAVIZADO). `banda` puede ser
+    None o {} (banda sin agentes) -- en ese caso el peso de muestra es 0 y
+    el resultado es la mediana plana pura, mismo comportamiento que el
+    respaldo ya usado en bandas_comoda.
+    """
+    n_banda = (banda or {}).get('n', 0)
+    peso_muestra = n_banda / (n_banda + K_MUESTRA_SUAVIZADO)
+    peso_ancho = ANCHO_REFERENCIA_DIAS / (ANCHO_REFERENCIA_DIAS + ancho_dias)
+    peso = peso_muestra * peso_ancho
+    combinado = {'n': n_banda}
+    for clave, valor_plano in plana.items():
+        if clave == 'n':
+            continue
+        valor_banda = (banda or {}).get(clave, valor_plano)
+        combinado[clave] = peso * valor_banda + (1 - peso) * valor_plano
+    return combinado
+
+# Mapa único: modo -> (combinación, tipo de banda: None/'dura'/'suave'). Se
+# usa en los puntos que antes revisaban tuplas de nombres sueltas (step(),
+# las dos fórmulas, y _termino_coetaneidad) para no tener que acordarse de
+# agregar cada modo nuevo en varios lugares distintos. 'dura' = banda tal
+# cual (o respaldo plano si está vacía); 'suave' = banda mezclada con plana
+# por confiabilidad (config F).
 _COETANEIDAD_MODOS = {
-    'comoda':          ('comoda', False),
-    'bandas_comoda':   ('comoda', True),
-    'producto_plano':  ('producto', False),
-    'producto_bandas': ('producto', True),
-    'promedio_plano':  ('promedio', False),
-    'promedio_bandas': ('promedio', True),
+    'comoda':             ('comoda', None),
+    'bandas_comoda':      ('comoda', 'dura'),
+    'bandas_suavizadas':  ('comoda', 'suave'),
+    'producto_plano':     ('producto', None),
+    'producto_bandas':    ('producto', 'dura'),
+    'promedio_plano':     ('promedio', None),
+    'promedio_bandas':    ('promedio', 'dura'),
 }
 
 def registrar_exposicion_edad_acumulativo(model, sim_id):
@@ -3633,6 +3692,39 @@ class TurtleAgent(Agent):
         banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
         return por_franja.get(banda_propia, plano)
 
+    def _referencia_semilla_por_edad_suavizada(self, semilla_completa, cohortes):
+        """
+        20260817 (4/4) -- config F ("bandas_suavizadas"): versión suavizada
+        de `_referencia_semilla_por_edad`. En vez de usar la mediana de la
+        banda tal cual (o la plana si está vacía -- blanco/negro), MEZCLA
+        banda y plana según confiabilidad (tamaño de muestra + ancho de la
+        banda) -- ver `_combinar_banda_con_plana`.
+        """
+        por_franja = cohortes.get('semilla_satisfactores_por_franja', {}) if cohortes else {}
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        banda = por_franja.get(banda_propia)
+        ancho = _ancho_franja_dias(banda_propia) if banda_propia else ANCHO_REFERENCIA_DIAS
+        return _combinar_banda_con_plana(banda, semilla_completa, ancho)
+
+    def _referencia_actual_por_edad_suavizada(self):
+        """20260817 (4/4) -- config F, versión suavizada de `_referencia_actual_por_edad`."""
+        por_franja = getattr(self.model, 'medianas_actual_por_franja', {})
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        banda = por_franja.get(banda_propia)
+        plano = getattr(self.model, 'medianas_poblacion_actual', {})
+        ancho = _ancho_franja_dias(banda_propia) if banda_propia else ANCHO_REFERENCIA_DIAS
+        return _combinar_banda_con_plana(banda, plano, ancho)
+
+    def _referencia_cohorte_anterior_por_edad_suavizada(self, semilla):
+        """20260817 (4/4) -- config F, versión suavizada de `_referencia_cohorte_anterior_por_edad`."""
+        plano = self._referencia_cohorte_anterior(semilla)
+        por_gen_y_franja = getattr(self.model, 'medianas_por_generacion_y_franja', {})
+        por_franja = por_gen_y_franja.get(self.generacion - 1, {})
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        banda = por_franja.get(banda_propia)
+        ancho = _ancho_franja_dias(banda_propia) if banda_propia else ANCHO_REFERENCIA_DIAS
+        return _combinar_banda_con_plana(banda, plano, ancho)
+
     def _termino_coetaneidad(self, valor_propio, clave, epsilon, es_riesgo,
                               ref_semilla, ref_actual, ref_cohorte,
                               incluir_semilla=True):
@@ -3672,7 +3764,7 @@ class TurtleAgent(Agent):
         """
         PISO_LOG = 1e-3
         modo = getattr(self.model, 'coetaneidad_modo', 'comoda')
-        combinacion, _ = _COETANEIDAD_MODOS.get(modo, ('comoda', False))
+        combinacion, _ = _COETANEIDAD_MODOS.get(modo, ('comoda', None))
 
         referencias = []
         if incluir_semilla:
@@ -4057,10 +4149,17 @@ class TurtleAgent(Agent):
         # las medianas planas y _termino_coetaneidad reproduce el MIN/MAX de
         # una sola razón. El resto de esta función no cambia.
         _modo = self.model.coetaneidad_modo
-        if _COETANEIDAD_MODOS.get(_modo, ('comoda', False))[1]:
+        _tipo_banda = _COETANEIDAD_MODOS.get(_modo, ('comoda', None))[1]
+        if _tipo_banda == 'dura':
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
+        elif _tipo_banda == 'suave':
+            # 20260817 (4/4) -- config F: banda mezclada con plana por
+            # confiabilidad (muestra + ancho), ver _combinar_banda_con_plana.
+            ref_semilla = self._referencia_semilla_por_edad_suavizada(semilla, cohortes)
+            ref_actual = self._referencia_actual_por_edad_suavizada()
+            ref_cohorte = self._referencia_cohorte_anterior_por_edad_suavizada(semilla)
         else:
             ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
@@ -4393,10 +4492,17 @@ class TurtleAgent(Agent):
         # ver el comentario completo ahí. Con COETANEIDAD_MODO="comoda"
         # (default) el comportamiento no cambia.
         _modo = self.model.coetaneidad_modo
-        if _COETANEIDAD_MODOS.get(_modo, ('comoda', False))[1]:
+        _tipo_banda = _COETANEIDAD_MODOS.get(_modo, ('comoda', None))[1]
+        if _tipo_banda == 'dura':
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
+        elif _tipo_banda == 'suave':
+            # 20260817 (4/4) -- config F: banda mezclada con plana por
+            # confiabilidad (muestra + ancho), ver _combinar_banda_con_plana.
+            ref_semilla = self._referencia_semilla_por_edad_suavizada(semilla, cohortes)
+            ref_actual = self._referencia_actual_por_edad_suavizada()
+            ref_cohorte = self._referencia_cohorte_anterior_por_edad_suavizada(semilla)
         else:
             ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
@@ -9973,7 +10079,7 @@ class MaslowModel(Model):
         # actual × franja) solo se calculan cuando COETANEIDAD_MODO las va
         # a usar -- cruzar por franja es más trabajo y no vale la pena en
         # corridas que se quedan en "comoda"/"producto_plano".
-        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', False))[1]:
+        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', None))[1] in ('dura', 'suave'):
             self._actualizar_medianas_por_generacion_y_franja()
             self._actualizar_medianas_actual_por_franja()
 

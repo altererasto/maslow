@@ -981,6 +981,67 @@ Comparar contra la línea base (config 0, "comoda"): 28,324 / 11,181 / 12,147 ti
 
 Como se esperaba: promediar acerca el resultado a la línea base (47 y 55, contra 56) en vez de hundirlo (32-33 de producto). **6 corridas nuevas lanzadas (promedio_plano/promedio_bandas × 3 semillas estándar), mismo tope de 30,000 ticks.**
 
+**Resultado real (30,000 ticks, 3 semillas) — las 6 corridas de promedio_* terminaron, las 6 se extinguieron, contradiciendo lo que sugería la prueba de humo:**
+
+| Semilla | producto_plano | promedio_plano | producto_bandas | promedio_bandas |
+|---|---|---|---|---|
+| 20260730 | 12,291 t | **9,368 t** | 6,589 t | **8,696 t** |
+| 999 | 14,816 t | **5,812 t** | 12,623 t | **7,128 t** |
+| 555 | 6,309 t | **5,343 t** | 6,554 t | **5,714 t** |
+
+Promediar corrigió la escala (confirmado en la prueba corta) pero a 30,000 ticks resultó igual de malo o peor que sumar en 5 de 6 casos — sin explicación firme, no se investigó más a fondo porque el resultado de A (abajo) volvió el punto irrelevante para la decisión de fondo.
+
+**Resultado real de config A (bandas_comoda) — dramáticamente distinto: las 3 semillas sobreviven el tope completo de 30,000 ticks, sin extinguirse:**
+
+| Semilla | 0 — comoda (histórico, extinta) | A — bandas_comoda |
+|---|---|---|
+| 20260730 | 28,324 t | **30,000 t, pob=280** (mínimo tocado: 32) |
+| 999 | 11,181 t | **30,000 t, pob=1,130** (mínimo tocado: 36) |
+| 555 | 12,147 t | **30,000 t, pob=1,408** (mínimo tocado: 32) |
+
+Primer resultado de las 15 corridas de este bloque que rompe con el patrón de extinción — no solo sobrevive, sigue creciendo al llegar al tope.
+
+**Alerta metodológica investigada con datos antes de aceptar el resultado (discusión con el usuario):** revisando `exposicion_edad_S*.csv` de las 3 corridas de A, las franjas de edad adulta (30-45, 45-65, 65+) se quedan con 0-5 agentes vivos la mayor parte de la corrida — la misma muestra chica ya documentada el 4 de agosto, esta vez interactuando con "más cómoda" (que toma el MÍNIMO de las 3 referencias). El usuario ofreció una justificación alternativa (bandas de edad chicas = "más libertad", análogo a un fenómeno social real) — se le respondió que esa hipótesis compite con, pero no descarta, un problema DISTINTO: el mínimo de varias estimaciones ruidosas está sesgado hacia abajo por pura estadística (fenómeno conocido como *winner's curse* en economía — Capen, Clapp & Campbell 1971; Thaler 1988, "Anomalies: The Winner's Curse", *Journal of Economic Perspectives*), sin que la población realmente esté "más libre".
+
+**Instrumentación de diagnóstico** (`DIAGNOSTICO_VARA_GANADORA`, `Counter` en vez de lista para no crecer sin control de memoria en corridas con miles de agentes): registra, cada vez que "más cómoda" elige una referencia, de cuál de las 3 salió y con cuántos agentes detrás (campo `'n'` agregado a todas las estructuras de medianas). Primera corrida de diagnóstico (semilla 20260730, 10,000 ticks): **16.6% de las elecciones vienen de una muestra de 5 agentes o menos** — la mayoría (83.4%) viene de muestras razonables, consistente con que hay tanto un efecto real (bandas de edad distintas tienen medianas genuinamente distintas, ver hallazgo del 4-5 de agosto sobre adolescentes) como ruido de muestra chica, sin que uno anule al otro.
+
+**Matriz 6 semillas × 3 edades (20260730/999/555/42/2024/8675309 × 25/35/45 años), SOLO config A, con diagnóstico activado — detenida por el usuario tras 11 de 18 corridas (información suficiente):**
+
+| Semilla × Edad | Población final | Mínimo tocado | % ruido muestra chica |
+|---|---|---|---|
+| 20260730 × 25 | 280 | 32 | 19.2% |
+| 20260730 × 35 | 570 | 43 | 5.8% |
+| 20260730 × 45 | 195 | 38 | 29.9% |
+| 999 × 35 | 67 | 14 | 36.7% |
+| 999 × 45 | 33 | 24 | 41.0% |
+| 555 × 45 | 66 | 39 | 46.2% |
+| 42 × 25 | 136 | 46 | 32.5% |
+| 2024 × 25 | 556 | 39 | 47.4% |
+| 2024 × 35 | 182 | 24 | 31.4% |
+| 2024 × 45 | 138 | 14 | 25.0% |
+| 8675309 × 45 | 449 | 28 | 32.9% |
+
+**Las 11 corridas completadas sobrevivieron el tope de 30,000 ticks — cero extinciones, algo que no había pasado en ningún otro bloque de esta investigación.** El % de ruido de muestra chica varía bastante entre corridas (5.8%-47.4%), sin patrón claro por edad o semilla a simple vista — dato real, no se investigó la fuente de esa variación más a fondo (quedó fuera de alcance).
+
+### 20260817 (4/4) — config F: "bandas_suavizadas", suavización por confiabilidad (Small Area Estimation)
+
+**Motivación:** la matriz anterior confirma que A sobrevive consistentemente, pero con una fracción de ruido de muestra chica real y variable. Se le explicó al usuario el marco de **Small Area Estimation** (Rao & Molina, 2015) — cuando una subpoblación (aquí, una banda de edad) tiene pocos casos, la práctica estándar en estadística/demografía es **suavizar** (*shrinkage*): mezclar el estimado local con uno más grande y confiable, en vez de usar el local tal cual o descartarlo. Antecedente demográfico: tablas de vida relacionales de Brass (1971). El usuario pidió implementarlo.
+
+**Diseño:** cada mediana por banda se MEZCLA con la mediana plana de la misma referencia, antes de que "más cómoda" elija entre las 3:
+
+```
+peso_muestra = n / (n + K_MUESTRA_SUAVIZADO)          # K=10, elegido por criterio, no calibrado
+peso_ancho   = ANCHO_REFERENCIA_DIAS / (ANCHO_REFERENCIA_DIAS + ancho_banda)  # referencia=365 días
+peso         = peso_muestra × peso_ancho
+mediana_final = peso × mediana_banda + (1 − peso) × mediana_plana
+```
+
+Dos señales de confiabilidad, no solo una: tamaño de muestra (más agentes → más peso a la banda) Y ancho de la banda en años (banda angosta, gente más parecida entre sí → más peso; "65_plus" es abierta hacia arriba, se le pone un techo práctico de 100 años para no dividir entre infinito). `K_MUESTRA_SUAVIZADO` y `ANCHO_REFERENCIA_DIAS` son parámetros nuevos, elegidos por criterio — se documentan como tales, no se presentan como derivados de la fórmula original ni calibrados con datos.
+
+**Implementación:** nuevo modo `bandas_suavizadas` en `COETANEIDAD_MODO`. `_COETANEIDAD_MODOS` pasa de (combinación, ¿usa bandas? booleano) a (combinación, tipo de banda: `None`/`'dura'`/`'suave'`). Tres métodos nuevos en `TurtleAgent` (`_referencia_semilla_por_edad_suavizada`, `_referencia_actual_por_edad_suavizada`, `_referencia_cohorte_anterior_por_edad_suavizada`), función compartida `_combinar_banda_con_plana`.
+
+**Verificación:** `comoda` sigue exactamente igual tras el refactor (56/71/27, idéntico a todos los smoke tests anteriores). Prueba de humo de `bandas_suavizadas` (600 ticks, semilla 20260730): 51 población final / 74 muertes / 25 nacimientos — entre `comoda` (56) y `bandas_comoda` (83), como se esperaría de una versión "a medias" entre banda cruda y plana. **Validación con las 3 semillas estándar, 30,000 ticks, diagnóstico activado, en curso.**
+
 ---
 
 ## 5. Pendiente
