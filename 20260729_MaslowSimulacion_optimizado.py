@@ -10495,6 +10495,22 @@ def obtener_resumen_optimizado(model):
         'sim_id': model.sim_id_actual,
         'ticks_totales': model.schedule.steps,
         'poblacion_final': len(agentes_vivos_final),
+        # 20260816: dato para "Población Mínima Viable" (Minimum Viable
+        # Population, MVP, en la literatura ecológica/demográfica -- ver
+        # Shaffer 1981). model.poblacion_min ya se calculaba tick a tick
+        # (línea ~10031) y ya vivía en el CSV por tick (columna
+        # Poblacion_Min) y en el print de consola final -- lo único que
+        # faltaba era pasarlo también al resumen/resultado.json, para que
+        # cada corrida deje registrado el piso poblacional más bajo que
+        # tocó, sin necesidad de reabrir el CSV completo para sacarlo.
+        # No cambia ningún cálculo de la simulación, solo agrega este
+        # valor ya existente al resumen final.
+        # Interpretación para Analytics: solo tiene sentido leerlo como
+        # "población mínima viable" cuando la corrida NO se extinguió
+        # (poblacion_final > 0) -- si se extinguió, este número es
+        # simplemente el último tramo antes de llegar a cero, no evidencia
+        # de que la población pueda sobrevivir desde ahí.
+        'poblacion_min_historico': model.poblacion_min,
         'muertes_totales': model.total_muertes,
         'nacimientos_totales': model.num_crias_actual,
         'edad_promedio_final': edad_promedio,

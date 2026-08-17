@@ -707,7 +707,7 @@ Otra vez mixto — una semilla más que duplica su supervivencia (555), dos empe
 
 **Marco demográfico para nombrar lo que se observa (petición del usuario, para la tesis):** el patrón de poblaciones chicas con más dificultad para sostenerse — que empeora mientras más chicas se ponen — corresponde al **efecto Allee** (Allee, W. C., 1931, *Animal Aggregations*), con compensación parcial documentada en poblaciones pequeñas vía cooperación reforzada (Courchamp, Berec & Gascoigne, 2008, *Allee Effects in Ecology and Conservation*). El umbral de sostenibilidad tiene su propio concepto en conservación: **Población Mínima Viable** (Shaffer, M. L., 1981, "Minimum population sizes for species conservation," *BioScience*, 31(2), 131-134; regla general "50/500"). Dato humano más comparable al escenario del modelo (población fundadora chica, aislada, sosteniéndose generaciones): simulación Monte Carlo en *Scientific Reports* (Nature, 2020) calcula 98 personas como mínimo para 100% de éxito en un viaje generacional de 6,300 años — con 32 fundadores, la endogamia lleva el éxito a 0%.
 
-**Decisión del usuario: Población Mínima Viable se agrega como dato a recopilar** de las simulaciones y del programa de analytics, para usarla como validación indirecta de los resultados del modelo (contrastar el tamaño de colapso irreversible que emerge del modelo contra estos rangos documentados) — **no implementado todavía**, queda anotado aquí para la próxima sesión.
+**Decisión del usuario: Población Mínima Viable se agrega como dato a recopilar** de las simulaciones y del programa de analytics, para usarla como validación indirecta de los resultados del modelo (contrastar el tamaño de colapso irreversible que emerge del modelo contra estos rangos documentados). **Lado simulador implementado el 20260816 — ver sección más abajo. Lado analytics todavía no implementado.**
 
 **Cooperación reforzada en poblaciones chicas: decisión del usuario — ya está cubierta por las reglas existentes (cascada de menores, `interact()` con bonos de vínculo), no hace falta un mecanismo nuevo.** Cerrado, sin acción pendiente.
 
@@ -897,6 +897,30 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 
 **Las otras 3 "supervivientes" son mucho más frágiles:** poblaciones de 16-19 agentes, dos de tres desacelerando y una ya revirtiendo — más parecido a un rescate parcial y precario que a una recuperación real. `edad=25/999` y `edad=45/8675309` en particular podrían ir camino a la extinción de nuevo si se les diera más tiempo, no a la estabilización.
 
+**Extensión decidida:** se corre `edad=35, semilla=8675309` (el único caso con evidencia real de aceleración) hasta 60,000 ticks — en curso.
+
+---
+
+### 20260816 (4/2) — Población Mínima Viable: dato agregado al resumen del simulador
+
+`model.poblacion_min` (el piso poblacional más bajo tocado en toda la corrida) **ya existía** — se calcula cada tick (línea ~10031), ya vivía en el CSV por tick (columna `Poblacion_Min`) y en el print de consola al terminar. Lo único que faltaba era pasarlo también al diccionario `resumen` que devuelve `run_simulation_optimizada` (y por tanto a cada `resultado.json`) — hoy solo tenía `poblacion_final`, no el mínimo histórico. Se agregó como `resumen['poblacion_min_historico']`, justo después de `poblacion_final`, sin tocar ningún cálculo de la simulación — cero cambio de comportamiento, solo se expone un dato que ya se computaba.
+
+**Nota metodológica para leer este dato en analytics:** solo es evidencia de "Población Mínima Viable" cuando la corrida **no** se extinguió (`poblacion_final > 0`). Si se extinguió, `poblacion_min_historico` es simplemente el último tramo antes de llegar a cero — no dice nada sobre si la población podía sobrevivir desde ahí, así que analytics debe filtrar por `poblacion_final > 0` antes de usar este campo para cualquier comparación contra los rangos de la literatura (Shaffer 1981, Nature 2020, etc.).
+
+**Pendiente, lado analytics:** todavía no se implementa la lectura/tabla comparativa en `20260721_maslow_analytics_integrado.py` que cruce este dato contra los rangos documentados.
+
+### 20260816 (5/2) — Propuesta: comparación por cohorte de edad con bandas, contra las variantes de coetaneidad activas
+
+Retomando el punto abierto del `HANDOFF_pendientes_20260804.md` §3 ("comparación por cohorte de edad", nunca implementado en su forma original). Antes de escribir código, la propuesta:
+
+**No es una prueba nueva desde cero** — ya existe código dormido de la "propuesta 3" (`_referencia_semilla_por_edad`, `_varas_coetaneos_semilla`, agosto 15) que hace exactamente esto: en vez de comparar contra la mediana de TODA la población fundadora, compara contra la mediana de los fundadores que caían en la misma banda de edad (`_FRANJAS_EDAD_DIAS`) que el agente tiene ahora.
+
+**Problema metodológico con reusar tal cual esa prueba vieja:** se corrió en agosto ANTES de que existieran `cohorte_anterior` (generación de los padres) y `red_amigos` (contactos con amigos) — no sería una comparación justa contra el mecanismo activo hoy ("referencia más cómoda" + cohorte anterior + red de amigos), porque cambiaría más de un factor a la vez, rompiendo la disciplina de un-factor-a-la-vez que se ha seguido en toda esta investigación.
+
+**Propuesta correcta para que la comparación sea justa:** dejar intacta toda la lógica activa hoy (MIN entre {semilla, población actual, cohorte anterior} para protección; MAX para riesgo; cohorte anterior genealógica; red de amigos) y cambiar **solo** cómo se calcula el componente `semilla` dentro de esa terna — de "una mediana única, igual para todos los agentes sin importar su edad" a "la mediana de los fundadores de banda de edad similar al agente". Es decir: banda de edad reemplaza al número plano únicamente en el lugar donde hoy se usa `semilla`, sin tocar el resto de la fórmula.
+
+**No implementado ni corrido todavía** — queda como propuesta a la espera de que se libere cómputo del OFAT planeado (decisión del usuario: el OFAT programado va primero; esta comparación, y las extensiones de semillas a extinción/estabilidad, van después si sobra tiempo).
+
 ---
 
 ## 5. Pendiente
@@ -904,3 +928,5 @@ Comparado contra los promedios de la corrida del 13 de agosto (25: ~6,540; 35: ~
 1. **Respaldar en Drive las versiones locales más recientes:** el simulador `20260721` (el "20260717" de Drive no incluye FIX-N..U) y el analytics con FIX-F/G/H (Drive termina en el 20260715 (3), previo a esos fixes).
 2. Decidir si estos changelogs se fusionan en el encabezado de cada programa o se mantienen como documento aparte.
 3. **20260731 — Revisar fraseo de Gompertz en `main.tex`.** Confirmado por inspección de código: Gompertz **no existe en el simulador** (ningún sistema de mortalidad — cuantiles, distribución normal, ni Kaplan-Meier — lo implementa); solo aparece en `20260721_maslow_analytics_integrado.py::run_gompertz_fit`, un ajuste post-hoc de curva de **crecimiento poblacional** $P(t)=K_0 e^{-de^{-Ct}}$ sobre `Poblacion_Total` vs. `Tick` (no es la ley de mortalidad de Gompertz $\mu(a)=K_0e^{da}$ por edad — son dos ecuaciones distintas que comparten nombre). `main.tex` debe decir que la mortalidad **emergente se contrasta** contra el modelo de Gompertz, nunca que el modelo la "usa" o "implementa". Revisar en particular §"Ajuste al Modelo de Gompertz" (línea ~1205), que hoy interpreta los parámetros $K_0$/$d$ del ajuste poblacional como si fueran de una función de hazard por edad — verificar si esa lectura es válida o si mezcla las dos formulaciones.
+4. **Población Mínima Viable, lado analytics** (20260816): el simulador ya expone `poblacion_min_historico` en `resultado.json` (ver sección arriba) — falta que `20260721_maslow_analytics_integrado.py` lo lea, lo filtre por `poblacion_final > 0`, y lo compare contra los rangos documentados (Shaffer 1981, Nature 2020) para la tesis.
+5. **Propuesta de comparación por cohorte de edad con bandas** (20260816, ver sección arriba): diseñada, no implementada ni corrida — en cola detrás del OFAT planeado.
