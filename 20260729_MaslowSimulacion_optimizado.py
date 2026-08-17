@@ -2211,6 +2211,27 @@ _FRANJAS_EDAD_DIAS = [
     ("65_plus", 65 * 365, float('inf')),
 ]
 
+# 20260817 (2/2) — petición del usuario: variante de "producto" que en vez
+# de SUMAR los 3 log(razón) los PROMEDIA -- misma información de las 3
+# referencias, pero sin triplicar la escala de D (la advertencia que se
+# había señalado antes de correr producto_plano/producto_bandas, y que se
+# confirmó en los resultados: las 6 corridas de producto_* se extinguieron
+# mucho más rápido que la línea base). Promediar log(razón) equivale a usar
+# la media GEOMÉTRICA de las 3 razones en vez de su producto -- mismo
+# mecanismo, escala comparable a un solo término.
+# Mapa único: modo -> (combinación, ¿usa bandas de edad?). Se usa en los 3
+# puntos que antes revisaban tuplas de nombres sueltas (step(), las dos
+# fórmulas, y _termino_coetaneidad) para no tener que acordarse de agregar
+# cada modo nuevo en 4 lugares distintos.
+_COETANEIDAD_MODOS = {
+    'comoda':          ('comoda', False),
+    'bandas_comoda':   ('comoda', True),
+    'producto_plano':  ('producto', False),
+    'producto_bandas': ('producto', True),
+    'promedio_plano':  ('promedio', False),
+    'promedio_bandas': ('promedio', True),
+}
+
 def registrar_exposicion_edad_acumulativo(model, sim_id):
     """Una fila por tick: población viva en cada franja de edad (para exposición/tasas)."""
     archivo = f"exposicion_edad_S{sim_id:04d}_{model.sim_start_time}.csv"
@@ -3641,11 +3662,17 @@ class TurtleAgent(Agent):
         `incluir_semilla=False` -- excepción para "contactos con amigos":
         los fundadores no tienen historial de contactos en el tick 0 (ver
         20260815-16), así que esa referencia nunca participa, en ninguno
-        de los 4 modos -- siempre 2 referencias, nunca 3.
+        de los modos -- siempre 2 referencias, nunca 3.
+
+        20260817 (2/2) -- modos "promedio_*": igual que "producto_*" (suma
+        de los 3 log(razón), usa las 3 referencias a la vez) pero DIVIDIDO
+        entre el número de referencias -- media geométrica de las razones
+        en vez de su producto, para no triplicar la escala de D (ver nota
+        junto a _COETANEIDAD_MODOS).
         """
         PISO_LOG = 1e-3
         modo = getattr(self.model, 'coetaneidad_modo', 'comoda')
-        usar_producto = modo in ('producto_plano', 'producto_bandas')
+        combinacion, _ = _COETANEIDAD_MODOS.get(modo, ('comoda', False))
 
         referencias = []
         if incluir_semilla:
@@ -3653,11 +3680,13 @@ class TurtleAgent(Agent):
         referencias.append(ref_actual.get(clave, 0.0))
         referencias.append(ref_cohorte.get(clave, 0.0))
 
-        if usar_producto:
+        if combinacion in ('producto', 'promedio'):
             total = 0.0
             for ref in referencias:
                 razon = (valor_propio + epsilon) / (ref + epsilon)
                 total += log(max(PISO_LOG, razon))
+            if combinacion == 'promedio':
+                total /= len(referencias)
             return total
         else:
             vara = max(referencias) if es_riesgo else min(referencias)
@@ -3987,7 +4016,7 @@ class TurtleAgent(Agent):
         # las medianas planas y _termino_coetaneidad reproduce el MIN/MAX de
         # una sola razón. El resto de esta función no cambia.
         _modo = self.model.coetaneidad_modo
-        if _modo in ('bandas_comoda', 'producto_bandas'):
+        if _COETANEIDAD_MODOS.get(_modo, ('comoda', False))[1]:
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
@@ -4323,7 +4352,7 @@ class TurtleAgent(Agent):
         # ver el comentario completo ahí. Con COETANEIDAD_MODO="comoda"
         # (default) el comportamiento no cambia.
         _modo = self.model.coetaneidad_modo
-        if _modo in ('bandas_comoda', 'producto_bandas'):
+        if _COETANEIDAD_MODOS.get(_modo, ('comoda', False))[1]:
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
@@ -9891,7 +9920,7 @@ class MaslowModel(Model):
         # actual × franja) solo se calculan cuando COETANEIDAD_MODO las va
         # a usar -- cruzar por franja es más trabajo y no vale la pena en
         # corridas que se quedan en "comoda"/"producto_plano".
-        if self.coetaneidad_modo in ('bandas_comoda', 'producto_bandas'):
+        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', False))[1]:
             self._actualizar_medianas_por_generacion_y_franja()
             self._actualizar_medianas_actual_por_franja()
 

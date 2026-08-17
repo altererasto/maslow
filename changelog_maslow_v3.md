@@ -957,6 +957,30 @@ Los 8 factores (Energy, Security, Social, Esteem, familiares, amistad, contactos
 
 A esta escala tan corta, A se ve mejor que la base y B/C claramente peor — consistente con la advertencia de escala (producto triplica la magnitud de protección Y riesgo, así que las probabilidades se vuelven más extremas en ambas direcciones, no necesariamente "mejores"). **No es concluyente — falta la validación real con las 3 semillas estándar, en curso.**
 
+**Resultado real (30,000 ticks, 3 semillas), configuraciones B y C — las 6 corridas terminaron, las 6 se extinguieron, mucho antes que la línea base:**
+
+| Semilla | B — producto_plano | C — producto_bandas |
+|---|---|---|
+| 20260730 | 12,291 t / 132 m / 32 n | 6,589 t / 152 m / 52 n |
+| 999 | 14,816 t / 128 m / 28 n | 12,623 t / 146 m / 46 n |
+| 555 | 6,309 t / 129 m / 29 n | 6,554 t / 156 m / 56 n |
+
+Comparar contra la línea base (config 0, "comoda"): 28,324 / 11,181 / 12,147 ticks. **Confirma la advertencia de escala que se había señalado antes de correr**: sumar los 3 log(razón) en vez de tomar solo el más favorable triplica aproximadamente la magnitud de D, así que la probabilidad de morir se vuelve mucho más decidida (más lejos de 0.5) para cualquier agente que no esté simultáneamente bien parado contra las TRES referencias a la vez — y eso castiga mucho más de lo que ayuda. Config A (bandas_comoda) sigue corriendo — al no cambiar la escala, se espera que se parezca más a la línea base.
+
+**20260817 (3/3) — un quinto y sexto modo, a petición del usuario: "promedio" en vez de "producto".** Mismo mecanismo (usa las 3 referencias a la vez, no solo la más fácil) pero **dividiendo entre 3** en vez de solo sumar los log(razón) — equivale a la media GEOMÉTRICA de las 3 razones en vez de su producto, así que no triplica la escala de D. Nuevos modos `promedio_plano`/`promedio_bandas` (mismo patrón que `producto_plano`/`producto_bandas`). Refactor: se centralizó el mapa modo→(combinación, ¿usa bandas?) en `_COETANEIDAD_MODOS`, para no tener que acordarse de agregar cada modo nuevo en 4 lugares del código por separado.
+
+**Verificación tras el cambio:** `comoda` sigue exactamente igual (600 ticks, semilla 20260730: 56 población final, 71 muertes, 27 nacimientos — idéntico al smoke test anterior). Prueba de humo de los 2 modos nuevos, mismos 600 ticks:
+
+| Modo | Población final | Muertes | Nacimientos |
+|---|---|---|---|
+| comoda (0) | 56 | 71 | 27 |
+| promedio_plano | 47 | 78 | 25 |
+| promedio_bandas | 55 | 79 | 34 |
+| *(producto_plano, referencia)* | *32* | *79* | *11* |
+| *(producto_bandas, referencia)* | *33* | *82* | *15* |
+
+Como se esperaba: promediar acerca el resultado a la línea base (47 y 55, contra 56) en vez de hundirlo (32-33 de producto). **6 corridas nuevas lanzadas (promedio_plano/promedio_bandas × 3 semillas estándar), mismo tope de 30,000 ticks.**
+
 ---
 
 ## 5. Pendiente
