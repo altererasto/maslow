@@ -921,6 +921,42 @@ Retomando el punto abierto del `HANDOFF_pendientes_20260804.md` §3 ("comparaci�
 
 **No implementado ni corrido todavía** — queda como propuesta a la espera de que se libere cómputo del OFAT planeado (decisión del usuario: el OFAT programado va primero; esta comparación, y las extensiones de semillas a extinción/estabilidad, van después si sobra tiempo).
 
+**20260817 — superada por el diseño real que se implementó, ver sección siguiente.** El usuario decidió no quedarse con "más cómoda + bandas" — pidió ver el efecto de dos cambios (bandas de edad, y sustituir la lógica MIN/MAX por el PRODUCTO de las 3 referencias) por separado, para no confundir ambos efectos. La propuesta de arriba queda documentada como parte del diseño iterativo, pero el experimento que realmente se corrió es el de abajo.
+
+---
+
+### 20260817 — experimento etiquetado: bandas de edad × producto de las 3 referencias (4 configuraciones)
+
+**Contexto de la decisión (para que quede completo en la tesis):** el asistente señaló que este experimento revive una idea ya probada y revertida el 4-5 de agosto de 2026 (comparar contra fundadores de la misma banda de edad, o ponderados por cercanía de edad) — se había revertido porque reintroduce la edad en el cálculo "por la puerta de atrás", contaminando potencialmente la interpretación del ajuste a Gompertz (pieza central de la tesis). **Justificación del usuario para proceder de todas formas:** el modelo no recibe insumos ni procesa reglas biológico-demográficas explícitas — toda la dinámica sale del grado de satisfacción de los agentes y de efectos emergentes; comparar por banda de edad no equivale a programar una tabla de mortalidad. **Acuerdo explícito de encuadre:** este experimento queda **etiquetado como tal** (no reemplaza "referencia más cómoda", que se conserva intacta y activa por default) — **salvo que demuestre estabilizar la población**, en cuyo caso se reconsidera su estatus.
+
+**Las 4 configuraciones comparadas:**
+
+| Config | Combinación de las 3 referencias | ¿Por banda de edad? |
+|---|---|---|
+| 0 — activa (default, sin cambios) | "Más cómoda": MIN de las 3 para protección, MAX para riesgo | No — mediana plana |
+| A | "Más cómoda" (igual que 0) | Sí |
+| B | Producto de las 3 (suma de log-razones) | No — mediana plana |
+| C | Producto de las 3 | Sí |
+
+Los 8 factores (Energy, Security, Social, Esteem, familiares, amistad, contactos-amigos, crías) reciben el mismo tratamiento en las 4 configuraciones — decisión explícita del usuario de que crías/riesgo no quede aparte. Única excepción, igual en las 4: "contactos con amigos" nunca usa semilla (fundadores sin historial de contactos en tick 0, decisión del 20260815-16) — siempre 2 referencias, nunca 3.
+
+**Duda técnica del usuario, resuelta antes de implementar:** ¿usar `log(agente) − log(referencia)` en vez de `log(razón)`? Son la misma identidad algebraica, así que NO cambia la escala (la preocupación original). Pero SÍ cambia la protección numérica: la fórmula activa aplica el piso `PISO_LOG=1e-3` a la RAZÓN completa antes del logaritmo — necesario porque los satisfactores sí llegan a 0.0 en la práctica (estado real y frecuente, no un caso extremo). Calcular los logaritmos por separado pierde ese piso (necesitaría uno nuevo dentro de cada log, con un comportamiento distinto y potencialmente más extremo en los estados de satisfactor bajo, justo los que más pesan). **Decisión: se mantiene `log(max(PISO_LOG, razón))` tal cual, aplicado 3 veces (una por referencia) en el modo "producto".**
+
+**Implementación:** un solo interruptor nuevo, `COETANEIDAD_MODO` (`"comoda"` default / `"bandas_comoda"` / `"producto_plano"` / `"producto_bandas"`), leído por una función compartida (`TurtleAgent._termino_coetaneidad`) que calculan tanto la fórmula de muerte como la de reproducción — evita 4 copias casi idénticas de cada fórmula. Estructuras nuevas para las medianas por banda de edad: `MaslowModel._actualizar_medianas_por_generacion_y_franja` (cohorte anterior × franja) y `_actualizar_medianas_actual_por_franja` (vivos × franja) — la de semilla × franja ya existía desde el 4 de agosto (`semilla_satisfactores_por_franja`, sin usarse hasta hoy). Mismo resguardo que ya tenía semilla-por-franja: si una combinación (generación, franja) o (franja) se queda sin agentes, cae a la mediana plana de esa misma referencia. Solo se calculan estas estructuras nuevas cuando `COETANEIDAD_MODO` las necesita (costo adicional evitado en corridas que no las usan).
+
+**Verificación de que el modo default no cambió nada** (crítico — se reescribieron las dos fórmulas activas para parametrizarlas): corrida corta (800 ticks, semilla 20260730, edad 25), código antes y después del refactor, resultado IDÉNTICO — población final 47, muertes 87, nacimientos 34, mismas estadísticas de Gini/densidad/etc. en ambas. El refactor es transparente para el comportamiento ya validado.
+
+**Prueba de humo (600 ticks, 1 semilla, no es el resultado final — solo confirma que corre y da una primera idea de dirección):**
+
+| Modo | Población final | Muertes | Nacimientos |
+|---|---|---|---|
+| comoda (0) | 56 | 71 | 27 |
+| bandas_comoda (A) | 83 | 52 | 35 |
+| producto_plano (B) | 32 | 79 | 11 |
+| producto_bandas (C) | 33 | 82 | 15 |
+
+A esta escala tan corta, A se ve mejor que la base y B/C claramente peor — consistente con la advertencia de escala (producto triplica la magnitud de protección Y riesgo, así que las probabilidades se vuelven más extremas en ambas direcciones, no necesariamente "mejores"). **No es concluyente — falta la validación real con las 3 semillas estándar, en curso.**
+
 ---
 
 ## 5. Pendiente

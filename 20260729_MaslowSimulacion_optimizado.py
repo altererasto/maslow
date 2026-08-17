@@ -941,6 +941,25 @@ DEFAULT_PARAMS = {
     # no toca nada. El ranking NO se borra — sigue siendo la rama activa
     # cuando este interruptor está apagado.
     "FIX_AF_REPRODUCCION_LOGISTICA": False,
+    # 20260817 (petición del usuario) — modo de coetaneidad: cómo se
+    # combinan las 3 referencias (semilla/fundadores, cohorte anterior,
+    # población actual) en las fórmulas de muerte/reproducción por
+    # logística (FIX-AE/FIX-AF). Cuatro valores, la comparación completa
+    # que se está corriendo el 20260817 (ver changelog_maslow_v3.md):
+    #   "comoda" (DEFAULT — comportamiento sin cambios desde el 20260816):
+    #     una sola razón por factor, contra la referencia MÁS FÁCIL de las
+    #     tres (MIN protección / MAX riesgo), medianas PLANAS.
+    #   "bandas_comoda": igual que "comoda", pero las 3 medianas de entrada
+    #     son las de la banda de edad propia del agente (8 franjas fijas,
+    #     _FRANJAS_EDAD_DIAS), no las de toda la referencia.
+    #   "producto_plano": en vez de UNA razón contra la más fácil, se suman
+    #     los 3 log(razón) -- uno por referencia -- con medianas PLANAS.
+    #   "producto_bandas": igual que "producto_plano", con medianas por
+    #     banda de edad.
+    # "contactos con amigos" es la única excepción, igual en los 4 modos:
+    # nunca usa semilla (fundadores sin historial de contactos en tick 0,
+    # ver 20260815-16) -- siempre 2 referencias, nunca 3.
+    "COETANEIDAD_MODO": "comoda",
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -3561,6 +3580,90 @@ class TurtleAgent(Agent):
         por_gen = getattr(self.model, 'medianas_por_generacion', {})
         return por_gen.get(self.generacion - 1, semilla)
 
+    def _referencia_actual_por_edad(self):
+        """
+        20260817 (petición del usuario -- experimento de coetaneidad con
+        bandas de edad). Análogo a `_referencia_semilla_por_edad`, pero
+        para la referencia de "población actual" (vivos): mediana de los
+        vivos de la MISMA franja de edad que self, con respaldo a la
+        mediana plana de toda la población viva (`medianas_poblacion_
+        actual`) si la franja propia se quedó sin nadie.
+        """
+        por_franja = getattr(self.model, 'medianas_actual_por_franja', {})
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        plano = getattr(self.model, 'medianas_poblacion_actual', {})
+        return por_franja.get(banda_propia, plano)
+
+    def _referencia_cohorte_anterior_por_edad(self, semilla):
+        """
+        20260817 (petición del usuario -- experimento de coetaneidad con
+        bandas de edad). Análogo a `_referencia_semilla_por_edad`, pero
+        para "cohorte anterior" (generación de los padres): mediana de los
+        vivos de esa generación Y de la MISMA franja de edad que self.
+        Respaldo en cascada: si la franja propia no tiene nadie en esa
+        generación, cae a la mediana plana de la generación completa
+        (`_referencia_cohorte_anterior`, que a su vez cae a `semilla` si
+        tampoco hay nadie vivo en la generación) -- mismo patrón de
+        respaldo que ya usa `_referencia_semilla_por_edad`.
+        """
+        plano = self._referencia_cohorte_anterior(semilla)
+        por_gen_y_franja = getattr(self.model, 'medianas_por_generacion_y_franja', {})
+        por_franja = por_gen_y_franja.get(self.generacion - 1, {})
+        banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        return por_franja.get(banda_propia, plano)
+
+    def _termino_coetaneidad(self, valor_propio, clave, epsilon, es_riesgo,
+                              ref_semilla, ref_actual, ref_cohorte,
+                              incluir_semilla=True):
+        """
+        20260817 (petición del usuario -- experimento de bandas de edad y
+        "producto de las 3 referencias", ver changelog_maslow_v3.md
+        sección "20260817"). Calcula UN término log(razón) según
+        `self.model.coetaneidad_modo`:
+
+          "comoda"/"bandas_comoda": una sola razón contra la referencia
+            MÁS FÁCIL de las tres (MIN si es protección, MAX si es
+            riesgo) -- mecanismo sin cambios desde el 20260816, la
+            diferencia entre estos dos modos está en si `ref_semilla`/
+            `ref_actual`/`ref_cohorte` ya vienen filtradas por banda de
+            edad o no (se resuelve en el punto de llamada).
+          "producto_plano"/"producto_bandas": se suman los 3 log(razón),
+            uno por referencia, en vez de un solo log contra la más
+            fácil -- el agente tiene que verse bien contra las TRES a la
+            vez, no solo contra la más benévola.
+
+        PISO_LOG=1e-3 se aplica a CADA razón antes de tomar el logaritmo
+        (nunca como resta de logs por separado) -- mismo patrón ya
+        probado en el resto del archivo, evita que un satisfactor en 0.0
+        (estado real y frecuente, no un caso límite) mande el término a
+        -infinito.
+
+        `incluir_semilla=False` -- excepción para "contactos con amigos":
+        los fundadores no tienen historial de contactos en el tick 0 (ver
+        20260815-16), así que esa referencia nunca participa, en ninguno
+        de los 4 modos -- siempre 2 referencias, nunca 3.
+        """
+        PISO_LOG = 1e-3
+        modo = getattr(self.model, 'coetaneidad_modo', 'comoda')
+        usar_producto = modo in ('producto_plano', 'producto_bandas')
+
+        referencias = []
+        if incluir_semilla:
+            referencias.append(ref_semilla.get(clave, 0.0))
+        referencias.append(ref_actual.get(clave, 0.0))
+        referencias.append(ref_cohorte.get(clave, 0.0))
+
+        if usar_producto:
+            total = 0.0
+            for ref in referencias:
+                razon = (valor_propio + epsilon) / (ref + epsilon)
+                total += log(max(PISO_LOG, razon))
+            return total
+        else:
+            vara = max(referencias) if es_riesgo else min(referencias)
+            razon = (valor_propio + epsilon) / (vara + epsilon)
+            return log(max(PISO_LOG, razon))
+
     def _contar_contactos_con_amigos(self):
         """
         20260815 (petición del usuario — factor de red de amigos, protección
@@ -3876,56 +3979,54 @@ class TurtleAgent(Agent):
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
         cohorte_anterior = self._referencia_cohorte_anterior(semilla)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'], cohorte_anterior['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'], cohorte_anterior['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'], cohorte_anterior['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'], cohorte_anterior['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'], cohorte_anterior['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'], cohorte_anterior['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'], cohorte_anterior['mediana_hijos'])
-
-        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
+        # 20260817 (petición del usuario -- experimento de bandas de edad y
+        # "producto de las 3 referencias", ver DEFAULT_PARAMS
+        # ["COETANEIDAD_MODO"] y changelog_maslow_v3.md sección "20260817").
+        # Con COETANEIDAD_MODO="comoda" (default) esto es exactamente el
+        # mismo cálculo de siempre -- ref_semilla/ref_actual/ref_cohorte son
+        # las medianas planas y _termino_coetaneidad reproduce el MIN/MAX de
+        # una sola razón. El resto de esta función no cambia.
+        _modo = self.model.coetaneidad_modo
+        if _modo in ('bandas_comoda', 'producto_bandas'):
+            ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
+            ref_actual = self._referencia_actual_por_edad()
+            ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
+        else:
+            ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
-        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
-
-        # 20260815-16 (petición del usuario) — red de amigos: número de
-        # CONTACTOS con amigos (no el conteo de amigos, ya cubierto por
-        # factor_amistad arriba) como protección de muerte y promoción de
-        # reproducción. Sin lado de semilla: los fundadores no tienen
-        # historial de contactos en el tick 0 (la amistad inicial se asigna
-        # directo, sin pasar por _add_contacto — no hay dato real que
-        # congelar). Sí tiene lado de "cohorte anterior" — a diferencia de
-        # la semilla, esa referencia se recalcula cada tick de agentes
-        # VIVOS, así que sí acumulan contactos reales con el tiempo.
         num_contactos_amigos = self._contar_contactos_con_amigos()
-        mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
-        mediana_contactos_amigos_cohorte = cohorte_anterior.get('mediana_contactos_amigos', mediana_contactos_amigos_actual)
-        vara_contactos_amigos = min(mediana_contactos_amigos_actual, mediana_contactos_amigos_cohorte)
-        factor_contactos_amigos = (num_contactos_amigos + 1) / (vara_contactos_amigos + 1)
-
-        if self.model.MaxCrias > 0:
-            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
-        else:
-            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
         # factor) — se guarda cada uno de los términos por separado en
         # `self`, antes de sumarlos, para que el modelo pueda promediarlos
         # población-ancha en `step()` sin recalcular nada. Solo lectura,
         # no cambia el sorteo.
-        self._term_muerte_energy = log(max(PISO_LOG, razon_energy))
-        self._term_muerte_security = log(max(PISO_LOG, razon_security))
-        self._term_muerte_social = log(max(PISO_LOG, razon_social))
-        self._term_muerte_esteem = log(max(PISO_LOG, razon_esteem))
-        self._term_muerte_familia = log(max(PISO_LOG, factor_familia))
-        self._term_muerte_amistad = log(max(PISO_LOG, factor_amistad))
-        self._term_muerte_contactos_amigos = log(max(PISO_LOG, factor_contactos_amigos))
-        self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
+        self._term_muerte_energy = self._termino_coetaneidad(self.recursos, 'mediana_energy', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        self._term_muerte_security = self._termino_coetaneidad(self.satisfactores["Security"], 'mediana_security', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        self._term_muerte_social = self._termino_coetaneidad(self.satisfactores["Social"], 'mediana_social', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        self._term_muerte_esteem = self._termino_coetaneidad(self.satisfactores["Esteem"], 'mediana_esteem', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        self._term_muerte_familia = self._termino_coetaneidad(num_familiares, 'mediana_familiares', 1.0, False, ref_semilla, ref_actual, ref_cohorte)
+        self._term_muerte_amistad = self._termino_coetaneidad(len(self.amigos), 'mediana_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte)
+        # 20260815-16 (petición del usuario) — red de amigos: número de
+        # CONTACTOS con amigos (no el conteo de amigos, ya cubierto por
+        # amistad arriba) como protección de muerte y promoción de
+        # reproducción. Sin lado de semilla en NINGÚN modo: los fundadores
+        # no tienen historial de contactos en el tick 0 (la amistad inicial
+        # se asigna directo, sin pasar por _add_contacto — no hay dato real
+        # que congelar ni que bandear).
+        self._term_muerte_contactos_amigos = self._termino_coetaneidad(num_contactos_amigos, 'mediana_contactos_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte, incluir_semilla=False)
+
+        if self.model.MaxCrias > 0:
+            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
+        else:
+            # 20260817: crías (riesgo) recibe el MISMO tratamiento que los 7
+            # de protección en todos los modos (petición del usuario,
+            # confirmada explícitamente) -- es_riesgo=True usa MAX en vez de
+            # MIN para "comoda"/"bandas_comoda"; en "producto_*" no cambia
+            # nada (la suma de 3 logs es igual para riesgo que para protección).
+            self._term_muerte_riesgo = self._termino_coetaneidad(len(self.children), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
 
         proteccion = (
             self._term_muerte_energy +
@@ -4218,51 +4319,49 @@ class TurtleAgent(Agent):
         actual = getattr(self.model, 'medianas_poblacion_actual', semilla)
         cohorte_anterior = self._referencia_cohorte_anterior(semilla)
 
-        vara_energy = min(semilla['mediana_energy'], actual['mediana_energy'], cohorte_anterior['mediana_energy'])
-        vara_security = min(semilla['mediana_security'], actual['mediana_security'], cohorte_anterior['mediana_security'])
-        vara_social = min(semilla['mediana_social'], actual['mediana_social'], cohorte_anterior['mediana_social'])
-        vara_esteem = min(semilla['mediana_esteem'], actual['mediana_esteem'], cohorte_anterior['mediana_esteem'])
-        vara_familiares = min(semilla['mediana_familiares'], actual['mediana_familiares'], cohorte_anterior['mediana_familiares'])
-        vara_amigos = min(semilla['mediana_amigos'], actual['mediana_amigos'], cohorte_anterior['mediana_amigos'])
-        vara_hijos = max(semilla['mediana_hijos'], actual['mediana_hijos'], cohorte_anterior['mediana_hijos'])
-
-        razon_energy = (self.recursos + pequeño) / (vara_energy + pequeño)
-        razon_security = (self.satisfactores["Security"] + pequeño) / (vara_security + pequeño)
-        razon_social = (self.satisfactores["Social"] + pequeño) / (vara_social + pequeño)
-        razon_esteem = (self.satisfactores["Esteem"] + pequeño) / (vara_esteem + pequeño)
+        # 20260817: mismo mecanismo paramétrico que la fórmula de muerte —
+        # ver el comentario completo ahí. Con COETANEIDAD_MODO="comoda"
+        # (default) el comportamiento no cambia.
+        _modo = self.model.coetaneidad_modo
+        if _modo in ('bandas_comoda', 'producto_bandas'):
+            ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
+            ref_actual = self._referencia_actual_por_edad()
+            ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
+        else:
+            ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
         num_familiares = self._contar_familia_viva()
-        factor_familia = (num_familiares + 1) / (vara_familiares + 1)
-        factor_amistad = (len(self.amigos) + 1) / (vara_amigos + 1)
-
         # 20260815-16 (petición del usuario) — red de amigos: mismo
         # mecanismo que la fórmula de muerte (contactos con amigos, sin
-        # lado de semilla, mínimo entre población actual y cohorte anterior).
+        # lado de semilla en ningún modo).
         num_contactos_amigos = self._contar_contactos_con_amigos()
-        mediana_contactos_amigos_actual = actual.get('mediana_contactos_amigos', 0.0)
-        mediana_contactos_amigos_cohorte = cohorte_anterior.get('mediana_contactos_amigos', mediana_contactos_amigos_actual)
-        vara_contactos_amigos = min(mediana_contactos_amigos_actual, mediana_contactos_amigos_cohorte)
-        factor_contactos_amigos = (num_contactos_amigos + 1) / (vara_contactos_amigos + 1)
 
+        term_energy = self._termino_coetaneidad(self.recursos, 'mediana_energy', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        term_security = self._termino_coetaneidad(self.satisfactores["Security"], 'mediana_security', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        term_social = self._termino_coetaneidad(self.satisfactores["Social"], 'mediana_social', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        term_esteem = self._termino_coetaneidad(self.satisfactores["Esteem"], 'mediana_esteem', pequeño, False, ref_semilla, ref_actual, ref_cohorte)
+        term_familia = self._termino_coetaneidad(num_familiares, 'mediana_familiares', 1.0, False, ref_semilla, ref_actual, ref_cohorte)
+        term_amistad = self._termino_coetaneidad(len(self.amigos), 'mediana_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte)
+        term_contactos_amigos = self._termino_coetaneidad(num_contactos_amigos, 'mediana_contactos_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte, incluir_semilla=False)
+
+        # 20260817: crías (riesgo) recibe el MISMO tratamiento que los 7 de
+        # protección en todos los modos (petición del usuario, confirmada
+        # explícitamente).
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            term_riesgo = log(max(PISO_LOG, crias_factor))
         else:
-            crias_factor = (len(self.children) + 1) / (vara_hijos + 1)
+            term_riesgo = self._termino_coetaneidad(len(self.children), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
         # teórico: costo de la reproducción en muerte, razón de progresión
         # de paridad en reproducción — las dos citadas para la tesis).
         proteccion = (
-            log(max(PISO_LOG, razon_energy)) +
-            log(max(PISO_LOG, razon_security)) +
-            log(max(PISO_LOG, razon_social)) +
-            log(max(PISO_LOG, razon_esteem)) +
-            log(max(PISO_LOG, factor_familia)) +
-            log(max(PISO_LOG, factor_amistad)) +
-            log(max(PISO_LOG, factor_contactos_amigos))
+            term_energy + term_security + term_social + term_esteem +
+            term_familia + term_amistad + term_contactos_amigos
         )
-        riesgo = log(max(PISO_LOG, crias_factor))
+        riesgo = term_riesgo
 
         # 20260812 — corrección de dilución por candado de edad (idea del
         # usuario, formalizada en log-momios en vez de multiplicar la
@@ -7468,6 +7567,8 @@ class MaslowModel(Model):
         self.fix_ae_mortalidad_logistica = kwargs.get("FIX_AE_MORTALIDAD_LOGISTICA", False)
         # 20260805 FIX-AF (reproducción por logística sobre razones contra la población semilla): ver DEFAULT_PARAMS.
         self.fix_af_reproduccion_logistica = kwargs.get("FIX_AF_REPRODUCCION_LOGISTICA", False)
+        # 20260817: modo de coetaneidad (comoda/bandas_comoda/producto_plano/producto_bandas) -- ver DEFAULT_PARAMS.
+        self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "comoda"))
         # 20260810: muerte puramente mecánica (solo agotamiento de energía) — ver DEFAULT_PARAMS.
         self.muerte_solo_energia = kwargs.get("MUERTE_SOLO_ENERGIA", DEFAULT_PARAMS["MUERTE_SOLO_ENERGIA"])
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
@@ -8204,6 +8305,57 @@ class MaslowModel(Model):
             por_generacion.setdefault(getattr(a, 'generacion', 0), []).append(a)
         for gen, grupo in por_generacion.items():
             self.medianas_por_generacion[gen] = self._medianas_de_grupo(grupo)
+
+    def _actualizar_medianas_por_generacion_y_franja(self):
+        """
+        20260817 (petición del usuario -- experimento de coetaneidad con
+        bandas de edad, modos "bandas_comoda"/"producto_bandas" de
+        COETANEIDAD_MODO). Extiende _actualizar_medianas_por_generacion:
+        para cada generación, además parte a sus agentes vivos en las 8
+        franjas de _FRANJAS_EDAD_DIAS y calcula las mismas 8 medianas de
+        _medianas_de_grupo para cada combinación (generación, franja).
+        Guardado en self.medianas_por_generacion_y_franja (dict:
+        generación -> dict: nombre_franja -> medianas). Combinaciones sin
+        ningún agente vivo no tienen entrada -- el respaldo (a
+        medianas_por_generacion sin banda, y de ahí a la semilla) se
+        resuelve en el punto de consulta
+        (`_referencia_cohorte_anterior_por_edad`), no aquí.
+
+        Solo se llama cuando COETANEIDAD_MODO lo necesita (ver step()) --
+        cruzar generación × franja es más caro que las medianas planas y
+        no vale la pena calcularlo en corridas que no lo usan.
+        """
+        vivos = self.get_agentes_vivos()
+        self.medianas_por_generacion_y_franja = {}
+        if not vivos:
+            return
+        por_generacion = {}
+        for a in vivos:
+            por_generacion.setdefault(getattr(a, 'generacion', 0), []).append(a)
+        for gen, grupo_gen in por_generacion.items():
+            por_franja = {}
+            for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
+                grupo_franja = [a for a in grupo_gen if lo <= a.age < hi]
+                if grupo_franja:
+                    por_franja[nombre_franja] = self._medianas_de_grupo(grupo_franja)
+            if por_franja:
+                self.medianas_por_generacion_y_franja[gen] = por_franja
+
+    def _actualizar_medianas_actual_por_franja(self):
+        """
+        20260817 -- análogo a _actualizar_medianas_por_generacion_y_franja
+        pero para la referencia de "población actual" (vivos), sin partir
+        por generación: solo por las 8 franjas de _FRANJAS_EDAD_DIAS.
+        Guardado en self.medianas_actual_por_franja (dict: nombre_franja
+        -> medianas). Franjas sin nadie vivo no tienen entrada -- respaldo
+        a medianas_poblacion_actual (plana) en el punto de consulta.
+        """
+        vivos = self.get_agentes_vivos()
+        self.medianas_actual_por_franja = {}
+        for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
+            grupo = [a for a in vivos if lo <= a.age < hi]
+            if grupo:
+                self.medianas_actual_por_franja[nombre_franja] = self._medianas_de_grupo(grupo)
 
     # ======================================================================
     # 🆕 MÉTODO CORREGIDO: INICIALIZACIÓN DE RECURSOS - EXACTA NETLOGO
@@ -9734,6 +9886,14 @@ class MaslowModel(Model):
         # que arriba, pero UNA mediana POR NÚMERO DE GENERACIÓN, no una
         # sola para toda la población — ver `_actualizar_medianas_por_generacion`.
         self._actualizar_medianas_por_generacion()
+
+        # 20260817: las medianas por banda de edad (generación × franja, y
+        # actual × franja) solo se calculan cuando COETANEIDAD_MODO las va
+        # a usar -- cruzar por franja es más trabajo y no vale la pena en
+        # corridas que se quedan en "comoda"/"producto_plano".
+        if self.coetaneidad_modo in ('bandas_comoda', 'producto_bandas'):
+            self._actualizar_medianas_por_generacion_y_franja()
+            self._actualizar_medianas_actual_por_franja()
 
         # 1. Ejecutar step() de todos los agentes
         self.schedule.step()
