@@ -3711,9 +3711,26 @@ class TurtleAgent(Agent):
                     max(fuentes, key=lambda f: f[1].get(clave, 0.0)) if es_riesgo
                     else min(fuentes, key=lambda f: f[1].get(clave, 0.0))
                 )
+                # 20260817 (matriz 6x3 con diagnóstico): se cambia de lista
+                # (un tuple por evento) a Counter con el 'n' ya en cubetas --
+                # con poblaciones que llegan a miles de agentes en corridas
+                # largas, una lista de eventos crecía sin control de memoria;
+                # el Counter se queda del mismo tamaño (pocas decenas de
+                # llaves) sin importar cuántos ticks corran.
+                _n = ref_ganador.get('n', None)
+                if _n is None:
+                    _cubeta = 'n=?'
+                elif _n <= 2:
+                    _cubeta = 'n<=2'
+                elif _n <= 5:
+                    _cubeta = 'n 3-5'
+                elif _n <= 19:
+                    _cubeta = 'n 6-19'
+                else:
+                    _cubeta = 'n>=20'
                 if not hasattr(self.model, '_dbg_vara_ganadora'):
-                    self.model._dbg_vara_ganadora = []
-                self.model._dbg_vara_ganadora.append((nombre_ganador, ref_ganador.get('n', None)))
+                    self.model._dbg_vara_ganadora = Counter()
+                self.model._dbg_vara_ganadora[(nombre_ganador, _cubeta)] += 1
 
             return log(max(PISO_LOG, razon))
 
