@@ -3691,6 +3691,30 @@ class TurtleAgent(Agent):
         else:
             vara = max(referencias) if es_riesgo else min(referencias)
             razon = (valor_propio + epsilon) / (vara + epsilon)
+
+            # 20260817 (3/3) -- diagnóstico opcional (petición del usuario,
+            # discusión en changelog_maslow_v3.md sección "20260817"): ¿de
+            # cuál de las 3 referencias sale la vara ganadora, y con cuántos
+            # agentes detrás (clave 'n', ver _actualizar_medianas_poblacion_
+            # actual)? Sirve para distinguir "la banda de edad genuinamente
+            # afloja el estándar" de "la banda de edad tiene tan pocos
+            # agentes que su mediana es puro ruido". Apagado por default
+            # (interruptor DIAGNOSTICO_VARA_GANADORA) -- cero costo extra en
+            # corridas normales, no toca el sorteo ni el resultado.
+            if getattr(self.model, 'diagnostico_vara_ganadora', False):
+                fuentes = []
+                if incluir_semilla:
+                    fuentes.append(('semilla', ref_semilla))
+                fuentes.append(('actual', ref_actual))
+                fuentes.append(('cohorte', ref_cohorte))
+                nombre_ganador, ref_ganador = (
+                    max(fuentes, key=lambda f: f[1].get(clave, 0.0)) if es_riesgo
+                    else min(fuentes, key=lambda f: f[1].get(clave, 0.0))
+                )
+                if not hasattr(self.model, '_dbg_vara_ganadora'):
+                    self.model._dbg_vara_ganadora = []
+                self.model._dbg_vara_ganadora.append((nombre_ganador, ref_ganador.get('n', None)))
+
             return log(max(PISO_LOG, razon))
 
     def _contar_contactos_con_amigos(self):
@@ -7598,6 +7622,10 @@ class MaslowModel(Model):
         self.fix_af_reproduccion_logistica = kwargs.get("FIX_AF_REPRODUCCION_LOGISTICA", False)
         # 20260817: modo de coetaneidad (comoda/bandas_comoda/producto_plano/producto_bandas) -- ver DEFAULT_PARAMS.
         self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "comoda"))
+        # 20260817 (3/3): diagnóstico opcional de "vara ganadora" en modo
+        # comoda/bandas_comoda -- ver _termino_coetaneidad. Apagado por
+        # default, no toca el sorteo ni el resultado, solo instrumenta.
+        self.diagnostico_vara_ganadora = kwargs.get("DIAGNOSTICO_VARA_GANADORA", False)
         # 20260810: muerte puramente mecánica (solo agotamiento de energía) — ver DEFAULT_PARAMS.
         self.muerte_solo_energia = kwargs.get("MUERTE_SOLO_ENERGIA", DEFAULT_PARAMS["MUERTE_SOLO_ENERGIA"])
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
@@ -8271,7 +8299,7 @@ class MaslowModel(Model):
                     'mediana_energy': self.energiaminima, 'mediana_security': self.energiaminima,
                     'mediana_social': 0.0, 'mediana_esteem': 0.0,
                     'mediana_familiares': 0.0, 'mediana_amigos': 0.0, 'mediana_hijos': 0.0,
-                    'mediana_contactos_amigos': 0.0,
+                    'mediana_contactos_amigos': 0.0, 'n': 0,
                 }
             return
 
@@ -8287,6 +8315,11 @@ class MaslowModel(Model):
             # mediana de CONTACTOS con amigos, sin lado de semilla (los
             # fundadores no tienen historial de contactos en el tick 0).
             'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in vivos])),
+            # 20260817 (3/3) — tamaño de muestra detrás de esta mediana, para
+            # el diagnóstico de "vara ganadora" (ver _termino_coetaneidad y
+            # changelog_maslow_v3.md sección "20260817"). No participa en
+            # ningún cálculo de la fórmula, solo diagnóstico.
+            'n': len(vivos),
         }
 
     @staticmethod
@@ -8307,6 +8340,9 @@ class MaslowModel(Model):
             'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
             'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
             'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo])),
+            # 20260817 (3/3): tamaño de muestra -- ver nota en
+            # _actualizar_medianas_poblacion_actual.
+            'n': len(grupo),
         }
 
     def _actualizar_medianas_por_generacion(self):
@@ -10375,6 +10411,7 @@ class MaslowModel(Model):
                 'mediana_familiares': float(np.median(familiares_semilla)),
                 'mediana_amigos': float(np.median(amigos_semilla)),
                 'mediana_hijos': float(np.median(hijos_semilla)),
+                'n': len(agentes_iniciales),  # 20260817 (3/3): ver nota en _actualizar_medianas_poblacion_actual.
             }
         else:
             # Caso extremo sin agentes iniciales: valores neutros de respaldo.
@@ -10382,6 +10419,7 @@ class MaslowModel(Model):
                 'mediana_energy': self.energiaminima, 'mediana_security': self.energiaminima,
                 'mediana_social': 0.0, 'mediana_esteem': 0.0,
                 'mediana_familiares': 0.0, 'mediana_amigos': 0.0, 'mediana_hijos': 0.0,
+                'n': 0,
             }
 
         # ======================================================================
@@ -10407,6 +10445,7 @@ class MaslowModel(Model):
                     'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
                     'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
                     'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+                    'n': len(grupo),  # 20260817 (3/3): ver nota en _actualizar_medianas_poblacion_actual.
                 }
             # Si el grupo está vacío, deliberadamente NO se agrega entrada para
             # esta franja — el respaldo (mediana de toda la semilla) se resuelve
