@@ -944,22 +944,55 @@ DEFAULT_PARAMS = {
     # 20260817 (petición del usuario) — modo de coetaneidad: cómo se
     # combinan las 3 referencias (semilla/fundadores, cohorte anterior,
     # población actual) en las fórmulas de muerte/reproducción por
-    # logística (FIX-AE/FIX-AF). Cuatro valores, la comparación completa
-    # que se está corriendo el 20260817 (ver changelog_maslow_v3.md):
-    #   "comoda" (DEFAULT — comportamiento sin cambios desde el 20260816):
-    #     una sola razón por factor, contra la referencia MÁS FÁCIL de las
-    #     tres (MIN protección / MAX riesgo), medianas PLANAS.
-    #   "bandas_comoda": igual que "comoda", pero las 3 medianas de entrada
-    #     son las de la banda de edad propia del agente (8 franjas fijas,
-    #     _FRANJAS_EDAD_DIAS), no las de toda la referencia.
-    #   "producto_plano": en vez de UNA razón contra la más fácil, se suman
-    #     los 3 log(razón) -- uno por referencia -- con medianas PLANAS.
-    #   "producto_bandas": igual que "producto_plano", con medianas por
-    #     banda de edad.
-    # "contactos con amigos" es la única excepción, igual en los 4 modos:
+    # logística (FIX-AE/FIX-AF). 8 valores probados, comparación completa
+    # en changelog_maslow_v3.md sección "20260817":
+    #   "comoda": una sola razón por factor, contra la referencia MÁS FÁCIL
+    #     de las tres (MIN protección / MAX riesgo), medianas PLANAS. Fue
+    #     el default hasta el 20260817 -- comportamiento sin cambios desde
+    #     el 20260816. Extinta en las 3 semillas estándar (17,217 ticks
+    #     promedio).
+    #   "bandas_comoda" (DEFAULT desde 20260817 -- decisión explícita del
+    #     usuario, ver más abajo): igual que "comoda", pero las 3 medianas
+    #     de entrada son las de la banda de edad propia del agente (8
+    #     franjas fijas, _FRANJAS_EDAD_DIAS), no las de toda la referencia.
+    #   "producto_plano"/"producto_bandas": en vez de UNA razón contra la
+    #     más fácil, se suman los 3 log(razón) -- uno por referencia -- con
+    #     medianas planas o por banda. Las 6 corridas (3 semillas x 2
+    #     variantes) se extinguieron.
+    #   "promedio_plano"/"promedio_bandas": igual que producto_*, pero
+    #     PROMEDIANDO los 3 log(razón) en vez de sumarlos -- media
+    #     geométrica de razones, no triplica la escala de D. Las 6 corridas
+    #     se extinguieron igual.
+    #   "bandas_suavizadas"/"promedio_suavizadas": bandas de edad con
+    #     encogimiento (shrinkage, Small Area Estimation) hacia la mediana
+    #     plana, ponderado por tamaño de muestra y ancho de banda -- ver
+    #     _combinar_banda_con_plana. "promedio_suavizadas" es la
+    #     configuración más defendible metodológicamente de las 8 (sin
+    #     cherry-picking, promedio correcto de razones, corrige sesgo de
+    #     edad Y confiabilidad de muestra) -- y aun así se extinguió en
+    #     las 18 corridas de la matriz 6 semillas x 3 edades (7,442 ticks
+    #     promedio). "bandas_suavizadas" igual, peor que bandas_comoda en
+    #     las 3 semillas estándar (una extinción, dos mucho más frágiles).
+    #
+    # DECISIÓN 20260817 (explícita del usuario, tras la matriz completa):
+    # "bandas_comoda" queda como línea base en adelante. Es la ÚNICA de las
+    # 8 configuraciones que sobrevivió de forma consistente -- 11 de 11
+    # corridas completadas de su propia matriz 6x3 (semillas x edades), y
+    # las 3 semillas estándar con populaciones de cientos a miles de
+    # agentes, todavía creciendo al llegar al tope de 30,000 ticks.
+    # Contraste metodológico que queda documentado, no resuelto: es la
+    # configuración MENOS defendible en papel (hace cherry-picking entre
+    # las 3 referencias -- ver winner's curse, Thaler 1988 -- y no corrige
+    # la confiabilidad de muestra chica que esa elección introduce, ~17-47%
+    # medido con DIAGNOSTICO_VARA_GANADORA). Ninguna corrección que la hace
+    # más rigurosa (promediar, suavizar, o ambas) sobrevive -- la decisión
+    # prioriza sostenibilidad demográfica observada sobre pureza
+    # estadística de la comparación, con esa tensión anotada explícitamente
+    # para la tesis, no oculta.
+    # "contactos con amigos" es la única excepción, igual en los 8 modos:
     # nunca usa semilla (fundadores sin historial de contactos en tick 0,
     # ver 20260815-16) -- siempre 2 referencias, nunca 3.
-    "COETANEIDAD_MODO": "comoda",
+    "COETANEIDAD_MODO": "bandas_comoda",
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -7754,7 +7787,7 @@ class MaslowModel(Model):
         # 20260805 FIX-AF (reproducción por logística sobre razones contra la población semilla): ver DEFAULT_PARAMS.
         self.fix_af_reproduccion_logistica = kwargs.get("FIX_AF_REPRODUCCION_LOGISTICA", False)
         # 20260817: modo de coetaneidad (comoda/bandas_comoda/producto_plano/producto_bandas) -- ver DEFAULT_PARAMS.
-        self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "comoda"))
+        self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "bandas_comoda"))
         # 20260817 (3/3): diagnóstico opcional de "vara ganadora" en modo
         # comoda/bandas_comoda -- ver _termino_coetaneidad. Apagado por
         # default, no toca el sorteo ni el resultado, solo instrumenta.

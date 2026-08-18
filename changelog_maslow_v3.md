@@ -1042,6 +1042,34 @@ Dos señales de confiabilidad, no solo una: tamaño de muestra (más agentes →
 
 **Verificación:** `comoda` sigue exactamente igual tras el refactor (56/71/27, idéntico a todos los smoke tests anteriores). Prueba de humo de `bandas_suavizadas` (600 ticks, semilla 20260730): 51 población final / 74 muertes / 25 nacimientos — entre `comoda` (56) y `bandas_comoda` (83), como se esperaría de una versión "a medias" entre banda cruda y plana. **Validación con las 3 semillas estándar, 30,000 ticks, diagnóstico activado, en curso.**
 
+**Resultado real de F — contraintuitivo, peor que A en las 3 semillas:**
+
+| Semilla | A — bandas_comoda | F — bandas_suavizadas |
+|---|---|---|
+| 20260730 | 30,000 t, pob=280 | 30,000 t, pob=**59** |
+| 999 | 30,000 t, pob=1,130 | 30,000 t, pob=**7** |
+| 555 | 30,000 t, pob=1,408 | **15,920 t, EXTINTA** |
+
+**Corrección explícita de la lectura anterior:** el diagnóstico de "vara ganadora" había sugerido que ~83% del efecto de A venía de muestras razonables, no de ruido — F contradice esa lectura. Suavizar TODAS las bandas (no solo las de 5 agentes o menos) hacia la mediana plana quita la mayor parte de la ventaja de A, lo que indica que el beneficio depende de la volatilidad de las bandas en general, no solo de las más chicas — consistente con *winner's curse* (Capen, Clapp & Campbell 1971; Thaler 1988) como explicación dominante, más que con un efecto demográfico real capturado limpiamente por las bandas.
+
+### 20260817 (5/5) — ranking metodológico de las 7 configuraciones, y config G (promedio_suavizadas)
+
+A petición del usuario, se ordenaron las 7 configuraciones (0, A-F) por rigor metodológico en tres criterios: (1) ¿escoge siempre la referencia más favorable de las 3, o las usa todas? (2) ¿la combinación de razones es la estadísticamente correcta (promedio/media geométrica) o no (suma/producto)? (3) ¿corrige el sesgo de edad, y la confiabilidad de muestra dentro de cada banda? Orden resultante, de más a menos defendible: **E > D > C > B > F > A > 0** — casi exactamente al revés del orden de sobrevivencia real.
+
+**Config G ("promedio_suavizadas"):** la celda que faltaba en la cuadrícula combinación×banda entre las variantes más defendibles — combina "promedio" (sin cherry-picking, D/E) con "suave" (shrinkage, F). Como ambos interruptores (`combinación`, `tipo_banda`) ya eran independientes en `_COETANEIDAD_MODOS`, la implementación fue una sola entrada nueva en el diccionario, sin funciones nuevas. Verificado sin regresión en `comoda`.
+
+**Resultado: matriz completa de 6 semillas × 3 edades (18/18, corrida hasta el final a petición del usuario) — las 18 se extinguieron, ninguna sobrevivió.** Media general 7,442 ± 2,778 ticks (medias por edad: 25→6,664; 35→8,861; 45→6,803 — sin diferencia relevante por edad). Es la configuración *más* defendible en papel y la que peor sobrevive de las 8 probadas — más rápido incluso que la línea base histórica (0: 17,217 ticks promedio). Nota técnica: `DIAGNOSTICO_VARA_GANADORA` no aplica a modos "producto"/"promedio" (no hay una única "vara ganadora" que medir cuando se usan las 3 referencias a la vez) — reportó `None` en las 18 corridas, esperado, no es un error.
+
+**Conclusión reforzada, ahora con evidencia doble (F y G):** cualquier corrección que reduzca la generosidad estructural de "más cómoda" —suavizar las bandas, promediar en vez de escoger, o ambas— hunde la sobrevivencia. El mecanismo que sostiene a la población no parece ser una comparación demográfica más precisa; parece ser, en buena medida, el propio sesgo de "quedarse siempre con la referencia más favorable".
+
+### 20260817 (6/6) — decisión: `bandas_comoda` (config A) queda como línea base
+
+**Decisión explícita del usuario, tras ver la matriz completa de G:** se mantiene A como configuración por defecto del simulador en adelante, pese al desbalance metodológico documentado arriba. Justificación registrada: es la única de las 8 configuraciones probadas con sobrevivencia consistente (11 de 11 en su propia matriz 6×3, 3 de 3 semillas estándar con poblaciones de cientos a miles de agentes, todavía creciendo al llegar al tope de 30,000 ticks) — todo lo demás, incluidas las variantes más rigurosas (D, E, G), se extingue de forma consistente.
+
+**Cambio de código:** `DEFAULT_PARAMS["COETANEIDAD_MODO"]` pasa de `"comoda"` a `"bandas_comoda"` — mismo cambio en el respaldo interno de `MaslowModel.__init__`. `"comoda"` **no se borra** — sigue disponible y con su comportamiento histórico intacto si se pide explícitamente (verificado: 56/71/27, igual que siempre). Verificado que omitir `COETANEIDAD_MODO` ahora da el mismo resultado que pedir `"bandas_comoda"` explícito (pob_final=83 en ambos casos, prueba de humo de 600 ticks).
+
+**Tensión metodológica, anotada para la tesis, no oculta:** `bandas_comoda` es, de las 8 configuraciones, la que hace cherry-picking (winner's curse) sin corregir la confiabilidad de la muestra chica que esa elección introduce (~17-47% medido). La decisión prioriza la sostenibilidad demográfica observada sobre el rigor estadístico de la comparación — un trade-off real, documentado explícitamente en el código (comentario junto a `COETANEIDAD_MODO` en `DEFAULT_PARAMS`) y aquí, no una conclusión de que el mecanismo esté "validado".
+
 ---
 
 ## 5. Pendiente
