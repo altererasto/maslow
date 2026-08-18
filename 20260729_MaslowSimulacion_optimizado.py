@@ -2289,6 +2289,16 @@ _COETANEIDAD_MODOS = {
     'producto_bandas':    ('producto', 'dura'),
     'promedio_plano':     ('promedio', None),
     'promedio_bandas':    ('promedio', 'dura'),
+    # 20260817 (5/5) -- config G, petición del usuario: la única celda de la
+    # cuadrícula (combinación × banda) que faltaba entre las 3 más
+    # defendibles. F ("bandas_suavizadas") corrige sesgo de edad y
+    # confiabilidad de muestra, pero sigue combinando por "comoda"
+    # (cherry-picking / winner's curse -- ver ranking metodológico en
+    # changelog_maslow_v3.md). G reemplaza esa pieza por "promedio" (media
+    # geométrica de razones, sin cherry-picking) sin tocar el resto de F --
+    # ninguna función/estructura nueva, ambos interruptores (combinación,
+    # banda) ya eran independientes por diseño.
+    'promedio_suavizadas': ('promedio', 'suave'),
 }
 
 def registrar_exposicion_edad_acumulativo(model, sim_id):
