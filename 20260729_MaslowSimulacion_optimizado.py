@@ -2347,6 +2347,41 @@ def registrar_exposicion_edad_acumulativo(model, sim_id):
     fila = f"{sim_id},{model.schedule.steps}," + ",".join(str(c) for c in conteos)
     _buf_fila(model, archivo, _enc, fila)
 
+def registrar_trayecto_acumulativo(model, sim_id, fila_str):
+    """
+    20260817 (petición del usuario -- HANDOFF §2.10, punto 10 de Tanda 2,
+    pendiente desde el 30 de julio). Una fila por trayecto CERRADO, ya sea
+    completado con éxito o abandonado -- guarda el vector de satisfactores
+    ESPERADO al fijar el destino contra el REALMENTE obtenido al cerrar,
+    para medir el error de anticipación del agente. Los trayectos
+    abandonados se registran a propósito (columna Trayecto_Completado en
+    False) -- son los más informativos, y se pierden si solo se registran
+    llegadas exitosas. Ver TurtleAgent._iniciar_trayecto_acumulado /
+    _cerrar_trayecto_acumulado (arman `fila_str`, ya en el orden de este
+    encabezado).
+
+    Vector_Esperado_E/_S/_So/_Es: E=Energy, S=Security, So=Social,
+    Es=Esteem. Las 3 columnas que no corresponden a la necesidad activa
+    del trayecto llegan como 'NA' (no 0) -- el modelo hoy solo estima el
+    satisfactor de la necesidad activa al evaluar un destino, no el vector
+    completo (llegaría con la evaluación en dos etapas de Tanda 3); un
+    cero saldría sesgado al calcular el error de anticipación más
+    adelante. Vector_Obtenido_* SÍ llega completo en las 4 -- son valores
+    ya vividos, sin esa limitación.
+    """
+    archivo = f"trayectos_ACUMULADO_S{sim_id:04d}_{model.sim_start_time}.csv"
+    encabezado = (
+        "Tick,Agente_ID,Num_Amigos,Padre_Vivo,Num_Hermanos,Num_Hijos,"
+        "Necesidad_Activa,Tipo_Destino,Destino_ID,"
+        "Vector_Esperado_E,Vector_Esperado_S,Vector_Esperado_So,Vector_Esperado_Es,"
+        "Vector_Obtenido_E,Vector_Obtenido_S,Vector_Obtenido_So,Vector_Obtenido_Es,"
+        "Costo_Esperado,Costo_Real,Distancia_Chebyshev,Ticks_Reales,"
+        "Extracciones_Oportunistas,Interacciones_Oportunistas,"
+        "Trayecto_Completado,Causa_Abandono,"
+        "Edad,Autorrealizado,Densidad_Local_Origen,Candidatos_Evaluados"
+    )
+    _buf_fila(model, archivo, encabezado, fila_str)
+
 # ======================================================================
 # 20260804 (2/2): INVESTIGACIÓN DEL PICO DE MUERTES 12-18 AÑOS (petición del
 # usuario, HANDOFF FIX-AF). Dos piezas: el perfil exacto de cada muerte
@@ -5593,25 +5628,28 @@ class TurtleAgent(Agent):
         # 2. CÁLCULO DEL FACTOR DE VÍNCULO (factor)
         # 20260817 (petición del usuario -- aplicando la decisión ya tomada
         # el 20260730, HANDOFF §2.8: "prevalecen los valores de
-        # _evaluar_destino"). Esa función (línea ~6184 y siguientes) usa 3
-        # niveles -- ninguno=1.0x, amigos=1.5x, padre/hijo=2.0x -- sin nivel
-        # propio para hermanos. Se traen esas MISMAS RAZONES aquí (no los
-        # números crudos: en _evaluar_destino son multiplicadores sobre un
-        # beneficio, aquí "factor" es una fracción de energiaminima -- las
-        # unidades no son intercambiables, la razón sí), anclado al piso
-        # que interact() ya tenía (0.1 = "ninguno"): amigos 0.1×1.5=0.15,
-        # padre/hijo 0.1×2.0=0.2.
+        # _evaluar_destino"). Esa función usa 3 niveles -- ninguno=1.0x,
+        # amigos=1.5x, padre/hijo=2.0x. Se traen esas MISMAS RAZONES aquí
+        # (no los números crudos: en _evaluar_destino son multiplicadores
+        # sobre un beneficio, aquí "factor" es una fracción de
+        # energiaminima -- las unidades no son intercambiables, la razón
+        # sí), anclado al piso que interact() ya tenía (0.1 = "ninguno"):
+        # amigos 0.1×1.5=0.15, padre/hijo 0.1×2.0=0.2.
         #
-        # Consecuencia real, no solo de forma: como _evaluar_destino no
-        # distingue hermanos de un desconocido, hermanos se COLAPSA al piso
-        # (0.1) -- antes tenía trato preferente (0.3, el triple que un
-        # desconocido). Es la lectura fiel de la decisión ya tomada, pero
-        # es un cambio de comportamiento real, anotado aquí y en el
-        # changelog.
+        # 20260817 (2/2, petición del usuario): hermanos NO se colapsa al
+        # piso (como se hizo en el primer intento) -- recibe un valor
+        # intermedio entre amigos y padre/hijo: 0.175 (punto medio de 0.15
+        # y 0.2). Mismo valor agregado, por simetría, al nivel de
+        # hermanos=1.75x que ahora también existe en _evaluar_destino (ver
+        # ahí) -- las dos funciones se mantienen unificadas en 4 niveles,
+        # no 3.
         factor = 0.1
         if (vecino.parent and vecino.parent.unique_id == self.unique_id) or (
                 self.parent and self.parent.unique_id == vecino.unique_id):
             factor = 0.2
+        elif (self.parent and vecino.parent) and (self.parent.unique_id == vecino.parent.unique_id) and (
+                self != vecino):
+            factor = max(factor, 0.175)
         elif vecino in self.amigos:
             factor = max(factor, 0.15)
 
@@ -6198,36 +6236,58 @@ class TurtleAgent(Agent):
                 # 20260808 (decidido con el usuario): igual que Social y Esteem,
                 # priorizar familiares y amigos como fuente de la transmutación
                 # Security↔Energy — antes esta rama no tenía ningún multiplicador.
-                if agente_destino in self.amigos:
-                    beneficio *= 1.5
-                elif agente_destino.parent == self or self.parent == agente_destino:
+                # 20260817 (petición del usuario -- unificación §2.8, ver
+                # interact()): se reordena para revisar primero el vínculo
+                # MÁS fuerte (padre/hijo), y se agrega el nivel de hermanos
+                # (1.75x, intermedio entre amigos 1.5x y padre/hijo 2.0x) —
+                # antes no existía, un hermano contaba igual que un
+                # desconocido. Hermanos se detecta por mismo `.parent` (no
+                # por `self.hermanos`, lista que no se llena en ningún lado
+                # activo del código -- era solo para un emparejamiento de
+                # "hermanos" entre fundadores sin hijos, retirado el
+                # 2026-02-16).
+                if agente_destino.parent == self or self.parent == agente_destino:
                     beneficio *= 2.0
                 elif agente_destino in self.children or self in agente_destino.children:
                     beneficio *= 2.0
+                elif (self.parent and getattr(agente_destino, 'parent', None)) and (
+                        self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
+                    beneficio *= 1.75
+                elif agente_destino in self.amigos:
+                    beneficio *= 1.5
 
             elif tipo_satisfactor == "Social":
                 # Beneficio social: interacción mejora Social
                 beneficio = 5.0
 
                 # Ajustar beneficio por relación familiar o de amistad
-                if agente_destino in self.amigos:
-                    beneficio *= 1.5
-                elif agente_destino.parent == self or self.parent == agente_destino:
+                # 20260817: mismo orden y niveles que arriba (padre/hijo,
+                # hermanos, amigos) -- ver nota completa en la rama de arriba.
+                if agente_destino.parent == self or self.parent == agente_destino:
                     beneficio *= 2.0
                 elif agente_destino in self.children or self in agente_destino.children:
                     beneficio *= 2.0
+                elif (self.parent and getattr(agente_destino, 'parent', None)) and (
+                        self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
+                    beneficio *= 1.75
+                elif agente_destino in self.amigos:
+                    beneficio *= 1.5
 
             elif tipo_satisfactor == "Esteem":
                 # Beneficio estima: depende de la interacción
                 beneficio = 10.0
 
                 # Priorizar familiares y amigos
-                if agente_destino in self.amigos:
-                    beneficio *= 1.5
-                elif agente_destino.parent == self or self.parent == agente_destino:
+                # 20260817: mismo orden y niveles que arriba.
+                if agente_destino.parent == self or self.parent == agente_destino:
                     beneficio *= 2.0
                 elif agente_destino in self.children or self in agente_destino.children:
                     beneficio *= 2.0
+                elif (self.parent and getattr(agente_destino, 'parent', None)) and (
+                        self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
+                    beneficio *= 1.75
+                elif agente_destino in self.amigos:
+                    beneficio *= 1.5
                 else:
                     # 20260807 (decidido con el usuario): un desconocido sigue
                     # siendo un volado 50/50 en interact() (la red, en cambio,
@@ -6688,6 +6748,7 @@ class TurtleAgent(Agent):
                 if self._extraer_renovable(self.pos, 0):
                     self.actuo_este_tick = True
                     self._reg_dbg_oportunista("Energy")
+                    self._marcar_oportunista_en_trayecto(necesidad_origen, "Energy")
                     return  # una sola extracción/intercambio por celda
 
             elif _tipo == "Security":
@@ -6697,6 +6758,7 @@ class TurtleAgent(Agent):
                     if consumo > 0 and self._extraer_no_renovable_con_costo(self.pos, consumo):
                         self.actuo_este_tick = True
                         self._reg_dbg_oportunista("Security")
+                        self._marcar_oportunista_en_trayecto(necesidad_origen, "Security")
                         return
 
             elif _tipo in ("Social", "Esteem"):
@@ -6707,6 +6769,7 @@ class TurtleAgent(Agent):
                         self.interact(_otro, tipo_interaccion=_tipo_interaccion)
                         self.actuo_este_tick = True
                         self._reg_dbg_oportunista(_tipo)
+                        self._marcar_oportunista_en_trayecto(necesidad_origen, _tipo)
                         return
                 # sin agentes en la celda: ni Social ni Esteem son posibles
                 # aquí — sigue al siguiente tipo de la lista (o termina)
@@ -6720,6 +6783,22 @@ class TurtleAgent(Agent):
         if not hasattr(self.model, '_dbg_oportunista'):
             self.model._dbg_oportunista = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0}
         self.model._dbg_oportunista[tipo] += 1
+
+    def _marcar_oportunista_en_trayecto(self, necesidad_origen, tipo):
+        """
+        20260817 -- cuenta, para las columnas Extracciones_Oportunistas/
+        Interacciones_Oportunistas de trayectos_ACUMULADO, cuántas veces
+        FIX-Z (a) actuó DURANTE el trayecto abierto para `necesidad_origen`
+        (el destino persistente que el agente perseguía cuando pasó por
+        esta celda -- no necesariamente el mismo `tipo` que se resolvió de
+        paso). No-op si no hay trayecto abierto para esa necesidad
+        (defensivo).
+        """
+        contadores = getattr(self, '_trayecto_contadores_oportunistas', {}).get(necesidad_origen)
+        if contadores is None:
+            return
+        clave = 'extracciones' if tipo in ("Energy", "Security") else 'interacciones'
+        contadores[clave] += 1
 
     def _reg_dbg_busqueda(self, necesidad_activa, resultado_tipo):
         """
@@ -6997,6 +7076,16 @@ class TurtleAgent(Agent):
 
         guardado = self.destinos_persistentes.get(n)
         if not self._destino_sigue_valido(guardado, n):
+            # 20260817 (petición del usuario -- trayectos_ACUMULADO, HANDOFF
+            # §2.10, punto 10 de Tanda 2): si había un trayecto abierto para
+            # esta necesidad, se cierra aquí como ABANDONADO -- antes de
+            # nulificar `guardado`, para poder registrar la causa. No-op si
+            # no había trayecto abierto (defensivo, ver _cerrar_trayecto_
+            # acumulado). Los trayectos abandonados se registran a propósito
+            # -- son los más informativos, y se pierden si solo se registran
+            # llegadas exitosas.
+            self._cerrar_trayecto_acumulado(n, completado=False,
+                                             causa_abandono=self._causa_invalidacion_destino(guardado, n))
             guardado = None
             self.destinos_persistentes[n] = None
 
@@ -7009,6 +7098,9 @@ class TurtleAgent(Agent):
             if not guardado:
                 return False
             self.destinos_persistentes[n] = guardado
+            # 20260817: abre el registro del trayecto NUEVO -- ver
+            # _iniciar_trayecto_acumulado.
+            self._iniciar_trayecto_acumulado(n, guardado, len(destinos_candidatos))
 
         self.destino_elegido = guardado
 
@@ -7051,6 +7143,9 @@ class TurtleAgent(Agent):
         # _move_randomly() como fallback — sin cambios en ese comportamiento.
         if exito:
             self.destinos_persistentes[n] = None
+            # 20260817: cierra el trayecto como COMPLETADO -- ver
+            # _cerrar_trayecto_acumulado.
+            self._cerrar_trayecto_acumulado(n, completado=True, causa_abandono="NA")
 
         return accion_tomada
 
@@ -7076,6 +7171,161 @@ class TurtleAgent(Agent):
         if not getattr(ag, 'is_alive', False):
             return False
         return True
+
+    def _causa_invalidacion_destino(self, destino, necesidad):
+        """
+        20260817 -- para la columna Causa_Abandono de trayectos_ACUMULADO:
+        por qué un destino guardado dejó de ser válido, mismos criterios
+        que _destino_sigue_valido (no se decide nada aquí, solo se explica
+        una decisión ya tomada ahí).
+        """
+        if destino is None:
+            return "sin_destino_previo"
+        if isinstance(destino, tuple):
+            pos = destino[1]
+            if necesidad == "Energy":
+                return "recurso_agotado" if self.model.recursos_renovables.get(pos, 0) <= 0 else "otro"
+            if necesidad == "Security":
+                return "recurso_agotado" if self.model.recursos_no_renovables.get(pos, 0) <= 0 else "otro"
+            return "otro"
+        ag = destino[1] if isinstance(destino, tuple) else destino
+        if not getattr(ag, 'is_alive', False):
+            return "agente_murio"
+        return "otro"
+
+    def _iniciar_trayecto_acumulado(self, necesidad, destino, num_candidatos):
+        """
+        20260817 (petición del usuario -- HANDOFF §2.10, punto 10 de Tanda 2,
+        pendiente desde el 30 de julio). Abre el registro de un trayecto
+        NUEVO hacia `destino`: guarda el vector ESPERADO y el contexto de
+        arranque, para compararlo contra lo REALMENTE obtenido cuando el
+        trayecto cierre (`_cerrar_trayecto_acumulado`). Se llama solo
+        cuando se elige un destino nuevo, nunca cuando se conserva uno
+        persistente de un tick anterior (FIX-T2) -- eso seguiría siendo el
+        MISMO trayecto, no uno nuevo.
+
+        Vector_Esperado_*: el modelo hoy solo estima el satisfactor de la
+        necesidad activa (`_evaluar_destino`/`_evaluar_trayecto_completo`
+        no producen un vector de 4 componentes, solo un escalar de
+        conveniencia) -- decisión ya tomada de que los otros 3 componentes
+        vayan como NA, no 0 (un cero saldría sesgado al medir error de
+        anticipación en Tanda 3, cuando exista la evaluación en dos etapas
+        completa). Se guarda solo la clave de la necesidad activa; las
+        otras 3 quedan ausentes del dict a propósito, y se leen como 'NA'
+        al cerrar el trayecto.
+        """
+        if isinstance(destino, tuple):
+            tipo_destino = destino[0]
+            if tipo_destino == "parche":
+                destino_id = str(destino[1])
+                posicion_destino = destino[1]
+            else:
+                destino_id = str(destino[1].unique_id)
+                posicion_destino = destino[1].pos
+        else:
+            tipo_destino = "agente"
+            destino_id = str(destino.unique_id)
+            posicion_destino = destino.pos
+
+        beneficio_esperado = self._evaluar_destino(destino, necesidad)
+        distancia = chebyshev_distance(self.pos, posicion_destino)
+        costo_esperado = distancia * self.model.disminucion
+
+        if not hasattr(self, '_trayecto_actual'):
+            self._trayecto_actual = {}
+        if not hasattr(self, '_trayecto_contadores_oportunistas'):
+            self._trayecto_contadores_oportunistas = {}
+
+        num_hermanos = sum(
+            1 for a in self.model.get_agentes_vivos()
+            if a is not self and self.parent and getattr(a, 'parent', None)
+            and a.parent.unique_id == self.parent.unique_id
+        )
+
+        self._trayecto_actual[necesidad] = {
+            'tick_inicio': self.model.schedule.steps,
+            'tipo_destino': tipo_destino,
+            'destino_id': destino_id,
+            'vector_esperado': {necesidad: beneficio_esperado},
+            'costo_esperado': costo_esperado,
+            'distancia_chebyshev': distancia,
+            'num_amigos': len(self.amigos),
+            'padre_vivo': bool(self.parent and self.parent.is_alive),
+            'num_hermanos': num_hermanos,
+            'num_hijos': len(self.children),
+            'candidatos_evaluados': num_candidatos,
+            'densidad_local_origen': getattr(self, 'densidad_local', 0.0),
+            'satisfactores_inicio': {
+                'Energy': self.recursos,
+                'Security': self.satisfactores['Security'],
+                'Social': self.satisfactores['Social'],
+                'Esteem': self.satisfactores['Esteem'],
+            },
+        }
+        self._trayecto_contadores_oportunistas[necesidad] = {'extracciones': 0, 'interacciones': 0}
+
+    def _cerrar_trayecto_acumulado(self, necesidad, completado, causa_abandono="NA"):
+        """
+        20260817 -- cierra el registro abierto por `_iniciar_trayecto_
+        acumulado` y escribe la fila en trayectos_ACUMULADO_*.csv. No-op
+        (defensivo) si no había trayecto abierto para esta necesidad -- pasa
+        en el primer tick de cada corrida, cuando `_destino_sigue_valido`
+        invalida un `None` que nunca fue un trayecto real.
+
+        Vector_Obtenido_*: a diferencia del esperado, SÍ se llena completo
+        (los 4 satisfactores) -- no hay limitación de estimación aquí, son
+        valores ya vividos: se comparan directo contra el snapshot guardado
+        al abrir el trayecto.
+
+        Costo_Real: aproximado como ticks_reales × disminucion (el costo de
+        movimiento por tick ya documentado en el resto del archivo) -- no
+        se lleva una cuenta exacta del gasto de movimiento aislado del
+        resto de la Energy que cambia por otras razones en el mismo tramo
+        (interacciones, extracciones); es la mejor aproximación disponible
+        sin instrumentar el movimiento tick a tick por separado, anotado
+        aquí para que quede a la vista, no presentado como medición exacta.
+        """
+        datos = getattr(self, '_trayecto_actual', {}).pop(necesidad, None)
+        if datos is None:
+            return
+
+        contadores = getattr(self, '_trayecto_contadores_oportunistas', {}).pop(
+            necesidad, {'extracciones': 0, 'interacciones': 0})
+
+        ticks_reales = self.model.schedule.steps - datos['tick_inicio']
+        costo_real = ticks_reales * self.model.disminucion
+
+        vector_esperado = {tipo: datos['vector_esperado'].get(tipo, 'NA')
+                           for tipo in ('Energy', 'Security', 'Social', 'Esteem')}
+        estado_actual = {
+            'Energy': self.recursos,
+            'Security': self.satisfactores['Security'],
+            'Social': self.satisfactores['Social'],
+            'Esteem': self.satisfactores['Esteem'],
+        }
+        vector_obtenido = {tipo: (estado_actual[tipo] - datos['satisfactores_inicio'][tipo])
+                           for tipo in ('Energy', 'Security', 'Social', 'Esteem')}
+
+        autorrealizado = self._identificar_necesidad_activa() is None
+
+        fila_vals = [
+            self.model.schedule.steps, self.unique_id,
+            datos['num_amigos'], datos['padre_vivo'], datos['num_hermanos'], datos['num_hijos'],
+            necesidad,
+            datos['tipo_destino'], datos['destino_id'],
+            vector_esperado['Energy'], vector_esperado['Security'],
+            vector_esperado['Social'], vector_esperado['Esteem'],
+            round(vector_obtenido['Energy'], 4), round(vector_obtenido['Security'], 4),
+            round(vector_obtenido['Social'], 4), round(vector_obtenido['Esteem'], 4),
+            round(datos['costo_esperado'], 4), round(costo_real, 4),
+            datos['distancia_chebyshev'], ticks_reales,
+            contadores['extracciones'], contadores['interacciones'],
+            completado, causa_abandono,
+            round(self.age / 365, 2), autorrealizado, round(datos['densidad_local_origen'], 4),
+            datos['candidatos_evaluados'],
+        ]
+        fila_str = ",".join(str(v) for v in fila_vals)
+        registrar_trayecto_acumulativo(self.model, self.model.sim_id_actual, fila_str)
 
     # ======================================================================
     # FIN DE MÉTODOS NUEVOS PARA MOTOR DE BÚSQUEDA
