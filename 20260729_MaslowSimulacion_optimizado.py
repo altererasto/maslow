@@ -5591,15 +5591,29 @@ class TurtleAgent(Agent):
             return
 
         # 2. CÁLCULO DEL FACTOR DE VÍNCULO (factor)
+        # 20260817 (petición del usuario -- aplicando la decisión ya tomada
+        # el 20260730, HANDOFF §2.8: "prevalecen los valores de
+        # _evaluar_destino"). Esa función (línea ~6184 y siguientes) usa 3
+        # niveles -- ninguno=1.0x, amigos=1.5x, padre/hijo=2.0x -- sin nivel
+        # propio para hermanos. Se traen esas MISMAS RAZONES aquí (no los
+        # números crudos: en _evaluar_destino son multiplicadores sobre un
+        # beneficio, aquí "factor" es una fracción de energiaminima -- las
+        # unidades no son intercambiables, la razón sí), anclado al piso
+        # que interact() ya tenía (0.1 = "ninguno"): amigos 0.1×1.5=0.15,
+        # padre/hijo 0.1×2.0=0.2.
+        #
+        # Consecuencia real, no solo de forma: como _evaluar_destino no
+        # distingue hermanos de un desconocido, hermanos se COLAPSA al piso
+        # (0.1) -- antes tenía trato preferente (0.3, el triple que un
+        # desconocido). Es la lectura fiel de la decisión ya tomada, pero
+        # es un cambio de comportamiento real, anotado aquí y en el
+        # changelog.
         factor = 0.1
         if (vecino.parent and vecino.parent.unique_id == self.unique_id) or (
                 self.parent and self.parent.unique_id == vecino.unique_id):
-            factor = 0.4
-        elif (self.parent and vecino.parent) and (self.parent.unique_id == vecino.parent.unique_id) and (
-                self != vecino):
-            factor = max(factor, 0.3)
+            factor = 0.2
         elif vecino in self.amigos:
-            factor = max(factor, 0.2)
+            factor = max(factor, 0.15)
 
         # 3. CÁLCULO DE ENERGÍA A PASAR
         deficit_energy = max(0.0, vecino.umbral_energia_personal - vecino.recursos)
@@ -5633,7 +5647,9 @@ class TurtleAgent(Agent):
         # Magnitud de Social: antes escalaba con `energia_a_pasar * 0.1`
         # (dependía de cuánta Energy se movía); ahora, al no depender de
         # Energy, usa `factor * 10` — la MISMA escala que ya usa Esteem
-        # (basada en la fuerza del vínculo, `factor` 0.1-0.4), sin inventar
+        # (basada en la fuerza del vínculo, `factor` 0.1-0.2 desde el
+        # 20260817 -- unificación con _evaluar_destino, ver más arriba),
+        # sin inventar
         # un número nuevo. A diferencia de Esteem, Social se mantiene
         # SIEMPRE positiva (decisión ya vigente desde el 20260807: Social
         # sube garantizado en cualquier intercambio, Esteem no).
@@ -5802,8 +5818,9 @@ class TurtleAgent(Agent):
         20260813 (petición del usuario): quien dona CUALQUIER satisfactor
         (padres, hermanos, amigos, extraños) a un menor de 12 años gana
         Social Y Estima — por la MISMA cantidad que donó, multiplicada por
-        el mismo bono de vínculo (`factor`, 0.1-0.4) que ya usa interact()
-        para calcular cuánto se puede mover entre familiares/amigos. Se
+        el mismo bono de vínculo (`factor`, 0.1-0.2 desde el 20260817) que
+        ya usa interact() para calcular cuánto se puede mover entre
+        familiares/amigos. Se
         SUMA al aumento de Social que el donador ya recibe en cualquier
         interacción (factor×10, 20260812) — no lo reemplaza.
         """

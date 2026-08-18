@@ -1072,6 +1072,18 @@ A petición del usuario, se ordenaron las 7 configuraciones (0, A-F) por rigor m
 
 ---
 
+### 20260817 (7/7) — Línea B, Tanda 2: aplicada la unificación de factores de vínculo (§2.8)
+
+Retomando el pendiente registrado el 30 de julio (§2.8 del HANDOFF de esa fecha): `interact()` y `_evaluar_destino()` usaban dos escalas distintas para el mismo concepto (fuerza del vínculo padre/hijo, hermanos, amigos, desconocido) — decidido entonces que prevalecen los valores de `_evaluar_destino`, pendiente aplicar el ajuste en `interact()`.
+
+**Aplicado:** `_evaluar_destino` usa 3 niveles (multiplicadores sobre un beneficio): ninguno=1.0×, amigos=1.5×, padre/hijo=2.0× — sin nivel propio para hermanos. `interact()` usaba 4 niveles (fracciones de `energiaminima`, no multiplicadores — unidades distintas, así que se trasladan las RAZONES, no los números crudos): ninguno=0.1, amigos=0.2, hermanos=0.3, padre/hijo=0.4. Nuevo, anclado al piso 0.1 que ya tenía: amigos = 0.1×1.5 = **0.15**, padre/hijo = 0.1×2.0 = **0.2**.
+
+**Consecuencia real, no solo de forma — hermanos pierde su trato preferente.** Como `_evaluar_destino` no distingue hermanos de un desconocido, aplicar fielmente "prevalecen los valores de `_evaluar_destino`" los colapsa al mismo piso que un desconocido (0.1) — antes tenían 0.3 (el triple). Es la lectura correcta de la decisión ya tomada, pero es un cambio de comportamiento real, no cosmético — anotado en el código y aquí para que quede a la vista si en algún momento se quiere revisar esa consecuencia específica en vez de la unificación en general.
+
+**Verificado:** compila, corre sin error (600 ticks, semilla 20260730, config activa `bandas_comoda`: 87 población final / 56 muertes / 43 nacimientos — distinto de antes del cambio, como se espera de un ajuste real, no un bug).
+
+---
+
 ## 5. Pendiente
 
 1. **Respaldar en Drive las versiones locales más recientes:** el simulador `20260721` (el "20260717" de Drive no incluye FIX-N..U) y el analytics con FIX-F/G/H (Drive termina en el 20260715 (3), previo a esos fixes).
