@@ -605,6 +605,25 @@ def cargar_datos(directorio='.'):
         if isinstance(df_val, pd.DataFrame) and 'Simulacion_ID' in df_val.columns:
             datos[clave_df]['Simulacion_ID'] = df_val['Simulacion_ID'].astype(str)
 
+    # ------------------------------------------------------------------
+    # 20260817 (petición del usuario -- Población Mínima Viable, lado
+    # Analytics). `resultados_totales_*.csv` es un archivo aparte: una
+    # fila por RÉPLICA (no por tick), escrito por el propio simulador al
+    # final de un lote OFAT -- columnas en snake_case (vienen directo del
+    # dict `resumen` de `run_simulation_optimizada`, no pasan por
+    # `_normalize_df_columns`, que es para la otra familia de archivos).
+    # Opcional: corridas de antes del 20260816 no tienen la columna
+    # `poblacion_min_historico`.
+    # ------------------------------------------------------------------
+    ruta_resultados_totales = encontrar_archivo("resultados_totales_*.csv", directorio)
+    if ruta_resultados_totales:
+        df_rt = _leer_csv_robusto(ruta_resultados_totales)
+        print(f"  ✓ resultados_totales: {len(df_rt):,} réplicas")
+        datos['resultados_totales'] = df_rt
+    else:
+        print("  ⚠️  No encontrado (opcional): resultados_totales_*.csv")
+        datos['resultados_totales'] = pd.DataFrame()
+
     return datos
 
 
@@ -2138,6 +2157,79 @@ def analizar_mortalidad_neonatal_linajes_fertiles(datos, resultados):
                       f'Correlación {sig} (r={r:.3f}, p={p:.4f}). Tasa media={media_tasa:.3f}',
                       r, 'Spearman r')
 
+
+def analizar_poblacion_minima_viable(datos, resultados):
+    """
+    PMV: ¿el piso poblacional que tocan las corridas que SÍ sobreviven cae
+    dentro de los rangos documentados en la literatura de conservación?
+
+    Fuente: resultados_totales_ACUMULADO/*.csv (una fila por réplica, no
+    por tick -- ver cargar_datos). Columna `poblacion_min_historico`
+    (20260816): el piso poblacional más bajo que tocó toda la corrida, ya
+    calculado por el simulador tick a tick.
+
+    Filtro obligatorio, decidido con el usuario: solo corridas con
+    `poblacion_final > 0` (no extintas). En una corrida extinta,
+    `poblacion_min_historico` es simplemente el último tramo antes de
+    llegar a cero -- no evidencia de que la población pudiera sobrevivir
+    desde ahí, mezclarlas sesgaría la comparación hacia abajo.
+
+    Rangos de referencia (no calibrados con datos de este modelo, son
+    puntos de comparación externos):
+      - Shaffer, M.L. (1981), "Minimum population sizes for species
+        conservation", BioScience 31(2) -- regla general "50/500": 50 para
+        evitar depresión endogámica a corto plazo, 500 para retener
+        potencial evolutivo a largo plazo.
+      - Nature Scientific Reports (2020), "Minimum Number of Settlers for
+        Survival on Another Planet" -- 98 personas para 100% de éxito en
+        un viaje generacional aislado (simulación Monte Carlo HERITAGE),
+        el escenario más comparable a una población fundadora chica y
+        aislada como la de este modelo.
+    """
+    print("─" * 50)
+    print("PMV: Población Mínima Viable")
+    df_rt = datos.get('resultados_totales', pd.DataFrame())
+    if not verificar_columnas(df_rt, ['poblacion_final', 'poblacion_min_historico'], 'resultados_totales'):
+        agregar_resultado(resultados, 'PMV', '¿El piso poblacional cae en los rangos de la literatura?',
+                          'Datos insuficientes (falta resultados_totales_*.csv o es de antes del 20260816)')
+        return
+
+    df_vivas = df_rt[df_rt['poblacion_final'] > 0].copy()
+    n_extintas = (df_rt['poblacion_final'] <= 0).sum()
+    if df_vivas.empty:
+        print(f"   0 réplicas no-extintas de {len(df_rt)} totales -- nada que comparar")
+        agregar_resultado(resultados, 'PMV', '¿El piso poblacional cae en los rangos de la literatura?',
+                          f'0 de {len(df_rt)} réplicas sobrevivieron -- sin dato de piso poblacional viable')
+        return
+
+    pisos = df_vivas['poblacion_min_historico']
+    n_bajo_50 = (pisos < 50).sum()
+    n_50_500 = ((pisos >= 50) & (pisos < 500)).sum()
+    n_500_mas = (pisos >= 500).sum()
+    mediana_piso = pisos.median()
+    print(f"   {len(df_vivas)} réplicas no-extintas de {len(df_rt)} totales")
+    print(f"   Piso poblacional: mediana={mediana_piso:.0f} | <50: {n_bajo_50} | 50-500: {n_50_500} | ≥500: {n_500_mas}")
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.hist(pisos, bins=max(5, min(30, len(pisos))), color='steelblue', alpha=0.8)
+    for valor, etiqueta, color in [(50, 'Shaffer 1981: 50 (corto plazo)', '#E65100'),
+                                    (98, 'Nature 2020: 98 (viaje aislado)', '#2E7D32'),
+                                    (500, 'Shaffer 1981: 500 (largo plazo)', '#6A1B9A')]:
+        ax.axvline(valor, color=color, linestyle='--', label=etiqueta)
+    ax.set_xlabel('Población mínima histórica (solo réplicas no-extintas)')
+    ax.set_ylabel('Número de réplicas')
+    ax.set_title(f'{len(df_vivas)} de {len(df_rt)} réplicas sobrevivieron | mediana del piso={mediana_piso:.0f}')
+    ax.legend(fontsize=8)
+    _caption(fig, pregunta='¿El piso poblacional de las corridas que sobreviven cae en los rangos documentados?',
+             desc='Histograma de la población mínima histórica, solo réplicas con población final > 0. Líneas verticales: umbrales de la literatura de conservación (Shaffer 1981, Nature 2020).',
+             n_sims=len(df_vivas))
+    guardar_grafica(fig, 'PMV_poblacion_minima_viable.png')
+
+    hallazgo = (f'{len(df_vivas)}/{len(df_rt)} réplicas no-extintas ({n_extintas} extintas). '
+               f'Piso mediano={mediana_piso:.0f}. Por rango: <50={n_bajo_50}, 50-500={n_50_500}, ≥500={n_500_mas}.')
+    agregar_resultado(resultados, 'PMV', '¿El piso poblacional cae en los rangos de la literatura?',
+                      hallazgo, mediana_piso, 'agentes')
+
 # ======================================================================
 # SECCIÓN 6: ANÁLISIS ESTADÍSTICO AVANZADO (de MaslowAnalytics)
 # ======================================================================
@@ -3194,6 +3286,7 @@ def main(directorio=None):
     analizar_diversidad_roles(datos, resultados)
     analizar_concentracion_visitas_parches(datos, resultados)
     analizar_mortalidad_neonatal_linajes_fertiles(datos, resultados)
+    analizar_poblacion_minima_viable(datos, resultados)
 
     # ------------------------------------------------------------------
     # 6. ANÁLISIS ESTADÍSTICO AVANZADO
