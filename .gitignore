@@ -20,3 +20,6 @@ __pycache__/
 salida*.txt
 DETENER.txt
 .claude/
+
+# Scratchpad de trabajo (corridas OFAT, resultados intermedios, logs) -- no es código del proyecto
+scratchpad/
