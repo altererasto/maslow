@@ -44,6 +44,23 @@ Lo que cambia entre configuraciones es **cómo se combinan las 3 referencias** (
 
 **Tabla completa con las 8 configuraciones, todas las semillas, medias y desviaciones estándar**: publicada como Artifact ("Coetaneidad Comparada") — pedir la URL si hace falta retomarla; no se le sigue dando mantenimiento activo por decisión del usuario.
 
+### Idea a futuro (NO implementar en este ciclo): referencia por promedio ponderado histórico, en vez de "la más cómoda"
+
+Anotada 21 ago 2026, a petición del usuario — **explícitamente solo una idea, no tocar antes de terminar el OFAT actual**.
+
+`bandas_comoda` (línea base actual) elige siempre la referencia más favorable de las 3 (semilla/cohorte-anterior/población-actual) — cherry-picking, ver "El hallazgo central" arriba. Existe un precedente en el propio código de **combinar referencias con un promedio ponderado en vez de escoger una**: `TurtleAgent.get_esperanza_vida_efectiva()` combinaba una referencia inicial fija con el promedio histórico de edades de muerte acumuladas (`peso_inicial=0.3`, `peso_muertes=0.7`, línea ~8606-8621) — mecanismo abandonado por retroalimentación destructiva (más muertes → bajaba el promedio → agentes más vulnerables → más muertes) y reemplazado por una referencia fija (percentil 75 congelado, `cohortes_referencia`). La función sigue en el código como *fallback* muerto, sin gobernar el comportamiento actual.
+
+**La idea:** aplicar una lógica similar (promedio ponderado con pesos fijos, no cherry-picking) a la combinación de las 3 referencias de coetaneidad, en vez de MIN/MAX. Ya existe un modo parecido (`promedio_bandas`/`promedio_suavizadas`), pero esos usan promedio **simple**, no ponderado con pesos ajustables — y ambos sobreviven peor que `bandas_comoda` (ver tabla arriba). La diferencia con la idea nueva sería que los pesos serían un parámetro explícito a calibrar (no necesariamente 50/50), lo que no se ha probado.
+
+**Riesgo conocido de antemano:** el precedente (`get_esperanza_vida_efectiva`) fue abandonado por retroalimentación destructiva, y los modos de promedio ya probados en coetaneidad (D/E/G) sobreviven peor que el cherry-picking. Cualquier implementación futura debe partir asumiendo que podría fallar de la misma manera, no como mejora garantizada.
+
+**Actualización 6 sep 2026 — plan de corridas y opción de "derivadas parciales":**
+
+- El usuario quiere correr en un equipo aparte, él mismo (no vía Claude Code): (1) la corrida extendida con la línea base (`bandas_comoda`, ya validada) **y** (2) un piloto separado con un mecanismo de "memoria" para la referencia de coetaneidad. **Ambas**, no solo la de línea base.
+- Para (2), pidió que el simulador pregunte al usuario qué mecanismo usar (cómodo vs. memoria) — **NO implementado todavía, pendiente de discutir el mecanismo primero.**
+- Una colega sugirió usar **derivadas de orden fraccionario** (corregido — no "parciales") para la memoria. Evaluado: es un concepto real de "memoria larga" — a diferencia de una derivada normal (puramente local) o un promedio ponderado exponencial (memoria corta, decae rápido), una derivada fraccionaria pondera TODO el historial con un decaimiento tipo potencia ($1/(t-\tau)^\alpha$), mucho más lento que exponencial. El orden $\alpha$ funcionaría como un dial entre la referencia congelada actual (memoria infinita, estática) y un promedio exponencial (memoria corta, ya fallido en `get_esperanza_vida_efectiva`). Es una idea genuinamente pertinente, más sofisticada de lo que se pensó inicialmente (se evaluó primero, por error, como "derivadas parciales" — concepto distinto, ya descartado). **Costo:** más cara de calcular (necesita guardar o aproximar todo el historial, no un solo número corriente) y agrega un hiperparámetro nuevo ($\alpha$) sin saber aún si hace falta memoria larga. **Recomendación dada:** probar primero el promedio ponderado simple (memoria corta); subir a fraccionarias solo si se confirma que la memoria corta no basta.
+- Próximo paso cuando se retome: decidir el mecanismo exacto (qué se pondera, con qué pesos, cómo se evita la retroalimentación destructiva del precedente) antes de tocar código.
+
 ---
 
 ## 3. Línea B (Tanda 2 del 30 de julio) — cerrada esta sesión
@@ -64,12 +81,12 @@ Implementado. Una fila por trayecto cerrado (completado o abandonado — los aba
 
 ## 4. Orden de trabajo acordado para cuando se retome
 
-1. **OFAT, ahora con `bandas_comoda` como línea base** — nunca se corrió en toda esta sesión; el modelo cambió de default a medio camino, así que correrlo con la config vieja ya no representaría al modelo actual.
-2. **Corrida extendida de 60,000+ ticks** (semilla 8675309, edad 35 — la que mostró la señal de crecimiento más fuerte en el análisis previo de esta misma semilla) — la última cosa a hacer, explícitamente, según el usuario.
+1. ~~**OFAT, ahora con `bandas_comoda` como línea base**~~ — **COMPLETO 21 ago 2026**: 180/180 corridas (7 escenarios E1-E5/E8/E9 × 3 edades 12/33.5/55 × réplicas, 3650 ticks). Consolidado en `resultados_totales_OFAT_20260817.csv`. PMV corrido: 180 no-extintas, piso poblacional mediana=47 días-agente (95 por debajo de 50, 85 entre 50-500, 0 sobre 500).
+2. **Corrida extendida hasta extinción** (semilla 8675309, edad 35) — el usuario la correrá él mismo, en otro equipo, directamente con el simulador (no vía Claude Code). Se corren **dos**: la de línea base (`bandas_comoda`) y un piloto con el mecanismo de memoria (ver §2, "Actualización 6 sep") una vez que ese mecanismo esté discutido e implementado.
 
 ## 5. Pendientes fuera del simulador (Analytics y tesis) — sin tocar esta sesión
 
-- **Población Mínima Viable, lado Analytics**: `20260721_maslow_analytics_integrado.py` debe leer `poblacion_min_historico`, filtrar por `poblacion_final > 0`, comparar contra Shaffer 1981 / Nature 2020.
+- ~~**Población Mínima Viable, lado Analytics**~~ — **HECHO** (sesión del 18 ago): `20260721_maslow_analytics_integrado.py` lee `poblacion_min_historico`, filtra por `poblacion_final > 0`, compara contra Shaffer 1981 / Nature 2020. Verificado end-to-end contra los 180 resultados reales del OFAT (6 sep).
 - **Respaldar en Drive** las versiones locales más recientes del simulador y del analytics (con FIX-F/G/H) — riesgo real de pérdida si no se hace.
 - **Decidir** si los changelogs se fusionan al encabezado de cada programa o quedan aparte.
 - **Revisar fraseo de Gompertz en `main.tex`** (§"Ajuste al Modelo de Gompertz", línea ~1205): el modelo NO implementa Gompertz, el analytics AJUSTA una curva de Gompertz de crecimiento poblacional (no de mortalidad por edad) — aclarar que se contrasta, no que se implementa.

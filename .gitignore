@@ -17,6 +17,10 @@ __pycache__/
 
 # Salidas de simulación (CSV generados por cada corrida) -- no son código, cambian todo el tiempo
 *.csv
+# 20260906: excepcion -- el CSV consolidado de un lote OFAT es un resumen chico
+# (una fila por réplica) que sí vale la pena versionar, a diferencia de los CSV
+# por tick de cada corrida individual.
+!resultados_totales_*.csv
 salida*.txt
 DETENER.txt
 .claude/

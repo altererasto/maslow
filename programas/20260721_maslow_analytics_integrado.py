@@ -3237,9 +3237,18 @@ def main(directorio=None):
 
     datos = cargar_datos(directorio)
 
-    if datos['simulacion'].empty and datos['muertes'].empty:
+    # 20260906: un lote OFAT (una carpeta por corrida, no CSV por tick sueltos
+    # en la raiz) solo trae resultados_totales_*.csv en el directorio dado.
+    # Sin esta excepcion, el programa se cerraba antes de llegar a PMV (el
+    # unico analisis que usa resultados_totales) aunque ese archivo si
+    # existiera.
+    if datos['simulacion'].empty and datos['muertes'].empty and datos['resultados_totales'].empty:
         print("❌ No se encontraron archivos. Asegúrese de ejecutar desde el directorio de salida.")
         sys.exit(1)
+    elif datos['simulacion'].empty and datos['muertes'].empty:
+        print("⚠️  Sin CSV por tick en este directorio -- solo se podrá correr el análisis de "
+              "Población Mínima Viable (usa resultados_totales_*.csv). El resto de las preguntas "
+              "y gráficos requieren datos_simulacion_*.csv por corrida.")
 
     # ------------------------------------------------------------------
     # 2 & 3. LIMPIEZA Y CÁLCULO DE NACIMIENTOS / NATALIDAD
