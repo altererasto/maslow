@@ -11172,6 +11172,14 @@ def obtener_resumen_optimizado(model):
         # simplemente el último tramo antes de llegar a cero, no evidencia
         # de que la población pueda sobrevivir desde ahí.
         'poblacion_min_historico': model.poblacion_min,
+        # 20260906: mismo caso que poblacion_min_historico -- el modelo ya
+        # calculaba model.poblacion_max en vivo (y lo imprimía en pantalla)
+        # pero nunca se agregó al resumen. Detectado al querer esta columna
+        # para el análisis del OFAT del 19 de agosto (esas 180 corridas se
+        # reconstruyeron leyendo el último renglón de su CSV por tick,
+        # scratchpad/enriquecer_resultados_totales.py -- este cambio evita
+        # tener que repetir ese rodeo en corridas futuras).
+        'poblacion_maxima_historico': model.poblacion_max,
         'muertes_totales': model.total_muertes,
         'nacimientos_totales': model.num_crias_actual,
         'edad_promedio_final': edad_promedio,

@@ -5,6 +5,12 @@ formato que el programa de Analytics espera para el analisis de
 Poblacion Minima Viable y comparaciones entre escenarios:
 resultados_totales_*.csv, una fila por replica, columnas snake_case.
 
+20260906 -- además, si el resultado.json no trae 'poblacion_maxima_historico'
+(corridas hechas antes de ese fix en el simulador), lo recupera del último
+renglón del CSV por tick de esa misma corrida (columna Poblacion_Max,
+acumulativa). Para corridas nuevas ya no hace falta -- el simulador lo
+incluye directo.
+
 Uso: python OFAT_consolidar_resultados.py
 """
 import csv
@@ -16,13 +22,29 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 OFAT_DIR = os.path.join(BASE, "OFAT_nuevo_batch")  # 20260906: cambiar por batch -- el 20260817 ya se movio a resultados_simulacion/
 SALIDA = os.path.join(OFAT_DIR, "resultados_totales_OFAT_nuevo_batch.csv")
 
+
+def _poblacion_maxima_de_csv(carpeta):
+    csvs = glob.glob(os.path.join(carpeta, "datos_simulacion_*.csv"))
+    if not csvs:
+        return None
+    with open(csvs[0], encoding="utf-8") as f:
+        filas_csv = list(csv.DictReader(f))
+    if not filas_csv:
+        return None
+    valor = filas_csv[-1].get("Poblacion_Max")
+    return int(float(valor)) if valor not in (None, "") else None
+
+
 filas = []
 for carpeta in sorted(glob.glob(os.path.join(OFAT_DIR, "*"))):
     ruta_json = os.path.join(carpeta, "resultado.json")
     if not os.path.isfile(ruta_json):
         continue
     with open(ruta_json, encoding="utf-8") as f:
-        filas.append(json.load(f))
+        fila = json.load(f)
+    if "poblacion_maxima_historico" not in fila:
+        fila["poblacion_maxima_historico"] = _poblacion_maxima_de_csv(carpeta)
+    filas.append(fila)
 
 if not filas:
     print("No se encontro ningun resultado.json -- nada que consolidar.")
