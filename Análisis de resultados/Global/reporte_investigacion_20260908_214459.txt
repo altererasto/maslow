@@ -1,0 +1,80 @@
+================================================================================
+REPORTE DE ANÁLISIS — MODELO MASLOW ABM
+Generado: 20260908_214459
+================================================================================
+
+================================================================================
+HALLAZGOS POR PREGUNTA DE INVESTIGACIÓN
+================================================================================
+
+P1: ¿Hay especialistas en reproducción?
+   → Datos insuficientes
+
+P2: ¿Hay linajes más fértiles?
+   → Datos insuficientes
+
+P3: ¿Qué impacto tiene la distribución?
+   → Datos insuficientes
+
+P4: ¿Son los roles estables?
+   → Datos insuficientes
+
+P5: ¿Hay donadores crónicos?
+   → Datos insuficientes
+
+P6: ¿Reproducción joven acorta la vida?
+   → Datos insuficientes
+
+P7: ¿Linajes extintos tienen patrón?
+   → Datos insuficientes
+
+P8: ¿Más amigos → más longevidad?
+   → Datos insuficientes
+
+PI-red: Dinámica de amistades
+   → Datos insuficientes
+
+P9: ¿Top-5 son renovables o no?
+   → Datos insuficientes
+
+P10: ¿Emerge corredor de tránsito?
+   → Datos insuficientes
+
+P11: ¿No-renovables → caída poblacional?
+   → Datos insuficientes
+
+P12: ¿El Gini predice extinción?
+   → Datos insuficientes
+
+P13: ¿KillSwitch genera extractores o colapso?
+   → Datos insuficientes
+
+P14: ¿Gini y CV se disocian?
+   → Datos insuficientes
+
+P15: ¿Recursos conc. → mayor desigualdad?
+   → Datos insuficientes
+
+P16: ¿Densidad frena reproducción?
+   → Datos insuficientes
+
+P17: ¿Existe oscilación cíclica?
+   → Datos insuficientes
+
+P18: ¿Qué parámetros maximizan diversidad?
+   → Datos insuficientes
+
+P19: ¿Top-5 concentra más visitas?
+   → Datos insuficientes
+
+P20: ¿Linajes fértiles → menor mortalidad neonatal?
+   → Datos insuficientes
+
+PMV: ¿El piso poblacional cae en los rangos de la literatura?
+   → 180/180 réplicas no-extintas (0 extintas). Piso mediano=47. Por rango: <50=95, 50-500=85, ≥500=0.
+   → Valor clave: 47.0 agentes
+
+================================================================================
+Gráficas en: C:\Users\alter\Desktop\.venv2\programas\graficas/
+Reporte CSV: C:\Users\alter\Desktop\.venv2\programas\reporte_investigacion_20260908_214459.csv
+================================================================================

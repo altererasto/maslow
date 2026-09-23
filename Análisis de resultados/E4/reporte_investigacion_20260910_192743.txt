@@ -1,0 +1,117 @@
+================================================================================
+REPORTE DE ANÁLISIS — MODELO MASLOW ABM
+Generado: 20260910_192743
+================================================================================
+
+Simulaciones analizadas: 15
+Ticks promedio: 3650
+Total muertes: 2,258
+Total relaciones: 22,228
+Total transf. energía: 3,754
+
+================================================================================
+ESTADÍSTICAS ADICIONALES
+================================================================================
+  ERP_Promedio_%: 122.86
+  Densidad_Red_Promedio: 0.7949
+  Gompertz_K0: 0.176056
+  Gompertz_d: -0.015666
+  Gompertz_Ajustado_Exposicion: False
+  Esperanza_Vida_Media_Anos: 21.56
+  Natalidad_Bruta_Media: 146.47
+  Mortalidad_Bruta_Media: 407.98
+  Crecimiento_Natural_Medio: -261.51
+
+================================================================================
+HALLAZGOS POR PREGUNTA DE INVESTIGACIÓN
+================================================================================
+
+P1: ¿Hay especialistas en reproducción?
+   → El 12.8% supera P90=5.0 hijos
+   → Valor clave: 12.827586206896552 %
+
+P2: ¿Hay linajes más fértiles?
+   → Top 10% concentra 30.8% de descendencia. Mediana=3.0
+   → Valor clave: 30.781169167097776 %
+
+P3: ¿Qué impacto tiene la distribución?
+   → Mayor duración: Rec=Disp_Agt=Conc (3650 ticks)
+   → Valor clave: 3650.0 ticks
+
+P4: ¿Son los roles estables?
+   → Roles TRANSITORIO. CV máx=1.484
+   → Valor clave: 1.4844778695340575 CV
+
+P5: ¿Hay donadores crónicos?
+   → 0.0% con balance neto negativo (excluye balance=0)
+   → Valor clave: 0.0 %
+
+P6: ¿Reproducción joven acorta la vida?
+   → Correlación positiva significativa (r=0.268). Vida: jóvenes=22.9 vs tardíos=32.8 años
+   → Valor clave: 0.2677398474633996 Spearman r
+
+P7: ¿Linajes extintos tienen patrón?
+   → 3.5% extinción temprana. Edad fund: ext=17.9 vs surv=26.5
+   → Valor clave: -8.634669099827654 diff años
+
+P8: ¿Más amigos → más longevidad?
+   → Correlación Spearman significativa (r=-0.083, p=0.0070)
+   → Valor clave: -0.08347958425341115 Spearman r
+
+PI-red: Dinámica de amistades
+   → Emergentes=10752, disueltas=9270 (olvido=9256, cupo=14); razón disol/form=0.86
+   → Valor clave: 0.8621651785714286 disueltas/formadas
+
+P9: ¿Top-5 son renovables o no?
+   → Tipo dominante top-5: Desconocido (100.0%)
+   → Valor clave: 100.0 %
+
+P10: ¿Emerge corredor de tránsito?
+   → Recursos Dispersos=0.068
+   → Valor clave: 0.06787512066546532 Gini visitas
+
+P11: ¿No-renovables → caída poblacional?
+   → r mediano=-0.433. 93.3% con p<0.05
+   → Valor clave: -0.43312249533813485 Pearson r
+
+P12: ¿El Gini predice extinción?
+   → Ninguna simulación se extinguió ni colapsó
+
+P13: ¿KillSwitch genera extractores o colapso?
+   → KS=True → COLAPSO MÁS RÁPIDO (0 vs 3650 ticks)
+   → Valor clave: -3650.0 diff ticks
+
+P14: ¿Gini y CV se disocian?
+   → Están DISOCIADOS (r=-0.018)
+   → Valor clave: -0.01771048828959465 Pearson r
+
+P15: ¿Recursos conc. → mayor desigualdad?
+   → Mayor desigualdad con dispersos. Gini: conc=0.0000, disp=0.2566
+   → Valor clave: -0.25664106011390686 diff Gini
+
+P16: ¿Densidad frena reproducción?
+   → Densidad INCREMENTA nacimientos (r=0.508)
+   → Valor clave: 0.5078286537114833 Spearman r
+
+P17: ¿Existe oscilación cíclica?
+   → Ninguna sim ≥ 100 registros
+
+P18: ¿Qué parámetros maximizan diversidad?
+   → Mayor diversidad: KS=F_RC=F (Shannon=0.493)
+   → Valor clave: 0.49259484914615037 Shannon H
+
+P19: ¿Top-5 concentra más visitas?
+   → Mayor concentración: Disperso (1.6%)
+   → Valor clave: 1.5825544634524693 %
+
+P20: ¿Linajes fértiles → menor mortalidad neonatal?
+   → Correlación significativa (r=0.169, p=0.0001). Tasa media=0.613
+   → Valor clave: 0.16855104927133463 Spearman r
+
+PMV: ¿El piso poblacional cae en los rangos de la literatura?
+   → Datos insuficientes (falta resultados_totales_*.csv o es de antes del 20260816)
+
+================================================================================
+Gráficas en: C:\Users\alter\Desktop\.venv2\programas\graficas/
+Reporte CSV: C:\Users\alter\Desktop\.venv2\programas\reporte_investigacion_20260910_192743.csv
+================================================================================
