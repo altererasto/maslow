@@ -99,3 +99,11 @@ Implementado. Una fila por trayecto cerrado (completado o abandonado — los aba
 - **Regla de proceso, ya varias veces reforzada**: una semilla = un proceso de Python. El caché de `EDADES_CACHE` comparte vector de edades inicial entre semillas dentro del mismo proceso — ver memoria `bug_cache_vector_edades.md`.
 - El usuario revisa con mucho cuidado y corrige activamente conclusiones apresuradas — varias veces esta sesión una lectura mía quedó corregida al profundizar con datos (el % de "ruido de muestra chica" en A resultó más determinante de lo que mi primer corte sugería, confirmado al ver que F y G también fallan). Verificar con datos reales antes de afirmar, siempre — no basta con el primer corte.
 - `COETANEIDAD_MODO` acepta 8 valores: `comoda`, `bandas_comoda` (default), `producto_plano`, `producto_bandas`, `promedio_plano`, `promedio_bandas`, `bandas_suavizadas`, `promedio_suavizadas`. `DIAGNOSTICO_VARA_GANADORA=True` solo aplica a los modos "comoda"/"bandas_comoda"/"bandas_suavizadas" (los que eligen UNA referencia ganadora) — en "producto_*"/"promedio_*" reporta `None`, no es un error.
+
+## Pendiente (23 sep 2026): citar las referencias de Población Mínima Viable en la tesis
+
+La gráfica de PMV usa 3 umbrales de la literatura de conservación, citados solo como comentario en el código de Analytics, **no en `main.tex` ni en `referencias.bib`**:
+- Shaffer, M.L. (1981), "Minimum population sizes for species conservation", *BioScience* 31(2) — umbrales 50 (corto plazo) y 500 (largo plazo).
+- Nature Scientific Reports (2020), "Minimum Number of Settlers for Survival on Another Planet" — umbral 98.
+
+Agregar ambas a `referencias.bib` y citarlas en la sección de la tesis donde se presente el análisis de PMV.
