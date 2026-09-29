@@ -1,0 +1,371 @@
+C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe C:\Users\alter\Desktop\.venv2\programas\20260721_maslow_analytics_integrado.py 
+
+======================================================================
+  MASLOW ABM — SISTEMA DE ANÁLISIS INTEGRADO
+======================================================================
+
+  ¿Cómo desea analizar los datos?
+  1. Analizar una sola carpeta de escenario (modo individual)
+  2. Combinar carpetas de escenarios y analizar (modo merge)
+
+  Seleccione modo [1/2, Enter = 1]: 2
+
+======================================================================
+  MODO 2 — COMBINACIÓN DE ESCENARIOS (MERGE)
+======================================================================
+
+  DESCRIPCIÓN:
+  Combina los archivos CSV de múltiples carpetas de escenarios en una
+  sola carpeta temporal, prefijando los identificadores de simulación
+  para garantizar su unicidad. La carpeta resultante se analiza con
+  el pipeline habitual de 20 preguntas de investigación.
+
+  CUÁNDO USARLO:
+  - Comparar E1 vs E2 (efecto KillSwitch → P13)
+  - Comparar E1 vs E3 (recursos concentrados → P15, P19)
+  - Factorial E1/E3/E4/E5 (distribución espacial → P3)
+  - Todos los escenarios juntos (diversidad de roles → P18, P23)
+
+  INSTRUCCIONES:
+  Ingrese la ruta de cada carpeta de escenario y una etiqueta corta.
+  Escriba 'listo' cuando haya ingresado todos los escenarios.
+  Las rutas pueden ser absolutas o relativas al directorio actual.
+
+  Ingrese escenarios a combinar (formato: etiqueta | ruta):
+  Ejemplo:  E1_5 | C:\datos\20260710 E1 5 años
+  (escriba 'listo' para terminar)
+
+  > E1 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1
+  ✓  E1 → C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1
+  > E3 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E3
+  ✓  E3 → C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E3
+  > E4 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E4
+  ✓  E4 → C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E4
+  > E5 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E5
+  ✓  E5 → C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E5
+  > listo
+
+  Creando merge en: C:\Users\alter\AppData\Local\Temp\maslow_merge_ri6ues14
+  ✓  datos_simulacion: 2190 filas de E1
+  ✓  datos_simulacion: 2240 filas de E3
+  ✓  datos_simulacion: 1095 filas de E4
+  ✓  datos_simulacion: 1095 filas de E5
+  ✓  muertes: 4679 filas de E1
+  ✓  muertes: 3243 filas de E3
+  ✓  muertes: 2258 filas de E4
+  ✓  muertes: 1534 filas de E5
+  ✓  cambios_energia: 7724 filas de E1
+  ✓  cambios_energia: 97454 filas de E3
+  ✓  cambios_energia: 3754 filas de E4
+  ✓  cambios_energia: 44716 filas de E5
+  ✓  parches_transito: 1970415 filas de E1
+  ✓  parches_transito: 2014916 filas de E3
+  ✓  parches_transito: 979598 filas de E4
+  ✓  parches_transito: 978381 filas de E5
+  ✓  tabla_tiempo_real: 120 filas de E1
+  ✓  tabla_tiempo_real: 125 filas de E3
+  ✓  tabla_tiempo_real: 60 filas de E4
+  ✓  tabla_tiempo_real: 60 filas de E5
+  ⚠️  Error leyendo C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1\parametros_simulacion_ACUMULADO_E1.csv: Error tokenizing data. C error: Expected 4 fields in line 42, saw 5
+
+  ⚠️  Error leyendo C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E3\parametros_simulacion_ACUMULADO_E3.csv: Error tokenizing data. C error: Expected 4 fields in line 42, saw 5
+
+  ⚠️  Error leyendo C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E4\parametros_simulacion_ACUMULADO_E4.csv: Error tokenizing data. C error: Expected 4 fields in line 42, saw 5
+
+  ⚠️  Error leyendo C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E5\parametros_simulacion_ACUMULADO_E5.csv: Error tokenizing data. C error: Expected 4 fields in line 42, saw 5
+
+
+  ✅ Merge listo (4 escenarios)
+
+======================================================================
+  ANÁLISIS INTEGRADO — MODELO MASLOW ABM
+  Inicio: 20260925_114531
+======================================================================
+
+======================================================================
+CARGANDO ARCHIVOS DE SIMULACIÓN
+======================================================================
+  ✓ Cargando: datos_simulacion_ACUMULADO_MERGE.csv
+  ✓ datos_simulacion [ACUMULADO]: 6,620 filas, 90 simulaciones
+  ✓ Cargando: muertes_ACUMULADO_MERGE.csv
+  ✓ muertes [ACUMULADO]: 11,714 filas, 90 simulaciones
+  ⚠️  No encontrado: relaciones_ACUMULADO_*.csv
+  ⚠️  No encontrados: relaciones_ACUMULADO_*.csv ni relaciones_S*.csv
+  ✓ Cargando: cambios_energia_ACUMULADO_MERGE.csv
+  ✓ cambios_energia [ACUMULADO]: 153,648 filas, 90 simulaciones
+  ✓ Cargando: parches_transito_ACUMULADO_MERGE.csv
+  ✓ parches_transito [ACUMULADO]: 5,943,310 filas, 90 simulaciones
+  ✓ Cargando: tabla_tiempo_real_ACUMULADO_MERGE.csv
+  ✓ tabla_tiempo_real [ACUMULADO]: 365 filas, 90 simulaciones
+  ⚠️  No encontrado: parametros_simulacion_ACUMULADO_*.csv
+  ⚠️  No encontrados (opcional): parametros_simulacion
+  ⚠️  No encontrado: factores_detallados_ACUMULADO_*.csv
+  ⚠️  No encontrados (opcional): factores_detallados
+  ⚠️  No encontrado: exposicion_edad_ACUMULADO_*.csv
+  ⚠️  No encontrados (opcional): exposicion_edad
+======================================================================
+
+  ⚠️  No encontrado: resultados_totales_*.csv
+  ⚠️  No encontrado (opcional): resultados_totales_*.csv
+
+🔧 Limpiando y preparando datos...
+  → 90 simulaciones cargadas, 90 completas (≥1000 ticks)
+
+======================================================================
+EJECUTANDO 20 ANÁLISIS DE INVESTIGACIÓN
+======================================================================
+──────────────────────────────────────────────────
+P1: Especialización en reproducción
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+P2: Linajes más fértiles
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+P3: Impacto de la distribución de recursos y agentes
+        Condicion  N  Tick_Mediano  Pob_Max_Med  Gini_Avg    AR_Avg
+Rec=Conc_Agt=Conc 15        3650.0        102.0  0.712909 51.668493
+Rec=Conc_Agt=Disp 30        3650.0         99.0  0.731040 53.323472
+Rec=Disp_Agt=Conc 15        3650.0        100.0  0.256641 53.948858
+Rec=Disp_Agt=Disp 30        3650.0        100.0  0.259603 50.440639
+   → Gráfica: graficas\P3_impacto_distribucion.png
+──────────────────────────────────────────────────
+P4: Estabilidad de roles
+   CV Trucks=1.122 Wrench=1.255 AR=0.218
+   → Gráfica: graficas\P4_estabilidad_roles.png
+──────────────────────────────────────────────────
+P5: Donadores crónicos de energía
+   Agentes con transf.: 5519 | Donadores crónicos P10: 0 (0.0%)
+   → Gráfica: graficas\P5_donadores_cronicos.png
+──────────────────────────────────────────────────
+P6: Reproducción joven y longevidad
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+P7: Patrones en linajes extintos
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+P8: Amistades y longevidad
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+PI-red: Dinámica de amistades (formación/olvido/cupo)
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+P9: Tipo de recurso en parches top-5
+   Top-5: {'Desconocido': 16425, 'Renovable': 11008, 'No_Renovable': 5667} | No-top5: {'Desconocido': 2933588, 'No_Renovable': 1490808, 'Renovable': 1485814}
+   → Gráfica: graficas\P9_top5_tipo_recurso.png
+──────────────────────────────────────────────────
+P10: Corredor de tránsito
+   Recursos Concentrados: Gini visitas=0.285
+   Recursos Dispersos: Gini visitas=0.046
+   → Gráfica: graficas\P10_corredor_transito.png
+──────────────────────────────────────────────────
+P11: Agotamiento de no-renovables
+   r mediano=-0.240 | 65.6% sims con p<0.05
+   → Gráfica: graficas\P11_no_renovables_poblacion.png
+──────────────────────────────────────────────────
+P12: Gini como predictor de extinción
+   Criterio extinción: pob_final==0 → 0 | pob_final<=5% del máximo → 0
+──────────────────────────────────────────────────
+P13: KillSwitch y extractores
+ KillSwitch  N  Tick_Med  Wrench_M   Gini_M
+      False 90    3650.0  1.433162 0.491806
+   → Gráfica: graficas\P13_killswitch_extractores.png
+──────────────────────────────────────────────────
+P14: Disociación Gini vs CV relacional
+   r=-0.664, p=0.0000
+   → Gráfica: graficas\P14_gini_cv_disociacion.png
+──────────────────────────────────────────────────
+P15: Recursos concentrados y desigualdad
+   Gini conc=0.7250 disp=0.2586
+   → Gráfica: graficas\P15_recursos_concentrados_desigualdad.png
+──────────────────────────────────────────────────
+P16: Densidad como anticonceptivo
+   r=0.027, p=0.0254
+   → Gráfica: graficas\P16_densidad_anticonceptivo.png
+──────────────────────────────────────────────────
+P17: Oscilación cíclica Lotka-Volterra
+──────────────────────────────────────────────────
+P18: Diversidad de roles
+Condicion  Shannon_Prom
+KS=F_RC=T      0.718201
+KS=F_RC=F      0.512801
+   → Gráfica: graficas\P18_diversidad_roles.png
+──────────────────────────────────────────────────
+P19: Concentración de visitas en top-5
+   Concentrado: Top-5 = 2.0% de visitas
+   Disperso: Top-5 = 1.6% de visitas
+   → Gráfica: graficas\P19_concentracion_visitas_parches.png
+──────────────────────────────────────────────────
+P20: Mortalidad neonatal en linajes fértiles
+  ⚠️  relaciones: DataFrame vacío
+──────────────────────────────────────────────────
+PMV: Población Mínima Viable
+  ⚠️  resultados_totales: DataFrame vacío
+
+======================================================================
+ANÁLISIS ESTADÍSTICO AVANZADO
+======================================================================
+
+📊 Validación demográfica...
+   ERP promedio: 128.39%
+   → validacion_demografica_20260925_114531.csv
+
+🔗 Análisis de redes...
+
+🔍 Fragilidad de redes...
+
+📈 Ajuste Gompertz (mortalidad por edad)...
+   Parámetros: K0=0.142079, d=-0.004840  |  conteo normalizado (SIN exposición — corrida previa a la instrumentación)
+
+💀 Esperanza de vida...
+   Esperanza de vida media: 25.30 años
+   → esperanza_vida_20260925_114531.csv
+
+📊 Tasas demográficas acumuladas (estilo INEGI)...
+   Natalidad bruta media:    122.76 nac/1000 hab/año
+   Mortalidad bruta media:   330.77 def/1000 hab/año
+   Crecimiento natural medio:-208.01 /1000 hab/año
+   → tasas_demograficas_20260925_114531.csv
+
+📉 Correlaciones...
+   Matriz 9×9 calculada
+
+📋 Tabla de estadísticas...
+Tabla estadísticas: 100%|██████████| 90/90 [00:00<00:00, 515.68sim/s]
+   → estadisticas_completas_20260925_114531.csv (90 simulaciones, 24 columnas)
+
+📐 Tabla normalizada...
+   → tabla_normalizada_20260925_114531.csv
+
+======================================================================
+GENERANDO GRÁFICOS
+======================================================================
+   → Gráfica: graficas\EST_evolucion_poblacion.png
+   → Gráfica: graficas\EST_grupos_etarios.png
+   → Gráfica: graficas\EST_necesidades_maslow.png
+   → Gráfica: graficas\EST_gompertz_fit.png
+   → Gráfica: graficas\EST_correlaciones.png
+
+======================================================================
+GENERANDO REPORTES
+======================================================================
+
+  ✓ Reporte CSV: reporte_investigacion_20260925_114531.csv
+  ✓ Reporte texto: reporte_investigacion_20260925_114531.txt
+================================================================================
+REPORTE DE ANÁLISIS — MODELO MASLOW ABM
+Generado: 20260925_114531
+================================================================================
+
+Simulaciones analizadas: 90
+Ticks promedio: 3650
+Total muertes: 11,714
+Total transf. energía: 153,648
+
+================================================================================
+ESTADÍSTICAS ADICIONALES
+================================================================================
+  ERP_Promedio_%: 128.39
+  Gompertz_K0: 0.142079
+  Gompertz_d: -0.004840
+  Gompertz_Ajustado_Exposicion: False
+  Esperanza_Vida_Media_Anos: 25.30
+  Natalidad_Bruta_Media: 122.76
+  Mortalidad_Bruta_Media: 330.77
+  Crecimiento_Natural_Medio: -208.01
+
+================================================================================
+HALLAZGOS POR PREGUNTA DE INVESTIGACIÓN
+================================================================================
+
+P1: ¿Hay especialistas en reproducción?
+   → Datos insuficientes
+
+P2: ¿Hay linajes más fértiles?
+   → Datos insuficientes
+
+P3: ¿Qué impacto tiene la distribución?
+   → Mayor duración: Rec=Conc_Agt=Conc (3650 ticks)
+   → Valor clave: 3650.0 ticks
+
+P4: ¿Son los roles estables?
+   → Roles TRANSITORIO. CV máx=1.255
+   → Valor clave: 1.2545713964849186 CV
+
+P5: ¿Hay donadores crónicos?
+   → 0.0% con balance neto negativo (excluye balance=0)
+   → Valor clave: 0.0 %
+
+P6: ¿Reproducción joven acorta la vida?
+   → Datos insuficientes
+
+P7: ¿Linajes extintos tienen patrón?
+   → Datos insuficientes
+
+P8: ¿Más amigos → más longevidad?
+   → Datos insuficientes
+
+PI-red: Dinámica de amistades
+   → Datos insuficientes
+
+P9: ¿Top-5 son renovables o no?
+   → Tipo dominante top-5: Desconocido (49.6%)
+   → Valor clave: 49.62235649546828 %
+
+P10: ¿Emerge corredor de tránsito?
+   → Recursos Concentrados=0.285, Recursos Dispersos=0.046
+   → Valor clave: 0.2853500775696298 Gini visitas
+
+P11: ¿No-renovables → caída poblacional?
+   → r mediano=-0.240. 65.6% con p<0.05
+   → Valor clave: -0.24003464186054727 Pearson r
+
+P12: ¿El Gini predice extinción?
+   → Ninguna simulación se extinguió ni colapsó
+
+P13: ¿KillSwitch genera extractores o colapso?
+   → KS=True → COLAPSO MÁS RÁPIDO (0 vs 3650 ticks)
+   → Valor clave: -3650.0 diff ticks
+
+P14: ¿Gini y CV se disocian?
+   → Están CORRELACIONADOS (r=-0.664)
+   → Valor clave: -0.6640695333480835 Pearson r
+
+P15: ¿Recursos conc. → mayor desigualdad?
+   → Mayor desigualdad con concentrados. Gini: conc=0.7250, disp=0.2586
+   → Valor clave: 0.466380774974823 diff Gini
+
+P16: ¿Densidad frena reproducción?
+   → Densidad NO AFECTA nacimientos (r=0.027)
+   → Valor clave: 0.027465896311933632 Spearman r
+
+P17: ¿Existe oscilación cíclica?
+   → Ninguna sim ≥ 100 registros
+
+P18: ¿Qué parámetros maximizan diversidad?
+   → Mayor diversidad: KS=F_RC=T (Shannon=0.718)
+   → Valor clave: 0.7182005332734174 Shannon H
+
+P19: ¿Top-5 concentra más visitas?
+   → Mayor concentración: Concentrado (2.0%)
+   → Valor clave: 1.9955097410148872 %
+
+P20: ¿Linajes fértiles → menor mortalidad neonatal?
+   → Datos insuficientes
+
+PMV: ¿El piso poblacional cae en los rangos de la literatura?
+   → Datos insuficientes (falta resultados_totales_*.csv o es de antes del 20260816)
+
+================================================================================
+Gráficas en: C:\Users\alter\Desktop\.venv2\programas\graficas/
+Reporte CSV: C:\Users\alter\Desktop\.venv2\programas\reporte_investigacion_20260925_114531.csv
+================================================================================
+
+======================================================================
+✅ ANÁLISIS COMPLETADO
+   • 22 hallazgos de investigación
+   • 17 gráficas en /graficas/
+   • Reporte CSV: reporte_investigacion_20260925_114531.csv
+   • Reporte TXT: reporte_investigacion_20260925_114531.txt
+======================================================================
+
+Process finished with exit code 0

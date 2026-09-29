@@ -52,14 +52,16 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 
 ### Paso 3 — Qué comparar, con quién
 
-| Comparación | Para qué pregunta |
-|---|---|
-| E1 con E2 | Efecto de la extracción competitiva (Pregunta 13) |
-| E1 con E3 | Efecto de agrupar los recursos (Preguntas 15 y 19) |
-| E1, E3, E4 y E5 juntos | Efecto combinado de agrupar recursos y agrupar habitantes (Pregunta 3) |
-| Los siete escenarios juntos | Qué condiciones producen más variedad de papeles entre habitantes (Pregunta 18) |
+| Comparación | Para qué pregunta                                                                      |
+|---|----------------------------------------------------------------------------------------|
+| E1 con E2 | LISTO! Efecto de la extracción competitiva (Pregunta 13)                               |
+| E1 con E3 | LISTO! Efecto de agrupar los recursos (Preguntas 15 y 19)                              |
+| E1, E3, E4 y E5 juntos | LISTO! Efecto combinado de agrupar recursos y agrupar habitantes (Pregunta 3)          |
+| Los siete escenarios juntos | LISTO! Qué condiciones producen más variedad de papeles entre habitantes (Pregunta 18) |
 
 (El resto de las veinte preguntas ya están respondidas, escenario por escenario, en `resultados_simulacion\analisis_por_escenario\` — no requieren volver a correrse, salvo que se quiera revisar algo puntual.)
+
+**Aviso (28 sep 2026) — "duración" ya no sirve para comparar escenarios.** Con el diseño actual, las 180 simulaciones llegan siempre al mismo límite fijo de 3650 pasos de tiempo (ninguna se extingue antes) — así que comparar "cuánto duró" da siempre el mismo número, sin importar el efecto real de lo que se está probando. Las Preguntas 13 y 3 usan "duración" como su resultado principal, y por eso salieron sin nada que reportar. **En cualquier comparación entre escenarios, hay que revisar en el reporte, en vez de duración: muertes totales y esperanza de vida media** (relevantes en todas), además de las variables propias de cada pregunta (población, Gini, etc. — esas sí varían entre escenarios).
 
 ### Recordatorio — qué es cada escenario
 
@@ -80,9 +82,11 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 Cuando se combinan escenarios, el programa usa la **prueba de Mann-Whitney**: responde "¿el grupo A tiende a dar números más altos que el grupo B, o es casualidad de la muestra?", sin necesitar que los datos sigan una campana perfecta (una distribución normal), algo que no se puede garantizar de antemano en un modelo tan complejo. Entrega dos números:
 
 - **"U"**: resume la comparación, no se interpreta solo.
-- **"Valor p"**: entre 0 y 1. Si es menor a 0.05, se acostumbra decir que la diferencia observada probablemente es real, no un accidente de la muestra.
+- **"Valor p"**: entre 0 y 1.
 
-Con siete o diez repeticiones por escenario y edad, esta prueba detecta diferencias medianas o grandes, pero no las muy pequeñas.
+**Cuidado con una confusión muy común sobre el valor p** (corregida el 28 de sep, tras una revisión): el valor p **no** es "la probabilidad de que la diferencia sea real". Es una pregunta al revés de esa: *"si en realidad NO hubiera ninguna diferencia entre los grupos, ¿qué tan seguido vería, por puro azar, una diferencia tan grande como la que vi?"*. Un valor p menor a 0.05 se usa por convención como umbral para reportar un resultado como evidencia de un efecto — **no** significa "95% de probabilidad de que sea real". Saber qué tan probable es que el efecto sea real de verdad requeriría otra rama de la estadística (bayesiana), que el valor p solo no puede dar.
+
+**Además, con cuántas repeticiones tenemos, la prueba es más débil de lo que parece.** Calculado directamente (no es una regla general): con 10 réplicas por grupo, ni siquiera una diferencia "grande" (según la convención de Cohen) se detecta de forma confiable — se detectaría solo el 39.5% de las veces. Hace falta una diferencia enorme (varias veces más grande que "grande") para tener una probabilidad razonable (80% o más) de detectarla. Con 5 réplicas (E4 y E5) la situación es todavía peor. **Esto significa que un resultado "sin diferencia significativa" en estas comparaciones no prueba que no haya diferencia — puede ser, igual de fácil, que la prueba simplemente no tenga suficientes datos para notarla.**
 
 ---
 
