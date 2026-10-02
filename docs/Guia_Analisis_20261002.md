@@ -3,7 +3,38 @@
 **Edgar Erasto Rodríguez Martínez — Maestría en Ciencias de la Computación, Universidad Autónoma de la Ciudad de México**
 **Actualizada el 2 de octubre de 2026. Reemplaza a la del 24 de septiembre (se conservaron las marcas y notas que añadió el autor). Al final se incluyen, en orden cronológico, las guías anteriores.**
 
+
 ---
+
+> **Mapa de esta guía.**
+> - **VIGENTE:** Partes 1 a 5 y el Anexo V (glosario). Es lo que describe el experimento actual.
+> - **HISTÓRICO, NO VIGENTE:** Anexos H1 a H4, en orden cronológico. H1 a H3 describen el diseño anterior (cinco edades, escenarios E1 a E7). H4 es la versión previa de esta misma guía: usa el diseño actual, pero sin el estado al día ni las correcciones de fines de septiembre. Sirven solo como registro.
+> - Cada tabla tiene un nombre (Tabla G1, V1, H1-1…) para poder citarla; el índice está justo debajo.
+
+**Índice de tablas**
+
+- **Tabla G1** — Comparaciones entre escenarios y preguntas que responde cada una
+- **Tabla G2** — Qué cambia cada escenario respecto a la línea base (E1)
+- **Tabla G3** — Preguntas de investigación: umbrales de decisión y escenarios donde se analiza cada una
+- **Tabla V1** — Parámetros experimentales (definen el escenario)
+- **Tabla V2** — Hiperparámetros de calibración interna
+- **Tabla V3** — Parámetros de infraestructura (ejecución y registro)
+- **Tabla H1-1** — Novedades del analizador del 21 de julio de 2026 (histórica)
+- **Tabla H1-2** — Correcciones heredadas del 16 de julio de 2026 (histórica)
+- **Tabla H1-3** — Validez de cada pregunta de investigación en una carpeta individual, diseño anterior (histórica)
+- **Tabla H1-4** — Combinaciones de carpetas (merges) y preguntas que responden, diseño anterior (histórica)
+- **Tabla H1-5** — Métricas clave para comparar escenarios, diseño anterior (histórica)
+- **Tabla H2-1** — Corridas del experimento anterior (E1 a E8) y sus parámetros (histórica)
+- **Tabla H3-1** — Cambios clave de la versión del 21 de julio de 2026 (histórica)
+- **Tabla H3-2** — Parámetros nuevos del mecanismo social, versión del 21 de julio (histórica)
+- **Tabla H3-3** — Escenarios del experimento anterior: parámetros y réplicas (histórica)
+- **Tabla H3-4** — Respuestas del menú interactivo para una corrida, diseño anterior (histórica)
+- **Tabla H3-5** — Archivos de salida por carpeta y para qué sirve cada uno (histórica)
+- **Tabla H4-1** — Escenarios vigentes al 10 de septiembre de 2026, copia de la Tabla G2 (histórica)
+
+---
+
+# ✅ ZONA VIGENTE — Partes 1 a 5
 
 ## Primera parte: qué se ha hecho hasta hoy
 
@@ -52,6 +83,8 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 
 ### Paso 3 — Qué comparar, con quién
 
+**Tabla G1 — Comparaciones entre escenarios y preguntas que responde cada una.**
+
 | Comparación | Para qué pregunta                                                                      |
 |---|----------------------------------------------------------------------------------------|
 | E1 con E2 | LISTO! Efecto de la extracción competitiva (Pregunta 13)                               |
@@ -64,6 +97,8 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 **Aviso (28 sep 2026) — "duración" ya no sirve para comparar escenarios.** Con el diseño actual, las 180 simulaciones llegan siempre al mismo límite fijo de 3650 pasos de tiempo (ninguna se extingue antes) — así que comparar "cuánto duró" da siempre el mismo número, sin importar el efecto real de lo que se está probando. Las Preguntas 13 y 3 usan "duración" como su resultado principal, y por eso salieron sin nada que reportar. **En cualquier comparación entre escenarios, hay que revisar en el reporte, en vez de duración: muertes totales y esperanza de vida media** (relevantes en todas), además de las variables propias de cada pregunta (población, Gini, etc. — esas sí varían entre escenarios).
 
 ### Recordatorio — qué es cada escenario
+
+**Tabla G2 — Qué cambia cada escenario respecto a la línea base (E1).**
 
 | Escenario | Qué tiene distinto respecto al Escenario 1 (la línea base) |
 |---|---|
@@ -114,6 +149,8 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 - **Dónde aplica**: en cuántos escenarios se puede responder. "Un escenario" significa que se lee del reporte de ese escenario por sí solo; los escenarios en **negritas** indican que la pregunta solo se contesta combinándolos (modo de combinación del programa).
 - Abreviaturas usadas: **r** es el coeficiente de correlación (qué tanto dos cosas suben o bajan juntas, de −1 a +1); **CV** es el coeficiente de variación (desviación estándar entre media); **Gini** mide qué tan desigual está repartido algo (0 = parejo, 1 = todo en una sola persona).
 
+**Tabla G3 — Preguntas de investigación: umbrales de decisión y escenarios donde se analiza cada una.**
+
 | ID | Pregunta completa | Umbral para "sí" | Umbral para "no" | Dónde aplica |
 |---|---|---|---|---|
 | P1 | ¿Aparecen habitantes que se especializan en tener muchos hijos, mientras otros no tienen ninguno? | Más del 10% supera el percentil 90 de hijos | Menos del 5% | Un escenario (cualquiera) |
@@ -147,14 +184,117 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 
 ---
 
-# Anexos: guías anteriores, en orden cronológico
+# ✅ ZONA VIGENTE — Material de apoyo
 
-Se incluyen completas y sin cambios de contenido, como registro histórico. Los títulos internos se bajaron de nivel para que quepan dentro de esta guía. **Ninguna de estas guías describe el diseño experimental vigente** (salvo el glosario, que sigue vigente como borrador); sirven para saber cómo se trabajaba antes y por qué cambió.
+## Anexo V — Glosario de parámetros, hiperparámetros y variables (6 de septiembre de 2026) [VIGENTE]
+
+*Origen: `docs/Glosario_Parametros_Hiperparametros.md`. Vigente como primer borrador. Copia al 6 de septiembre; la versión viva es `docs/Glosario_Parametros_Hiperparametros.md`.*
+
+### Glosario de parámetros, hiperparámetros y variables — Simulador Maslow ABM
+
+**Primer borrador — 6 sep 2026.** Cubre `DEFAULT_PARAMS` completo (`programas/20260729_MaslowSimulacion_optimizado.py`, líneas 637-1081) más los "hiperparámetros escondidos" (constantes fijas dentro de funciones, no expuestas como parámetro) que han salido en la investigación de esta sesión. No es exhaustivo para variables de estado (hay decenas por agente) — esas se listan solo como ejemplo en la categoría 4.
+
+#### Cómo usar este glosario
+
+- **Parámetro**: algo que decides antes de correr la simulación, para definir *qué experimento* estás corriendo (ej. cuántos agentes, si hay recursos concentrados). Cambiarlo cambia la pregunta que estás haciendo.
+- **Hiperparámetro**: algo que decides antes de correr, pero que ajusta *cómo funciona por dentro* un mecanismo (ej. qué tan rápido crecen los umbrales de satisfacción). Cambiarlo no cambia la pregunta, cambia la respuesta que da el mismo mecanismo.
+- La frontera entre ambos no siempre es nítida — algunos parámetros de diseño (los interruptores FIX-*) funcionan casi como hiperparámetros de "qué mecanismo usar", y se marcan como tal.
+
+---
+
+#### 1. Parámetros experimentales (definen el escenario)
+
+**Tabla V1 — Parámetros experimentales (definen el escenario).**
+
+| Nombre | Default | Qué define |
+|---|---|---|
+| `N_AGENTS` | 100 | Población fundadora inicial |
+| `GridSize` | 30 | Tamaño del mundo (30×30 celdas) |
+| `RecursosNoRenovables` | 1000 | Recursos totales no renovables al inicio |
+| `MAX_TICKS` / `LIMIT_BY_MAX_TICKS` | 3000 / True | Límite de duración de la corrida |
+| `edad_objetivo` (arg. de función, no en el dict) | 40.0 | Edad promedio inicial de la población |
+| `KillSwitch` | True | Extracción competitiva entre agentes activada/desactivada |
+| `ConcentratedStart` | False | Agentes concentrados o dispersos al iniciar |
+| `ConcentratedResources` | False | Recursos concentrados o dispersos en el mapa |
+| `normalizacion_tipo` (arg. de función) | "promedios" | Cómo se normalizan los factores: promedios / máximos / percentiles |
+| `HAZARD_DISPARO_MODO` | "directa" | Cómo se sortea el evento de muerte/reproducción (4 modos, ver comentario en código) |
+| `COETANEIDAD_MODO` | "bandas_comoda" | Cómo se combinan las 3 referencias (semilla/cohorte-anterior/población-actual) — 8 modos probados |
+| `FIX_AE_MORTALIDAD_LOGISTICA` | False | Muerte por logística sobre razones (True) vs. ranking por cuantiles (False) |
+| `FIX_AF_REPRODUCCION_LOGISTICA` | False | Igual que AE, para reproducción |
+| `FIX_AD_REPRO_RESTRINGIDA_EDAD` | False | Restringir el sorteo de reproducción a agentes en edad reproductiva |
+| `FIX_Y_PROTECCION_ACTIVA` | False | Protección de muerte activa (diseño experimental 2×2 de Tanda 1) |
+| `COSTO_MOVIMIENTO_VECTORIAL` | True | Costo de movimiento vectorial vs. solo Energy (mismo experimento 2×2) |
+| `MUERTE_SOLO_ENERGIA` | False | Mortalidad depende únicamente de energía, no de los 4 satisfactores |
+| `TRANSMUTATION_SWITCH` | True | Permite o no la vía de transmutación de Energy a Security |
+| `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
+| `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
+| `MaxCrias` | 0 | Límite de hijos por agente (0 = sin límite) |
+| `STOCK_INICIAL_FUNDADORES` | 1.0 | Multiplicador de la dote inicial de fundadores vs. nacidos (pensado para un OFAT futuro) |
+
+#### 2. Hiperparámetros de calibración interna (ajustan cómo funciona un mecanismo)
+
+**Tabla V2 — Hiperparámetros de calibración interna.**
+
+| Nombre | Default | Mecanismo que calibra |
+|---|---|---|
+| `NeedsGrowthFactor` | 1.0E-4 | Qué tan rápido sube el umbral personal de satisfacción al satisfacerse (Escalada Hedónica) |
+| `UMBRAL_INTERACCIONES` | 5 | Umbral fijo de interacciones (solo si `UMBRAL_AMISTAD_TIPO="fijo"`) |
+| `SocialBoost` | 20 | Impulso social por interacción |
+| `disminucion` | 0.05 | Tasa de disminución de recursos/costo |
+| `energiaminima` | 10 | Energía mínima base (`e_min`), define los umbrales personales iniciales |
+| `prob_ruleta` | 0.1 | Probabilidad de la "ruleta rusa" de muerte ≥100 años |
+| `MAX_CONTACTOS` | 100 | Tamaño del buffer de memoria de contactos (ventana móvil, ver conversación sobre "memoria") |
+| `UMBRAL_AMISTAD_PERCENTIL` / `_MINIMO` | 90 / 2 | Umbral emergente para formar amistad |
+| `AMISTAD_OLVIDO_PERCENTIL` / `_TICKS` | 10 / 365 | Umbral para perder una amistad |
+| `CUPO_AMISTAD_DECILES` | 10 | Tramos para calcular el cupo de amigos tipo Dunbar |
+| `AMISTAD_GRACIA_TICKS` / `_FRAC` | 90 / 0.10 | Periodo de gracia antes de aplicar cupo/olvido |
+| `CUPO_RECORTE_POR_CICLO` | 1 | Cuántos amigos se recortan por ciclo al exceder el cupo |
+| `RUTAS_A_EVALUAR` | 3 | Cuántos destinos candidatos reciben evaluación detallada |
+| `UMBRAL_MUERTES_KAPLAN_MEIER` | 15 | Muertes acumuladas para pasar de "Fase Inicial" a "Fase Dinámica" en `get_esperanza_vida_efectiva` (función ya no gobierna el comportamiento activo, ver nota abajo) |
+| `DENSITY_RADIUS` | 3 | Radio para calcular densidad local |
+| `DENSITY_PENALTY_SECURITY_MAX` / `_SOCIAL_MAX` | 30.0 / 20.0 | Penalización máxima por hacinamiento |
+| `DENSITY_SPEED_REDUCTION_MAX` | 0.4 | Reducción máxima de velocidad por hacinamiento |
+| **`peso_inicial` / `peso_muertes`** *(no está en `DEFAULT_PARAMS` — hardcoded en `get_esperanza_vida_efectiva`, línea ~8606)* | 0.3 / 0.7 | Mezcla entre referencia inicial y promedio histórico de muertes — el precedente de "memoria" discutido, hoy sin efecto real (función bypaseada) |
+| **Factores de vínculo** *(hardcoded en `interact()` y `_evaluar_destino()`)* | ninguno=1.0×, amigos=1.5×, hermanos=1.75×, padre/hijo=2.0× | Cuánto pesa cada tipo de relación en transferencias e interacciones |
+
+#### 3. Parámetros de infraestructura (no cambian el modelo, cambian cómo se ejecuta/registra)
+
+**Tabla V3 — Parámetros de infraestructura (ejecución y registro).**
+
+| Nombre | Default | Qué controla |
+|---|---|---|
+| `DATA_COLLECTION_INTERVAL` | 50 | Cada cuántos ticks se registran datos |
+| `GLOBAL_AVERAGES_INTERVAL` | 50 | Cada cuántos ticks se recalculan promedios globales |
+| `PARTIAL_SAVE_INTERVAL` | 2000 | Cada cuántos ticks se guarda un respaldo parcial |
+| `FLUSH_CADA_TICKS` | 1000 | Cada cuántos ticks se vuelca el buffer de I/O a disco |
+| `STOP_SIGNAL_FILE` | "DETENER.txt" | Nombre del archivo señal para detener limpiamente |
+| `DIAG_CONTACTOS_INTERVAL` | 0 (apagado) | Diagnóstico de contactos, solo para calibración |
+| `GenerateGraphs` | False | Si se generan gráficas al terminar |
+
+#### 4. Variables de estado (cambian solas durante la corrida — ejemplos, no exhaustivo)
+
+`age`, `recursos`, `satisfactores` (Energy/Security/Social/Esteem), `umbral_*_personal` (arrancan de una fórmula pero luego crecen con `NeedsGrowthFactor`), `episodio_activo`, `contactos_ticks`, `densidad_local`, `muertes_edad_acumuladas`, `cohortes_referencia` (se calcula una vez al inicio y se congela — ni parámetro ni variable de estado corriente, es una "foto" fija).
+
+#### 5. Vestigios / rutas inactivas por defecto (existen en el código, no gobiernan el comportamiento actual)
+
+- `self.hermanos` (lista, nunca se llena — hermanos se detecta por `.parent` compartido)
+- `EsperanzaVida`, `SDVida`, `Natalidad`: heredados de una era anterior del modelo (NetLogo), inertes mientras `MuerteProb=True`
+- `UMBRAL_AMISTAD_NETLOGO`: inerte mientras `UMBRAL_AMISTAD_TIPO="percentil"` (el default)
+- `get_esperanza_vida_efectiva()` completa: reemplazada por la referencia fija (`cohortes_referencia`), solo *fallback* de compatibilidad
+- `ReproduccionSexual=False`, `MuerteNormal=False`: rutas alternas no usadas en el comportamiento por defecto
+
+---
+
+*Pendiente: revisar si faltan hiperparámetros dentro de `_evaluar_destino`, `_motor_busqueda_netlogo` y las fórmulas de FIX-AE/AF que no quedaron capturados aquí — este borrador prioriza `DEFAULT_PARAMS` porque es la lista más fácil de auditar completa.*
 
 
 ---
 
-## Anexo A — Guía de análisis del 21 de julio de 2026
+# ⛔ ZONA HISTÓRICA — NO VIGENTE
+
+> **A partir de aquí todo es material superado.** Los Anexos H1 a H3 son del diseño experimental anterior; el Anexo H4 es la versión previa de esta guía (mismo diseño que el actual, pero desactualizada). No usar para correr simulaciones ni análisis: en H1 a H3 las edades, los escenarios (E1 a E7), los nombres y los menús ya cambiaron. Por ejemplo, el "E8" de estos anexos (transmutación apagada) **no es** el E8 vigente (modo de coetaneidad alternativo). Se conservan completos, sin cambios de contenido, en orden cronológico.
+
+## Anexo H1 — Guía de análisis del 21 de julio de 2026 [HISTÓRICO]
 
 *Origen: `archivo/Guia_Analytics_superada_20260721.md`. Superada: describe el diseño experimental anterior (E1 a E7, código del 21 de julio). Sus propios reportes quedaron invalidados.*
 
@@ -174,6 +314,8 @@ Los reportes generados con códigos anteriores están **invalidados**. El mecani
 
 Congruente con el simulador 20260721:
 
+**Tabla H1-1 — Novedades del analizador del 21 de julio de 2026 (histórica).**
+
 | Cambio | Qué trata |
 |---|---|
 | **Tipos de disolución** | El grafo de red distingue `examigo_olvido` (vínculo enfriado) y `examigo_cupo` (desplazado por cupo Dunbar), con estilo y leyenda propios. |
@@ -181,6 +323,8 @@ Congruente con el simulador 20260721:
 | **PI-red nuevo** | `analizar_dinamica_amistades`: cuantifica formación vs. disolución por causa (olvido/cupo) y la razón disolución/formación como indicador de equilibrio. Genera `PIred_dinamica_amistades.png`. |
 
 Correcciones heredadas de 20260716, aún vigentes:
+
+**Tabla H1-2 — Correcciones heredadas del 16 de julio de 2026 (histórica).**
 
 | Fix | Qué corrige |
 |---|---|
@@ -219,6 +363,8 @@ estadisticas_completas_*.csv  →  E1_25_estadisticas.csv
 
 ##### Validez de cada PI en carpeta individual
 
+**Tabla H1-3 — Validez de cada pregunta de investigación en una carpeta individual, diseño anterior (histórica).**
+
 | PIs | Estado |
 |---|---|
 | P1, P2, P3, P4, P10, P11, P12, P14 | ✅ Válidos |
@@ -234,6 +380,8 @@ estadisticas_completas_*.csv  →  E1_25_estadisticas.csv
 ---
 
 #### FASE 2 — Merges (Modo 2)
+
+**Tabla H1-4 — Combinaciones de carpetas (merges) y preguntas que responden, diseño anterior (histórica).**
 
 | Merge | Responde |
 |---|---|
@@ -264,6 +412,8 @@ print(f"U={stat:.1f}, p={p:.4f}")
 - **Nivel B** (n=5): E4, E5, E6 → solo magnitud del efecto.
 
 ##### Métricas clave
+
+**Tabla H1-5 — Métricas clave para comparar escenarios, diseño anterior (histórica).**
 
 | Columna | Mide |
 |---|---|
@@ -300,7 +450,7 @@ print("examigo_cupo  :", (d['tipo']=='examigo_cupo').sum())
 
 ---
 
-## Anexo B — Checklist de simulaciones del 21 de julio de 2026
+## Anexo H2 — Checklist de simulaciones del 21 de julio de 2026 [HISTÓRICO]
 
 *Origen: `docs/Checklist_Simulaciones.md`. Superado: es el plan de corridas del diseño anterior (cinco edades, 50 simulaciones por corrida).*
 
@@ -322,6 +472,8 @@ Fijo en TODAS: densidad Sec=30 / Soc=20 (Enter), `DIAG_CONTACTOS_INTERVAL=0`, `L
 ---
 
 #### Las corridas
+
+**Tabla H2-1 — Corridas del experimento anterior (E1 a E8) y sus parámetros (histórica).**
 
 | # | Hecha | Escenario | KillSwitch | ConcResources | ConcStart | Normalización (menú) | Transmut. |
 |---|-------|---|---|---|---|---|---|
@@ -379,7 +531,7 @@ Debe verse `amigo` con tick>0. `dir relaciones_S*.csv` debe salir vacío. Una ca
 
 ---
 
-## Anexo C — Guía de escenarios de simulación del 21 de julio de 2026
+## Anexo H3 — Guía de escenarios de simulación del 21 de julio de 2026 [HISTÓRICO]
 
 *Origen: `archivo/Guia_Escenarios_Simulacion.md`. Superada: describe los escenarios E1 a E7 del diseño anterior; los vigentes son E1 a E5, E8 y E9.*
 
@@ -405,6 +557,8 @@ Razones del cambio demográfico:
 
 #### Cambios clave de esta versión (16–21 jul 2026)
 
+**Tabla H3-1 — Cambios clave de la versión del 21 de julio de 2026 (histórica).**
+
 | Bloque | Qué trata |
 |---|---|
 | **FIX-A…E** | Registro de amistades iniciales, MAX_TICKS real, merge de huérfanos. |
@@ -421,6 +575,8 @@ Razones del cambio demográfico:
 #### Parámetros nuevos del mecanismo social
 
 Todos viven en `DEFAULT_PARAMS` y están en el menú interactivo (params 38–49).
+
+**Tabla H3-2 — Parámetros nuevos del mecanismo social, versión del 21 de julio (histórica).**
 
 | Parámetro | Default | Qué controla |
 |---|---|---|
@@ -439,6 +595,8 @@ Todos viven en `DEFAULT_PARAMS` y están en el menú interactivo (params 38–49
 ---
 
 #### Tabla de escenarios (OFAT, 100 simulaciones)
+
+**Tabla H3-3 — Escenarios del experimento anterior: parámetros y réplicas (histórica).**
 
 | Escenario | KillSwitch | ConcentratedResources | ConcentratedStart | normalizacion_tipo | Réplicas |
 |---|---|---|---|---|---|
@@ -472,6 +630,8 @@ Un horizonte fijo hace además que las corridas sean **comparables entre sí**, 
 **1. Editar `DEFAULT_PARAMS`** según la tabla de escenarios, más el criterio de paro de arriba.
 
 **2. Menú interactivo:**
+
+**Tabla H3-4 — Respuestas del menú interactivo para una corrida, diseño anterior (histórica).**
 
 | Prompt | Valor |
 |---|---|
@@ -540,6 +700,8 @@ Antes de las 100 de producción, para verificar el mecanismo:
 
 #### Salidas por carpeta
 
+**Tabla H3-5 — Archivos de salida por carpeta y para qué sirve cada uno (histórica).**
+
 | Archivo | Uso |
 |---|---|
 | `datos_simulacion_ACUMULADO_*.csv` | Series de tiempo — fuente principal |
@@ -568,104 +730,7 @@ Estimación: variable según horizonte de ticks y tamaño poblacional.
 
 ---
 
-## Anexo D — Glosario de parámetros, hiperparámetros y variables (6 de septiembre de 2026)
-
-*Origen: `docs/Glosario_Parametros_Hiperparametros.md`. Vigente como primer borrador. Copia al 6 de septiembre; la versión viva es `docs/Glosario_Parametros_Hiperparametros.md`.*
-
-### Glosario de parámetros, hiperparámetros y variables — Simulador Maslow ABM
-
-**Primer borrador — 6 sep 2026.** Cubre `DEFAULT_PARAMS` completo (`programas/20260729_MaslowSimulacion_optimizado.py`, líneas 637-1081) más los "hiperparámetros escondidos" (constantes fijas dentro de funciones, no expuestas como parámetro) que han salido en la investigación de esta sesión. No es exhaustivo para variables de estado (hay decenas por agente) — esas se listan solo como ejemplo en la categoría 4.
-
-#### Cómo usar este glosario
-
-- **Parámetro**: algo que decides antes de correr la simulación, para definir *qué experimento* estás corriendo (ej. cuántos agentes, si hay recursos concentrados). Cambiarlo cambia la pregunta que estás haciendo.
-- **Hiperparámetro**: algo que decides antes de correr, pero que ajusta *cómo funciona por dentro* un mecanismo (ej. qué tan rápido crecen los umbrales de satisfacción). Cambiarlo no cambia la pregunta, cambia la respuesta que da el mismo mecanismo.
-- La frontera entre ambos no siempre es nítida — algunos parámetros de diseño (los interruptores FIX-*) funcionan casi como hiperparámetros de "qué mecanismo usar", y se marcan como tal.
-
----
-
-#### 1. Parámetros experimentales (definen el escenario)
-
-| Nombre | Default | Qué define |
-|---|---|---|
-| `N_AGENTS` | 100 | Población fundadora inicial |
-| `GridSize` | 30 | Tamaño del mundo (30×30 celdas) |
-| `RecursosNoRenovables` | 1000 | Recursos totales no renovables al inicio |
-| `MAX_TICKS` / `LIMIT_BY_MAX_TICKS` | 3000 / True | Límite de duración de la corrida |
-| `edad_objetivo` (arg. de función, no en el dict) | 40.0 | Edad promedio inicial de la población |
-| `KillSwitch` | True | Extracción competitiva entre agentes activada/desactivada |
-| `ConcentratedStart` | False | Agentes concentrados o dispersos al iniciar |
-| `ConcentratedResources` | False | Recursos concentrados o dispersos en el mapa |
-| `normalizacion_tipo` (arg. de función) | "promedios" | Cómo se normalizan los factores: promedios / máximos / percentiles |
-| `HAZARD_DISPARO_MODO` | "directa" | Cómo se sortea el evento de muerte/reproducción (4 modos, ver comentario en código) |
-| `COETANEIDAD_MODO` | "bandas_comoda" | Cómo se combinan las 3 referencias (semilla/cohorte-anterior/población-actual) — 8 modos probados |
-| `FIX_AE_MORTALIDAD_LOGISTICA` | False | Muerte por logística sobre razones (True) vs. ranking por cuantiles (False) |
-| `FIX_AF_REPRODUCCION_LOGISTICA` | False | Igual que AE, para reproducción |
-| `FIX_AD_REPRO_RESTRINGIDA_EDAD` | False | Restringir el sorteo de reproducción a agentes en edad reproductiva |
-| `FIX_Y_PROTECCION_ACTIVA` | False | Protección de muerte activa (diseño experimental 2×2 de Tanda 1) |
-| `COSTO_MOVIMIENTO_VECTORIAL` | True | Costo de movimiento vectorial vs. solo Energy (mismo experimento 2×2) |
-| `MUERTE_SOLO_ENERGIA` | False | Mortalidad depende únicamente de energía, no de los 4 satisfactores |
-| `TRANSMUTATION_SWITCH` | True | Permite o no la vía de transmutación de Energy a Security |
-| `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
-| `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
-| `MaxCrias` | 0 | Límite de hijos por agente (0 = sin límite) |
-| `STOCK_INICIAL_FUNDADORES` | 1.0 | Multiplicador de la dote inicial de fundadores vs. nacidos (pensado para un OFAT futuro) |
-
-#### 2. Hiperparámetros de calibración interna (ajustan cómo funciona un mecanismo)
-
-| Nombre | Default | Mecanismo que calibra |
-|---|---|---|
-| `NeedsGrowthFactor` | 1.0E-4 | Qué tan rápido sube el umbral personal de satisfacción al satisfacerse (Escalada Hedónica) |
-| `UMBRAL_INTERACCIONES` | 5 | Umbral fijo de interacciones (solo si `UMBRAL_AMISTAD_TIPO="fijo"`) |
-| `SocialBoost` | 20 | Impulso social por interacción |
-| `disminucion` | 0.05 | Tasa de disminución de recursos/costo |
-| `energiaminima` | 10 | Energía mínima base (`e_min`), define los umbrales personales iniciales |
-| `prob_ruleta` | 0.1 | Probabilidad de la "ruleta rusa" de muerte ≥100 años |
-| `MAX_CONTACTOS` | 100 | Tamaño del buffer de memoria de contactos (ventana móvil, ver conversación sobre "memoria") |
-| `UMBRAL_AMISTAD_PERCENTIL` / `_MINIMO` | 90 / 2 | Umbral emergente para formar amistad |
-| `AMISTAD_OLVIDO_PERCENTIL` / `_TICKS` | 10 / 365 | Umbral para perder una amistad |
-| `CUPO_AMISTAD_DECILES` | 10 | Tramos para calcular el cupo de amigos tipo Dunbar |
-| `AMISTAD_GRACIA_TICKS` / `_FRAC` | 90 / 0.10 | Periodo de gracia antes de aplicar cupo/olvido |
-| `CUPO_RECORTE_POR_CICLO` | 1 | Cuántos amigos se recortan por ciclo al exceder el cupo |
-| `RUTAS_A_EVALUAR` | 3 | Cuántos destinos candidatos reciben evaluación detallada |
-| `UMBRAL_MUERTES_KAPLAN_MEIER` | 15 | Muertes acumuladas para pasar de "Fase Inicial" a "Fase Dinámica" en `get_esperanza_vida_efectiva` (función ya no gobierna el comportamiento activo, ver nota abajo) |
-| `DENSITY_RADIUS` | 3 | Radio para calcular densidad local |
-| `DENSITY_PENALTY_SECURITY_MAX` / `_SOCIAL_MAX` | 30.0 / 20.0 | Penalización máxima por hacinamiento |
-| `DENSITY_SPEED_REDUCTION_MAX` | 0.4 | Reducción máxima de velocidad por hacinamiento |
-| **`peso_inicial` / `peso_muertes`** *(no está en `DEFAULT_PARAMS` — hardcoded en `get_esperanza_vida_efectiva`, línea ~8606)* | 0.3 / 0.7 | Mezcla entre referencia inicial y promedio histórico de muertes — el precedente de "memoria" discutido, hoy sin efecto real (función bypaseada) |
-| **Factores de vínculo** *(hardcoded en `interact()` y `_evaluar_destino()`)* | ninguno=1.0×, amigos=1.5×, hermanos=1.75×, padre/hijo=2.0× | Cuánto pesa cada tipo de relación en transferencias e interacciones |
-
-#### 3. Parámetros de infraestructura (no cambian el modelo, cambian cómo se ejecuta/registra)
-
-| Nombre | Default | Qué controla |
-|---|---|---|
-| `DATA_COLLECTION_INTERVAL` | 50 | Cada cuántos ticks se registran datos |
-| `GLOBAL_AVERAGES_INTERVAL` | 50 | Cada cuántos ticks se recalculan promedios globales |
-| `PARTIAL_SAVE_INTERVAL` | 2000 | Cada cuántos ticks se guarda un respaldo parcial |
-| `FLUSH_CADA_TICKS` | 1000 | Cada cuántos ticks se vuelca el buffer de I/O a disco |
-| `STOP_SIGNAL_FILE` | "DETENER.txt" | Nombre del archivo señal para detener limpiamente |
-| `DIAG_CONTACTOS_INTERVAL` | 0 (apagado) | Diagnóstico de contactos, solo para calibración |
-| `GenerateGraphs` | False | Si se generan gráficas al terminar |
-
-#### 4. Variables de estado (cambian solas durante la corrida — ejemplos, no exhaustivo)
-
-`age`, `recursos`, `satisfactores` (Energy/Security/Social/Esteem), `umbral_*_personal` (arrancan de una fórmula pero luego crecen con `NeedsGrowthFactor`), `episodio_activo`, `contactos_ticks`, `densidad_local`, `muertes_edad_acumuladas`, `cohortes_referencia` (se calcula una vez al inicio y se congela — ni parámetro ni variable de estado corriente, es una "foto" fija).
-
-#### 5. Vestigios / rutas inactivas por defecto (existen en el código, no gobiernan el comportamiento actual)
-
-- `self.hermanos` (lista, nunca se llena — hermanos se detecta por `.parent` compartido)
-- `EsperanzaVida`, `SDVida`, `Natalidad`: heredados de una era anterior del modelo (NetLogo), inertes mientras `MuerteProb=True`
-- `UMBRAL_AMISTAD_NETLOGO`: inerte mientras `UMBRAL_AMISTAD_TIPO="percentil"` (el default)
-- `get_esperanza_vida_efectiva()` completa: reemplazada por la referencia fija (`cohortes_referencia`), solo *fallback* de compatibilidad
-- `ReproduccionSexual=False`, `MuerteNormal=False`: rutas alternas no usadas en el comportamiento por defecto
-
----
-
-*Pendiente: revisar si faltan hiperparámetros dentro de `_evaluar_destino`, `_motor_busqueda_netlogo` y las fórmulas de FIX-AE/AF que no quedaron capturados aquí — este borrador prioriza `DEFAULT_PARAMS` porque es la lista más fácil de auditar completa.*
-
----
-
-## Anexo E — Guía para la fase de análisis del 10 de septiembre de 2026
+## Anexo H4 — Guía para la fase de análisis del 10 de septiembre de 2026 [HISTÓRICO]
 
 *Origen: `archivo/Guia_Analisis_superada_20260910.md`. Superada por esta guía: sus preguntas y escenarios siguen valiendo, pero no incluye el estado actual ni las correcciones de fines de septiembre.*
 
@@ -732,6 +797,8 @@ C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1
 ##### Paso 4 — Qué significan los siete escenarios
 
 Para entender las comparaciones que siguen, esto es lo que cambia entre un escenario y otro (todos parten del mismo escenario base, el Escenario 1, y cada uno de los demás le cambia una sola cosa):
+
+**Tabla H4-1 — Escenarios vigentes al 10 de septiembre de 2026, copia de la Tabla G2 (histórica).**
 
 | Escenario | Qué tiene distinto respecto al Escenario 1 (la línea base) |
 |---|---|
