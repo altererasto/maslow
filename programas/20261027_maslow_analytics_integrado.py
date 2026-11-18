@@ -1,3 +1,20 @@
+# 20261027 (petición del usuario) — Renombrado de 20260721 a 20261027 para que la fecha del
+#   archivo concuerde con su última modificación. Cambios acumulados desde el 20260721 que
+#   motivan el nuevo nombre:
+#   - Modo 3 (--ofat --raiz <carpeta>): verificación de integridad contra el plan, consolidación
+#     (ofat_consolidar), prueba de reproducibilidad (ofat_reproducibilidad), diagnóstico ligero
+#     por bloque y preguntas P21-P30 (ofat_comparar_vs_base). Sustituye a OFAT_posproceso.py y a
+#     los scripts sueltos ofat_comparaciones.py / efecto_hacinamiento_E11_vs_E1.py (borrados):
+#     "todo proceso de análisis debe estar en el analytics".
+#   - P21-P30: una pregunta de investigación por cada escenario OFAT (E2-E11) contra la línea
+#     base E1, en nueve variables (población, muertes, nacimientos, Gini, autorrealizados,
+#     desigualdad relacional, seguridad, social, esperanza de vida), con Mann-Whitney + Holm.
+#   - ofat_consolidar() reescrito para leer esas variables directo de resultado.json (ya las
+#     trae calculadas) en vez de reabrir CSVs; solo esperanza de vida y el tick de colapso de
+#     seguridad siguen necesitando un CSV.
+#   Probado de extremo a extremo contra las 1,547 corridas reales del lote
+#   06_OFAT_definitivo_con_penalizacion_hacinamiento (0 fallas, 270 comparaciones P21-P30).
+#
 # 20260707 CG438600 — Ajustes de compatibilidad con optimizaciones del simulador (OPT-1..OPT-12):
 #   - COLUMN_MAPPING: agrega Rm_calculado, Rr_calculado (nombres sin unicode) como aliases.
 #   - _leer_csv_robusto: ya usa comment='#' para ignorar encabezados de metadatos.
@@ -52,6 +69,7 @@ import re
 import math
 import warnings
 import hashlib
+import json
 import unicodedata
 from datetime import datetime
 from collections import defaultdict
@@ -444,6 +462,21 @@ def encontrar_archivo(patron, directorio='.'):
     return archivos[0]
 
 
+def _leer_parametros_tolerante(ruta):
+    """
+    20261014: `parametros_simulacion_S*.csv` trae descripciones con comas sin comillas; pandas falla con
+    'Error tokenizing data'. Se parte cada línea en a lo más (n_columnas − 1) comas.
+    """
+    with open(ruta, encoding='utf-8-sig', errors='replace') as f:
+        lineas = [ln.rstrip('\r\n') for ln in f if ln.strip() and not ln.lstrip().startswith('#')]
+    if len(lineas) < 2:
+        return pd.DataFrame()
+    cols = lineas[0].split(',')
+    filas = [ln.split(',', len(cols) - 1) for ln in lineas[1:]]
+    filas = [r + [''] * (len(cols) - len(r)) for r in filas]
+    return pd.DataFrame(filas, columns=cols)
+
+
 def _cargar_individuales(prefijo, directorio='.'):
     """
     20260326 — Carga y concatena archivos individuales por simulación
@@ -464,6 +497,14 @@ def _cargar_individuales(prefijo, directorio='.'):
     patron = os.path.join(directorio, f"{prefijo}_S*.csv")
     archivos = sorted(glob.glob(patron))
     if not archivos:
+        # 20261021: un lote OFAT trae una subcarpeta por corrida (no los CSV sueltos
+        # en la raiz) -- sin esto, cargar_datos() fallaba con "No se encontraron
+        # archivos" en cualquier carpeta que no fuera la de una sola corrida.
+        # Mismo criterio de busqueda recursiva que ya usaba _encontrar_corridas()
+        # para el diagnostico ligero.
+        archivos = sorted(glob.glob(os.path.join(directorio, '**', f"{prefijo}_S*.csv"),
+                                     recursive=True))
+    if not archivos:
         return pd.DataFrame(), 0, 0
 
     frames = []
@@ -471,14 +512,14 @@ def _cargar_individuales(prefijo, directorio='.'):
 
     for ruta in archivos:
         try:
-            df = _leer_csv_robusto(ruta)
+            df = _leer_parametros_tolerante(ruta) if prefijo == 'parametros_simulacion' else _leer_csv_robusto(ruta)
             if df.empty:
                 continue
 
             nombre = os.path.basename(ruta)
-            # Extraer sim_id y timestamp del nombre:
-            # formato: {prefijo}_S{sim_id}_{timestamp}.csv
-            m = re.search(r'_S(\d+)_(\d+)\.csv$', nombre)
+            # Extraer sim_id y etiqueta del nombre:
+            # formato: {prefijo}_S{sim_id}_{timestamp o etiqueta de corrida}.csv  (20261014: acepta etiquetas)
+            m = re.search(r'_S(\d+)_(.+)\.csv$', nombre)
             if m:
                 sim_id_str  = m.group(1)   # ej. "0001"
                 timestamp   = m.group(2)   # ej. "20260318225344"
@@ -562,6 +603,11 @@ def cargar_datos(directorio='.'):
         # no solo conteos brutos de muertes. Opcional: corridas anteriores a
         # esta instrumentación no lo tienen.
         ('exposicion_edad', 'exposicion_edad', 'exposicion_edad',                False),
+        # 20261014: tipo de cada parche (renovable / no renovable), para P9 con recursos dispersos
+        ('parches_tipo', 'parches_tipo', 'parches_tipo',                          False),
+        # 20261118: agentes_foto ya no se carga aquí. P39 (homofilia_corrida) lo lee por corrida
+        # directamente de cada carpeta, junto con trayectos y regalos_menores, que serían
+        # demasiado grandes para concatenar en memoria sobre todo el lote.
     ]
 
     for clave, prefijo, nombre_legible, requerido in TIPOS:
@@ -1429,7 +1475,22 @@ def analizar_parches_top5_tipo_recurso(datos, resultados):
         return 'Desconocido'
 
     df = df.copy()
-    df['Tipo_Recurso'] = df.apply(tipo_recurso, axis=1)
+    # 20261014: con recursos dispersos no se puede inferir el tipo por la posición ('Desconocido' al 100%). Si la corrida trae
+    # `parches_tipo_S*.csv` (Parche_X, Parche_Y, Tipo) se usa ese registro; si no, el comportamiento anterior.
+    _pt = datos.get('parches_tipo', pd.DataFrame())
+    if _pt is not None and not _pt.empty:
+        _c = {str(c).lower(): c for c in _pt.columns}
+        if all(k in _c for k in ('simulacion_id', 'parche_x', 'parche_y', 'tipo')):
+            _pt = _pt.rename(columns={_c['simulacion_id']: 'Simulacion_ID', _c['parche_x']: 'Parche_X',
+                                      _c['parche_y']: 'Parche_Y', _c['tipo']: 'Tipo_Registrado'})
+            _pt['Simulacion_ID'] = _pt['Simulacion_ID'].astype(str)
+            df['Simulacion_ID'] = df['Simulacion_ID'].astype(str)
+            df = df.merge(_pt[['Simulacion_ID', 'Parche_X', 'Parche_Y', 'Tipo_Registrado']].drop_duplicates(),
+                          on=['Simulacion_ID', 'Parche_X', 'Parche_Y'], how='left')
+    if 'Tipo_Registrado' in df.columns:
+        df['Tipo_Recurso'] = df['Tipo_Registrado'].fillna('Sin_recurso')
+    else:
+        df['Tipo_Recurso'] = df.apply(tipo_recurso, axis=1)
     top5 = df[df['Es_Top_5'] == 1]
     no_top5 = df[df['Es_Top_5'] == 0]
     if top5.empty:
@@ -1733,8 +1794,14 @@ def analizar_killswitch_extractores(datos, resultados):
     guardar_grafica(fig, 'P13_killswitch_extractores.png')
     ks_t = por_ks[por_ks['KillSwitch'] == True]
     ks_f = por_ks[por_ks['KillSwitch'] == False]
-    dur_t = ks_t['Tick_Med'].values[0] if len(ks_t) > 0 else 0
-    dur_f = ks_f['Tick_Med'].values[0] if len(ks_f) > 0 else 0
+    if len(ks_t) == 0 or len(ks_f) == 0:
+        # 20261014: sin los dos grupos no hay comparación (antes daba 'COLAPSO MÁS RÁPIDO (0 vs 3650)' con un grupo vacío)
+        presente = 'KillSwitch=True' if len(ks_t) else 'KillSwitch=False'
+        agregar_resultado(resultados, 'P13', '¿KillSwitch genera extractores o colapso?',
+                          f'Sin comparación: todas las corridas tienen {presente}', None)
+        return
+    dur_t = ks_t['Tick_Med'].values[0]
+    dur_f = ks_f['Tick_Med'].values[0]
     concl = "COLAPSO MÁS RÁPIDO" if dur_t < dur_f else "MAYOR DURACIÓN"
     agregar_resultado(resultados, 'P13', '¿KillSwitch genera extractores o colapso?',
                       f'KS=True → {concl} ({dur_t:.0f} vs {dur_f:.0f} ticks)',
@@ -1832,6 +1899,12 @@ def analizar_recursos_concentrados_desigualdad(datos, resultados):
                         boxprops=dict(facecolor='lightblue'), medianprops=dict(color='red'))
     _caption(fig, pregunta='¿Los recursos concentrados producen mayor desigualdad?', desc='Comparacion del indice Gini segun distribucion de recursos concentrada vs aleatoria.')
     guardar_grafica(fig, 'P15_recursos_concentrados_desigualdad.png')
+    if len(conc) == 0 or len(disp) == 0:
+        # 20261014: con un grupo vacío el Gini del grupo ausente salía 0 y concluía 'mayor desigualdad con dispersos'
+        presente = 'recursos concentrados' if len(conc) else 'recursos dispersos'
+        agregar_resultado(resultados, 'P15', '¿Recursos conc. → mayor desigualdad?',
+                          f'Sin comparación: todas las corridas tienen {presente}', None)
+        return
     mayor = "concentrados" if g_c > g_d else "dispersos"
     agregar_resultado(resultados, 'P15', '¿Recursos conc. → mayor desigualdad?',
                       f'Mayor desigualdad con {mayor}. Gini: conc={g_c:.4f}, disp={g_d:.4f}',
@@ -1842,7 +1915,13 @@ def analizar_densidad_anticonceptivo(datos, resultados):
     """
     P16: ¿La densidad actúa como anticonceptivo?
     Fuente: datos_simulacion_ACUMULADO
-    Columnas: Densidad_Promedio, Nacimientos_30ticks, Penalizacion_Security_Prom, Simulacion_ID
+    Columnas: Densidad_Promedio, Nacimientos_30ticks, Seguridad_avg, Social_avg, Simulacion_ID
+
+    20261021: Penalizacion_Security_Prom/Penalizacion_Social_Prom son un reporte historico
+    (exceso_densidad * density_penalty_*_max) que, desde el fix de hacinamiento del 15 oct 2026
+    (DENSIDAD_PENALIZA_SATISFACTORES), quedó desconectado del castigo que de verdad se resta a los
+    satisfactores (ver _aplicar_efectos_densidad en el simulador). Se usan aquí Seguridad_avg y
+    Social_avg -- los satisfactores reales -- en vez de ese proxy.
     """
     print("─" * 50)
     print("P16: Densidad como anticonceptivo")
@@ -1860,24 +1939,43 @@ def analizar_densidad_anticonceptivo(datos, resultados):
     r, p = spearmanr(df_l['Densidad_Promedio'], df_l['Nacimientos_30ticks'])
     print(f"   r={r:.3f}, p={p:.4f}")
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    fig.suptitle('P16: Densidad y Nacimientos', fontsize=13, fontweight='bold')
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+    fig.suptitle('P16: Densidad, Nacimientos y Satisfactores', fontsize=13, fontweight='bold')
     axes[0].scatter(df_l['Densidad_Promedio'], df_l['Nacimientos_30ticks'], alpha=0.2, s=5)
     axes[0].set_xlabel('Densidad promedio')
     axes[0].set_ylabel('Nacimientos 30 ticks')
     axes[0].set_title(f'r={r:.3f}')
-    if 'Penalizacion_Security_Prom' in df.columns:
-        df_p = df[['Penalizacion_Security_Prom', 'Nacimientos_30ticks']].dropna()
-        if len(df_p) > 5:
-            r2, _ = spearmanr(df_p['Penalizacion_Security_Prom'], df_p['Nacimientos_30ticks'])
-            axes[1].scatter(df_p['Penalizacion_Security_Prom'], df_p['Nacimientos_30ticks'],
-                            alpha=0.2, s=5, color='orange')
-            axes[1].set_title(f'PenSeg vs Nac: r={r2:.3f}')
-    _caption(fig, pregunta='¿La densidad poblacional frena la reproduccion?', desc='Scatter densidad vs nacimientos. Correlacion de Spearman por simulacion.')
+
+    r_seg = r_soc = None
+    if 'Seguridad_avg' in df.columns:
+        df_s = df[['Densidad_Promedio', 'Seguridad_avg']].dropna()
+        df_s = df_s[df_s['Densidad_Promedio'] > 0]
+        if len(df_s) > 5:
+            r_seg, _ = spearmanr(df_s['Densidad_Promedio'], df_s['Seguridad_avg'])
+            axes[1].scatter(df_s['Densidad_Promedio'], df_s['Seguridad_avg'], alpha=0.2, s=5, color='orange')
+            axes[1].set_xlabel('Densidad promedio')
+            axes[1].set_ylabel('Seguridad (satisfactor real)')
+            axes[1].set_title(f'Densidad vs Seguridad: r={r_seg:.3f}')
+    if 'Social_avg' in df.columns:
+        df_so = df[['Densidad_Promedio', 'Social_avg']].dropna()
+        df_so = df_so[df_so['Densidad_Promedio'] > 0]
+        if len(df_so) > 5:
+            r_soc, _ = spearmanr(df_so['Densidad_Promedio'], df_so['Social_avg'])
+            axes[2].scatter(df_so['Densidad_Promedio'], df_so['Social_avg'], alpha=0.2, s=5, color='green')
+            axes[2].set_xlabel('Densidad promedio')
+            axes[2].set_ylabel('Social (satisfactor real)')
+            axes[2].set_title(f'Densidad vs Social: r={r_soc:.3f}')
+
+    _caption(fig, pregunta='¿La densidad poblacional frena la reproduccion y castiga los satisfactores reales?',
+             desc='Scatter densidad vs nacimientos, seguridad y social (satisfactores reales, no el proxy historico de reporte). Correlacion de Spearman por simulacion.')
     guardar_grafica(fig, 'P16_densidad_anticonceptivo.png')
     efecto = "SUPRIME" if r < -0.2 else ("INCREMENTA" if r > 0.2 else "NO AFECTA")
-    agregar_resultado(resultados, 'P16', '¿Densidad frena reproducción?',
-                      f'Densidad {efecto} nacimientos (r={r:.3f})', r, 'Spearman r')
+    detalle = f'Densidad {efecto} nacimientos (r={r:.3f})'
+    if r_seg is not None:
+        detalle += f'; densidad-seguridad r={r_seg:.3f}'
+    if r_soc is not None:
+        detalle += f'; densidad-social r={r_soc:.3f}'
+    agregar_resultado(resultados, 'P16', '¿Densidad frena reproducción?', detalle, r, 'Spearman r')
 
 
 def analizar_oscilacion_lotka_volterra(datos, resultados):
@@ -2152,6 +2250,12 @@ def analizar_mortalidad_neonatal_linajes_fertiles(datos, resultados):
     axes[1].legend()
     _caption(fig, pregunta='¿Los linajes mas fertiles tienen menor mortalidad neonatal?', desc='Scatter descendencia total del fundador vs tasa de mortalidad neonatal del linaje.')
     guardar_grafica(fig, 'P20_mortalidad_neonatal_linajes.png')
+    if not (np.isfinite(r) and np.isfinite(p)):
+        # 20261014: sin variación (p. ej. E7, donde solo se muere por falta de energía y la tasa neonatal es 0) la
+        # correlación no está definida; antes se informaba como 'no significativa (r=nan)'
+        agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
+                          f'Correlación indefinida (sin variación en la tasa neonatal). Tasa media={media_tasa:.3f}', None)
+        return
     sig = "significativa" if p < 0.05 else "no significativa"
     agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
                       f'Correlación {sig} (r={r:.3f}, p={p:.4f}). Tasa media={media_tasa:.3f}',
@@ -2258,11 +2362,11 @@ def run_validacion_demografica(df_sim, census_data=None):
         census_data = _load_mock_census_data()
 
     # Detectar columnas etarias con sus nombres exactos del simulador
-    COL_0_14 = next((c for c in ['Poblacion_0_14', 'Tortugas_0_14', 'tortugas_0-14']
+    COL_0_14 = next((c for c in ['Poblacion_0_14', 'Tortugas_0_14', 'tortugas_0-14', 'Tortugas_0-14']
                      if c in df_sim.columns), None)
-    COL_15_64 = next((c for c in ['Poblacion_15_64', 'Tortugas_15_64', 'tortugas_15-64']
+    COL_15_64 = next((c for c in ['Poblacion_15_64', 'Tortugas_15_64', 'tortugas_15-64', 'Tortugas_15-64']
                       if c in df_sim.columns), None)
-    COL_65 = next((c for c in ['Poblacion_65_mas', 'Tortugas_65_mas', 'tortugas_65+']
+    COL_65 = next((c for c in ['Poblacion_65_mas', 'Tortugas_65_mas', 'tortugas_65+', 'Tortugas_65+']
                    if c in df_sim.columns), None)
 
     if not all([COL_0_14, COL_15_64, COL_65]):
@@ -2328,6 +2432,31 @@ def run_validacion_demografica(df_sim, census_data=None):
     return pd.DataFrame(resultados_val) if resultados_val else None
 
 
+def _aristas_vigentes(df_s):
+    """
+    20261014: red vigente al final de una simulación a partir del registro de eventos `relaciones`:
+    los vínculos 'padre'/'hermano' son fijos; 'amigo' agrega la arista y 'examigo_*' la quita. Antes se usaban solo los
+    eventos del último tick (unos pocos vínculos que forman una clique: densidad 1.0) y el dibujo pintaba todo el historial.
+    Devuelve {(origen, destino): tipo}. Incluye a agentes ya fallecidos (el registro no trae sus muertes).
+    """
+    col_t = 'Tick' if 'Tick' in df_s.columns else ('tick' if 'tick' in df_s.columns else None)
+    c_o = 'Origen' if 'Origen' in df_s.columns else 'source'
+    c_d = 'Destino' if 'Destino' in df_s.columns else 'target'
+    d = df_s.sort_values(col_t) if col_t else df_s
+    tipos = d['tipo'].fillna('amigo').astype(str).str.lower().str.strip() if 'tipo' in d.columns else pd.Series('amigo', index=d.index)
+    aristas = {}
+    for u, v, tp in zip(d[c_o].astype(str), d[c_d].astype(str), tipos):
+        clave = (u, v) if u <= v else (v, u)
+        if tp.startswith('examigo'):
+            if aristas.get(clave) == 'amigo':
+                del aristas[clave]
+        elif tp == 'amigo':
+            aristas.setdefault(clave, 'amigo')
+        else:
+            aristas[clave] = tp
+    return aristas
+
+
 def run_network_analysis(df_relaciones, sim_ids):
     """
     Análisis de redes sociales por simulación.
@@ -2349,21 +2478,31 @@ def run_network_analysis(df_relaciones, sim_ids):
     network_results = {}
     for sim_id in tqdm(sim_ids, desc="Redes", unit="sim"):
         df_s = df_relaciones[df_relaciones['Simulacion_ID'] == sim_id].copy()
-        max_tick = df_s['Tick'].max()
-        df_red = df_s[df_s['Tick'] == max_tick]
-        if df_red.empty:
+        if df_s.empty:
             continue
         try:
-            G = nx.from_pandas_edgelist(df_red, source='Origen', target='Destino',
-                                         create_using=nx.Graph())
+            G = nx.Graph()
+            G.add_edges_from(_aristas_vigentes(df_s).keys())  # 20261014: red vigente, no los eventos del último tick
             if G.number_of_nodes() == 0:
                 continue
             dc = nx.degree_centrality(G)
+            # 20261101 (rescate, petición del usuario): la centralidad por agente ya se calculaba
+            # (serie `dc`) pero se descartaba — solo se guardaba el promedio de densidad y
+            # modularidad del lote. Se agrega el Gini de esa serie (misma fórmula que la
+            # desigualdad de visitas, c. línea 1558) como medida de qué tan concentrada está la
+            # red en pocos agentes "hub", sin necesitar una nueva corrida: los datos ya existen
+            # en relaciones_ACUMULADO.
+            valores = np.sort(np.array(list(dc.values()), dtype=float))
+            n_dc = len(valores)
+            total_dc = valores.sum()
+            gini_centralidad = ((n_dc + 1 - 2 * np.sum(np.cumsum(valores)) / total_dc) / n_dc
+                                 if total_dc > 0 and n_dc > 0 else 0.0)
             network_results[sim_id] = {
                 'nodes': G.number_of_nodes(),
                 'edges': G.number_of_edges(),
                 'density': nx.density(G),
                 'avg_clustering': nx.average_clustering(G),
+                'gini_centralidad': gini_centralidad,
                 'metrics': pd.Series(dc).sort_values(ascending=False).to_frame('Centralidad_Grado')
             }
         except Exception:
@@ -2385,13 +2524,11 @@ def run_fragility_analysis(df_relaciones, sim_ids):
     fragility = {}
     for sim_id in tqdm(sim_ids, desc="Fragilidad", unit="sim"):
         df_s = df_relaciones[df_relaciones['Simulacion_ID'] == sim_id].copy()
-        max_tick = df_s['Tick'].max()
-        df_red = df_s[df_s['Tick'] == max_tick]
-        if df_red.empty:
+        if df_s.empty:
             continue
         try:
-            G = nx.from_pandas_edgelist(df_red, source='Origen', target='Destino',
-                                         create_using=nx.Graph())
+            G = nx.Graph()
+            G.add_edges_from(_aristas_vigentes(df_s).keys())  # 20261014: red vigente
             if G.number_of_nodes() < 2:
                 continue
             if COMMUNITY_LOUVAIN_AVAILABLE:
@@ -2413,6 +2550,648 @@ def run_fragility_analysis(df_relaciones, sim_ids):
         except Exception:
             continue
     return fragility
+
+
+# ======================================================================
+# P39 — HOMOFILIA POR PATRÓN DE COMPORTAMIENTO (20261118, rediseño acordado con el usuario)
+# ======================================================================
+# Pregunta: ¿los agentes con un mismo patrón de comportamiento terminan conectados entre sí
+# (homofilia) más de lo que daría el azar? Se generaliza el P39 original (solo recursos) a
+# todos los patrones que tienen dato por agente en las salidas del simulador.
+#
+# Por qué cambió respecto a la versión del 20261115 (run_homofilia_recursos, retirada):
+#   1. La red mezclaba amistad con parentesco (_aristas_vigentes incluye 'padre'/'hermano').
+#      Un agente con 8 hijos queda unido a 8 agentes por construcción, lo que fabrica
+#      homofilia en "reproductivos" y probablemente en recursos (hijos parecidos a sus padres).
+#      Ahora se miden por separado: red de amistad y red de parentesco.
+#   2. No había modelo nulo: una asortatividad de 0.08 no dice nada por sí sola. Ahora cada
+#      medición se compara contra P39_N_PERM permutaciones de las etiquetas entre los mismos
+#      agentes vivos (misma red, etiquetas revueltas).
+#   3. Desfase temporal: la etiqueta salía de la última foto del agente pero la red era la
+#      acumulada al final (con amistades ya rotas y agentes muertos). Ahora la red se
+#      reconstruye CADA AÑO (cada fotografía anual de agentes_foto): solo vínculos vigentes en
+#      ese tick (las amistades rotas con 'examigo_*' se quitan) y solo agentes vivos en ese tick
+#      (los que aparecen en la fotografía).
+#   4. La etiqueta de cada agente es la de "la mayor parte de su vida" (petición del usuario):
+#      cada año se compara al agente contra la mediana de la población observada ese mismo año
+#      (mismo principio que bandas_comoda: nunca contra una vara fija) y la etiqueta es la que
+#      tuvo en más de la mitad de sus años. Empates exactos (mitad y mitad) quedan sin etiqueta.
+#
+# Advertencias para la redacción:
+#   - En el simulador no existe ninguna regla de "amistad por parecido": la amistad nace de los
+#     encuentros frecuentes (_calcular_candidatos_contactos, top-5 de contactos sobre el umbral
+#     vigente). Cualquier homofilia es por COINCIDENCIA (agentes en situación parecida
+#     frecuentan los mismos lugares), no por preferencia.
+#   - La etiqueta de toda la vida usa información futura (en el año 2 el agente ya lleva la
+#     etiqueta de toda su vida). Sirve para describir quién terminó junto a quién, no para
+#     afirmar que el estado del momento causó la amistad.
+#   - Ningún patrón es un tipo fijo de agente: son estados que dependen de la necesidad
+#     activa, la edad y los recursos. Por eso se mide la cohorte de nacimiento como control:
+#     si los patrones muestran homofilia parecida a la de la cohorte, puede ser efecto de edad.
+#   - Agentes vivos al final de la corrida: se etiquetan con la parte de vida que alcanzaron.
+# ----------------------------------------------------------------------
+
+P39_DIAS_ANIO = 365
+P39_EDAD_FERTIL = (12.0, 55.0)   # misma ventana que la compuerta de reproducción del simulador (12-55 años)
+P39_EDAD_ADULTA = 12.0           # el simulador separa "menores de 12" del resto (ESTIMA_BONO_ADAPTATIVO, regalos_menores)
+P39_MIN_PERIODOS = 2             # años observados mínimos para asignar etiqueta de vida
+P39_N_PERM = 1000                # permutaciones del modelo nulo por medición
+P39_ANCHO_COHORTE_ANIOS = 5      # ancho de la banda de año de nacimiento (control de edad)
+P39_MAX_CELDAS = 20_000_000      # tope de trabajo por medición (permutaciones x aristas), ver _p39_medir
+P39_UMBRAL_GRANDE_BYTES = 300 * 1024 ** 2   # relaciones > 300 MB = corrida grande (ver p39_homofilia_lote)
+P39_PROCESOS_GRANDES = 1         # medido 20261118: la corrida larga más pesada llega a 8.7 GB de memoria;
+                                 # dos a la vez rozarían los 24 GB de LapGrande
+
+P39_PATRONES = {
+    'recursos':    'Energía por encima/debajo de la mediana de los vivos, la mayor parte de sus años',
+    'tecnologia':  'Factor tecnológico por encima/debajo de la mediana de los vivos, la mayor parte de sus años',
+    'extraccion':  'Parte del tiempo de viaje dirigida a parches (extraer) vs. a otros agentes (interactuar), '
+                   'por encima/debajo de la mediana del año, la mayor parte de sus años',
+    'necesidad':   'Necesidad que tuvo activa más tiempo en su vida (Energía/Seguridad/Social/Estima)',
+    # 20261118: casi todos tienen Seguridad como necesidad dominante (~97% del tiempo de viaje en
+    # corridas de prueba), así que 'necesidad' casi no separa grupos. Este patrón compara CUÁNTO de
+    # su tiempo de viaje dedica cada agente a Seguridad contra los demás vivos del mismo año.
+    'seguridad':   'Parte del tiempo de viaje buscando Seguridad por encima/debajo de la mediana del año, '
+                   'la mayor parte de sus años',
+    'autorrealizacion': 'Autorrealizado la mayor parte de sus años: un año cuenta si la mayor parte de su tiempo '
+                        'de viaje de ese año terminó con el agente autorrealizado (trayectos registra el estado '
+                        'al TERMINAR cada viaje, no a lo largo de él)',
+    'donacion':    'Energía regalada a menores por encima/debajo de la mediana de los adultos del año, '
+                   'la mayor parte de sus años adultos',
+    'reproduccion': 'Hijos nacidos por año vivido en edad fértil (12-55), por encima/debajo de la mediana '
+                    'de los agentes de la corrida que pasaron al menos 2 años en edad fértil',
+    'cohorte':     f'Banda de {P39_ANCHO_COHORTE_ANIOS} años de fecha de nacimiento (control de edad)',
+}
+
+
+def _p39_leer(carpeta, prefijo, columnas):
+    """Lee el CSV {prefijo}_S*.csv de una corrida con solo las columnas pedidas (las que existan)."""
+    arch = sorted(glob.glob(os.path.join(carpeta, f"{prefijo}_S*.csv")))
+    if not arch:
+        return pd.DataFrame()
+    for enc in ('utf-8', 'utf-8-sig', 'latin-1'):
+        try:
+            return pd.read_csv(arch[0], usecols=lambda c: c in columnas, encoding=enc,
+                               comment='#', low_memory=False)
+        except UnicodeDecodeError:
+            continue
+        except Exception:
+            return pd.DataFrame()
+    return pd.DataFrame()
+
+
+_P39_NECESIDADES = ('Energy', 'Security', 'Social', 'Esteem')
+_P39_TAM_BLOQUE = 1_000_000      # filas por bloque al leer archivos grandes (corridas largas: GB por archivo)
+
+
+def _p39_trayectos_por_anio(carpeta):
+    """Resume trayectos_ACUMULADO_S*.csv a una fila por (agente, año) con el tiempo de viaje total,
+    el dirigido a parches, el que terminó autorrealizado y el de cada necesidad. Se lee por bloques
+    porque en las corridas largas el archivo pesa varios GB.
+
+    Repara un defecto de escritura del simulador: cuando el destino es un parche, Destino_ID se
+    escribe como '(21, 24)' SIN comillas, así que la coma interna parte el campo en dos y esa fila
+    trae una columna de más que el encabezado. Leído de forma normal, pandas toma la primera
+    columna como índice y DESALINEA todo el archivo (comprobado 20261118: 'Tick' terminaba con
+    valores de Agente_ID y 'Autorrealizado' con la densidad local). Aquí se lee por posición: las
+    columnas anteriores a Destino_ID no se mueven, y las posteriores se toman una posición más a
+    la derecha en las filas que traen el campo extra.
+
+    Nota: el simulador escribe cada fila al TERMINAR el viaje (Tick = fin del viaje) y
+    Autorrealizado es el estado del agente en ese momento."""
+    arch = sorted(glob.glob(os.path.join(carpeta, "trayectos*_S*.csv")))
+    if not arch:
+        return pd.DataFrame()
+    with open(arch[0], encoding='utf-8', errors='replace') as fh:
+        encabezado = fh.readline().strip().split(',')
+    n = len(encabezado)
+    ix = {c: i for i, c in enumerate(encabezado)}
+    requeridas = ('Tick', 'Agente_ID', 'Necesidad_Activa', 'Tipo_Destino', 'Ticks_Reales', 'Autorrealizado', 'Destino_ID')
+    if not all(c in ix for c in requeridas):
+        return pd.DataFrame()
+    i_d = ix['Destino_ID']
+    if not all(ix[c] < i_d for c in ('Tick', 'Agente_ID', 'Necesidad_Activa', 'Tipo_Destino')):
+        return pd.DataFrame()   # el arreglo por posición supone que estas columnas van antes de Destino_ID
+    i_tr, i_ar = ix['Ticks_Reales'], ix['Autorrealizado']
+    usar = sorted({ix['Tick'], ix['Agente_ID'], ix['Necesidad_Activa'], ix['Tipo_Destino'],
+                   i_tr, i_tr + 1, i_ar, i_ar + 1, n})
+    partes = []
+    lector = pd.read_csv(arch[0], header=None, skiprows=1, names=list(range(n + 1)), usecols=usar,
+                         dtype=str, chunksize=_P39_TAM_BLOQUE, encoding='utf-8', encoding_errors='replace')
+    for b in lector:
+        extra = b[n].notna().to_numpy()
+        tr = np.where(extra, b[i_tr + 1], b[i_tr])
+        ar = np.where(extra, b[i_ar + 1], b[i_ar])
+        d = pd.DataFrame({
+            'Agente_ID': pd.to_numeric(b[ix['Agente_ID']], errors='coerce'),
+            'periodo': pd.to_numeric(b[ix['Tick']], errors='coerce') // P39_DIAS_ANIO,
+        })
+        # Peso = duración del viaje (uno de 0 ticks cuenta como 1 para no desaparecer).
+        d['peso'] = pd.to_numeric(pd.Series(tr, index=b.index), errors='coerce').fillna(0).clip(lower=1)
+        d['a_parche'] = (b[ix['Tipo_Destino']].str.lower() == 'parche') * d['peso']
+        d['ar'] = (pd.Series(ar, index=b.index).astype(str).str.lower() == 'true') * d['peso']
+        nec = b[ix['Necesidad_Activa']]
+        for k in _P39_NECESIDADES:
+            d['nec_' + k] = (nec == k) * d['peso']
+        d = d.dropna(subset=['Agente_ID', 'periodo'])
+        partes.append(d.groupby(['Agente_ID', 'periodo']).sum())
+    if not partes:
+        return pd.DataFrame()
+    t = pd.concat(partes).groupby(level=[0, 1]).sum().reset_index()
+    t[['Agente_ID', 'periodo']] = t[['Agente_ID', 'periodo']].astype(int)
+    return t
+
+
+def _p39_etiqueta_binaria(obs, alta, baja):
+    """obs: DataFrame (periodo, Agente_ID, valor). Cada periodo se compara al agente contra la
+    mediana de los observados en ese periodo (valor > mediana = arriba; empates con la mediana
+    cuentan como 'no arriba'). Periodos sin variación se omiten (no distinguen a nadie).
+    Etiqueta de vida: `alta` si estuvo arriba en más de la mitad de sus periodos válidos,
+    `baja` si en menos de la mitad; exactamente la mitad, o menos de P39_MIN_PERIODOS
+    periodos, queda sin etiqueta."""
+    obs = obs.dropna(subset=['valor'])
+    if obs.empty:
+        return {}
+    g = obs.groupby('periodo')['valor']
+    obs = obs.assign(_med=g.transform('median'), _var=g.transform('nunique'))
+    obs = obs[obs['_var'] > 1]
+    if obs.empty:
+        return {}
+    arriba = (obs['valor'] > obs['_med']).astype(float)
+    res = arriba.groupby(obs['Agente_ID']).agg(['mean', 'size'])
+    res = res[res['size'] >= P39_MIN_PERIODOS]
+    etiquetas = {}
+    for aid, frac in res['mean'].items():
+        if frac > 0.5:
+            etiquetas[int(aid)] = alta
+        elif frac < 0.5:
+            etiquetas[int(aid)] = baja
+    return etiquetas
+
+
+def _p39_etiquetas(foto, nacimientos, tray, donado):
+    """Diccionario {patron: {Agente_ID: etiqueta}} con la etiqueta de vida de cada agente.
+    foto: agentes_foto; nacimientos: Serie {Agente_ID: hijos nacidos durante la corrida};
+    tray: salida de _p39_trayectos_por_anio; donado: Serie {(Agente_ID, periodo): energía regalada}."""
+    et = {}
+    foto = foto.copy()
+    foto['periodo'] = foto['Tick'] // P39_DIAS_ANIO
+
+    # Recursos y tecnología: directo de la fotografía anual.
+    et['recursos'] = _p39_etiqueta_binaria(
+        foto[['periodo', 'Agente_ID']].assign(valor=foto['Energia']), 'alto', 'bajo')
+    col_tec = 'Factor_tec' if 'Factor_tec' in foto.columns else ('Nivel_tec' if 'Nivel_tec' in foto.columns else None)
+    et['tecnologia'] = (_p39_etiqueta_binaria(
+        foto[['periodo', 'Agente_ID']].assign(valor=foto[col_tec]), 'alta', 'baja') if col_tec else {})
+
+    # Cohorte de nacimiento (control de edad): fija para cada agente.
+    nac = (foto['Tick'] - foto['Edad_Anos'] * P39_DIAS_ANIO).groupby(foto['Agente_ID']).median()
+    ancho = P39_ANCHO_COHORTE_ANIOS * P39_DIAS_ANIO
+    et['cohorte'] = {int(a): f"nac_{int(np.floor(t / ancho)) * P39_ANCHO_COHORTE_ANIOS:+d}a"
+                     for a, t in nac.items()}
+
+    # Trayectos: extracción vs. interacción, necesidad dominante, autorrealización.
+    et['extraccion'], et['necesidad'], et['autorrealizacion'], et['seguridad'] = {}, {}, {}, {}
+    if tray is not None and not tray.empty:
+        et['extraccion'] = _p39_etiqueta_binaria(
+            tray[['periodo', 'Agente_ID']].assign(valor=tray['a_parche'] / tray['peso']), 'extractor', 'interactor')
+        et['seguridad'] = _p39_etiqueta_binaria(
+            tray[['periodo', 'Agente_ID']].assign(valor=tray['nec_Security'] / tray['peso']),
+            'mas_seguridad', 'menos_seguridad')
+
+        anios = tray.groupby('Agente_ID')['periodo'].nunique()
+        validos = anios[anios >= P39_MIN_PERIODOS].index
+        cols_nec = ['nec_' + k for k in _P39_NECESIDADES]
+        tot = tray[tray['Agente_ID'].isin(validos)].groupby('Agente_ID')[cols_nec].sum()
+        for aid, fila in tot.iterrows():
+            v = fila.to_numpy()
+            if v.max() <= 0:
+                continue
+            orden = np.sort(v)[::-1]
+            if orden[0] == orden[1]:
+                continue   # empate exacto entre las dos primeras necesidades: sin etiqueta
+            et['necesidad'][int(aid)] = _P39_NECESIDADES[int(v.argmax())]
+
+        # Año "autorrealizado" = la mayor parte de su tiempo de viaje de ese año terminó autorrealizado.
+        anio_ar = (tray['ar'] / tray['peso'] > 0.5).astype(float).groupby(tray['Agente_ID']).agg(['mean', 'size'])
+        anio_ar = anio_ar[anio_ar['size'] >= P39_MIN_PERIODOS]
+        et['autorrealizacion'] = {int(a): ('autorrealizado' if f > 0.5 else 'no_autorrealizado')
+                                  for a, f in anio_ar['mean'].items() if f != 0.5}
+
+    # Donación a menores: solo años adultos (edad >= 12 en la foto que cierra ese año).
+    adultos = foto[foto['Edad_Anos'] >= P39_EDAD_ADULTA][['Tick', 'Agente_ID']].copy()
+    # La foto del tick T resume el año (T-365, T]: se le asigna el periodo del año que cierra.
+    adultos['periodo'] = (adultos['Tick'] - 1) // P39_DIAS_ANIO
+    if donado is not None and len(donado):
+        don = donado.rename('Cantidad').reset_index()
+        adultos = adultos.merge(don, on=['Agente_ID', 'periodo'], how='left')
+        adultos['valor'] = adultos['Cantidad'].fillna(0.0)
+        et['donacion'] = _p39_etiqueta_binaria(adultos[['periodo', 'Agente_ID', 'valor']], 'donador', 'no_donador')
+    else:
+        et['donacion'] = {}
+
+    # Reproducción: hijos nacidos durante la corrida (aristas 'padre' con tick > 0; origen = padre o madre)
+    # por año vivido en edad fértil (fotos con 12 <= edad <= 55).
+    fertil = foto[(foto['Edad_Anos'] >= P39_EDAD_FERTIL[0]) & (foto['Edad_Anos'] <= P39_EDAD_FERTIL[1])]
+    anios_fertiles = fertil.groupby('Agente_ID').size()
+    anios_fertiles = anios_fertiles[anios_fertiles >= P39_MIN_PERIODOS]
+    et['reproduccion'] = {}
+    if len(anios_fertiles):
+        tasa = nacimientos.reindex(anios_fertiles.index).fillna(0) / anios_fertiles
+        if tasa.nunique() > 1:
+            med = tasa.median()
+            et['reproduccion'] = {int(a): ('alta_reproduccion' if v > med else 'baja_reproduccion')
+                                  for a, v in tasa.items()}
+    return et
+
+
+def _p39_asortatividad(cu, cv, k):
+    """Asortatividad categórica de Newman, vectorizada. cu, cv: arreglos (P, E) con la categoría
+    de cada extremo de cada arista en P asignaciones de etiquetas. Devuelve r de cada asignación
+    (NaN si la red no permite el cálculo, p. ej. todos los extremos en una sola categoría)."""
+    P = cu.shape[0]
+    base = (np.arange(P)[:, None] * k * k)
+    c = np.bincount((base + cu * k + cv).ravel(), minlength=P * k * k).reshape(P, k, k)
+    m = c + c.transpose(0, 2, 1)
+    tot = m.sum(axis=(1, 2)).astype(float)
+    e = m / tot[:, None, None]
+    a = e.sum(axis=2)
+    traza = np.trace(e, axis1=1, axis2=2)
+    sa = (a ** 2).sum(axis=1)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        r = (traza - sa) / (1.0 - sa)
+    r[np.isclose(1.0 - sa, 0.0)] = np.nan
+    return r
+
+
+def _p39_medir(aristas, vivos, etiquetas, rng, n_perm):
+    """Una medición (una red, un patrón, un año). Las permutaciones revuelven las etiquetas
+    entre TODOS los agentes vivos etiquetados (incluidos los aislados), que es la hipótesis
+    nula de 'la etiqueta no tiene que ver con quién está conectado con quién'."""
+    nodos = [n for n in vivos if n in etiquetas]
+    fila = dict(n_vivos=len(vivos), n_etiquetados=len(nodos), n_aristas=0, categorias=np.nan, n_perm=0,
+                r_obs=np.nan, r_nulo_media=np.nan, r_nulo_de=np.nan, z=np.nan, p_valor=np.nan,
+                grupo_a=np.nan, grupo_b=np.nan, n_a=np.nan, n_b=np.nan,
+                densidad_a=np.nan, densidad_b=np.nan, densidad_cruzada=np.nan)
+    if len(nodos) < 4:
+        return fila
+    cats = sorted({etiquetas[n] for n in nodos})
+    fila['categorias'] = len(cats)
+    if len(cats) < 2:
+        return fila
+    pos = {n: i for i, n in enumerate(nodos)}
+    cod = np.array([cats.index(etiquetas[n]) for n in nodos])
+    pares = [(pos[u], pos[v]) for u, v in aristas if u in pos and v in pos]
+    fila['n_aristas'] = len(pares)
+
+    if len(cats) == 2:
+        na, nb = int((cod == 0).sum()), int((cod == 1).sum())
+        fila.update(grupo_a=cats[0], grupo_b=cats[1], n_a=na, n_b=nb)
+    if len(pares) < 2:
+        return fila
+    U = np.fromiter((p[0] for p in pares), int, len(pares))
+    V = np.fromiter((p[1] for p in pares), int, len(pares))
+    k = len(cats)
+    r_obs = _p39_asortatividad(cod[U][None, :], cod[V][None, :], k)[0]
+    # Redes enormes (corridas largas con miles de agentes): se limita el trabajo a ~P39_MAX_CELDAS
+    # (permutaciones x aristas) con un mínimo de 200 permutaciones, y se procesa por bloques para
+    # no agotar la memoria. Con decenas de miles de aristas la distribución nula es muy estrecha y
+    # 200 permutaciones bastan; el número usado queda registrado en la columna n_perm.
+    n_usar = int(min(n_perm, max(200, P39_MAX_CELDAS // len(pares))))
+    bloque = max(1, int(2_000_000 // len(pares)))
+    r_nulo = []
+    for ini in range(0, n_usar, bloque):
+        perm = rng.permuted(np.tile(cod, (min(bloque, n_usar - ini), 1)), axis=1)
+        r_nulo.append(_p39_asortatividad(perm[:, U], perm[:, V], k))
+    r_nulo = np.concatenate(r_nulo)
+    r_nulo = r_nulo[~np.isnan(r_nulo)]
+    fila['r_obs'] = r_obs
+    fila['n_perm'] = n_usar
+    if len(r_nulo) and not np.isnan(r_obs):
+        mu, de = float(r_nulo.mean()), float(r_nulo.std(ddof=1)) if len(r_nulo) > 1 else np.nan
+        fila.update(r_nulo_media=mu, r_nulo_de=de,
+                    z=(r_obs - mu) / de if de and de > 0 else np.nan,
+                    p_valor=(np.sum(np.abs(r_nulo - mu) >= abs(r_obs - mu)) + 1) / (len(r_nulo) + 1))
+    if len(cats) == 2:
+        cu, cv = cod[U], cod[V]
+        e_aa, e_bb = int(((cu == 0) & (cv == 0)).sum()), int(((cu == 1) & (cv == 1)).sum())
+        e_ab = len(pares) - e_aa - e_bb
+        fila.update(densidad_a=e_aa / (na * (na - 1) / 2) if na > 1 else np.nan,
+                    densidad_b=e_bb / (nb * (nb - 1) / 2) if nb > 1 else np.nan,
+                    densidad_cruzada=e_ab / (na * nb) if na and nb else np.nan)
+    return fila
+
+
+_P39_TIPO_COD = {'amigo': 0, 'padre': 2, 'hermano': 3}   # 'examigo_*' -> 1, otros -> -1
+
+
+def _p39_leer_relaciones(carpeta):
+    """Lee relaciones_S*.csv por bloques (en corridas largas pesa varios GB) y devuelve arreglos
+    numpy (origen, destino, código de tipo, tick) ordenados por tick, más los hijos nacidos durante
+    la corrida por cada padre o madre (aristas 'padre' con tick > 0)."""
+    arch = sorted(glob.glob(os.path.join(carpeta, "relaciones_S*.csv")))
+    if not arch:
+        return None, pd.Series(dtype=float)
+    with open(arch[0], encoding='utf-8', errors='replace') as fh:
+        enc = fh.readline().strip().split(',')
+    c_o = 'source' if 'source' in enc else 'Origen'
+    c_d = 'target' if 'target' in enc else 'Destino'
+    c_t = 'tick' if 'tick' in enc else 'Tick'
+    us, vs, ts, tks, nacs = [], [], [], [], []
+    for b in pd.read_csv(arch[0], usecols=[c_o, c_d, 'tipo', c_t], dtype={'tipo': str},
+                         chunksize=_P39_TAM_BLOQUE * 5, encoding='utf-8', encoding_errors='replace'):
+        b = b.dropna(subset=[c_o, c_d, c_t])
+        tipo = b['tipo'].fillna('amigo').str.lower().str.strip()
+        cod = tipo.map(_P39_TIPO_COD).fillna(-1).astype(np.int8)
+        cod[tipo.str.startswith('examigo').to_numpy()] = 1
+        # int32 basta (identificadores y ticks muy por debajo de 2^31) y reduce a la mitad la
+        # memoria en las corridas largas, que traen más de 100 millones de eventos.
+        u = b[c_o].astype(np.int32).to_numpy()
+        v = b[c_d].astype(np.int32).to_numpy()
+        tk = b[c_t].astype(np.int32).to_numpy()
+        us.append(np.minimum(u, v)); vs.append(np.maximum(u, v)); ts.append(cod.to_numpy()); tks.append(tk)
+        es_nac = (cod.to_numpy() == 2) & (tk > 0)
+        if es_nac.any():
+            nacs.append(pd.Series(u[es_nac]).value_counts())
+    if not us:
+        return None, pd.Series(dtype=float)
+    U, V, T, K = (np.concatenate(x) for x in (us, vs, ts, tks))
+    orden = np.argsort(K, kind='stable')
+    nacimientos = pd.concat(nacs).groupby(level=0).sum() if nacs else pd.Series(dtype=float)
+    return (U[orden], V[orden], T[orden], K[orden]), nacimientos
+
+
+def _p39_donaciones(carpeta):
+    """Energía regalada a menores por (Agente_ID donador, año), leída por bloques."""
+    arch = sorted(glob.glob(os.path.join(carpeta, "regalos_menores_S*.csv")))
+    if not arch:
+        return pd.Series(dtype=float)
+    partes = []
+    try:
+        for b in pd.read_csv(arch[0], usecols=['Tick', 'Donador_ID', 'Cantidad'], chunksize=_P39_TAM_BLOQUE * 5,
+                             encoding='utf-8', encoding_errors='replace'):
+            b = b.dropna()
+            partes.append(b.groupby([b['Donador_ID'].astype(int).rename('Agente_ID'),
+                                     (b['Tick'] // P39_DIAS_ANIO).astype(int).rename('periodo')])['Cantidad'].sum())
+    except ValueError:
+        return pd.Series(dtype=float)
+    return pd.concat(partes).groupby(level=[0, 1]).sum() if partes else pd.Series(dtype=float)
+
+
+def p39_distribucion_necesidades(tray):
+    """Reparto del tiempo de viaje entre necesidades, año por año, en una corrida (20261118, petición
+    del usuario: 'distribución de búsqueda de necesidades en el tiempo').
+    frac_tiempo_<k>: parte del tiempo de viaje de todos los agentes de ese año dirigida a la necesidad k
+    (sin_necesidad = viajes sin necesidad activa registrada). frac_agentes_dom_<k>: parte de los
+    agentes cuya necesidad con más tiempo ese año fue k. Mide solo tiempo de VIAJE: lo que el agente
+    hace al llegar (extraer, comerciar, convivir) no está en trayectos."""
+    if tray is None or tray.empty:
+        return pd.DataFrame()
+    cols = ['nec_' + k for k in _P39_NECESIDADES]
+    g = tray.groupby('periodo')
+    tot = g[cols + ['peso']].sum()
+    d = pd.DataFrame({'anio': tot.index + 1, 'n_agentes': g['Agente_ID'].nunique().to_numpy(),
+                      'tiempo_viaje_total': tot['peso'].to_numpy()})
+    for k in _P39_NECESIDADES:
+        d['frac_tiempo_' + k] = (tot['nec_' + k] / tot['peso']).to_numpy()
+    d['frac_tiempo_sin_necesidad'] = (1 - tot[cols].sum(axis=1) / tot['peso']).clip(lower=0).to_numpy()
+    con = tray[tray[cols].sum(axis=1) > 0]
+    dom = pd.Series(np.array(_P39_NECESIDADES)[con[cols].to_numpy().argmax(axis=1)], index=con.index)
+    reparto = pd.crosstab(con['periodo'], dom, normalize='index').reindex(tot.index).fillna(0)
+    for k in _P39_NECESIDADES:
+        d['frac_agentes_dom_' + k] = reparto[k].to_numpy() if k in reparto.columns else 0.0
+    return d.reset_index(drop=True)
+
+
+def homofilia_corrida(carpeta, n_perm=P39_N_PERM, con_distribucion=False):
+    """P39 sobre UNA corrida (su carpeta). Devuelve una fila por (red, patrón, año). Con
+    con_distribucion=True devuelve (filas, reparto de necesidades por año de p39_distribucion_necesidades)."""
+    vacio = (pd.DataFrame(), pd.DataFrame()) if con_distribucion else pd.DataFrame()
+    foto = _p39_leer(carpeta, 'agentes_foto', {'Tick', 'Agente_ID', 'Edad_Anos', 'Factor_tec', 'Nivel_tec', 'Energia'})
+    if foto.empty:
+        return vacio
+    eventos, nacimientos = _p39_leer_relaciones(carpeta)
+    if eventos is None:
+        return vacio
+    foto = foto.dropna(subset=['Tick', 'Agente_ID'])
+    foto[['Tick', 'Agente_ID']] = foto[['Tick', 'Agente_ID']].astype(int)
+    tray = _p39_trayectos_por_anio(carpeta)
+    etiquetas = _p39_etiquetas(foto, nacimientos, tray, _p39_donaciones(carpeta))
+
+    meta = {}
+    rj = os.path.join(carpeta, 'resultado.json')
+    if os.path.isfile(rj):
+        try:
+            r = json.load(open(rj, encoding='utf-8'))
+            meta = dict(bloque=r.get('bloque'), escenario=r.get('escenario'), edad_inicial=r.get('edad'),
+                        semilla=r.get('semilla'), dias=r.get('dias'))
+        except Exception:
+            pass
+    nombre = os.path.basename(os.path.normpath(carpeta))
+    rng = np.random.default_rng(int(hashlib.md5(nombre.encode()).hexdigest()[:8], 16))
+
+    vivos_por_tick = foto.groupby('Tick')['Agente_ID'].apply(lambda s: set(s.tolist())).to_dict()
+    U, V, TIPO, TK = eventos
+    amistad, parentesco = set(), set()
+    i = 0
+    filas = []
+    for T in sorted(vivos_por_tick):
+        j = int(np.searchsorted(TK, T, side='right'))
+        for u, v, tp in zip(U[i:j].tolist(), V[i:j].tolist(), TIPO[i:j].tolist()):
+            if tp == 0:
+                amistad.add((u, v))
+            elif tp == 1:
+                amistad.discard((u, v))
+            elif tp >= 2:
+                parentesco.add((u, v))
+        i = j
+        vivos = vivos_por_tick[T]
+        for red, aristas in (('amistad', amistad), ('parentesco', parentesco)):
+            # Solo aristas entre agentes vivos en este año (las de agentes muertos no cuentan).
+            vigentes = [(u, v) for u, v in aristas if u in vivos and v in vivos]
+            for patron in P39_PATRONES:
+                f = _p39_medir(vigentes, vivos, etiquetas.get(patron, {}), rng, n_perm)
+                filas.append(dict(carpeta=nombre, **meta, red=red, patron=patron,
+                                  anio=T / P39_DIAS_ANIO, tick=T,
+                                  n_etiquetados_en_vida=len(etiquetas.get(patron, {})), **f))
+    if con_distribucion:
+        dist = p39_distribucion_necesidades(tray)
+        if len(dist):
+            for c, v in reversed(list(dict(carpeta=nombre, **meta).items())):
+                dist.insert(0, c, v)
+        return pd.DataFrame(filas), dist
+    return pd.DataFrame(filas)
+
+
+def _p39_holm(p):
+    """Corrección de Holm sobre un arreglo de p-valores (NaN se conserva)."""
+    p = np.asarray(p, float)
+    out = np.full_like(p, np.nan)
+    ok = ~np.isnan(p)
+    if not ok.any():
+        return out
+    pv = p[ok]
+    orden = np.argsort(pv)
+    m = len(pv)
+    aj = np.maximum.accumulate((m - np.arange(m)) * pv[orden])
+    res = np.empty(m)
+    res[orden] = np.minimum(aj, 1.0)
+    out[ok] = res
+    return out
+
+
+def p39_resumir(df):
+    """Tres resúmenes a partir de la tabla por (corrida, red, patrón, año):
+      - por_anio: curva en el tiempo por escenario/edad (cuánto se separa la red del azar cada año).
+      - por_escenario y global: una sola cifra por corrida (promedio en el tiempo del exceso
+        r_obs - r_nulo_media), y prueba de Wilcoxon de una muestra entre corridas (¿el exceso es
+        distinto de cero?), con corrección de Holm. Una cifra por corrida evita contar cada año
+        como si fuera una observación independiente.
+    El bloque de reproducibilidad (D) se excluye: son copias exactas de corridas de A."""
+    if df is None or df.empty:
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    d = df[~df['bloque'].astype(str).str.startswith('D')].copy()
+    d['exceso_r'] = d['r_obs'] - d['r_nulo_media']
+    d['homofilia_sig'] = (d['p_valor'] < 0.05) & (d['exceso_r'] > 0)
+    d['heterofilia_sig'] = (d['p_valor'] < 0.05) & (d['exceso_r'] < 0)
+    medido = d['exceso_r'].notna()
+
+    por_anio = (d[medido].groupby(['escenario', 'edad_inicial', 'red', 'patron', 'anio'])
+                .agg(n_corridas=('carpeta', 'nunique'), r_obs_media=('r_obs', 'mean'),
+                     r_nulo_media=('r_nulo_media', 'mean'), exceso_r_media=('exceso_r', 'mean'),
+                     exceso_r_de=('exceso_r', 'std'), frac_homofilia_sig=('homofilia_sig', 'mean'),
+                     frac_heterofilia_sig=('heterofilia_sig', 'mean')).reset_index())
+
+    por_corrida = (d[medido].groupby(['carpeta', 'escenario', 'edad_inicial', 'red', 'patron'])
+                   .agg(exceso_r=('exceso_r', 'mean'), anios_medidos=('anio', 'size'),
+                        frac_anios_homofilia_sig=('homofilia_sig', 'mean')).reset_index())
+
+    def _probar(g):
+        x = g['exceso_r'].dropna().to_numpy()
+        p = np.nan
+        if len(x) >= 6 and np.any(x != 0):
+            try:
+                p = stats.wilcoxon(x).pvalue
+            except Exception:
+                p = np.nan
+        return pd.Series(dict(n_corridas=len(x), exceso_r_mediana=np.median(x) if len(x) else np.nan,
+                              exceso_r_media=x.mean() if len(x) else np.nan,
+                              frac_corridas_exceso_positivo=(x > 0).mean() if len(x) else np.nan,
+                              p_wilcoxon=p))
+
+    por_escenario = (por_corrida.groupby(['escenario', 'edad_inicial', 'red', 'patron'])
+                     .apply(_probar, include_groups=False).reset_index())
+    por_escenario['p_holm'] = _p39_holm(por_escenario['p_wilcoxon'])
+    glob_ = por_corrida.groupby(['red', 'patron']).apply(_probar, include_groups=False).reset_index()
+    glob_['p_holm'] = _p39_holm(glob_['p_wilcoxon'])
+    for t in (por_escenario, glob_):
+        t['lectura'] = np.where(t['p_holm'] < 0.05,
+                                np.where(t['exceso_r_mediana'] > 0, 'homofilia', 'heterofilia'),
+                                'no distinguible del azar')
+    return por_anio, por_escenario, glob_
+
+
+def _p39_trabajo(args):
+    carpeta, n_perm = args
+    try:
+        return homofilia_corrida(carpeta, n_perm, con_distribucion=True)
+    except Exception as e:
+        return pd.DataFrame([dict(carpeta=os.path.basename(carpeta), error=str(e))]), pd.DataFrame()
+
+
+def p39_homofilia_lote(raiz, n_proc=None, n_perm=P39_N_PERM, salida=None, limite=None):
+    """Corre P39 sobre todas las corridas bajo `raiz` (<raiz>/<bloque>/<corrida>/resultado.json),
+    una corrida por proceso, y escribe las tablas en <raiz>/_posproceso/P39_homofilia/."""
+    from multiprocessing import Pool
+    carpetas = sorted(os.path.dirname(p) for p in glob.glob(os.path.join(raiz, '*', '*', 'resultado.json')))
+    if limite:
+        carpetas = carpetas[:limite]
+    salida = salida or os.path.join(raiz, '_posproceso', 'P39_homofilia')
+    os.makedirs(salida, exist_ok=True)
+    n_proc = n_proc or max(1, (os.cpu_count() or 2) - 1)
+
+    # Corridas grandes (las largas de 20,000 días: relaciones de varios GB) se procesan aparte con
+    # pocos procesos a la vez, para no agotar la memoria (cada una ocupa del orden de 2-4 GB).
+    def _peso(c):
+        a = glob.glob(os.path.join(c, 'relaciones_S*.csv'))
+        return os.path.getsize(a[0]) if a else 0
+    grandes = [c for c in carpetas if _peso(c) > P39_UMBRAL_GRANDE_BYTES]
+    normales = [c for c in carpetas if c not in set(grandes)]
+    print(f"P39 homofilia: {len(carpetas)} corridas ({len(normales)} normales con {n_proc} procesos, "
+          f"{len(grandes)} grandes con {min(n_proc, P39_PROCESOS_GRANDES)}), hasta {n_perm} permutaciones por medición")
+    partes, dists = [], []
+    for grupo, procesos in ((normales, n_proc), (grandes, min(n_proc, P39_PROCESOS_GRANDES))):
+        if not grupo:
+            continue
+        with Pool(procesos) as pool:
+            for r, d in tqdm(pool.imap_unordered(_p39_trabajo, [(c, n_perm) for c in grupo]),
+                             total=len(grupo), desc="P39 homofilia", unit="corrida"):
+                partes.append(r)
+                dists.append(d)
+    df = pd.concat([p for p in partes if p is not None and len(p)], ignore_index=True) if partes else pd.DataFrame()
+    dist = pd.concat([d for d in dists if d is not None and len(d)], ignore_index=True) if dists else pd.DataFrame()
+    errores = df[df['error'].notna()] if 'error' in df.columns else pd.DataFrame()
+    if len(errores):
+        errores[['carpeta', 'error']].to_csv(os.path.join(salida, 'P39_errores.csv'), index=False, encoding='utf-8-sig')
+        print(f"   ⚠️  {len(errores)} corridas con error (ver P39_errores.csv)")
+        df = df[df['error'].isna()].drop(columns='error')
+    p39_escribir(df, salida, dist)
+    return df
+
+
+def p39_escribir_distribucion(dist, salida):
+    """Reparto del tiempo de viaje entre necesidades: tabla por corrida y año, y promedio entre
+    corridas por escenario, edad inicial y año (sin el bloque D de reproducibilidad)."""
+    if dist is None or dist.empty:
+        return
+    dist.to_csv(os.path.join(salida, 'P39_necesidades_por_corrida_anio.csv'), index=False, encoding='utf-8-sig')
+    d = dist[~dist['bloque'].astype(str).str.startswith('D')] if 'bloque' in dist.columns else dist
+    fr = [c for c in d.columns if c.startswith('frac_')]
+    claves = [c for c in ('escenario', 'edad_inicial', 'dias', 'anio') if c in d.columns]
+    res = d.groupby(claves)[fr].mean().add_suffix('_media')
+    res.insert(0, 'n_corridas', d.groupby(claves).size())
+    res.reset_index().to_csv(os.path.join(salida, 'P39_necesidades_resumen_por_escenario_anio.csv'),
+                             index=False, encoding='utf-8-sig')
+
+
+def p39_escribir(df, salida, dist=None):
+    """Escribe la tabla detallada, los tres resúmenes y un LEEME con el significado de cada columna."""
+    os.makedirs(salida, exist_ok=True)
+    p39_escribir_distribucion(dist, salida)
+    por_anio, por_escenario, glob_ = p39_resumir(df)
+    df.to_csv(os.path.join(salida, 'P39_por_corrida_red_patron_anio.csv'), index=False, encoding='utf-8-sig')
+    por_anio.to_csv(os.path.join(salida, 'P39_resumen_por_anio.csv'), index=False, encoding='utf-8-sig')
+    por_escenario.to_csv(os.path.join(salida, 'P39_resumen_por_escenario.csv'), index=False, encoding='utf-8-sig')
+    glob_.to_csv(os.path.join(salida, 'P39_resumen_global.csv'), index=False, encoding='utf-8-sig')
+    with open(os.path.join(salida, 'P39_LEEME.txt'), 'w', encoding='utf-8') as f:
+        f.write("P39: homofilia por patrón de comportamiento (¿los parecidos terminan conectados entre sí?)\n\n")
+        f.write("Patrones (etiqueta de 'la mayor parte de su vida'):\n")
+        for k, v in P39_PATRONES.items():
+            f.write(f"  {k}: {v}\n")
+        f.write("\nRedes, medidas por separado cada año simulado: 'amistad' (vínculos vigentes, sin amistades ya rotas) "
+                "y 'parentesco' (padre/hijo y hermanos). Solo agentes vivos en ese año.\n\n")
+        f.write("Columnas principales:\n"
+                "  r_obs: asortatividad observada (-1 a 1; positiva = los iguales se conectan entre sí).\n"
+                f"  r_nulo_media, r_nulo_de: media y desviación de la asortatividad al revolver {P39_N_PERM} veces las "
+                "etiquetas entre los mismos agentes vivos (lo que daría el puro azar).\n"
+                "  exceso_r: r_obs - r_nulo_media.\n"
+                "  p_valor: qué tan raro es r_obs bajo el azar (dos colas).\n"
+                "  densidad_a/_b/_cruzada: fracción de pares posibles conectados dentro de cada grupo y entre grupos "
+                "(solo patrones de dos categorías).\n"
+                "  frac_homofilia_sig: fracción de corridas con p<0.05 y exceso positivo en ese año.\n"
+                "  p_wilcoxon / p_holm: prueba entre corridas de que el exceso promedio de cada corrida es distinto de "
+                "cero, corregida por Holm. 'lectura' resume el resultado.\n\n"
+                "Reparto de necesidades (P39_necesidades_*.csv): frac_tiempo_<necesidad> = parte del tiempo de "
+                "viaje de todos los agentes del año dirigida a esa necesidad; frac_agentes_dom_<necesidad> = parte "
+                "de los agentes cuya necesidad con más tiempo ese año fue esa. Solo cuenta tiempo de VIAJE, no lo "
+                "que el agente hace al llegar. Social casi nunca aparece como activa porque en el simulador se "
+                "satisface de paso en los encuentros, antes de que le toque su turno en la jerarquía.\n\n"
+                "Advertencias: la amistad nace de encuentros frecuentes, sin regla de parecido, así que la homofilia "
+                "es por coincidencia de lugares, no por preferencia. La etiqueta de vida usa información futura. "
+                "Comparar cada patrón contra 'cohorte' para descartar que sea efecto de la edad. "
+                "El bloque D (reproducibilidad) se excluye de los resúmenes.\n")
+    print(f"   → {salida}")
+    return por_anio, por_escenario, glob_
 
 
 # 20260804 (tarea 9): mismas 8 franjas usadas en la instrumentación del
@@ -2475,8 +3254,10 @@ def run_gompertz_fit(df_muertes, df_exposicion=None):
     tasas = None
     if df_exposicion is not None and not df_exposicion.empty:
         cols_pob = [f"Pob_{nombre}" for nombre, _, _ in _FRANJAS_EDAD_ANOS_GOMPERTZ]
-        if all(c in df_exposicion.columns for c in cols_pob):
-            agente_dias = [float(df_exposicion[c].sum()) for c in cols_pob]
+        # 20261014: la normalización de columnas las pasa a minúsculas ('pob_0_1'); se comparan sin importar mayúsculas
+        _mapa_cols = {str(c).lower(): c for c in df_exposicion.columns}
+        if all(c.lower() in _mapa_cols for c in cols_pob):
+            agente_dias = [float(pd.to_numeric(df_exposicion[_mapa_cols[c.lower()]], errors='coerce').sum()) for c in cols_pob]
             # Tasa anualizada: muertes en la franja / agente-años vividos en la franja
             tasas = [
                 (muertes_por_franja[i] / (agente_dias[i] / 365.0)) if agente_dias[i] > 0 else np.nan
@@ -2565,18 +3346,24 @@ def calcular_tasas_demograficas(df_sim):
 
     resultados = []
     for sim_id, grp in df.groupby('Simulacion_ID'):
-        # Cada fila del CSV representa 30 ticks (DATA_COLLECTION_INTERVAL = 50 ticks default,
-        # pero Muertos_30ticks y Nacimientos_30ticks son ventanas de 30 ticks).
-        # Personas-año = Σ(Pob_k) × (30 días / 365 días) para cada fila k.
+        # 20261014 (inconsistencia hallada al revisar las 8 corridas de línea base): las dos columnas NO cubren la misma ventana.
+        # `Nacimientos_30ticks` cuenta los nacimientos de una ventana de 30 ticks por cada registro (un MUESTREO: el registro
+        # es cada 50 ticks), pero `Muertos_30ticks` acumula las defunciones de TODO el intervalo entre registros (suma = total
+        # de `muertes`: cobertura 100%). Tratar ambas como ventanas de 30 ticks sobreestimaba la mortalidad 50/30 = 1.67 veces
+        # (crecimiento natural negativo con población creciente). Ahora cada tasa usa su propia ventana.
+        paso = float(grp['Tick'].diff().median()) if 'Tick' in grp.columns and len(grp) > 1 else 30.0
+        if not np.isfinite(paso) or paso <= 0:
+            paso = 30.0
         nacimientos   = grp[col_nac].sum()
         defunciones   = grp[col_mue].sum()
-        personas_anio = (grp[col_pob] * (30.0 / 365.0)).sum()
+        personas_anio_nac = (grp[col_pob] * (min(30.0, paso) / 365.0)).sum()   # ventana muestreada de 30 ticks
+        personas_anio     = (grp[col_pob] * (paso / 365.0)).sum()              # intervalo completo entre registros
         ticks_obs     = grp['Tick'].max() if 'Tick' in grp.columns else np.nan
 
         if personas_anio <= 0:
             continue
 
-        natalidad  = nacimientos  * 1000.0 / personas_anio
+        natalidad  = nacimientos  * 1000.0 / personas_anio_nac if personas_anio_nac > 0 else np.nan
         mortalidad = defunciones  * 1000.0 / personas_anio
         crec_nat   = natalidad - mortalidad
 
@@ -2655,25 +3442,29 @@ def grafico_red_familiar_por_sim(df_relaciones):
 
         try:
             # 20260413: MultiGraph para no sobrescribir aristas duplicadas entre mismos nodos
+            # 20261014: solo los vínculos VIGENTES (no todo el historial de eventos) y, si la red es grande, una
+            # muestra de los 300 agentes con más vínculos; kamada-kawai (cúbico) se sustituye por spring con pocas
+            # iteraciones (en una corrida de 20,000 días el dibujo anterior tardaba horas y ocupaba 6.8 GB).
+            edge_attrs = _aristas_vigentes(df_s)
             G = nx.MultiGraph()
-            edge_attrs = {}
-
-            for _, row in df_s.iterrows():
-                u, v = str(row['Origen']), str(row['Destino'])
-                t = str(row['tipo']).lower()
-                if not G.has_edge(u, v):
-                    G.add_edge(u, v)
-                    edge_attrs[(u, v)] = t
-
+            G.add_edges_from(edge_attrs.keys())
             if G.number_of_nodes() == 0:
                 continue
+            n_total_nodos = G.number_of_nodes()
+            nota_muestra = ''
+            if n_total_nodos > 400:
+                grado = dict(G.degree())
+                top = set(sorted(grado, key=grado.get, reverse=True)[:300])
+                G = G.subgraph(top).copy()
+                edge_attrs = {k: v for k, v in edge_attrs.items() if k[0] in top and k[1] in top}
+                nota_muestra = f' (muestra de los 300 agentes con más vínculos de {n_total_nodos})'
 
-            # Layout — spring para redes pequeñas, kamada-kawai para medianas
+            # Layout — spring (con pocas iteraciones si la red es grande)
             n_nodes = G.number_of_nodes()
             if n_nodes <= 150:
                 pos = nx.spring_layout(G, seed=42, k=1.5 / max(1, n_nodes ** 0.5))
             else:
-                pos = nx.kamada_kawai_layout(G)
+                pos = nx.spring_layout(G, seed=42, iterations=40)
 
             fig, ax = plt.subplots(figsize=(14, 11))
             fig.patch.set_facecolor('#f8f8f8')
@@ -2718,7 +3509,7 @@ def grafico_red_familiar_por_sim(df_relaciones):
                       fontsize=9, framealpha=0.8)
             ax.set_title(
                 f'Red familiar y de amistad — Simulación {sim_id}\n'
-                f'{n_nodes} agentes · {G.number_of_edges()} vínculos',
+                f'{n_nodes} agentes · {G.number_of_edges()} vínculos{nota_muestra}',
                 fontsize=12, fontweight='bold')
             ax.axis('off')
             plt.tight_layout()
@@ -3200,6 +3991,587 @@ def generar_reporte_texto(resultados, datos, stats_extra=None):
 # SECCIÓN 9: EJECUCIÓN PRINCIPAL
 # ======================================================================
 
+# ======================================================================
+# SECCIÓN 6-bis (20261014): DIAGNÓSTICO DEL DISEÑO DE TECNOLOGÍA, MERCADO Y COSECHA
+# Registros que lee (los escribe el simulador del 10 al 14 de octubre de 2026, uno por corrida, SIN normalizar columnas):
+#   datos_simulacion, muertes, factor_tecnologico, capacidad_carga, mercado_seguridad, adopciones_tecnologia,
+#   diagnostico_cosecha. Funciona sobre una carpeta de UNA corrida o sobre una carpeta con VARIAS corridas en subcarpetas
+#   y es ligero (no carga relaciones, cambios_energia ni parches_transito): sirve para corridas de 20,000 días.
+# Uso:  python 20260721_maslow_analytics_integrado.py --diagnostico --path <carpeta>
+# ======================================================================
+_REGISTROS_DIAGNOSTICO = ['datos_simulacion', 'muertes', 'factor_tecnologico', 'capacidad_carga',
+                          'mercado_seguridad', 'adopciones_tecnologia', 'diagnostico_cosecha']
+_PALETA_DIAG = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948']
+_ESTILOS_DIAG = ['-', '--', '-.', ':']
+_P_RENOVABLES = 90      # parches renovables (para la reposición logística teórica 4·g·P·s·(1−s), con g = 1)
+
+
+def _encontrar_corridas(ruta):
+    """{etiqueta: carpeta} de las corridas bajo `ruta` (la propia carpeta si trae datos_simulacion_S*.csv)."""
+    ruta = os.path.abspath(ruta)
+    if glob.glob(os.path.join(ruta, 'datos_simulacion_S*.csv')):
+        return {os.path.basename(ruta): ruta}
+    corridas = {}
+    for dp, dn, fn in os.walk(ruta):
+        # No entrar a carpetas derivadas (_posproceso, _analisis*): _analisis_preguntas_1_20 trae
+        # copias idénticas de 539 corridas de G y H, que se contarían dos veces (verificado 20261118).
+        dn[:] = [d for d in dn if not d.startswith('_')]
+        if any(f.startswith('datos_simulacion_S') and f.endswith('.csv') for f in fn):
+            corridas[os.path.relpath(dp, ruta).replace('\\', '/')] = dp
+    return dict(sorted(corridas.items()))
+
+
+def cargar_registros_diagnostico(ruta):
+    """Devuelve (corridas, datos) con datos[prefijo][etiqueta] = DataFrame (columnas tal como las escribe el simulador)."""
+    corridas = _encontrar_corridas(ruta)
+    datos = {p: {} for p in _REGISTROS_DIAGNOSTICO}
+    for etiqueta, carpeta in corridas.items():
+        for p in _REGISTROS_DIAGNOSTICO:
+            arch = sorted(glob.glob(os.path.join(carpeta, f'{p}_S*.csv')))
+            if not arch:
+                continue
+            try:
+                datos[p][etiqueta] = pd.read_csv(arch[0], comment='#')
+            except Exception as e:
+                print(f"  ⚠️  {etiqueta}: no se pudo leer {p}: {e}")
+    return corridas, datos
+
+
+def _tick_colapso_seguridad(df, umbral=5.0, desde=2000):
+    """Primer tick (después de `desde`) en que la media móvil de 10 registros de la seguridad media baja de `umbral`."""
+    if df is None or 'Seguridad_avg' not in df.columns or 'Tick' not in df.columns:
+        return None
+    s = df.set_index('Tick')['Seguridad_avg'].rolling(10).mean()
+    t = s[(s < umbral) & (s.index > desde)]
+    return int(t.index[0]) if len(t) else None
+
+
+def _media_ventana(df, col, desde, hasta=None):
+    if df is None or col not in df.columns or 'Tick' not in df.columns:
+        return np.nan
+    w = df[(df['Tick'] >= desde) & ((df['Tick'] <= hasta) if hasta is not None else True)]
+    return float(w[col].mean()) if len(w) else np.nan
+
+
+def resumen_diagnostico_por_corrida(corridas, datos):
+    """Tabla con una fila por corrida: población, colapso de seguridad, tecnología, capacidad de carga, mercado y cosecha."""
+    filas = []
+    for et in corridas:
+        d = datos['datos_simulacion'].get(et)
+        if d is None or d.empty:
+            continue
+        f = {'Corrida': et, 'Ticks': int(d['Tick'].max())}
+        f['Poblacion_final'] = int(d['Poblacion_Total'].iloc[-1]) if 'Poblacion_Total' in d.columns else np.nan
+        ult = max(0, f['Ticks'] - 5000)
+        f['Pob_media_ultimos_5000'] = _media_ventana(d, 'Poblacion_Total', ult)
+        tc = _tick_colapso_seguridad(d)
+        f['Tick_colapso_seguridad'] = tc
+        if tc is not None:
+            f['Seguridad_antes'] = _media_ventana(d, 'Seguridad_avg', max(2000, tc - 2500), tc - 1000)
+            f['Seguridad_despues'] = _media_ventana(d, 'Seguridad_avg', tc + 1000, tc + 3000)
+            f['Pob_en_colapso'] = _media_ventana(d, 'Poblacion_Total', tc - 250, tc + 250)
+        f['Energia_media_final'] = float(d['Energía_avg'].iloc[-1]) if 'Energía_avg' in d.columns else np.nan
+        ft = datos['factor_tecnologico'].get(et)
+        if ft is not None and not ft.empty:
+            u = ft.iloc[-1]
+            f['Era_final'] = int(u.get('Era_global', np.nan)) if pd.notna(u.get('Era_global', np.nan)) else np.nan
+            f['Tau_medio_final'] = u.get('Tau_medio', np.nan)
+            f['Tau_max_final'] = u.get('Tau_max', np.nan)
+        cc = datos['capacidad_carga'].get(et)
+        if cc is not None and not cc.empty:
+            w = cc[cc['Tick'] > max(0, f['Ticks'] - 5000)]
+            if 'N_estrella_efectiva' in w.columns:
+                f['N_estrella_efectiva_media'] = float(w['N_estrella_efectiva'].mean())
+                f['N_sobre_Nef_media'] = float((w['N'] / w['N_estrella_efectiva'].replace(0, np.nan)).mean())
+            if 'Progreso_real' in w.columns:
+                f['Progreso_real_T_sobre_costo'] = float(w['Progreso_real'].mean())
+            if 'Umbral_energia_medio' in w.columns:
+                f['Umbral_energia_medio_final'] = float(cc['Umbral_energia_medio'].iloc[-1])
+        mk = datos['mercado_seguridad'].get(et)
+        if mk is not None and not mk.empty and 'Ventas_acum' in mk.columns:
+            f['Ventas_totales'] = int(mk['Ventas_acum'].iloc[-1])
+            antes = mk[mk['Tick'] <= max(0, f['Ticks'] - 5000)]
+            f['Ventas_ultimos_5000'] = int(mk['Ventas_acum'].iloc[-1] - (antes['Ventas_acum'].iloc[-1] if len(antes) else 0))
+        mu = datos['muertes'].get(et)
+        if mu is not None and not mu.empty and 'Causa' in mu.columns:
+            f['Muertes_totales'] = len(mu)
+            f['Muertes_falta_energia'] = int((mu['Causa'] == 'falta de energía').sum())
+        dc = datos['diagnostico_cosecha'].get(et)
+        if dc is not None and not dc.empty:
+            w = dc[dc['Tick'] > dc['Tick'].max() - 1500]
+            s = float(w['Stock_renov_medio_frac'].mean())
+            f['Stock_renovables_medio_final'] = s
+            cosecha = float((w['Ren_extracciones_dia'] * w['Ren_unidades_por_extraccion']).mean())
+            f['Cosecha_unid_dia_final'] = cosecha
+            f['Reposicion_teorica_unid_dia'] = 4.0 * _P_RENOVABLES * s * (1.0 - s)
+            f['Cosecha_sobre_reposicion'] = cosecha / f['Reposicion_teorica_unid_dia'] if f['Reposicion_teorica_unid_dia'] > 0 else np.nan
+            f['Unidades_por_extraccion_final'] = float(w['Ren_unidades_por_extraccion'].mean())
+            f['Frac_agentes_necesidad_energia'] = float(w['Necesidad_Energy_frac'].mean())
+        filas.append(f)
+    return pd.DataFrame(filas)
+
+
+def alertas_diagnostico(corridas, datos, resumen):
+    """Chequeos automáticos de posibles fallos o rarezas en los registros nuevos."""
+    al = []
+
+    def a(et, tipo, detalle):
+        al.append({'Corrida': et, 'Alerta': tipo, 'Detalle': detalle})
+
+    for et in corridas:
+        d = datos['datos_simulacion'].get(et)
+        if d is None or d.empty:
+            a(et, 'sin_datos', 'No se encontró datos_simulacion_S*.csv')
+            continue
+        if d['Tick'].duplicated().any():
+            a(et, 'ticks_duplicados', f"{int(d['Tick'].duplicated().sum())} ticks repetidos (¿proceso clonado?)")
+        if not d['Tick'].is_monotonic_increasing:
+            a(et, 'ticks_no_monotonos', 'La serie de ticks no es creciente')
+        mu = datos['muertes'].get(et)
+        if 'Energía_avg' in d.columns and float(d['Energía_avg'].max()) > 9e15:
+            a(et, 'precision_numerica', 'Energía media por encima de 9e15: restar 0.05 ya no cambia el número en coma flotante')
+        mk = datos['mercado_seguridad'].get(et)
+        if mk is not None and not mk.empty and {'Precio_max', 'Costo_sistema'}.issubset(mk.columns):
+            if ((mk['Precio_max'] >= 1e12 - 1) & (mk['Costo_sistema'] > 1e12)).any():
+                a(et, 'tope_de_precio', 'El precio máximo quedó clavado en 1e12 con un costo del sistema mayor (tope numérico antiguo)')
+        dc = datos['diagnostico_cosecha'].get(et)
+        if dc is not None and not dc.empty:
+            if (dc['Stock_renov_medio_frac'].iloc[-30:].mean() < 0.2):
+                a(et, 'renovables_agotados', f"Stock medio de renovables {dc['Stock_renov_medio_frac'].iloc[-30:].mean():.2f} de la capacidad al final")
+        r = resumen[resumen['Corrida'] == et]
+        if len(r):
+            r = r.iloc[0]
+            if pd.notna(r.get('Tick_colapso_seguridad', np.nan)):
+                a(et, 'colapso_de_seguridad', f"Seguridad media < 5 desde el día {int(r['Tick_colapso_seguridad'])}")
+            if pd.notna(r.get('Ventas_ultimos_5000', np.nan)) and r['Ticks'] > 6000 and r['Ventas_ultimos_5000'] < 50:
+                a(et, 'mercado_inactivo', f"Solo {int(r['Ventas_ultimos_5000'])} ventas en los últimos 5,000 días")
+    return pd.DataFrame(al, columns=['Corrida', 'Alerta', 'Detalle'])  # con encabezados aunque no haya alertas
+
+
+def _serie_por_corrida(ax, serie_por_corrida, ylabel, escala='lineal'):
+    for i, (et, (x, y)) in enumerate(serie_por_corrida.items()):
+        ax.plot(x, y, color=_PALETA_DIAG[i % len(_PALETA_DIAG)], ls=_ESTILOS_DIAG[(i // len(_PALETA_DIAG)) % len(_ESTILOS_DIAG)],
+                lw=1.8, label=et)
+    ax.set_ylabel(ylabel)
+    ax.grid(axis='y', alpha=0.3)
+    if escala == 'log':
+        ax.set_yscale('log')
+
+
+def graficos_diagnostico(corridas, datos):
+    """Cuatro figuras: población y seguridad; cosecha de renovables; capacidad de carga y umbrales; tecnología y mercado."""
+    et_all = list(corridas)
+    if not et_all:
+        return
+    # 1. Población y seguridad
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(11.5, 8), sharex=True)
+    _serie_por_corrida(a1, {e: (d['Tick'], d['Poblacion_Total']) for e, d in datos['datos_simulacion'].items() if 'Poblacion_Total' in d.columns},
+                       'Población (agentes vivos)')
+    _serie_por_corrida(a2, {e: (d['Tick'], d['Seguridad_avg']) for e, d in datos['datos_simulacion'].items() if 'Seguridad_avg' in d.columns},
+                       'Seguridad media por agente')
+    a2.set_xlabel('Días de simulación')
+    a1.legend(fontsize=8, ncol=2, frameon=False)
+    fig.suptitle('Diagnóstico: población y seguridad media', fontweight='bold')
+    guardar_grafica(fig, 'DIAG_poblacion_seguridad.png')
+    # 2. Cosecha de renovables
+    dcs = datos['diagnostico_cosecha']
+    if dcs:
+        fig, ax = plt.subplots(2, 2, figsize=(13, 8.5), sharex=True)
+        _serie_por_corrida(ax[0][0], {e: (d['Tick'], d['Stock_renov_medio_frac']) for e, d in dcs.items()}, 'Stock medio de los renovables (fracción de K)')
+        _serie_por_corrida(ax[0][1], {e: (d['Tick'], d['Ren_unidades_por_extraccion']) for e, d in dcs.items()}, 'Unidades por extracción')
+        _serie_por_corrida(ax[1][0], {e: (d['Tick'], d['Ren_extracciones_dia'] * d['Ren_unidades_por_extraccion']) for e, d in dcs.items()},
+                           'Cosecha de renovables (unidades por día)')
+        _serie_por_corrida(ax[1][1], {e: (d['Tick'], d['Necesidad_Energy_frac']) for e, d in dcs.items()}, 'Fracción de agentes con la energía como necesidad')
+        ax[1][0].set_xlabel('Días de simulación'); ax[1][1].set_xlabel('Días de simulación')
+        ax[0][0].legend(fontsize=7, frameon=False)
+        fig.suptitle('Diagnóstico: agotamiento de los parches renovables', fontweight='bold')
+        guardar_grafica(fig, 'DIAG_cosecha_renovables.png')
+    # 3. Capacidad de carga y umbrales
+    ccs = datos['capacidad_carga']
+    if ccs:
+        fig, ax = plt.subplots(1, 2, figsize=(13, 5))
+        _serie_por_corrida(ax[0], {e: (d['Tick'], d['N'] / d['N_estrella_efectiva'].replace(0, np.nan)) for e, d in ccs.items()
+                                   if 'N_estrella_efectiva' in d.columns}, 'N ÷ capacidad de carga efectiva')
+        _serie_por_corrida(ax[1], {e: (d['Tick'], d['Umbral_energia_medio']) for e, d in ccs.items() if 'Umbral_energia_medio' in d.columns},
+                           'Umbral de energía medio')
+        for x in ax:
+            x.set_xlabel('Días de simulación')
+        ax[0].legend(fontsize=7, frameon=False)
+        fig.suptitle('Diagnóstico: capacidad de carga efectiva y umbrales', fontweight='bold')
+        guardar_grafica(fig, 'DIAG_capacidad_carga.png')
+    # 4. Tecnología y mercado
+    fts, mks = datos['factor_tecnologico'], datos['mercado_seguridad']
+    if fts or mks:
+        fig, ax = plt.subplots(1, 3, figsize=(16, 5))
+        _serie_por_corrida(ax[0], {e: (d['Tick'], d['Tau_medio']) for e, d in fts.items() if 'Tau_medio' in d.columns}, 'τ medio de los parches no renovables')
+        _serie_por_corrida(ax[1], {e: (d['Tick'], d['Progreso_real']) for e, d in ccs.items() if 'Progreso_real' in d.columns},
+                           'Progreso real: T ÷ costo pagado')
+        _serie_por_corrida(ax[2], {e: (d['Tick'], d['Ventas_acum']) for e, d in mks.items() if 'Ventas_acum' in d.columns}, 'Ventas acumuladas de seguridad')
+        for x in ax:
+            x.set_xlabel('Días de simulación')
+        ax[0].legend(fontsize=7, frameon=False)
+        fig.suptitle('Diagnóstico: tecnología, progreso real y mercado', fontweight='bold')
+        guardar_grafica(fig, 'DIAG_tecnologia_mercado.png')
+
+
+def _registrar_hallazgos_diagnostico(resumen, alertas, resultados):
+    if resumen.empty:
+        return
+    n = len(resumen)
+    col = resumen['Tick_colapso_seguridad'].dropna() if 'Tick_colapso_seguridad' in resumen.columns else pd.Series(dtype=float)
+    agregar_resultado(resultados, 'T1', '¿La seguridad media colapsa en la corrida?',
+                      f"{len(col)} de {n} corridas con seguridad media < 5 sostenida; día del colapso: "
+                      + (', '.join(f"{int(x)}" for x in col) if len(col) else 'ninguno'), len(col), 'corridas')
+    if 'Stock_renovables_medio_final' in resumen.columns:
+        s = resumen['Stock_renovables_medio_final'].dropna()
+        if len(s):
+            agregar_resultado(resultados, 'T2', '¿Se agotan los parches renovables?',
+                              f"Stock medio final de renovables entre {s.min():.2f} y {s.max():.2f} de la capacidad; cosecha ÷ reposición teórica "
+                              f"entre {resumen['Cosecha_sobre_reposicion'].min():.2f} y {resumen['Cosecha_sobre_reposicion'].max():.2f}",
+                              float(s.mean()), 'fracción de K')
+    if 'N_sobre_Nef_media' in resumen.columns:
+        r = resumen['N_sobre_Nef_media'].dropna()
+        if len(r):
+            agregar_resultado(resultados, 'T3', '¿Qué tan cerca está la población de la capacidad de carga efectiva?',
+                              f"N ÷ N*ef medio de los últimos 5,000 días entre {r.min():.2f} y {r.max():.2f}", float(r.mean()), 'razón')
+    if 'Tau_medio_final' in resumen.columns:
+        t = resumen['Tau_medio_final'].dropna()
+        if len(t):
+            agregar_resultado(resultados, 'T4', '¿Cuánto crece la tecnología (τ)?',
+                              f"τ medio final entre {t.min():.2f} y {t.max():.2f}", float(t.mean()), 'τ')
+    if 'Ventas_ultimos_5000' in resumen.columns:
+        v = resumen['Ventas_ultimos_5000'].dropna()
+        if len(v):
+            agregar_resultado(resultados, 'T5', '¿Sigue activo el mercado de seguridad?',
+                              f"Ventas en los últimos 5,000 días entre {int(v.min())} y {int(v.max())}", float(v.mean()), 'ventas')
+    agregar_resultado(resultados, 'T6', 'Alertas automáticas sobre los registros', f"{len(alertas)} alertas", len(alertas), 'alertas')
+
+
+def analizar_diseno_nuevo(directorio, resultados, guardar_tablas=True):
+    """Ejecuta el diagnóstico sobre `directorio` y agrega hallazgos T1-T6 a `resultados`. Devuelve (resumen, alertas)."""
+    print("─" * 50)
+    print("DIAGNÓSTICO: tecnología, mercado, capacidad de carga y cosecha")
+    corridas, datos = cargar_registros_diagnostico(directorio)
+    if not corridas:
+        print("   Sin registros del diseño nuevo en esta carpeta.")
+        return pd.DataFrame(), pd.DataFrame()
+    resumen = resumen_diagnostico_por_corrida(corridas, datos)
+    alertas = alertas_diagnostico(corridas, datos, resumen)
+    if guardar_tablas:
+        resumen.to_csv(f"diagnostico_resumen_{TIMESTAMP}.csv", index=False, encoding='utf-8-sig')
+        alertas.to_csv(f"diagnostico_alertas_{TIMESTAMP}.csv", index=False, encoding='utf-8-sig')
+        print(f"   → diagnostico_resumen_{TIMESTAMP}.csv · diagnostico_alertas_{TIMESTAMP}.csv")
+    try:
+        graficos_diagnostico(corridas, datos)
+    except Exception as e:
+        print(f"  ⚠️  Gráficos de diagnóstico: {e}")
+    _registrar_hallazgos_diagnostico(resumen, alertas, resultados)
+    if not alertas.empty:
+        print(alertas.to_string(index=False))
+    return resumen, alertas
+
+
+def main_diagnostico(directorio='.'):
+    """Modo ligero: solo el diagnóstico del diseño nuevo, sobre una carpeta de una corrida o de varias corridas."""
+    print("\n" + "=" * 70)
+    print("  DIAGNÓSTICO LIGERO — TECNOLOGÍA, MERCADO, CAPACIDAD DE CARGA Y COSECHA")
+    print("=" * 70)
+    resultados = []
+    resumen, alertas = analizar_diseno_nuevo(directorio, resultados)
+    generar_reporte_csv(resultados)
+    with open(f"diagnostico_reporte_{TIMESTAMP}.txt", 'w', encoding='utf-8') as f:
+        f.write("DIAGNÓSTICO LIGERO — " + TIMESTAMP + "\n\n")
+        f.write(resumen.to_string(index=False) if not resumen.empty else "Sin corridas.")
+        f.write("\n\nALERTAS\n")
+        f.write(alertas.to_string(index=False) if not alertas.empty else "Ninguna.")
+        f.write("\n\nHALLAZGOS\n")
+        for r in resultados:
+            f.write(f"{r['Pregunta_ID']}: {r['Pregunta']} -> {r['Hallazgo']}\n")
+    print(f"  ✓ diagnostico_reporte_{TIMESTAMP}.txt")
+
+
+# ======================================================================
+# POSPROCESO OFAT: verificación, consolidación, reproducibilidad, diagnóstico
+# ligero por bloque y comparación Mann-Whitney/Holm contra la línea base.
+#
+# 20261026 (petición del usuario): "todo proceso de análisis debe estar en
+# el analytics" -- reemplaza a OFAT_posproceso.py y al script suelto
+# ofat_comparaciones.py (y generaliza efecto_hacinamiento_E11_vs_E1.py: la
+# comparación ya no se limita a población, también compara Seguridad_avg/
+# Social_avg reales para cualquier escenario, no solo E11 vs E1).
+# ======================================================================
+
+def _ofat_md5(ruta):
+    h = hashlib.md5()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def _ofat_huella_corrida(carpeta):
+    out = {}
+    for pref in ("datos_simulacion", "muertes", "mercado_seguridad"):
+        a = glob.glob(os.path.join(carpeta, f"{pref}_S*.csv"))
+        out[pref] = _ofat_md5(a[0]) if a else None
+    return out
+
+
+def _ofat_carpetas_bloque(raiz):
+    """{bloque interno: carpeta} de un lote OFAT. El bloque interno ('A_principal', 'E_largas',
+    'D_reproducibilidad', ...) se lee de resultado.json y no del nombre de la carpeta, porque las
+    carpetas se renombraron después del lote (20261118: 'A_principal' pasó a 'A_E1-E7_principal',
+    'E_largas' a 'E_E1 y E7 a 20,000 días_largas', etc.). Se omiten carpetas que empiezan con '_'
+    (_posproceso, _analisis, _analisis_preguntas_1_20: esta última trae COPIAS de corridas de G y H)."""
+    mapa = {}
+    for d in sorted(os.listdir(raiz)):
+        c = os.path.join(raiz, d)
+        if d.startswith('_') or not os.path.isdir(c):
+            continue
+        for rj in glob.glob(os.path.join(c, "*", "resultado.json")):
+            try:
+                b = json.load(open(rj, encoding="utf-8")).get("bloque")
+            except Exception:
+                continue
+            if b:
+                mapa[b] = c
+                break
+    return mapa
+
+
+def ofat_consolidar(raiz):
+    """Una fila por corrida bajo `raiz` (recorre <raiz>/<bloque>/<carpeta>/resultado.json).
+    La mayoría de las variables ya vienen calculadas en resultado.json (población, muertes,
+    nacimientos, Gini, autorrealizados, desigualdad relacional, seguridad/social/estima
+    promedio, ventas del mercado); de ahí se toman directo, sin reabrir CSVs. Solo dos cosas
+    no están en resultado.json y sí requieren leer un CSV: el tick de colapso de seguridad
+    (serie completa en datos_simulacion) y la esperanza de vida (edad al morir, en muertes_S*)."""
+    filas = []
+    for rj in glob.glob(os.path.join(raiz, "*", "*", "resultado.json")):
+        carpeta = os.path.dirname(rj)
+        if os.path.basename(os.path.dirname(carpeta)).startswith('_'):
+            continue   # _analisis*, _posproceso: copias o derivados, no corridas del lote
+        r = json.load(open(rj, encoding="utf-8"))
+        # Bloque interno desde resultado.json (las carpetas se renombraron; ver _ofat_carpetas_bloque).
+        bloque = r.get("bloque") or os.path.basename(os.path.dirname(carpeta))
+        f = dict(
+            bloque=bloque, carpeta=os.path.basename(carpeta), escenario=r.get("escenario"),
+            edad=r.get("edad"), semilla=r.get("semilla"), dias=r.get("dias"),
+            poblacion_final=r.get("poblacion_final"), poblacion_maxima=r.get("poblacion_maxima_historico"),
+            poblacion_minima=r.get("poblacion_min_historico"), muertes_totales=r.get("muertes_totales"),
+            nacimientos_totales=r.get("nacimientos_totales"), gini_final=r.get("gini_final"),
+            ar_count_final=r.get("ar_count_final"), cv_relacional_final=r.get("cv_relacional_final"),
+            seguridad_final=r.get("seguridad_promedio_final"), social_final=r.get("social_promedio_final"),
+            estima_final=r.get("estima_promedio_final"), edad_promedio_final=r.get("edad_promedio_final"),
+            ventas_totales=r.get("mercado_ventas_total"),
+        )
+        d = glob.glob(os.path.join(carpeta, "datos_simulacion_S*.csv"))
+        if d:
+            x = pd.read_csv(d[0], usecols=lambda c: c in ("Tick", "Seguridad_avg"))
+            if "Seguridad_avg" in x.columns and "Tick" in x.columns:
+                s = x.set_index("Tick")["Seguridad_avg"].rolling(10).mean()
+                t = s[(s < 5) & (s.index > 2000)]
+                f["tick_colapso_seguridad"] = int(t.index[0]) if len(t) else None
+        mu = glob.glob(os.path.join(carpeta, "muertes_S*.csv"))
+        if mu:
+            e = pd.read_csv(mu[0], usecols=lambda c: c == "Edad_Anos")
+            f["esperanza_vida_final"] = float(e["Edad_Anos"].mean()) if len(e) else None
+        filas.append(f)
+    return pd.DataFrame(filas)
+
+
+def ofat_resumen_por_celda(df):
+    d = df[~df["carpeta"].str.contains("_repro")].copy()
+    return d.groupby(["bloque", "escenario", "edad"]).agg(
+        n=("semilla", "count"), pob_media=("poblacion_final", "mean"), pob_sd=("poblacion_final", "std"),
+        pob_mediana=("poblacion_final", "median"), pob_min=("poblacion_final", "min"),
+        pob_max=("poblacion_final", "max"), extintas=("poblacion_final", lambda s: int((s == 0).sum())),
+        seg_media=("seguridad_final", "mean"), ventas_media=("ventas_totales", "mean"),
+        colapsos=("tick_colapso_seguridad", lambda s: int(s.notna().sum()))).reset_index()
+
+
+def ofat_reproducibilidad(raiz, bloque_principal="A_principal"):
+    """Para cada combinación del bloque D_reproducibilidad compara la corrida principal con sus
+    dos repeticiones (resultado.json y huella MD5 de datos_simulacion/muertes/mercado_seguridad).
+    Misma semilla = resultados idénticos."""
+    filas = []
+    mapa = _ofat_carpetas_bloque(raiz)
+    dir_repro = mapa.get("D_reproducibilidad", os.path.join(raiz, "D_reproducibilidad"))
+    dir_principal = mapa.get(bloque_principal, os.path.join(raiz, bloque_principal))
+    for rep2 in glob.glob(os.path.join(dir_repro, "*_repro2")):
+        base = os.path.basename(rep2)[:-len("_repro2")]
+        carpetas = {"repro2": rep2, "repro3": rep2[:-len("_repro2")] + "_repro3"}
+        c_principal = os.path.join(dir_principal, base)
+        if os.path.isdir(c_principal):
+            carpetas["principal"] = c_principal
+        huellas, res = {}, {}
+        for nombre, c in carpetas.items():
+            if c and os.path.exists(os.path.join(c, "resultado.json")):
+                huellas[nombre] = _ofat_huella_corrida(c)
+                r = json.load(open(os.path.join(c, "resultado.json"), encoding="utf-8"))
+                res[nombre] = (r.get("poblacion_final"), r.get("muertes_totales"), r.get("nacimientos_totales"))
+        completo = len(huellas) == 3
+        iguales_huella = completo and all(huellas[n] == huellas["principal"] for n in ("repro2", "repro3"))
+        iguales_res = completo and all(res[n] == res["principal"] for n in ("repro2", "repro3"))
+        filas.append(dict(combinacion=base, corridas_disponibles=len(huellas), resultado_identico=iguales_res,
+                            huellas_identicas=iguales_huella, detalle=str(res)))
+    return pd.DataFrame(filas)
+
+
+# 20261027 (petición del usuario): preguntas de investigación P21-P30, una por cada
+# escenario OFAT que cambia UN solo parámetro contra la línea base E1. Antes de esto solo
+# existían P1-P20, PI-red y PMV (ver Tabla G3 de docs/Guia_Analisis_20261002.md); el usuario
+# pidió que, al referirse a cualquier Pxx, siempre se escriba también de qué trata (no basta
+# el número) -- por eso PREGUNTAS_P21_P30 guarda el texto completo de cada una.
+PREGUNTAS_P21_P30 = {
+    "E2":  ("P21", "¿Permitir que los habitantes se extraigan seguridad entre sí (KillSwitch) cambia la población, muertes, nacimientos, Gini, autorrealización, desigualdad relacional, seguridad, vida social o esperanza de vida final?"),
+    "E3":  ("P22", "¿Concentrar los recursos en el espacio cambia esos mismos resultados?"),
+    "E4":  ("P23", "¿Arrancar con la población agrupada en el espacio (sin concentrar recursos) cambia esos mismos resultados?"),
+    "E5":  ("P24", "¿Combinar recursos concentrados e inicio agrupado cambia esos mismos resultados?"),
+    "E6":  ("P25", "¿Que los habitantes convivan con cualquier edad, no solo edades parecidas (coetaneidad \"cómoda\"), cambia esos mismos resultados?"),
+    "E7":  ("P26", "¿Que la única causa de muerte sea quedarse sin energía (no vejez, no azar) cambia esos mismos resultados?"),
+    "E8":  ("P27", "¿Apagar el crecimiento de las necesidades con la edad (NeedsGrowthFactor = 0) cambia esos mismos resultados?"),
+    "E9":  ("P28", "¿Que ese crecimiento sea diez veces más rápido (NeedsGrowthFactor = 0.001) cambia esos mismos resultados?"),
+    "E10": ("P29", "¿Extraer los recursos renovables de uno en uno, en vez de continuo, cambia esos mismos resultados?"),
+    "E11": ("P30", "¿Quitar la penalización por hacinamiento sobre Seguridad y Social (dejando que el hacinamiento solo frene el movimiento) cambia esos mismos resultados?"),
+    # 20261101 (OFAT nuevo, petición del usuario): dotación inicial de fundadores (E12/E13) y de
+    # recién nacidos durante la corrida (E14/E15). P31 ya se usó para la pregunta de centralidad
+    # de red (PI~34/P31, run_network_analysis) -- se sigue con P35-P38 para no colisionar.
+    "E12": ("P35", "¿Que los fundadores arranquen con el triple de la dote inicial (STOCK_INICIAL_FUNDADORES=3.0) cambia esos mismos resultados?"),
+    "E13": ("P36", "¿Que los fundadores arranquen con un tercio de la dote inicial (STOCK_INICIAL_FUNDADORES=0.33) cambia esos mismos resultados?"),
+    "E14": ("P37", "¿Que los nacidos durante la corrida reciban el triple de la dote inicial (STOCK_INICIAL_NACIDOS=3.0) cambia esos mismos resultados?"),
+    "E15": ("P38", "¿Que los nacidos durante la corrida reciban un tercio de la dote inicial (STOCK_INICIAL_NACIDOS=0.33) cambia esos mismos resultados?"),
+}
+
+VARIABLES_P21_P30 = ("poblacion_final", "muertes_totales", "nacimientos_totales", "gini_final",
+                      "ar_count_final", "cv_relacional_final", "seguridad_final", "social_final",
+                      "esperanza_vida_final")
+
+
+def ofat_comparar_vs_base(df, escenarios, edades, baseline="E1", variables=VARIABLES_P21_P30):
+    """P21-P30 (ver PREGUNTAS_P21_P30): Mann-Whitney U bilateral de cada escenario contra
+    `baseline`, misma edad, con Holm-Bonferroni DENTRO de cada (edad, variable). `diff_pct` = %
+    de diferencia entre la mediana del escenario y la mediana de `baseline`. Excluye E_largas
+    (otro horizonte) y las réplicas de D_reproducibilidad."""
+    d = df[(df["bloque"] != "E_largas") & (~df["carpeta"].str.contains("_repro"))]
+    filas = []
+    for edad in edades:
+        base_g = d[(d.escenario == baseline) & (d.edad == edad)]
+        for var in variables:
+            if var not in d.columns:
+                continue
+            pend = []
+            for esc in escenarios:
+                if esc == baseline:
+                    continue
+                a = base_g[var].dropna()
+                b = d[(d.escenario == esc) & (d.edad == edad)][var].dropna()
+                if len(a) < 5 or len(b) < 5:
+                    continue
+                u, p = stats.mannwhitneyu(a, b, alternative="two-sided")
+                med_a, med_b = a.median(), b.median()
+                diff_pct = 100 * (med_b - med_a) / med_a if med_a else float("nan")
+                pid, ptxt = PREGUNTAS_P21_P30.get(esc, (esc, ""))
+                pend.append(dict(pregunta_id=pid, pregunta=ptxt, edad=edad, variable=var, escenario=esc,
+                                   n_base=len(a), n_esc=len(b), mediana_base=med_a, mediana_esc=med_b,
+                                   diff_pct=diff_pct, p_crudo=p))
+            pend.sort(key=lambda r: r["p_crudo"])
+            m = len(pend)
+            p_prev = 0.0
+            for i, r in enumerate(pend):
+                p_aj = min(1.0, r["p_crudo"] * (m - i))
+                p_aj = max(p_aj, p_prev)
+                p_prev = p_aj
+                r["p_holm"] = p_aj
+                r["sig_0.05"] = "SI" if p_aj < 0.05 else "no"
+            filas.extend(pend)
+    return pd.DataFrame(filas)
+
+
+def main_ofat(raiz, parcial=False, sin_analizador=False):
+    """Posproceso completo de un lote OFAT bajo `raiz`: verificación de integridad (usa
+    OFAT_lanzador_1547.py --verificar), consolidación, reproducibilidad, diagnóstico ligero por
+    bloque y comparación Mann-Whitney/Holm de cada escenario contra la línea base E1."""
+    import subprocess
+    out = os.path.join(raiz, "_posproceso")
+    os.makedirs(out, exist_ok=True)
+    py = sys.executable
+    lanzador = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "utilidades_ofat", "OFAT_lanzador_1547.py")
+
+    print("1. Verificación de integridad ...")
+    if os.path.isfile(lanzador):
+        r = subprocess.run([py, "-I", lanzador, "--verificar"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace")
+        print(r.stdout.strip()[-1500:])
+        with open(os.path.join(out, "verificacion.txt"), "w", encoding="utf-8") as f:
+            f.write(r.stdout)
+        if r.returncode != 0 and not parcial:
+            print("El lote NO está completo o tiene corridas con problemas; revisar verificacion.txt. "
+                  "(parcial=True para continuar igual.)")
+            return
+    else:
+        print(f"   ⚠️  No se encontró {lanzador}; se omite la verificación contra el plan.")
+
+    print("2. Consolidación ...")
+    df = ofat_consolidar(raiz)
+    df.to_csv(os.path.join(out, "resumen_OFAT_por_simulacion.csv"), index=False, encoding="utf-8-sig")
+    if len(df):
+        g = ofat_resumen_por_celda(df)
+        g.to_csv(os.path.join(out, "resumen_OFAT_por_celda.csv"), index=False, encoding="utf-8-sig")
+        pd.set_option("display.width", 220)
+        print(g.round(1).to_string(index=False))
+    else:
+        print("   Aún no hay simulaciones terminadas.")
+
+    print("3. Reproducibilidad ...")
+    rp = ofat_reproducibilidad(raiz)
+    rp.to_csv(os.path.join(out, "reproducibilidad.csv"), index=False, encoding="utf-8-sig")
+    if len(rp):
+        print(f"   {len(rp)} combinaciones; con las 3 corridas: {int((rp.corridas_disponibles == 3).sum())}; "
+              f"idénticas (resultado y huellas): {int((rp.resultado_identico & rp.huellas_identicas).sum())}")
+        malas = rp[(rp.corridas_disponibles == 3) & ~(rp.resultado_identico & rp.huellas_identicas)]
+        if len(malas):
+            print("   NO IDÉNTICAS:\n", malas[["combinacion", "detalle"]].to_string(index=False))
+    else:
+        print("   Sin pares de reproducibilidad todavía.")
+
+    if not sin_analizador:
+        print("4. Diagnóstico ligero por bloque ...")
+        cwd_original = os.getcwd()
+        mapa = _ofat_carpetas_bloque(raiz)
+        for b in ["A_principal", "B_OFAT_f", "C_OFAT_extraccion", "F_OFAT_hacinamiento", "E_largas",
+                  "G_OFAT_fundadores", "H_OFAT_nacidos"]:
+            carpeta = os.path.abspath(mapa.get(b, os.path.join(raiz, b)))
+            if not os.path.isdir(carpeta) or not glob.glob(os.path.join(carpeta, "*", "resultado.json")):
+                continue
+            o = os.path.join(raiz, "_analisis", b)
+            os.makedirs(o, exist_ok=True)
+            try:
+                os.chdir(o)
+                analizar_diseno_nuevo(carpeta, [])
+            finally:
+                os.chdir(cwd_original)
+            al = glob.glob(os.path.join(o, "diagnostico_alertas_*.csv"))
+            if al:
+                t = pd.read_csv(sorted(al)[-1])
+                print(f"   {b}: {len(t)} alertas", (t.groupby('Alerta').size().to_dict() if len(t) else ""))
+
+    if len(df):
+        print("5. Preguntas P21-P30 (cada escenario OFAT contra la línea base E1, Mann-Whitney + Holm) ...")
+        escenarios = sorted(e for e in df.escenario.dropna().unique() if e != "E1")
+        edades = sorted(df.edad.dropna().unique())
+        comp = ofat_comparar_vs_base(df, escenarios, edades)
+        comp.to_csv(os.path.join(out, "P21_P30_comparacion_vs_base.csv"), index=False, encoding="utf-8-sig")
+        if len(comp):
+            resumen_sig = comp[comp["sig_0.05"] == "SI"].groupby(["pregunta_id", "pregunta"]).size()
+            print(f"   {len(comp)} comparaciones. Significativas tras Holm: {int((comp['sig_0.05'] == 'SI').sum())}")
+            for (pid, ptxt), n in resumen_sig.items():
+                print(f"   {pid} ({ptxt[:90]}...): {n} variables/edades con diferencia significativa")
+
+    print("Listo. Salidas en", out)
+
+
 def main(directorio=None):
     """
     Pipeline principal del sistema de análisis integrado.
@@ -3296,6 +4668,10 @@ def main(directorio=None):
     analizar_concentracion_visitas_parches(datos, resultados)
     analizar_mortalidad_neonatal_linajes_fertiles(datos, resultados)
     analizar_poblacion_minima_viable(datos, resultados)
+    try:
+        analizar_diseno_nuevo(directorio, resultados)  # 20261014: registros del diseño de tecnología, mercado y cosecha
+    except Exception as e:
+        print(f"  ⚠️  Diagnóstico del diseño nuevo: {e}")
 
     # ------------------------------------------------------------------
     # 6. ANÁLISIS ESTADÍSTICO AVANZADO
@@ -3323,6 +4699,41 @@ def main(directorio=None):
         densidades = [v['density'] for v in network_results.values()]
         stats_extra['Densidad_Red_Promedio'] = f"{np.mean(densidades):.4f}"
         print(f"   Redes analizadas: {len(network_results)} | Densidad prom: {np.mean(densidades):.4f}")
+        # 20261101 (rescate, petición del usuario): PI~34/P31 — qué tan concentrada está la
+        # centralidad de grado (preeminencia de unos agentes "hub" sobre otros en la red de
+        # amistad/familia). Antes se calculaba por agente y se descartaba (ver run_network_analysis).
+        ginis_centralidad = [v['gini_centralidad'] for v in network_results.values()]
+        gini_centralidad_prom = float(np.mean(ginis_centralidad))
+        stats_extra['Gini_Centralidad_Red_Promedio'] = f"{gini_centralidad_prom:.4f}"
+        agregar_resultado(resultados, 'PI~34/P31', '¿Qué tan concentrada está la centralidad en la red de amistad/familia?',
+                          f"Gini de centralidad de grado, promedio de {len(network_results)} corridas",
+                          round(gini_centralidad_prom, 4), 'índice de Gini (0-1)')
+        print(f"   Gini de centralidad (promedio): {gini_centralidad_prom:.4f}")
+
+    # 6b-bis. Homofilia por patrón de comportamiento (P39, rediseño 20261118). Se calcula por
+    # corrida leyendo directamente su carpeta (no usa los DataFrames concatenados de cargar_datos).
+    print("\n🧲 Homofilia por patrón de comportamiento (P39)...")
+    corridas_p39 = [c for c in _encontrar_corridas(directorio).values()
+                    if glob.glob(os.path.join(c, 'agentes_foto_S*.csv'))]
+    if not corridas_p39:
+        print("   ⚠️  Sin datos: ninguna corrida trae agentes_foto (corridas anteriores a esa instrumentación).")
+    else:
+        pares_p39 = [homofilia_corrida(c, con_distribucion=True)
+                     for c in tqdm(corridas_p39, desc="P39", unit="corrida")]
+        df_p39 = pd.concat([p[0] for p in pares_p39], ignore_index=True)
+        dist_p39 = pd.concat([p[1] for p in pares_p39], ignore_index=True)
+        if not df_p39.empty:
+            _, _, p39_glob = p39_escribir(df_p39, f'P39_homofilia_{TIMESTAMP}', dist_p39)
+            for fila in p39_glob[p39_glob['red'] == 'amistad'].itertuples():
+                agregar_resultado(
+                    resultados, 'P39',
+                    f"¿Los agentes con el mismo patrón de '{fila.patron}' terminan siendo amigos entre sí más que por azar?",
+                    (f"{P39_PATRONES[fila.patron]}. Red de amistad vigente, año por año; exceso de asortatividad "
+                     f"sobre {P39_N_PERM} permutaciones, mediana entre {int(fila.n_corridas)} corridas; "
+                     f"lectura: {fila.lectura}"),
+                    round(float(fila.exceso_r_mediana), 4) if pd.notna(fila.exceso_r_mediana) else 'sin dato',
+                    'exceso de asortatividad sobre el azar')
+                print(f"   {fila.patron:<17} exceso={fila.exceso_r_mediana:+.4f}  ({fila.lectura})")
 
     # 6c. Fragilidad de red
     print("\n🔍 Fragilidad de redes...")
@@ -3354,6 +4765,11 @@ def main(directorio=None):
         ev_media = df_ev['Esperanza_Vida_Promedio'].mean()
         stats_extra['Esperanza_Vida_Media_Anos'] = f"{ev_media:.2f}"
         print(f"   Esperanza de vida media: {ev_media:.2f} años")
+        if 'Anos_Simulados' in df_ev.columns and df_ev['Anos_Simulados'].max() < 60:
+            # 20261014: solo cuenta a quienes murieron dentro de la ventana simulada (con edad inicial 12 y 10 años de
+            # simulación nadie puede morir de más de ~22 años): la cifra está truncada, no es esperanza de vida real.
+            print("   ⚠️  Cifra TRUNCADA: la corrida dura menos de 60 años; solo se cuentan muertes ocurridas en la ventana simulada.")
+            stats_extra['Esperanza_Vida_Nota'] = 'truncada por la duración de la corrida (menos de 60 años simulados)'
         df_ev.to_csv(f"esperanza_vida_{TIMESTAMP}.csv", index=False, encoding='utf-8-sig')
         print(f"   → esperanza_vida_{TIMESTAMP}.csv")
 
@@ -3487,10 +4903,40 @@ if __name__ == "__main__":
     parser.add_argument('--path', type=str, default=None,
                         help='Ruta a la carpeta con archivos CSV de simulación')
     parser.add_argument('--debug', action='store_true', help='Activar salida de depuración')
+    parser.add_argument('--diagnostico', action='store_true',
+                        help='Modo ligero: solo el diagnóstico del diseño nuevo (tecnología, mercado, capacidad de carga y cosecha) '
+                             'sobre una carpeta de una corrida o de varias corridas en subcarpetas')
+    parser.add_argument('--ofat', action='store_true',
+                        help='Posproceso de un lote OFAT bajo --raiz: verificación + consolidación + reproducibilidad + '
+                             'diagnóstico ligero por bloque + comparación Mann-Whitney/Holm contra la línea base')
+    parser.add_argument('--homofilia', action='store_true',
+                        help='Solo P39 (homofilia por patrón de comportamiento) sobre todas las corridas bajo --raiz, '
+                             'una corrida por proceso; salidas en <raiz>/_posproceso/P39_homofilia/')
+    parser.add_argument('--procesos', type=int, default=None, help='--homofilia: número de procesos (por omisión, núcleos - 1)')
+    parser.add_argument('--permutaciones', type=int, default=P39_N_PERM, help='--homofilia: permutaciones del modelo nulo')
+    parser.add_argument('--limite', type=int, default=None, help='--homofilia: procesar solo las primeras N corridas (prueba)')
+    parser.add_argument('--salida', type=str, default=None, help='--homofilia: carpeta de salida (por omisión, la del lote)')
+    parser.add_argument('--raiz', type=str, default=None, help='Carpeta raíz del lote OFAT (para --ofat)')
+    parser.add_argument('--parcial', action='store_true', help='--ofat: no exige que el lote esté completo')
+    parser.add_argument('--sin-analizador', action='store_true', dest='sin_analizador',
+                        help='--ofat: omite el diagnóstico ligero por bloque')
     args = parser.parse_args()
 
     if args.debug:
         print("🔧 Modo debug activado")
+
+    if args.diagnostico:
+        main_diagnostico(args.path or '.')
+        sys.exit(0)
+
+    if args.homofilia:
+        p39_homofilia_lote(args.raiz or args.path or '.', n_proc=args.procesos, n_perm=args.permutaciones,
+                           salida=args.salida, limite=args.limite)
+        sys.exit(0)
+
+    if args.ofat:
+        main_ofat(args.raiz or args.path or '.', parcial=args.parcial, sin_analizador=args.sin_analizador)
+        sys.exit(0)
 
     # ------------------------------------------------------------------
     # 20260715: MODO DE ANÁLISIS — selección inicial entre análisis
