@@ -1,13 +1,13 @@
 # Guía para la fase de análisis de resultados
 
 **Edgar Erasto Rodríguez Martínez — Maestría en Ciencias de la Computación, Universidad Autónoma de la Ciudad de México**
-**Actualizada el 2 de octubre de 2026. Reemplaza a la del 24 de septiembre (se conservaron las marcas y notas que añadió el autor). Al final se incluyen, en orden cronológico, las guías anteriores.**
+**Actualizada el 4 de octubre de 2026 (mercado de seguridad corregido: ver la Séptima parte). Reemplaza a la del 24 de septiembre (se conservaron las marcas y notas que añadió el autor). Al final se incluyen, en orden cronológico, las guías anteriores.**
 
 
 ---
 
 > **Mapa de esta guía.**
-> - **VIGENTE:** Partes 1 a 5 y el Anexo V (glosario). Es lo que describe el experimento actual.
+> - **VIGENTE:** Partes 1 a 7 y el Anexo V (glosario). Es lo que describe el experimento actual.
 > - **HISTÓRICO, NO VIGENTE:** Anexos H1 a H4, en orden cronológico. H1 a H3 describen el diseño anterior (cinco edades, escenarios E1 a E7). H4 es la versión previa de esta misma guía: usa el diseño actual, pero sin el estado al día ni las correcciones de fines de septiembre. Sirven solo como registro.
 > - Cada tabla tiene un nombre (Tabla G1, V1, H1-1…) para poder citarla; el índice está justo debajo.
 
@@ -16,6 +16,15 @@
 - **Tabla G1** — Comparaciones entre escenarios y preguntas que responde cada una
 - **Tabla G2** — Qué cambia cada escenario respecto a la línea base (E1)
 - **Tabla G3** — Preguntas de investigación: umbrales de decisión y escenarios donde se analiza cada una
+- **Tabla G4** — Escenarios y combinaciones con sus parámetros reales y número de réplicas
+- **Tabla G5** — Población final promedio por escenario y edad inicial
+- **Tabla G6** — Muertes y nacimientos promedio por edad inicial, E1 contra E7
+- **Tabla G7** — Ejemplo pequeño de Kruskal-Wallis: valores y lugares (rangos)
+- **Tabla G8** — Variable del programa de simulación que corresponde a cada encabezado de la Tabla G4
+- **Tabla G9** — Opciones del modo de coetaneidad (`COETANEIDAD_MODO`)
+- **Tabla G10** — Otras opciones del programa que quedaron fijas en las 180 simulaciones
+- **Tabla G11** — Efectos de la edad inicial que resisten el ajuste y no son esperados por construcción
+- **Tabla G12** — Columnas del archivo `mercado_seguridad` (distribución de niveles de los parches y mercado de seguridad)
 - **Tabla V1** — Parámetros experimentales (definen el escenario)
 - **Tabla V2** — Hiperparámetros de calibración interna
 - **Tabla V3** — Parámetros de infraestructura (ejecución y registro)
@@ -24,7 +33,7 @@
 - **Tabla H1-3** — Validez de cada pregunta de investigación en una carpeta individual, diseño anterior (histórica)
 - **Tabla H1-4** — Combinaciones de carpetas (merges) y preguntas que responden, diseño anterior (histórica)
 - **Tabla H1-5** — Métricas clave para comparar escenarios, diseño anterior (histórica)
-- **Tabla H2-1** — Corridas del experimento anterior (E1 a E8) y sus parámetros (histórica)
+- **Tabla H2-1** — Corridas del experimento anterior (E1 a E6) y sus parámetros (histórica)
 - **Tabla H3-1** — Cambios clave de la versión del 21 de julio de 2026 (histórica)
 - **Tabla H3-2** — Parámetros nuevos del mecanismo social, versión del 21 de julio (histórica)
 - **Tabla H3-3** — Escenarios del experimento anterior: parámetros y réplicas (histórica)
@@ -34,23 +43,25 @@
 
 ---
 
-# ✅ ZONA VIGENTE — Partes 1 a 5
+# ✅ ZONA VIGENTE — Partes 1 a 7
 
 ## Primera parte: qué se ha hecho hasta hoy
 
 **Ya está hecho:**
 
-1. **Las simulaciones del experimento están completas.** Ciento ochenta simulaciones: siete variantes del modelo ("escenarios" E1, E2, E3, E4, E5, E8 y E9), cada una con tres edades iniciales de la población, cada combinación repetida varias veces con distintas semillas de aleatoriedad (el número que arranca la secuencia de "azar" de la simulación — usar semillas distintas es como pedirle a diez personas que tiren los mismos dados, para ver qué tan parecido sale el resultado).
-2. **Los resultados de cada simulación están guardados**, uno por carpeta, dentro de `resultados_simulacion`.
-3. **Existe un archivo resumen de las ciento ochenta simulaciones juntas** (una fila por simulación): `resultados_totales_OFAT_20260819.csv`, directamente dentro de `resultados_simulacion`.
+1. **Las simulaciones del experimento están completas.** Ciento ochenta simulaciones: siete variantes del modelo ("escenarios" E1, E2, E3, E4, E5, E6 y E7), cada una con tres edades iniciales de la población, cada combinación repetida varias veces con distintas semillas de aleatoriedad (el número que arranca la secuencia de "azar" de la simulación — usar semillas distintas es como pedirle a diez personas que tiren los mismos dados, para ver qué tan parecido sale el resultado).
+2. **Los resultados de cada simulación están guardados**, uno por carpeta, dentro de `resultados_simulacion/01_OFAT_agosto_codigo_congelado/simulaciones`.
+3. **Existe un archivo resumen de las ciento ochenta simulaciones juntas** (una fila por simulación): `01_OFAT_agosto_codigo_congelado/resultados_totales_OFAT_20260819.csv`, dentro del conjunto de agosto.
 4. **El análisis de "Población Mínima Viable" ya se corrió, con datos reales.** Pregunta: el número más bajo de habitantes que tocó cada simulación, ¿alcanza los umbrales que estudios externos de conservación de especies consideran seguros? Resultado: de las ciento ochenta simulaciones, ninguna se extinguió. El número más bajo que tocaron, tomando el valor de en medio (la mediana) de las ciento ochenta, fue de 47 habitantes.
-5. **Ya se armó, por escenario, un conjunto de archivos que junta las simulaciones de ese escenario en uno solo.** Están en `resultados_simulacion\consolidado_por_escenario\`, una subcarpeta por escenario.
-6. **Las veinte preguntas de investigación ya se corrieron, con datos reales, para cada uno de los siete escenarios por separado.** Los reportes (texto, tablas y gráficas) están guardados en `resultados_simulacion\Analisis_por_escenario\`, una subcarpeta por escenario.
+5. **Ya se armó, por escenario, un conjunto de archivos que junta las simulaciones de ese escenario en uno solo.** Están en `resultados_simulacion\01_OFAT_agosto_codigo_congelado\consolidado_por_escenario\`, una subcarpeta por escenario.
+6. **Las veinte preguntas de investigación ya se corrieron, con datos reales, para cada uno de los siete escenarios por separado.** Los reportes (texto, tablas y gráficas) están guardados en `resultados_simulacion\01_OFAT_agosto_codigo_congelado\Analisis_por_escenario\`, una subcarpeta por escenario.
+
+**Aviso importante (4 de octubre de 2026): estas 180 simulaciones deben repetirse.** En ellas la compra de seguridad entre habitantes estaba mal programada (el precio actuaba al revés, el comprador recibía más de lo que el vendedor perdía y el precio podía subir sin freno). Por eso la seguridad promedio final superó un millón en 118 de las 180 simulaciones. Una corrida de control con esa compra apagada lo confirmó (seguridad promedio de unas 22 unidades). El programa ya se corrigió (versión 20261002, ver la Séptima parte). Mientras no se repitan, **ninguna conclusión que dependa de la seguridad, de la desigualdad (Gini) o de la transmutación es confiable**; las demás conclusiones de esta guía se conservan como exploración.
 
 **Todavía no se ha hecho:**
 
-1. Interpretar las comparaciones entre escenarios, que **ya se corrieron** (E1 con E2, E1 con E3, factorial E1/E3/E4/E5 y los siete juntos; están en `resultados_simulacion\comparaciones_entre_escenarios\`). Falta releer las Preguntas 3 y 13 con muertes totales y esperanza de vida en lugar de duración.
-2. Actualizar el capítulo de resultados de la tesis con estos números.
+1. Interpretar las comparaciones entre escenarios, que **ya se corrieron** (E1 con E2, E1 con E3, factorial E1/E3/E4/E5 y los siete juntos; están en `resultados_simulacion\01_OFAT_agosto_codigo_congelado\comparaciones_entre_escenarios\`). Falta releer las Preguntas 3 y 13 con muertes totales y esperanza de vida en lugar de duración.
+2. Actualizar el capítulo de resultados de la tesis con estos números, **pero solo después de repetir las 180 simulaciones con el programa corregido**.
 3. Agregar a la tesis (`referencias.bib`) las dos referencias bibliográficas que usa el análisis de Población Mínima Viable — hoy solo están mencionadas dentro del programa, no citadas formalmente.
 
 ---
@@ -60,7 +71,7 @@
 ### Paso 1 — Abrir el programa de análisis
 
 ```
-C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe programas\20260721_maslow_analytics_integrado.py
+C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe programas\20261027_maslow_analytics_integrado.py
 ```
 
 ### Paso 2 — Elegir "Combinar dos o más escenarios"
@@ -74,8 +85,8 @@ etiqueta | ruta
 Ejemplo real, para comparar E1 contra E2:
 
 ```
-E1 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1
-E2 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E2
+E1 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\01_OFAT_agosto_codigo_congelado\consolidado_por_escenario\E1
+E2 | C:\Users\alter\Desktop\.venv2\resultados_simulacion\01_OFAT_agosto_codigo_congelado\consolidado_por_escenario\E2
 listo
 ```
 
@@ -87,12 +98,12 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 
 | Comparación | Para qué pregunta                                                                      |
 |---|----------------------------------------------------------------------------------------|
-| E1 con E2 | LISTO! Efecto de la extracción competitiva (Pregunta 13)                               |
+| E1 con E2 | LISTO! Efecto del robo de energía entre agentes (Pregunta 13)                               |
 | E1 con E3 | LISTO! Efecto de agrupar los recursos (Preguntas 15 y 19)                              |
 | E1, E3, E4 y E5 juntos | LISTO! Efecto combinado de agrupar recursos y agrupar habitantes (Pregunta 3)          |
 | Los siete escenarios juntos | LISTO! Qué condiciones producen más variedad de papeles entre habitantes (Pregunta 18) |
 
-(El resto de las veinte preguntas ya están respondidas, escenario por escenario, en `resultados_simulacion\Analisis_por_escenario\` — no requieren volver a correrse, salvo que se quiera revisar algo puntual.)
+(El resto de las veinte preguntas ya están respondidas, escenario por escenario, en `resultados_simulacion\01_OFAT_agosto_codigo_congelado\Analisis_por_escenario\` — no requieren volver a correrse, salvo que se quiera revisar algo puntual.)
 
 **Aviso (28 sep 2026) — "duración" ya no sirve para comparar escenarios.** Con el diseño actual, las 180 simulaciones llegan siempre al mismo límite fijo de 3650 pasos de tiempo (ninguna se extingue antes) — así que comparar "cuánto duró" da siempre el mismo número, sin importar el efecto real de lo que se está probando. Las Preguntas 13 y 3 usan "duración" como su resultado principal, y por eso salieron sin nada que reportar. **En cualquier comparación entre escenarios, hay que revisar en el reporte, en vez de duración: muertes totales y esperanza de vida media** (relevantes en todas), además de las variables propias de cada pregunta (población, Gini, etc. — esas sí varían entre escenarios).
 
@@ -103,12 +114,80 @@ Se escribe `listo` cuando ya se ingresaron todos los escenarios de esa comparaci
 | Escenario | Qué tiene distinto respecto al Escenario 1 (la línea base) |
 |---|---|
 | **E1** | Ninguna diferencia — es la línea base |
-| **E2** | Extracción competitiva activada (un habitante puede quitarle recursos a otro) |
+| **E2** | Robo de energía entre agentes activado (un habitante puede quitarle recursos a otro) |
 | **E3** | Recursos agrupados en pocos lugares, en vez de repartidos |
 | **E4** | Habitantes agrupados en un solo lugar al inicio, en vez de repartidos |
 | **E5** | Combina E3 y E4: recursos y habitantes agrupados |
-| **E8** | Cambia contra qué grupo de referencia se compara cada habitante al calcular su probabilidad de morir o reproducirse |
-| **E9** | La probabilidad de morir depende solo de la energía, no de las otras tres necesidades |
+| **E6** | Cambia contra qué grupo de referencia se compara cada habitante al calcular su probabilidad de morir o reproducirse |
+| **E7** | Un habitante solo muere si se queda sin energía; se apagan la probabilidad semanal de muerte, la "ruleta" a los 100 años y la curva de supervivencia |
+
+### Parámetros reales de cada escenario y de cada combinación
+
+**Tabla G4 — Escenarios y combinaciones con sus parámetros reales y número de réplicas.**
+
+| Unidad | Qué es | Robo de energía entre agentes | Recursos agrupados | Habitantes agrupados | Modo de coetaneidad | Muerte solo por energía | Réplicas con edad 12 | Réplicas con edad 33.5 | Réplicas con edad 55 | Simulaciones en total |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **E1** | Línea base | No | No | No | bandas_comoda | No | 10 | 10 | 10 | 30 |
+| **E2** | Escenario | Sí | No | No | bandas_comoda | No | 10 | 10 | 10 | 30 |
+| **E3** | Escenario | No | Sí | No | bandas_comoda | No | 10 | 10 | 10 | 30 |
+| **E4** | Escenario | No | No | Sí | bandas_comoda | No | 5 | 5 | 5 | 15 |
+| **E5** | Escenario | No | Sí | Sí | bandas_comoda | No | 5 | 5 | 5 | 15 |
+| **E6** | Escenario | No | No | No | comoda | No | 10 | 10 | 10 | 30 |
+| **E7** | Escenario | No | No | No | bandas_comoda | Sí | 10 | 10 | 10 | 30 |
+| **E1 con E2** | Combinación | No y Sí | No | No | bandas_comoda | No | 20 (10 + 10) | 20 (10 + 10) | 20 (10 + 10) | 60 |
+| **E1 con E3** | Combinación | No | No y Sí | No | bandas_comoda | No | 20 (10 + 10) | 20 (10 + 10) | 20 (10 + 10) | 60 |
+| **E1, E3, E4 y E5** | Combinación (factorial) | No | No y Sí | No y Sí | bandas_comoda | No | 30 (10 + 10 + 5 + 5) | 30 (10 + 10 + 5 + 5) | 30 (10 + 10 + 5 + 5) | 90 |
+| **Los siete** | Combinación | No y Sí | No y Sí | No y Sí | bandas_comoda y comoda | No y Sí | 60 (10 + 10 + 10 + 5 + 5 + 10 + 10) | 60 (10 + 10 + 10 + 5 + 5 + 10 + 10) | 60 (10 + 10 + 10 + 5 + 5 + 10 + 10) | 180 |
+
+*Lectura:* "No y Sí" significa que la combinación junta escenarios que difieren en ese parámetro. En las combinaciones, el número de réplicas de cada edad es la suma de las réplicas de los escenarios que la forman. Todo lo que no aparece en la tabla es igual en las 180 simulaciones (ver la Tabla G10). **Esta tabla reemplaza a las columnas "Normalización (menú)" y "Transmut." de la plantilla** (valían lo mismo en las 180 simulaciones) y no debe confundirse con las tablas H2-1 y H3-3, que son del diseño anterior.
+
+*Nota de numeración (8 oct 2026):* los escenarios E6 y E7 se llamaban E8 y E9 en la versión de agosto de 2026 (los E6 y E7 originales eran del diseño anterior y se descartaron). El archivo `01_OFAT_agosto_codigo_congelado/resultados_totales_OFAT_20260819.csv` y las carpetas de esas 180 corridas conservan los nombres E8 y E9.
+
+*Escenarios nuevos del OFAT (13 oct 2026):* E8 (`NeedsGrowthFactor` = 0), E9 (`NeedsGrowthFactor` = 0.001) y E10 (extracción de renovables por unidad, `RENOVABLE_POR_UNIDAD` = True), cada uno con 45 réplicas por edad y un solo parámetro distinto de E1. Pendiente de integrar en las tablas de esta guía.
+
+### Qué variable del programa corresponde a cada encabezado, y qué significa cada opción
+
+**Tabla G8 — Variable del programa de simulación que corresponde a cada encabezado de la Tabla G4.**
+
+| Encabezado de la Tabla G4 | Variable en el programa | Valores posibles | Qué significa |
+|---|---|---|---|
+| Unidad | (ninguna: es una etiqueta) | E1 a E7 y sus combinaciones | Cada escenario se define con la combinación de las variables de abajo, en el diccionario `ESCENARIOS` de `programas/utilidades_ofat/OFAT_combo.py` |
+| Robo de energía entre agentes | `KillSwitch` | `True` (Sí), `False` (No) | Si un habitante puede quitarle recursos a otro por la fuerza |
+| Recursos agrupados | `ConcentratedResources` | `True` (Sí), `False` (No) | Si los recursos están en pocos lugares del mapa en vez de repartidos |
+| Habitantes agrupados | `ConcentratedStart` | `True` (Sí), `False` (No) | Si los habitantes empiezan juntos en un solo lugar en vez de repartidos |
+| Modo de coetaneidad | `COETANEIDAD_MODO` | Ocho opciones (Tabla G9) | Cómo se compara a cada habitante con los grupos de referencia para calcular su probabilidad de morir y de tener hijos |
+| Muerte solo por energía | `MUERTE_SOLO_ENERGIA` | `True` (Sí), `False` (No) | Si es Sí, un habitante solo muere cuando se queda sin energía (recursos iguales o menores a cero). Se apagan la probabilidad semanal de muerte, la "ruleta" a los 100 años y la curva de supervivencia. No afecta a la reproducción |
+| Réplicas con edad 12, 33.5 y 55 | `edad_objetivo` (edad) y la semilla de aleatoriedad (réplica) | Edades 12, 33.5 y 55 años; semillas 20260730, 999, 555, 42, 2024, 8675309, 13, 130, 1300 y 13000 | `edad_objetivo` es la edad promedio inicial de la población, en años. Cada réplica es una semilla distinta: E1, E2, E3, E6 y E7 usan las diez semillas por edad; E4 y E5 usan solo las primeras cinco |
+| Simulaciones en total | (se calcula) | — | Suma de las réplicas de las tres edades |
+
+**Qué es la coetaneidad.** Para calcular la probabilidad de que un habitante muera o tenga un hijo, el programa lo compara contra "lo típico" de tres grupos de referencia: los fundadores (la población del inicio, congelada), la generación de sus padres (la cohorte anterior) y la población viva en ese momento. Para cada factor (energía, seguridad, vida social, autoestima, familiares, amistades, entre otros) calcula una *razón*: lo que tiene el habitante dividido entre lo típico del grupo de referencia. Con esas razones, una fórmula logística (una curva en forma de S) da la probabilidad. El modo de coetaneidad define cómo se combinan los tres grupos.
+
+**Tabla G9 — Opciones del modo de coetaneidad (`COETANEIDAD_MODO`).**
+
+| Opción | Cómo compara a cada habitante | Qué pasó al probarla en agosto de 2026 (3 semillas, edad 25, tope de 30,000 pasos) | Dónde se usa |
+|---|---|---|---|
+| `comoda` | Para cada factor escoge, de los tres grupos de referencia, el que le resulta más favorable al habitante, y compara contra la mediana de todos | Se extinguió en las 3 (17,217 pasos en promedio). Fue la línea base hasta el 17 de agosto | E6 |
+| `bandas_comoda` | Igual que `comoda`, pero compara contra la mediana de su propia franja de edad (8 franjas fijas) en vez de contra todos | Sobrevivió en las 3, con poblaciones de 280 a 1,408 habitantes todavía creciendo al llegar al tope | Línea base (todos los escenarios, salvo E6) |
+| `producto_plano` | En vez de escoger un grupo, suma el resultado de comparar contra los tres, con la mediana de todos | Se extinguió en las 3 | No se usó en el experimento |
+| `producto_bandas` | Igual que `producto_plano`, con las franjas de edad | Se extinguió en las 3 | No se usó |
+| `promedio_plano` | Promedia el resultado de comparar contra los tres (una media geométrica de las razones), con la mediana de todos | Se extinguió en las 3 | No se usó |
+| `promedio_bandas` | Igual que `promedio_plano`, con las franjas de edad | Se extinguió en las 3 | No se usó |
+| `bandas_suavizadas` | Como `bandas_comoda`, pero las franjas con pocos habitantes se "suavizan": su mediana se acerca a la de todos, según el tamaño de la muestra | 1 se extinguió y 2 sobrevivieron muy frágiles (7 y 59 habitantes) | No se usó |
+| `promedio_suavizadas` | Promedia contra los tres y además suaviza las franjas | Ninguna de las 18 simulaciones de su prueba sobrevivió (7,442 pasos en promedio) | No se usó |
+
+*Nota:* la opción `bandas_comoda` fue la única que sobrevivió de forma consistente, a pesar de ser la menos defendible en el papel (escoge siempre la referencia más favorable). La decisión y su tensión metodológica están en el historial de cambios (`changelog_maslow_v3.md`, sección del 17 de agosto).
+
+**Tabla G10 — Otras opciones del programa que quedaron fijas en las 180 simulaciones.**
+
+| Variable en el programa | Opciones | Qué significa cada una | Valor usado |
+|---|---|---|---|
+| `normalizacion_tipo` | `promedios`, `maximos`, `percentiles` | Cómo se vuelven comparables los valores dentro de la población: dividir entre el promedio, dividir entre el máximo, o usar la posición relativa (percentil) | `percentiles` |
+| `HAZARD_DISPARO_MODO` | `determinista`, `acumulado`, `semanal`, `directa` | Cómo se decide si ocurre una muerte o un nacimiento: `determinista`, cuando un riesgo acumulado cruza 1.0; `acumulado`, sorteo semanal usando el riesgo acumulado como probabilidad (adelanta los eventos); `semanal`, sorteo semanal con la probabilidad de esa semana; `directa`, sorteo independiente cada 7 pasos con la probabilidad completa que da la fórmula, sin acumular | `directa` |
+| `FIX_AE_MORTALIDAD_LOGISTICA` | `False`, `True` | `False`, la mortalidad se calcula con el ranking de un índice de riesgo (método original); `True`, con la fórmula logística de razones contra los fundadores | `True` |
+| `FIX_AF_REPRODUCCION_LOGISTICA` | `False`, `True` | Lo mismo que la anterior, para la reproducción | `True` |
+| `TRANSMUTATION_SWITCH` | `True`, `False` | `True`, un habitante puede comprar seguridad a otro (pagando con energía) cuando el nivel promedio de los parches no renovables llega a 1; `False`, esa vía se desactiva | `True` |
+| `TRANSMUTACION_FRACCION_VENDEDOR` | Número entre 0 y 1 | Fracción de la energía que cobra un vendedor de seguridad y que se convierte en seguridad propia (el resto queda como energía). 0.5 equivale a media jornada de trabajo. **Solo existe en el programa corregido (20261002)** | 0.5 |
+| `N_AGENTS`, `GridSize`, `MAX_TICKS` | Números | 100 habitantes iniciales, mapa de 30 por 30 casillas y 3650 pasos de tiempo | 100, 30, 3650 |
 
 ---
 
@@ -135,6 +214,7 @@ Al revisar los promedios de varias variables agrupados por edad inicial (poolean
 - **Cuidado con confundir columnas parecidas.** Ya ocurrió una vez: una tabla etiquetada "población final" en realidad contenía los valores de `poblacion_min_historico` (el piso, no el resultado final) — verificar siempre el nombre exacto de la columna fuente antes de interpretar una tabla armada a mano.
 - **Patrón verificado con prueba estadística real** (no solo mirando promedios): la población mínima histórica baja conforme sube la edad inicial (59.6 → 51.6 → 44.9 habitantes, pooled). Prueba de Kruskal-Wallis (compara las tres edades a la vez): p=0.012. Mann-Whitney entre edad 12 y 55: p=0.0037. Sigue aplicando la advertencia de revisar por escenario antes de generalizar.
 - **Patrón llamativo, aún sin explorar a fondo:** la edad máxima que alcanza alguien en la simulación (`edad_maxima_final`) tiene un coeficiente de variación que cae de 60% (edad inicial 12 años) a solo 7% (edades 33.5 y 55) — con población fundadora joven, el techo de longevidad varía mucho entre réplicas; con población fundadora adulta o mayor, casi todas las réplicas convergen al mismo techo (~87-97 años).
+- **Valores explosivos de seguridad (hallazgo del 2 de octubre, verificado):** en 118 de las 180 simulaciones la seguridad promedio final supera un millón (máximo 5.8e11), contra valores normales de 25 a 90. En esas simulaciones el Gini final ronda 0.9 a 0.98; en las demás, 0.24 a 0.45. En E7 ocurre en las 30. Mientras no se aclare su origen, las medidas que dependen del Gini o de la seguridad deben leerse con reserva (por ejemplo, la Pregunta 15 da respuestas contradictorias según qué Gini se use). **Causa confirmada con un experimento de control (2 de octubre) y corregida el 4 de octubre:** la compra de seguridad con energía entre habitantes. **Comprobado en corridas:** con esa compra apagada, en las mismas semillas, la seguridad promedio bajó de entre 5×10⁸ y 2.6×10¹⁰ a unas 22 unidades y la supervivencia casi no cambió. **Leído en el código:** el precio actuaba al revés (más caro daba más seguridad), el vendedor perdía solo hasta quedar en cero mientras el comprador recibía la cantidad completa (se creaba seguridad de la nada) y el precio subía hasta 1.5 veces por cada venta ganada, con tope de 10¹². En las simulaciones explosivas, la seguridad promedio pasa de unos 30 a más de mil millones en 500 pasos de tiempo o menos.
 - **El índice de Gini no sigue el patrón de las demás variables:** sube de edad 12 a 33.5, pero luego **baja** en 55, a diferencia de casi todo lo demás, que cambia en una sola dirección conforme sube la edad inicial.
 
 Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente — son observaciones de una revisión exploratoria de los promedios, señaladas aquí para no perderlas antes de escribir el capítulo de resultados.
@@ -166,12 +246,12 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 | P10 | ¿Aparece un "corredor" de paso frecuente entre zonas del mapa? | Gini de visitas mayor a 0.4 con recursos agrupados | Gini menor a 0.1 con recursos repartidos | Un escenario; el "sí" solo se espera en **E3 o E5**, el "no" en los demás |
 | P11 | ¿Cuando se agotan los recursos que no se regeneran, la población empieza a caer? | r mayor a 0.6 con 100% de simulaciones significativas | r bajo | Un escenario |
 | P12 | ¿El nivel de desigualdad material anticipa que una simulación vaya a extinguirse? | Gini mayor en las extintas, valor p menor a 0.05 | Sin diferencia | Un escenario **con extintas**. Hoy sin datos posibles: ninguna de las 180 se extinguió |
-| P13 | ¿Activar la extracción competitiva entre habitantes hace que la simulación dure más, o hace que colapse antes? | Diferencia en muertes totales o esperanza de vida (ya no en duración) | Sin diferencia | **E1 contra E2** |
+| P13 | ¿Activar el robo de energía entre habitantes hace que la simulación dure más, o hace que colapse antes? | Diferencia en muertes totales o esperanza de vida (ya no en duración) | Sin diferencia | **E1 contra E2** |
 | P14 | ¿La desigualdad material y la desigualdad en las relaciones sociales van siempre de la mano, o pueden separarse? | Valor absoluto de r menor a 0.3 (se separan) | r mayor a 0.7 (van juntas) | Un escenario |
 | P15 | ¿Cuando los recursos están agrupados en vez de repartidos, aumenta la desigualdad material? | Gini mayor con recursos agrupados | Gini similar | **E1 contra E3** |
 | P16 | ¿Vivir en una zona muy poblada reduce la cantidad de nacimientos, como si la aglomeración actuara de anticonceptivo? | r negativa y significativa | Sin correlación | Un escenario |
 | P17 | ¿La población y los recursos oscilan en ciclos repetidos, como sube y baja una población de presas y depredadores? | Pico significativo de autocorrelación (la serie se parece a sí misma con cierto retraso) | Sin estructura periódica | Un escenario con al menos 100 registros por corrida. Hoy sin datos suficientes |
-| P18 | ¿Qué condiciones producen mayor variedad de papeles distintos entre los habitantes? | Diferencias de diversidad (índice de Shannon) mayores a 0.1 entre condiciones | Diferencias menores a 0.1 | **Los 7 escenarios juntos** (E1, E2, E3, E4, E5, E8, E9) |
+| P18 | ¿Qué condiciones producen mayor variedad de papeles distintos entre los habitantes? | Diferencias de diversidad (índice de Shannon) mayores a 0.1 entre condiciones | Diferencias menores a 0.1 | **Los 7 escenarios juntos** (E1, E2, E3, E4, E5, E6, E7) |
 | P19 | Cuando los recursos están agrupados, ¿los lugares más visitados concentran una porción mucho mayor de las visitas totales, comparado con cuando los recursos están repartidos? | Porcentaje mucho mayor con recursos agrupados | Porcentaje similar | **E1 contra E3** |
 | P20 | ¿Las familias con más descendencia tienen menos muertes de bebés y niños pequeños? | r negativa | r cercana a 0 | Un escenario |
 | PMV | ¿El punto más bajo de población que toca cada simulación está dentro de los rangos que la literatura de conservación considera viables? | Piso de 50 o más (corto plazo) y de 500 o más (largo plazo); referencia de 98 | Piso por debajo de esos valores | Las 180 simulaciones juntas (`resultados_totales`), o por escenario |
@@ -180,7 +260,192 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 
 **Dos avisos de lectura:**
 - En las comparaciones, **no usar "duración"** como resultado (ver el aviso de la Segunda parte): usar muertes totales y esperanza de vida media.
-- Las preguntas P3, P13, P15, P18 y P19 **no se leen del reporte de un solo escenario** — ahí el programa compara contra un grupo vacío y da números sin sentido. Se leen de las carpetas de `comparaciones_entre_escenarios`.
+- Las preguntas P3, P13, P15, P18 y P19 **no se leen del reporte de un solo escenario** — ahí el programa compara contra un grupo vacío y da números sin sentido. Se leen de las carpetas de `01_OFAT_agosto_codigo_congelado/comparaciones_entre_escenarios`.
+
+## Sexta parte: ¿cambian los resultados según la edad inicial? (vía rápida)
+
+### Qué se quiere saber
+
+Cada escenario se simuló con tres edades iniciales promedio: 12, 33.5 y 55 años. La pregunta es: **¿los resultados finales son distintos según la edad con la que arranca la población?** Se responde por separado dentro de cada escenario y dentro de cada combinación de la Tabla G4, usando el archivo resumen de las ciento ochenta simulaciones (`01_OFAT_agosto_codigo_congelado/resultados_totales_OFAT_20260819.csv`, una fila por simulación). Es la "vía rápida": no vuelve a correr las veinte preguntas por edad, solo compara los números finales de cada simulación.
+
+### Por qué vale la pena: E7 invierte el efecto de la edad
+
+En seis de los siete escenarios pasa lo mismo: **entre más vieja arranca la población, menos habitantes quedan al final.** En E7 pasa lo contrario: entre más vieja arranca, **más** habitantes quedan.
+
+**Tabla G5 — Población final promedio por escenario y edad inicial.**
+
+| Escenario | Edad 12 | Edad 33.5 | Edad 55 | Al subir la edad inicial |
+|---|---|---|---|---|
+| E1 | 45.3 | 37.5 | 28.1 | baja |
+| E2 | 45.8 | 42.3 | 30.7 | baja |
+| E3 | 80.7 | 66.1 | 55.4 | baja |
+| E4 | 59.0 | 34.2 | 31.8 | baja |
+| E5 | 75.0 | 67.4 | 54.6 | baja |
+| E6 | 25.6 | 16.9 | 13.8 | baja |
+| **E7** | **194.6** | **237.4** | **255.1** | **sube** |
+
+Qué se verificó y qué no:
+
+- **Verificado con los datos:** en E1, E2, E3, E4 y E6 las muertes aumentan con la edad inicial (en E1, de 141 a 165), mientras que en E7 casi no cambian (alrededor de 40). Los nacimientos de E7 sí aumentan con la edad (de 135 a 195). Además, en E7 la población nunca bajó de los 100 habitantes iniciales en ninguna de sus 30 simulaciones.
+- **Hipótesis, no probada:** en E7 la única causa de muerte es quedarse sin energía; no hay muerte por probabilidad ni por vejez. Por eso la edad ya no aumenta las muertes (alrededor de 40 en las tres edades), y arrancar con más gente en edad de tener hijos (de 12 a 55 años) se traduce en más nacimientos y más población. En los demás escenarios pesa la muerte, que sube con la edad.
+
+**Tabla G6 — Muertes y nacimientos promedio por edad inicial, E1 contra E7.**
+
+| Medida | Escenario | Edad 12 | Edad 33.5 | Edad 55 |
+|---|---|---|---|---|
+| Muertes | E1 | 141.3 | 161.2 | 165.4 |
+| Muertes | E7 | 40.6 | 44.7 | 39.7 |
+| Nacimientos | E1 | 86.6 | 98.7 | 93.5 |
+| Nacimientos | E7 | 135.2 | 182.1 | 194.8 |
+
+**Consecuencia práctica:** si se mezclan escenarios en un solo promedio por edad (como en la combinación "los siete"), los efectos opuestos se compensan y el resultado engaña. Por eso primero se analiza cada escenario por separado, y las combinaciones se leen con cautela.
+
+### Qué es la prueba de Kruskal-Wallis, paso a paso
+
+Es la prueba que sirve para comparar **tres o más grupos** (aquí, las tres edades). Es la prima de la prueba de Mann-Whitney de la Tercera parte, que solo compara dos. Responde: *¿los grupos tienden a dar números distintos, o las diferencias que se ven podrían ser puro azar?*
+
+1. **Se juntan todos los valores y se ordenan de menor a mayor.** A cada valor se le asigna su lugar en la fila: 1 para el más chico, 2 para el siguiente, y así. A ese lugar se le llama *rango*. Si hay empates, comparten el promedio de los lugares que ocuparían.
+2. **Se promedian los lugares de cada grupo.** Si las edades no importaran, los tres grupos tendrían lugares parecidos entre sí, y cercanos al lugar promedio de todos.
+3. **Se mide qué tan lejos queda cada grupo de ese lugar promedio.** Esa distancia, sumada y ponderada por el tamaño de cada grupo, da un número llamado *estadístico H*: entre más grande, más distintos son los grupos.
+4. **Se compara H con lo que se esperaría solo por azar.** Eso produce un *valor p*, que se interpreta como se explicó en la Tercera parte (no es la probabilidad de que la diferencia sea real: es qué tan raro sería ver esta diferencia si en realidad no hubiera ninguna).
+
+**Por qué usa lugares y no los números originales:** así no importa la forma de los datos (no exige una campana perfecta) y un valor extremo cuenta como "el último lugar", sin arrastrar todo el resultado. Esto es útil con escenarios como E7, que tiene valores muy altos.
+
+**Tabla G7 — Ejemplo pequeño de Kruskal-Wallis: valores y lugares (rangos).**
+
+| Valor | Grupo | Lugar (rango) |
+|---|---|---|
+| 1 | A | 1 |
+| 2 | A | 2 |
+| 3 | B | 3 |
+| 4 | A | 4 |
+| 5 | C | 5 |
+| 6 | B | 6 |
+| 7 | B | 7 |
+| 8 | C | 8 |
+| 9 | C | 9 |
+
+Los lugares promedio son 2.3 para el grupo A, 5.3 para el B y 7.3 para el C, contra un promedio general de 5. Resultado: H = 5.07 y valor p = 0.079. **Aunque los grupos están claramente ordenados, con solo tres valores por grupo la prueba no alcanza a declarar diferencia** (0.079 es mayor que 0.05). Es la misma advertencia de la Tercera parte: con pocas réplicas, "no significativo" no significa "no hay diferencia".
+
+**Ejemplo con datos reales (población final, valores sin ajustar):** en E1, H = 8.44 y valor p = 0.015; en E7, H = 20.85 y valor p = 0.00003. En ambos las tres edades dan resultados distintos; la prueba, por sí sola, no dice en qué dirección ni entre cuáles edades.
+
+**Cómo leer el resultado y qué cuidar:**
+
+- Un valor p menor a 0.05 dice que **al menos una** de las tres edades tiende a ser distinta. No dice cuál ni en qué dirección. Para eso se comparan las edades de dos en dos (12 con 33.5, 33.5 con 55 y 12 con 55) con Mann-Whitney, y se revisan los promedios y las medianas.
+- **Tamaño de la diferencia:** el valor p no mide qué tan grande es el efecto. Se reporta además un tamaño del efecto (épsilon cuadrada, la fracción de la variación en los lugares que explica la edad; por convención, 0.01 es chico, 0.06 mediano y 0.14 grande).
+- **Pocas réplicas:** con 10 simulaciones por edad (5 en E4 y E5), la prueba solo detecta diferencias grandes. Un resultado sin diferencia significativa no prueba que no la haya.
+- **Muchas pruebas a la vez:** si se prueban 13 medidas en 11 unidades (143 pruebas), por puro azar se esperan unas 7 "diferencias significativas" aunque no hubiera ninguna. Por eso, junto al valor p se reporta un valor p ajustado (método de Holm), que lo vuelve más exigente.
+
+### Plan de la vía rápida (ejecutado el 2 de octubre de 2026)
+
+- **Datos:** `01_OFAT_agosto_codigo_congelado/resultados_totales_OFAT_20260819.csv` (180 filas) y, para esperanza de vida, los archivos `esperanza_vida_*.csv` de cada escenario.
+- **Unidades:** los siete escenarios y las cuatro combinaciones de la Tabla G4.
+- **Medidas:** población mínima, final y máxima; nacimientos y muertes totales; edad promedio y edad máxima al final; probabilidad promedio de morir y de reproducirse; cantidad de autorrealizados; Gini; desigualdad en las relaciones (cv_relacional); y esperanza de vida.
+- **Resultado por cada unidad y medida:** valor p, valor p ajustado, tamaño del efecto, promedios por edad, dirección (sube, baja o sin patrón) y, si hay diferencia, las comparaciones de dos en dos.
+- **Casos especiales:** si una medida no varía (por ejemplo, la población mínima de E7 vale 100 en todas), la prueba no se puede calcular y se reporta "sin variación".
+- **Esperado por construcción:** la edad promedio al final, la edad máxima al final y la esperanza de vida dependen de la edad inicial (una población que arranca más vieja muere más vieja); se calculan, pero se marcan como "esperado, no hallazgo".
+- **Interpretación:** exploratoria. Las combinaciones mezclan escenarios y se leen con la cautela de la Tabla G5.
+
+### Resultados de la vía rápida
+
+Se hicieron 143 pruebas (13 medidas por 11 unidades). Se pudieron calcular 141: en E7, la población mínima (vale 100 siempre) y la probabilidad promedio de morir (vale cero) no varían, así que la prueba no se puede calcular.
+
+- **89 de las 141 dieron un valor p menor a 0.05 sin ajustar.** Por puro azar se esperarían unas 7 (el 5% de 141).
+- **38 siguen siendo significativas tras el ajuste de Holm.** El ajuste es exigente a propósito: con tantas pruebas a la vez, una "diferencia" aislada tiene muchas oportunidades de aparecer por casualidad.
+- **26 de esas 38 son esperadas por construcción:** edad promedio al final (9), edad máxima al final (9) y esperanza de vida (8). Una población que arranca más vieja termina más vieja y muere más vieja; que salgan significativas no es un descubrimiento.
+- **Quedan 12 que sí son hallazgos** (Tabla G11).
+- **Sensibilidad:** si el ajuste se hiciera solo dentro de cada unidad (13 pruebas en vez de 141), serían 52 las significativas. La cifra de 38 es la más conservadora.
+
+**Tabla G11 — Efectos de la edad inicial que resisten el ajuste y no son esperados por construcción.**
+
+| Unidad | Medida | Al subir la edad inicial | Valor p | Valor p ajustado | Tamaño del efecto |
+|---|---|---|---|---|---|
+| E3 | Población mínima | baja | 0.0002 | 0.0187 | 0.60 |
+| E3 | Población final | baja | 0.0001 | 0.0146 | 0.62 |
+| E3 | Muertes totales | sube | menor a 0.0001 | 0.0034 | 0.72 |
+| E7 | Población final | sube | menor a 0.0001 | 0.0034 | 0.72 |
+| E7 | Población máxima | sube | menor a 0.0001 | 0.0033 | 0.72 |
+| E7 | Nacimientos totales | sube | 0.0001 | 0.0064 | 0.67 |
+| E1 con E2 | Población mínima | baja | 0.0002 | 0.0239 | 0.28 |
+| E1 con E2 | Población final | baja | 0.0002 | 0.0176 | 0.30 |
+| E1 con E2 | Muertes totales | sube | menor a 0.0001 | 0.0043 | 0.34 |
+| E1 con E2 | Autorrealizados | baja | 0.0004 | 0.0451 | 0.26 |
+| E1, E3, E4 y E5 | Población mínima | baja | 0.0003 | 0.0263 | 0.19 |
+| E1, E3, E4 y E5 | Población final | baja | 0.0001 | 0.0093 | 0.21 |
+
+**Por qué E1 y E2 no aparecen solos.** En E1 y en E2, la población final y las muertes muestran la misma dirección que en E3 (baja y sube con la edad) y con tamaños de efecto grandes (de 0.29 a 0.37), pero su valor p ajustado queda entre 0.4 y 1. Con solo 30 simulaciones por escenario (10 por edad), la prueba no tiene fuerza suficiente para que un efecto de ese tamaño resista un ajuste por 141 pruebas. No significa que no haya efecto: significa que **no es concluyente**. Al juntar E1 con E2 (60 simulaciones) el mismo patrón sí resiste, lo que apoya que el efecto es real.
+
+**Advertencia importante:** E3 y E7, los dos escenarios con efecto propio más claro, son justamente aquellos donde la seguridad explotó en casi todas las simulaciones (29 de 30 en E3 y 30 de 30 en E7; ver la Cuarta parte). Mientras no se aclare ese problema, estos hallazgos deben leerse con reserva.
+
+
+---
+
+## Séptima parte: el mercado de seguridad corregido (4 de octubre de 2026)
+
+### Qué cambió, en lenguaje llano
+
+Un habitante que necesita seguridad puede conseguirla de dos maneras: extrayéndola de un parche de recursos no renovables, o **comprándola a otro habitante**. Al que busca seguridad se le llama **comprador**; al que la entrega, **vendedor**; la **energía** es la moneda.
+
+- **Parches.** Cada parche no renovable tiene un nivel (una "era"). Al agotarse, el parche se rellena y sube de nivel. En cualquier nivel, desde el 0, cada unidad de seguridad cuesta 10 elevado al nivel en energía (1, 10, 100, 1000…), más un gasto fijo de 0.05 por extracción (es un gasto, no una comisión: no se transfiere a nadie). Hasta el 5 de octubre el nivel 0 era gratis; ya no. La extracción puede ser parcial. El comprador evalúa cada parche con el costo de su era actual; el nivel 0 es el más barato y por eso en general se prefiere (resultado de la evaluación, no una regla).
+- **Cuándo se abre el mercado entre habitantes.** Cuando el nivel promedio de los parches llega a 1 (en promedio, cada parche ya se agotó una vez).
+- **Qué se vende.** Con `KillSwitch` apagado, solo el excedente de seguridad (lo que el habitante tiene por encima de su umbral personal); con `KillSwitch` activo, toda su seguridad.
+- **Precio.** Es la energía que cuesta una unidad de seguridad. Cuando cambia la era, todos fijan el precio inicial en el costo promedio de los parches (ponderado por lo que les queda). Después cada vendedor ajusta el suyo por oferta y demanda: sube si es elegido, baja si no. El precio nunca baja del **costo del sistema vigente** (el mismo costo promedio ponderado de los parches), así que el piso se mueve con el sistema.
+- **Transacción.** Si el comprador compra *q* unidades al precio *p*, paga *E = p × q* de energía. El vendedor entrega *q* de seguridad. El vendedor **produce** la seguridad que entrega: transmuta en seguridad la energía que cuesta crearla (el costo del sistema por unidad × q) y se queda con el resto de lo cobrado, que es su ganancia. Su propia seguridad no baja. Sin comisión entre habitantes; cada receptor paga el gasto fijo de 0.05.
+- **Efecto en el sistema:** aparecen *q* unidades de seguridad (las que se entregan) y desaparece la energía *c × q*, con *c* el costo del sistema. La ganancia neta del vendedor en energía es *(p − c) × q*, no negativa porque el precio nunca baja del costo. Ya no existe el parámetro de la "mitad de lo cobrado" (0.5): se omitió.
+
+**Cómo leer los resultados nuevos:** compare siempre contra la versión anterior sabiendo que **no son comparables** en seguridad, Gini ni transmutación (ver el aviso de la Primera parte).
+
+### Qué archivo nuevo registra todo esto
+
+Cada simulación guarda ahora `mercado_seguridad_S….csv` (una fila cada 10 pasos de tiempo), además de los totales en `resultado.json` (`mercado_ventas_total`, `mercado_security_entregada_total`, `mercado_energia_pagada_total`, `mercado_security_creada_total`, `nivel_parches_promedio_final`). La energía transmutada queda también en `cambios_energia` (destino `transmutacion_a_seguridad`).
+
+**Tabla G12 — Columnas del archivo `mercado_seguridad`**
+
+| Columna | Qué mide |
+|---|---|
+| `Tick` | Paso de tiempo (cada 10) |
+| `Era` | Piso del nivel promedio de los parches (la "era" del sistema) |
+| `Nivel_min`, `Nivel_prom`, `Nivel_max` | Nivel mínimo, promedio y máximo entre los parches no renovables |
+| `Parches_nivel0`, `Parches_nivel1`, `Parches_nivel2`, `Parches_nivel3_o_mas` | Cuántos parches hay en cada nivel (el nivel 0 es el más barato: 1 de energía por unidad) |
+| `Compuerta_abierta` | 1 si el mercado entre habitantes ya está habilitado (nivel promedio ≥ 1 y el interruptor encendido) |
+| `Vendedores_activos` | Habitantes con seguridad vendible en ese momento |
+| `Precio_parches` | Costo promedio de los parches, ponderado por lo que les queda |
+| `Precio_min`, `Precio_prom`, `Precio_max`, `Precio_desv` | Precio de venta de los vendedores activos: mínimo, promedio, máximo y desviación |
+| `Ventas_acum`, `Q_acum`, `E_acum`, `Seg_creada_acum` | Totales desde el inicio: número de ventas, seguridad entregada, energía pagada y seguridad creada por transmutación |
+
+**Qué mostró la prueba de cinco corridas (4 de octubre, edad inicial 12):** el mercado funciona (53 a 232 ventas por corrida, abierto entre los pasos 1300 y 2260); la seguridad creada es exactamente la mitad de la energía pagada; la seguridad promedio final queda entre 24 y 29 (ya no explota) y el Gini entre 0.05 y 0.09. Tres de las cinco corridas se repitieron de forma independiente y dieron exactamente los mismos números. Cuando el mercado se abre ya casi no quedan parches gratis: en esas tres corridas había 0 o 1 parches en nivel 0 (de 90), así que el nivel promedio de 1 equivale en la práctica a "todos los parches se agotaron al menos una vez". Dos hallazgos para vigilar: (1) los precios de venta se dispersan muchísimo (de 0.0002 a más de 300,000, contra 10 a 100 en los parches) y el precio que realmente se paga es de apenas 1 a 2 de energía por unidad de seguridad; (2) en E7 la población final de las dos corridas (167 y 148) queda por debajo o en el borde del rango de las diez semillas anteriores (169 a 209); con solo dos corridas no se puede afirmar que sea un efecto.
+
+**Cambios del 5 de octubre (a petición del usuario) y qué mostró su prueba:**
+- El nivel 0 de los parches ya no es gratis: cuesta 1 de energía por unidad (más el gasto fijo de 0.05 por extracción). El 0.05 es un gasto, no una comisión: no se transfiere a nadie.
+- Las cantidades de seguridad que se compran o extraen son siempre enteras.
+- Al transferir energía o seguridad entre agentes, por cualquier modalidad, el que recibe paga el gasto fijo de 0.05 de energía (en la compraventa pagan los dos).
+- Con KillSwitch activo, el comprador puede gastar hasta toda su energía y el vendedor ofrecer toda su seguridad.
+- El precio de un vendedor nunca baja del precio del primer cambio de era, y solo se ajusta cuando quien lo evalúa puede comprar (un menor de 12 años con padre vivo no compra: recibe la seguridad como regalo).
+- Ahorro dirigido: un agente con seguridad baja cuya energía no alcanza para pagar ni una unidad en la fuente más barata sigue juntando energía antes de salir a buscar seguridad.
+- Prueba de cuatro corridas (resultados provisionales, no son el diseño final): sin extinción; ventas entre 3 y 110 por corrida; precio pagado de 12 a 19; seguridad promedio final de 24 a 30; Gini de 0.11 a 0.23. Las dos corridas de E7 llegan a la era 2 al final de los 10 años, con casi ningún dato de ventas en esa era. En la figura de precios y ventas (`figuras/precio_mercado_simulacion.png`), el precio mínimo se queda en el piso y el medio de los vendedores oscila muy por encima.
+
+**Cambios del 6 de octubre (a petición del usuario):**
+- El vendedor produce lo que entrega al costo del sistema; el piso del precio es el costo del sistema vigente (se mueve con él). Se quitó el 0.5 y el piso por excedente propio del agente.
+- El precio se ajusta de nuevo para todos los candidatos evaluados (solo cuando quien evalúa tiene 12 años o más).
+- Se corrigió un error: un vendedor elegido por un adulto se descartaba al día siguiente porque el programa lo trataba como un parche; ahora se conserva mientras viva y tenga seguridad vendible.
+- Los menores de 12 años reciben también un regalo de energía al llegar a un familiar, y ya no pierden Social y Estima por un filtro (en una corrida original, 5,292 viajes de estima de menores con padre vivo dieron 3 ganancias).
+- Prueba de cuatro corridas de 10 años: sin extinción; el precio pedido sigue al costo de los parches (en E7 s20260730, 66 a 74 contra 74 de los parches); ventas entre 0 y 16 (el mercado casi no opera en la era 1). Corridas de 20,000 días para ver las eras 2 y 3: carpeta `resultados_simulacion/02_pruebas_2_al_9_oct_mercado_seguridad/20261006_corrida_larga_20000`.
+
+- Proporción de la pirámide (decisión del 6 de octubre): seguridad, social y estima se consumen ahora 10 veces más (0.04, 0.03 y 0.02 por día; la energía sigue en 0.05). Los recursos de los parches y las dotes no se escalaron, así que la seguridad promedio final baja a 0.5-1.2.
+- El costo del sistema es el costo por unidad del parche con recurso de costo más bajo en ese momento. Con eso las ventas del mercado pasaron de 4-14 a 62-122 por corrida de 10 años.
+- La meta del ahorro dirigido es una unidad de seguridad: el piso para salir a buscarla. Una vez que puede pagar una, compra o extrae lo que su energía permita, hasta lo que requiere. (El 6 de octubre era todas las unidades; con eso, entre 87% y 100% de los adultos quedaban con la energía como necesidad activa desde el día 1,000.)
+
+**Renovables que escalan con la era (decisión del 7 de octubre):** la capacidad de cada parche renovable y su reposición diaria se multiplican por 10 elevado a la era k, igual que crece el costo de la seguridad; el costo de extraer renovables no cambia. En una prueba de 4 corridas de 10 años: la energía promedio por agente pasa de unos 50 a 400-700, el nivel de los parches llega a 2.8-3.1 (la era 3), las ventas del mercado suben a 114-266 (antes 62-122) y la población final es de 102-275. La estima promedio baja en varias corridas (3.7 a 19): posible efecto de que los agentes se queden con la necesidad de energía activa por la meta del ahorro dirigido.
+
+**Estima por logro (decisión del 7 y 8 de octubre):** la estima de cualquier agente sube cuando cruza hacia arriba su umbral personal de energía, seguridad o social. Sube `d` días de metabolismo de estima (0.02 por día) por cruce. Desde el 8 de octubre `d` es **adaptativo y por grupo**: en el instante de cada cruce, `d` = agente-días vividos por el grupo del agente hasta ese momento / cruces del grupo hasta ese momento (incluido el actual). Dos grupos: menores de 12 años y adultos; mientras el grupo no tiene ningún cruce previo se usa la cuenta de todos juntos. Historia: 0.1 × el umbral (1.2 a 2 por cruce); 1 día (0.02, efecto despreciable); 30 días fijos (0.6); ventana de 365 días (descartada: la frecuencia de cruces no es constante, más de la mitad ocurren en los dos primeros años, el valor se disparaba a 30-54 y se congelaba). **Resultado de la prueba (E1 y E7, semilla 20260730, una corrida cada una):** el bono medio por cruce es ~2 puntos en los primeros años y sube hacia el final (~9 en E1 y ~20 en E7 en el último año), porque los cruces se vuelven raros y el cociente acumulado crece; en total se reparten 3,115 (E1) y 3,189 (E7) puntos en 10 años. En el archivo `cruces_umbral_S*.csv` cada cruce trae su bono, la base del cálculo (`menor`, `adulto`, `menor_conjunta`, `adulto_conjunta` o `fijo`) y `d`. Algunos agentes oscilan alrededor del umbral (hasta 56-60 cruces en su vida); decisión del usuario: no se corrige, que unos agentes tengan más logros que otros debe emerger de la simulación. Cuidado al comparar corridas: cualquier cambio altera la secuencia aleatoria y una semilla puede cambiar mucho (las muertes de menores de E1 con semilla 20260730 pasaron de 23 a 77 con un cambio que no tiene relación directa); por eso una sola semilla no sirve para atribuir una diferencia a un cambio.
+
+**Extracción cooperativa (decisión del 8 de octubre):** lo que cada agente extrae de un parche (renovable o no renovable) se multiplica por el número de agentes que extraen de ese parche el mismo día, sin costo adicional (trabajo en equipo). Se liquida al final del día: cada agente recibe (n-1) veces su base adicional, limitado a lo que quede en el parche (si no alcanza, se reparte en proporción). Que un parche se agote de golpe por sobreexplotación es una consecuencia, no un defecto. En la prueba (E1 y E7, una corrida cada una) la cooperación ocurrió sobre todo en renovables (5,719 y 10,022 parche-días contra 36 y 42 en no renovables), con hasta 7 y 8 extractores, y solo en el 0.7% y el 0.5% de los parche-días el parche no alcanzó. Todas las extracciones (base y adicional) son en unidades enteras. Con ella E1 terminó con 140 habitantes (123 sin ella): una semilla, no atribuible. Parámetro `EXTRACCION_COOPERATIVA` (True por defecto).
+
+**Bono al donador (sin cambios respecto al 13 de agosto de 2026):** quien dona energía o seguridad a un menor de 12 años gana Social y Estima (cantidad donada × factor de vínculo), un incentivo que se diseñó el 13 de agosto. Nota de interpretación: en la implementación el donador no decide donar (el regalo ocurre cuando el menor llega a su destino y el donador tiene excedente), así que el bono actúa sobre el estado de Social y Estima del donador y no sobre la decisión de donar. El 9 de octubre se programó un interruptor para apagarlo y comparar con y sin bono; en una prueba (E1, semilla 20260730, una corrida por versión) la ayuda no bajó al apagarlo; el usuario retiró el interruptor y el experimento, y el bono queda como estaba. El resumen de cada corrida trae `donador_bono_eventos_total` y `donador_bono_cantidad_total`.
+
+**Archivos nuevos para vigilar la estructura social (7 de octubre, noche).** Cada simulación escribe ahora, además de los anteriores: `regalos_menores_S*.csv` (una fila por donación recibida por un menor: donante, receptor, tipo E=energía o S=seguridad con el camino por el que ocurrió, cantidad, factor de vínculo 0.2/0.175/0.15/0.1, si eran amigos, edades, si el receptor es huérfano), `cruces_umbral_S*.csv` (una fila por cruce con bono: agente, edad, necesidad, bono, base del cálculo y `d`), `censo_final_S*.csv` (una fila por agente vivo al terminar) y `extraccion_cooperativa_S*.csv` (una fila por parche y día con cooperación: número de extractores, base, adicional correspondiente y adicional aplicado). Las amistades se reconstruyen de `relaciones_S*.csv` (tipos `amigo`, `examigo_olvido`, `examigo_cupo`, con su tick) y las muertes de menores salen de `muertes_S*.csv`. Indicadores sugeridos para el análisis de las definitivas, por escenario y edad, con media y dispersión entre réplicas: duración de las amistades; donantes distintos por huérfano; reciprocidad; proporción de la ayuda por vínculo (amigo, hermano, desconocido) y por tipo; cruces por agente-día (menores y adultos); mortalidad de menores. Nota: el diagnóstico previo de la red de ayuda solo contaba el camino de búsqueda; el registro completo incluye también el camino de interacción.
+
+**Qué se debe verificar en cada corrida nueva (comprobaciones, no supuestos):** que haya ventas (en la prueba anterior hubo cero), que la seguridad creada sea exactamente igual a la seguridad entregada, que el precio sí se mueva (con todos los precios iguales, el ajuste podría no hacer nada), y que la seguridad promedio y el Gini no vuelvan a explotar.
 
 ---
 
@@ -213,7 +478,7 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 | `RecursosNoRenovables` | 1000 | Recursos totales no renovables al inicio |
 | `MAX_TICKS` / `LIMIT_BY_MAX_TICKS` | 3000 / True | Límite de duración de la corrida |
 | `edad_objetivo` (arg. de función, no en el dict) | 40.0 | Edad promedio inicial de la población |
-| `KillSwitch` | True | Extracción competitiva entre agentes activada/desactivada |
+| `KillSwitch` | True | Robo de energía entre agentes activado/desactivado |
 | `ConcentratedStart` | False | Agentes concentrados o dispersos al iniciar |
 | `ConcentratedResources` | False | Recursos concentrados o dispersos en el mapa |
 | `normalizacion_tipo` (arg. de función) | "promedios" | Cómo se normalizan los factores: promedios / máximos / percentiles |
@@ -224,8 +489,9 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 | `FIX_AD_REPRO_RESTRINGIDA_EDAD` | False | Restringir el sorteo de reproducción a agentes en edad reproductiva |
 | `FIX_Y_PROTECCION_ACTIVA` | False | Protección de muerte activa (diseño experimental 2×2 de Tanda 1) |
 | `COSTO_MOVIMIENTO_VECTORIAL` | True | Costo de movimiento vectorial vs. solo Energy (mismo experimento 2×2) |
-| `MUERTE_SOLO_ENERGIA` | False | Mortalidad depende únicamente de energía, no de los 4 satisfactores |
-| `TRANSMUTATION_SWITCH` | True | Permite o no la vía de transmutación de Energy a Security |
+| `MUERTE_SOLO_ENERGIA` | False | Si es True, un habitante solo muere al quedarse sin energía (recursos <= 0); se apagan la probabilidad semanal de muerte, la ruleta a los 100 años y la curva de supervivencia |
+| `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
+| `TRANSMUTACION_FRACCION_VENDEDOR` | 0.5 | Fracción de la energía cobrada por un vendedor de seguridad que se transmuta en seguridad propia (0.5 = media jornada de trabajo). Nuevo en 20261002 |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
 | `MaxCrias` | 0 | Límite de hijos por agente (0 = sin límite) |
@@ -298,7 +564,7 @@ Ninguno de estos hallazgos reemplaza correr las veinte preguntas formalmente —
 
 *Origen: `archivo/Guia_Analytics_superada_20260721.md`. Superada: describe el diseño experimental anterior (E1 a E7, código del 21 de julio). Sus propios reportes quedaron invalidados.*
 
-### Guía de Análisis — 20260721_maslow_analytics_integrado.py
+### Guía de Análisis — 20261027_maslow_analytics_integrado.py
 
 **Edgar Erasto Rodríguez Martínez — MCC UACM · versión 20260721**
 
@@ -337,7 +603,7 @@ Correcciones heredadas de 20260716, aún vigentes:
 #### Modo de ejecución
 
 ```bash
-python 20260721_maslow_analytics_integrado.py --path "carpeta"
+python 20261027_maslow_analytics_integrado.py --path "carpeta"
 ```
 
 Sin `--path`, aparece el menú:
@@ -748,15 +1014,15 @@ Antes de explicar cómo analizar, esto es lo que ya está listo y lo que todaví
 **Ya está hecho:**
 
 1. **Las simulaciones del experimento están completas.** Se corrieron ciento ochenta simulaciones en total: siete variantes distintas del modelo (llamadas "escenarios", numerados E1, E2, E3, E4, E5, E8 y E9), cada una repetida con tres edades iniciales distintas de la población, y cada combinación repetida varias veces con diferentes semillas de aleatoriedad (una semilla es el número que arranca la secuencia de números aleatorios; usar semillas distintas es como pedirle a diez personas distintas que tiren los mismos dados, para ver qué tan parecido sale el resultado).
-2. **Los resultados de cada simulación están guardados**, uno por carpeta, dentro de la carpeta `resultados_simulacion`.
-3. **Existe un archivo con el resumen de las ciento ochenta simulaciones juntas** (una fila por simulación, con sus números finales: población final, población más baja que tocó, población más alta que alcanzó, cuántas muertes, cuántos nacimientos, etcétera). Este archivo se llama `resultados_totales_OFAT_20260819.csv` y está directamente dentro de `resultados_simulacion`.
+2. **Los resultados de cada simulación están guardados**, uno por carpeta, dentro de la carpeta `resultados_simulacion/01_OFAT_agosto_codigo_congelado/simulaciones`.
+3. **Existe un archivo con el resumen de las ciento ochenta simulaciones juntas** (una fila por simulación, con sus números finales: población final, población más baja que tocó, población más alta que alcanzó, cuántas muertes, cuántos nacimientos, etcétera). Este archivo se llama `01_OFAT_agosto_codigo_congelado/resultados_totales_OFAT_20260819.csv` y está dentro del conjunto de agosto.
 4. **Ya se corrió, con datos reales, el análisis de "Población Mínima Viable"** — la pregunta de si el número más bajo de habitantes que tocó cada simulación (antes de recuperarse o de terminar) es un número que, según estudios científicos externos sobre conservación de especies, alcanzaría para que una población sobreviva a largo plazo sin problemas genéticos. Resultado obtenido: de las ciento ochenta simulaciones, ninguna se extinguió: las ciento ochenta terminaron con población viva. El número más bajo que tocaron, tomando la mitad de todas las simulaciones como referencia (la mediana), fue de 47 habitantes.
-5. **Ya se armó, para cada uno de los siete escenarios por separado, un conjunto de archivos que junta las simulaciones de ese escenario en uno solo**, listos para que el programa de análisis los lea de corrido en vez de simulación por simulación. Estos conjuntos están guardados dentro de `resultados_simulacion`, en una carpeta llamada `consolidado_por_escenario`, con una subcarpeta para cada escenario (`E1`, `E2`, `E3`, `E4`, `E5`, `E8`, `E9`).
+5. **Ya se armó, para cada uno de los siete escenarios por separado, un conjunto de archivos que junta las simulaciones de ese escenario en uno solo**, listos para que el programa de análisis los lea de corrido en vez de simulación por simulación. Estos conjuntos están guardados dentro de `resultados_simulacion`, en una carpeta llamada `01_OFAT_agosto_codigo_congelado/consolidado_por_escenario`, con una subcarpeta para cada escenario (`E1`, `E2`, `E3`, `E4`, `E5`, `E8`, `E9`).
 
 **Todavía no se ha hecho** (es el trabajo que falta, y es justo lo que explica esta guía):
 
 1. Correr, con estos datos reales, cada una de las veinte preguntas de investigación planteadas en la tesis (más allá de la Población Mínima Viable, que ya se corrió).
-2. Comparar estadísticamente pares o grupos de escenarios entre sí (por ejemplo, comparar el escenario con extracción competitiva contra el que no la tiene).
+2. Comparar estadísticamente pares o grupos de escenarios entre sí (por ejemplo, comparar el escenario con robo de energía entre agentes contra el que no la tiene).
 3. Actualizar el capítulo de resultados de la tesis con estos números — los que están ahí ahora son de una fase anterior y exploratoria del proyecto, con un modelo distinto al actual.
 
 ---
@@ -765,10 +1031,10 @@ Antes de explicar cómo analizar, esto es lo que ya está listo y lo que todaví
 
 ##### Paso 1 — Abrir el programa de análisis
 
-El programa se llama `20260721_maslow_analytics_integrado.py` y está guardado en la carpeta `programas`. Se corre así, desde una ventana de línea de comandos, parado dentro de esa carpeta:
+El programa se llama `20261027_maslow_analytics_integrado.py` y está guardado en la carpeta `programas`. Se corre así, desde una ventana de línea de comandos, parado dentro de esa carpeta:
 
 ```
-C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe 20260721_maslow_analytics_integrado.py
+C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe 20261027_maslow_analytics_integrado.py
 ```
 
 ##### Paso 2 — Elegir el modo de trabajo
@@ -776,23 +1042,23 @@ C:\Users\alter\Desktop\.venv2\.venv\Scripts\python.exe 20260721_maslow_analytics
 Al arrancar, el programa pregunta cómo se quiere analizar la información. Hay dos maneras:
 
 - **Analizar un solo escenario.** Sirve para las preguntas que se pueden responder mirando nada más un escenario a la vez (se explica cuáles son, más abajo).
-- **Combinar dos o más escenarios y analizarlos juntos.** Sirve para las preguntas que requieren comparar un escenario contra otro (por ejemplo, "¿el escenario con extracción competitiva dura más o menos que el que no la tiene?"). El programa va a pedir, uno por uno, la ubicación de cada escenario que se quiera incluir en la comparación, y una etiqueta corta para identificarlo.
+- **Combinar dos o más escenarios y analizarlos juntos.** Sirve para las preguntas que requieren comparar un escenario contra otro (por ejemplo, "¿el escenario con robo de energía entre agentes dura más o menos que el que no la tiene?"). El programa va a pedir, uno por uno, la ubicación de cada escenario que se quiera incluir en la comparación, y una etiqueta corta para identificarlo.
 
 ##### Paso 3 — Indicar la ubicación de los archivos
 
 Cuando el programa pregunte por la ubicación ("ruta") de los archivos, hay que escribir la ubicación de la carpeta del escenario correspondiente, dentro de:
 
 ```
-C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\
+C:\Users\alter\Desktop\.venv2\resultados_simulacion\01_OFAT_agosto_codigo_congelado\consolidado_por_escenario\
 ```
 
 seguido del nombre del escenario. Por ejemplo, para el Escenario 1:
 
 ```
-C:\Users\alter\Desktop\.venv2\resultados_simulacion\consolidado_por_escenario\E1
+C:\Users\alter\Desktop\.venv2\resultados_simulacion\01_OFAT_agosto_codigo_congelado\consolidado_por_escenario\E1
 ```
 
-**Importante:** no hay que apuntar el programa a la carpeta general `resultados_simulacion` completa, ni a las carpetas individuales de cada simulación (las que tienen la fecha, el nombre del escenario y el número de semilla en su nombre). El programa necesita los archivos ya juntados por escenario, que son los que están dentro de `consolidado_por_escenario`.
+**Importante:** no hay que apuntar el programa a la carpeta general `resultados_simulacion` completa, ni a las carpetas individuales de cada simulación (las que tienen la fecha, el nombre del escenario y el número de semilla en su nombre). El programa necesita los archivos ya juntados por escenario, que son los que están dentro de `01_OFAT_agosto_codigo_congelado/consolidado_por_escenario`.
 
 ##### Paso 4 — Qué significan los siete escenarios
 
@@ -803,7 +1069,7 @@ Para entender las comparaciones que siguen, esto es lo que cambia entre un escen
 | Escenario | Qué tiene distinto respecto al Escenario 1 (la línea base) |
 |---|---|
 | **E1** | Ninguna diferencia — es la línea base contra la que se comparan los demás |
-| **E2** | Se activa la extracción competitiva entre habitantes (un habitante puede quitarle recursos a otro por la fuerza) |
+| **E2** | Se activa el robo de energía entre habitantes (un habitante puede quitarle recursos a otro por la fuerza) |
 | **E3** | Los recursos del entorno están agrupados en pocos lugares, en vez de repartidos por todo el mapa |
 | **E4** | Los habitantes empiezan agrupados en un solo lugar, en vez de repartidos por todo el mapa |
 | **E5** | Combina E3 y E4 al mismo tiempo: recursos agrupados y habitantes agrupados |
@@ -829,7 +1095,7 @@ Necesita comparar cuatro escenarios a la vez: E1, E3, E4 y E5 (las cuatro combin
 Se puede responder con un solo escenario.
 
 **Pregunta 5 — ¿Hay habitantes que constantemente regalan su energía a otros, sin recibir nada a cambio?**
-Se puede responder con un solo escenario. Es especialmente relevante compararlo entre E1 y E2, para ver si la extracción competitiva cambia este comportamiento — aunque cada uno se puede correr por separado primero.
+Se puede responder con un solo escenario. Es especialmente relevante compararlo entre E1 y E2, para ver si el robo de energía entre agentes cambia este comportamiento — aunque cada uno se puede correr por separado primero.
 
 **Pregunta 6 — ¿Tener hijos a edad temprana acorta la vida de quien los tuvo?**
 Se puede responder con un solo escenario. Usa el archivo de relaciones familiares junto con el de muertes.
@@ -855,7 +1121,7 @@ Se puede responder con un solo escenario.
 **Pregunta 12 — ¿El nivel de desigualdad material anticipa que una simulación vaya a extinguirse?**
 Se puede responder con un solo escenario, siempre que dentro de ese escenario haya al menos algunas simulaciones extintas y algunas que sobrevivieron, para poder comparar. Con el diseño actual, ninguna de las ciento ochenta simulaciones se extinguió, así que esta pregunta, con los datos actuales, no tiene manera de responderse — haría falta un escenario donde sí ocurran extinciones.
 
-**Pregunta 13 — ¿Activar la extracción competitiva entre habitantes hace que la simulación dure más, o hace que colapse antes?**
+**Pregunta 13 — ¿Activar el robo de energía entre habitantes hace que la simulación dure más, o hace que colapse antes?**
 Necesita comparar dos escenarios: E1 (sin extracción) contra E2 (con extracción).
 
 **Pregunta 14 — ¿La desigualdad material y la desigualdad en las relaciones sociales van siempre de la mano, o pueden separarse?**
@@ -883,7 +1149,7 @@ Se puede responder con un solo escenario.
 
 #### Cuarta parte: cómo se comparan dos escenarios entre sí, en términos sencillos
 
-Cuando una pregunta pide comparar escenarios (por ejemplo, la Pregunta 13, extracción competitiva sí o no), el programa usa una prueba llamada **prueba de Mann-Whitney**. En palabras simples: es una manera de responder "¿el grupo A tiende a dar números más altos que el grupo B, o es pura casualidad de la muestra que tomamos?", sin necesitar suponer que los números se comportan siguiendo una campana perfecta (lo que en estadística se llama una distribución normal) — algo que no se puede garantizar de antemano en un modelo tan complejo como este. La prueba entrega dos números:
+Cuando una pregunta pide comparar escenarios (por ejemplo, la Pregunta 13, robo de energía entre agentes sí o no), el programa usa una prueba llamada **prueba de Mann-Whitney**. En palabras simples: es una manera de responder "¿el grupo A tiende a dar números más altos que el grupo B, o es pura casualidad de la muestra que tomamos?", sin necesitar suponer que los números se comportan siguiendo una campana perfecta (lo que en estadística se llama una distribución normal) — algo que no se puede garantizar de antemano en un modelo tan complejo como este. La prueba entrega dos números:
 
 - **Un número llamado "U"**, que resume la comparación (su valor exacto no se interpreta solo, sirve para el cálculo).
 - **Un número llamado "valor p"**, que va de 0 a 1 y responde: "si en realidad no hubiera ninguna diferencia real entre los dos grupos, ¿qué tan probable sería ver, por pura casualidad, una diferencia tan grande como la que efectivamente vimos?". Si ese número es menor a 0.05 (es decir, menor al cinco por ciento), se acostumbra a decir que la diferencia observada probablemente sea real y no un accidente de la muestra.

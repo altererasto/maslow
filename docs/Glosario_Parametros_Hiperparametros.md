@@ -19,7 +19,7 @@
 | `RecursosNoRenovables` | 1000 | Recursos totales no renovables al inicio |
 | `MAX_TICKS` / `LIMIT_BY_MAX_TICKS` | 3000 / True | Límite de duración de la corrida |
 | `edad_objetivo` (arg. de función, no en el dict) | 40.0 | Edad promedio inicial de la población |
-| `KillSwitch` | True | Extracción competitiva entre agentes activada/desactivada |
+| `KillSwitch` | True | Robo de energía entre agentes activado/desactivado |
 | `ConcentratedStart` | False | Agentes concentrados o dispersos al iniciar |
 | `ConcentratedResources` | False | Recursos concentrados o dispersos en el mapa |
 | `normalizacion_tipo` (arg. de función) | "promedios" | Cómo se normalizan los factores: promedios / máximos / percentiles |
@@ -30,8 +30,8 @@
 | `FIX_AD_REPRO_RESTRINGIDA_EDAD` | False | Restringir el sorteo de reproducción a agentes en edad reproductiva |
 | `FIX_Y_PROTECCION_ACTIVA` | False | Protección de muerte activa (diseño experimental 2×2 de Tanda 1) |
 | `COSTO_MOVIMIENTO_VECTORIAL` | True | Costo de movimiento vectorial vs. solo Energy (mismo experimento 2×2) |
-| `MUERTE_SOLO_ENERGIA` | False | Mortalidad depende únicamente de energía, no de los 4 satisfactores |
-| `TRANSMUTATION_SWITCH` | True | Permite o no la vía de transmutación de Energy a Security |
+| `MUERTE_SOLO_ENERGIA` | False | Si es True, un habitante solo muere al quedarse sin energía (recursos <= 0); se apagan la probabilidad semanal de muerte, la ruleta a los 100 años y la curva de supervivencia |
+| `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
 | `MaxCrias` | 0 | Límite de hijos por agente (0 = sin límite) |
@@ -56,10 +56,16 @@
 | `RUTAS_A_EVALUAR` | 3 | Cuántos destinos candidatos reciben evaluación detallada |
 | `UMBRAL_MUERTES_KAPLAN_MEIER` | 15 | Muertes acumuladas para pasar de "Fase Inicial" a "Fase Dinámica" en `get_esperanza_vida_efectiva` (función ya no gobierna el comportamiento activo, ver nota abajo) |
 | `DENSITY_RADIUS` | 3 | Radio para calcular densidad local |
-| `DENSITY_PENALTY_SECURITY_MAX` / `_SOCIAL_MAX` | 30.0 / 20.0 | Penalización máxima por hacinamiento |
+| `DENSITY_PENALTY_SECURITY_MAX` / `_SOCIAL_MAX` | 30.0 / 20.0 | **Solo para los reportes** (versión 20261015 en adelante): se escriben en el diccionario `necesidades`, que no gobierna el comportamiento. La penalización que sí actúa la fijan `DENSIDAD_PENALIZA_SATISFACTORES` y `DENSIDAD_PENALIZACION_MULT` (sección 6) |
+| `density_threshold` | 0.25 | Umbral FIJO de hacinamiento (agentes por celda). **Solo se usa con `DENSIDAD_UMBRAL_DINAMICO = False`**; no se deduce del Sphere Handbook (ver la tesis) |
 | `DENSITY_SPEED_REDUCTION_MAX` | 0.4 | Reducción máxima de velocidad por hacinamiento |
 | **`peso_inicial` / `peso_muertes`** *(no está en `DEFAULT_PARAMS` — hardcoded en `get_esperanza_vida_efectiva`, línea ~8606)* | 0.3 / 0.7 | Mezcla entre referencia inicial y promedio histórico de muertes — el precedente de "memoria" discutido, hoy sin efecto real (función bypaseada) |
 | **Factores de vínculo** *(hardcoded en `interact()` y `_evaluar_destino()`)* | ninguno=1.0×, amigos=1.5×, hermanos=1.75×, padre/hijo=2.0× | Cuánto pesa cada tipo de relación en transferencias e interacciones |
+| `ESCALA_CONSUMO_PIRAMIDE` | 10.0 | Cuánto se multiplica el consumo diario de seguridad, social y estima respecto a la proporción de la pirámide (la energía no cambia): 0.04, 0.03 y 0.02 por día |
+| `ESCALA_RENOVABLES_POR_ERA` | 10.0 | Cuánto crecen por era (k) la capacidad y la reposición de los parches renovables: se multiplican por 10 elevado a la era; su costo no cambia |
+| `EXTRACCION_COOPERATIVA` | True | Si es True, lo que cada agente extrae de un parche (renovable o no renovable) se multiplica por el número de agentes que extraen de ese parche el mismo día, sin costo adicional; se liquida al final del día y el parche pierde lo que ganan los agentes |
+| `ESTIMA_DIAS_POR_CRUCE_UMBRAL` | 30.0 | Valor FIJO de días de metabolismo de estima (0.02 por día) que suma la estima al cruzar hacia arriba un umbral de energía, seguridad o social. Solo se usa si `ESTIMA_BONO_ADAPTATIVO` es False; 0 apaga la regla |
+| `ESTIMA_BONO_ADAPTATIVO` | True | Si es True, el bono de cada cruce = agente-días acumulados del grupo del agente (menores de 12 años o adultos) / cruces acumulados del grupo × 0.02; mientras el grupo no tiene cruces previos se usa la cuenta de todos juntos |
 
 ## 3. Parámetros de infraestructura (no cambian el modelo, cambian cómo se ejecuta/registra)
 
@@ -88,3 +94,31 @@
 ---
 
 *Pendiente: revisar si faltan hiperparámetros dentro de `_evaluar_destino`, `_motor_busqueda_netlogo` y las fórmulas de FIX-AE/AF que no quedaron capturados aquí — este borrador prioriza `DEFAULT_PARAMS` porque es la lista más fácil de auditar completa.*
+
+---
+
+## 6. Parámetros nuevos de tecnología, mercado y extracción (código del 2 al 13 de octubre de 2026)
+
+*Interruptores del simulador `20261002_MaslowSimulacion_optimizado.py`. Con todos en False y `TECNOLOGIA_MODO="F"` se reproduce el comportamiento anterior. Pendiente: documentar aquí también los parámetros de estima por cruce de umbral y de extracción cooperativa.*
+
+| Parámetro | Valor por defecto | Qué hace, en palabras llanas |
+|---|---|---|
+| `FACTOR_EMERGENTE` | True | Activa la tecnología: cada agente tiene un nivel tecnológico T (energía que le da cada unidad de renovable) y los costos de la seguridad crecen con la extracción. |
+| `TECNOLOGIA_MODO` | "tau" | "tau": cada parche no renovable tiene su propio factor τ; al rellenarse se multiplica por (1+γ), con γ = unidades extraídas ese día ÷ suma de umbrales de seguridad de los vivos. "F": un solo factor global F que crece con lo extraído (versión del 10 oct). |
+| `REPOSICION_LOGISTICA` | True | Los renovables se reponen con una curva logística (crecen rápido cuando hay medio stock, despacio cuando están llenos o casi vacíos), con piso de 1 unidad. |
+| `REPOSICION_RENOVABLE_G` | 1.0 | Reposición máxima sostenible por parche por día (unidades). |
+| `PAQUETES_RENOVABLES` | False | Los "paquetes" k! de renovables (pagar k, recibir hasta k!) están retirados. |
+| `METABOLISMO_CRECE` | True | El metabolismo de cada agente (y el consumo diario de seguridad, social y estima) crece ×(1+`NeedsGrowthFactor`) cada vez que cruza hacia arriba un umbral. |
+| `MOVIMIENTO_CRECE` | True | El costo de moverse una casilla usa el metabolismo del propio agente. |
+| `MERCADO_COSTO_LOCAL` | True | Piso del precio de venta = costo marginal de producir las q unidades (las más baratas del sistema). Techo = lo que le costaría al comprador extraerlas él mismo. |
+| `ELECCION_COSTO_TOTAL` | True | Para la seguridad, el agente elige el destino con más unidades por energía total gastada (parche o vendedor). |
+| `MERCADO_RECARGO` | True | El vendedor cobra μ·(costo marginal + su costo de oportunidad), con μ = 1 + victorias ÷ evaluaciones. El costo de oportunidad de un agente es 0.05 + máx(energía de su última extracción, umbral de energía − energía actual, si es positivo). |
+| `RENOVABLE_POR_UNIDAD` | False | False: el agente extrae un paquete de hasta 10 unidades de renovable. True (escenario E10 del OFAT): extrae solo las unidades que cubren su déficit de energía. |
+
+### Hacinamiento (versión `20261015_MaslowSimulacion_optimizado.py`, 15 oct 2026)
+
+| Parámetro | Valor por defecto | Qué hace |
+|---|---|---|
+| `DENSIDAD_PENALIZA_SATISFACTORES` | True | Cuando la densidad local del agente supera el umbral, resta cada día de su Seguridad y su Social. Con False se reproduce el código del 2 de octubre, en el que la penalización no actuaba. Escenario E11 del OFAT |
+| `DENSIDAD_PENALIZACION_MULT` | 2.0 | Penalización máxima diaria, en veces el consumo diario del agente de ese satisfactor (con m = 0.05: 0.08 de seguridad y 0.06 de social). Es la proporción del diseño de dic 2025 (30 y 20 sobre un crecimiento diario de 15 y 10). La penalización real es lineal en el exceso relativo (0 a 1) |
+| `DENSIDAD_UMBRAL_DINAMICO` | True | El umbral de hacinamiento es media + 1 desviación estándar de la densidad local de TODOS los parches (900 celdas), recalculado cada día. Con False se usa `density_threshold` (0.25). Rige para la penalización y para el frenado de la velocidad |
