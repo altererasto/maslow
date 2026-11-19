@@ -21,9 +21,9 @@ from collections import defaultdict
 
 RESULTADOS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "resultados_simulacion",
+    "resultados_simulacion", "01_OFAT_agosto_codigo_congelado", "simulaciones",  # 20261015: reorganizado en conjuntos
 )
-SALIDA_BASE = os.path.join(RESULTADOS, "consolidado_por_escenario")
+SALIDA_BASE = os.path.join(os.path.dirname(RESULTADOS), "consolidado_por_escenario")
 
 patron_carpeta = re.compile(r"^\d{8}_(E\d+)_edad([\d.]+)_semilla(\d+)")
 patron_archivo = re.compile(r"^(.+)_S\d{4}_(.+)\.csv$")

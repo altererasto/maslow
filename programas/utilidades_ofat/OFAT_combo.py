@@ -1,6 +1,6 @@
 """
 20260817/18 -- OFAT (One Factor At A Time) acordado con el usuario: 7
-escenarios (E1-E5, E8, E9) x 3 edades (12/33.5/55, limites de edad fertil)
+escenarios (E1-E5, E6, E7; antes E1-E5, E6, E7) x 3 edades (12/33.5/55, limites de edad fertil)
 x replicas. Un proceso por corrida (semilla, escenario, edad).
 
 20260818 -- BUG DETECTADO: corridas largas (30,000 ticks) a veces se
@@ -49,10 +49,17 @@ def main():
                    COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=False),
         "E5": dict(KillSwitch=False, ConcentratedResources=True, ConcentratedStart=True,
                    COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=False),
-        "E8": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
+        "E6": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
                    COETANEIDAD_MODO="comoda", MUERTE_SOLO_ENERGIA=False),
-        "E9": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
+        "E7": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
                    COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=True),
+        # 20261013: OFAT nuevos (cada uno cambia SOLO un parámetro de E1)
+        "E8": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
+                   COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=False, NeedsGrowthFactor=0.0),
+        "E9": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
+                   COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=False, NeedsGrowthFactor=0.001),
+        "E10": dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False,
+                    COETANEIDAD_MODO="bandas_comoda", MUERTE_SOLO_ENERGIA=False, RENOVABLE_POR_UNIDAD=True),
     }
 
     if escenario not in escenarios:

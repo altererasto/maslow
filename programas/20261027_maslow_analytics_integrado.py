@@ -63,6 +63,7 @@ Salidas:
 # IMPORTACIONES
 # ======================================================================
 import os
+import shutil
 import sys
 import glob
 import re
@@ -2657,6 +2658,11 @@ def _p39_trayectos_por_anio(carpeta):
     columnas anteriores a Destino_ID no se mueven, y las posteriores se toman una posición más a
     la derecha en las filas que traen el campo extra.
 
+    PENDIENTE POR CORREGIR en el simulador (20261015_MaslowSimulacion_optimizado.py, donde se arma
+    fila_str del trayecto): el defecto sigue ahí. Si se corrige, este lector debe seguir
+    funcionando, porque sin columna extra lee las filas tal cual. Cualquier otro lector nuevo de
+    trayectos debe usar esta función y no pd.read_csv directo.
+
     Nota: el simulador escribe cada fila al TERMINAR el viaje (Tick = fin del viaje) y
     Autorrealizado es el estado del agente en ese momento."""
     arch = sorted(glob.glob(os.path.join(carpeta, "trayectos*_S*.csv")))
@@ -2824,13 +2830,31 @@ def _p39_asortatividad(cu, cv, k):
     return r
 
 
-def _p39_medir(aristas, vivos, etiquetas, rng, n_perm):
+def _p39_permutar_en_estratos(cod, estrato, n, rng):
+    """n permutaciones de `cod` que solo mezclan etiquetas DENTRO de cada estrato (cohorte).
+    Truco vectorizado: ordenar por (estrato + ruido uniforme) deja cada estrato en su bloque
+    con su orden interno al azar."""
+    orden_fijo = np.argsort(estrato, kind='stable')
+    orden_azar = np.argsort(estrato[None, :] + rng.random((n, len(cod))), axis=1)
+    perm = np.empty((n, len(cod)), dtype=cod.dtype)
+    perm[:, orden_fijo] = cod[orden_azar]
+    return perm
+
+
+def _p39_medir(aristas, vivos, etiquetas, rng, n_perm, estratos=None):
     """Una medición (una red, un patrón, un año). Las permutaciones revuelven las etiquetas
     entre TODOS los agentes vivos etiquetados (incluidos los aislados), que es la hipótesis
-    nula de 'la etiqueta no tiene que ver con quién está conectado con quién'."""
+    nula de 'la etiqueta no tiene que ver con quién está conectado con quién'.
+
+    Con `estratos` ({agente: cohorte}) se calcula además un segundo azar que revuelve las
+    etiquetas solo entre agentes de la MISMA cohorte de nacimiento (20261119, control de edad).
+    Ese azar conserva la relación entre edad y etiqueta, así que el exceso sobre él
+    (r_obs - r_nulo_cohorte_media) es la homofilia que NO se explica porque los amigos tienden
+    a tener la misma edad."""
     nodos = [n for n in vivos if n in etiquetas]
     fila = dict(n_vivos=len(vivos), n_etiquetados=len(nodos), n_aristas=0, categorias=np.nan, n_perm=0,
                 r_obs=np.nan, r_nulo_media=np.nan, r_nulo_de=np.nan, z=np.nan, p_valor=np.nan,
+                r_nulo_cohorte_media=np.nan, r_nulo_cohorte_de=np.nan, p_valor_cohorte=np.nan,
                 grupo_a=np.nan, grupo_b=np.nan, n_a=np.nan, n_b=np.nan,
                 densidad_a=np.nan, densidad_b=np.nan, densidad_cruzada=np.nan)
     if len(nodos) < 4:
@@ -2872,6 +2896,19 @@ def _p39_medir(aristas, vivos, etiquetas, rng, n_perm):
         fila.update(r_nulo_media=mu, r_nulo_de=de,
                     z=(r_obs - mu) / de if de and de > 0 else np.nan,
                     p_valor=(np.sum(np.abs(r_nulo - mu) >= abs(r_obs - mu)) + 1) / (len(r_nulo) + 1))
+    if estratos is not None and not np.isnan(r_obs):
+        cods_estr = {}
+        estr = np.array([cods_estr.setdefault(estratos.get(n), len(cods_estr)) for n in nodos], dtype=float)
+        r_c = []
+        for ini in range(0, n_usar, bloque):
+            perm = _p39_permutar_en_estratos(cod, estr, min(bloque, n_usar - ini), rng)
+            r_c.append(_p39_asortatividad(perm[:, U], perm[:, V], k))
+        r_c = np.concatenate(r_c)
+        r_c = r_c[~np.isnan(r_c)]
+        if len(r_c) > 1:
+            mu_c, de_c = float(r_c.mean()), float(r_c.std(ddof=1))
+            fila.update(r_nulo_cohorte_media=mu_c, r_nulo_cohorte_de=de_c,
+                        p_valor_cohorte=(np.sum(np.abs(r_c - mu_c) >= abs(r_obs - mu_c)) + 1) / (len(r_c) + 1))
     if len(cats) == 2:
         cu, cv = cod[U], cod[V]
         e_aa, e_bb = int(((cu == 0) & (cv == 0)).sum()), int(((cu == 1) & (cv == 1)).sum())
@@ -3010,7 +3047,9 @@ def homofilia_corrida(carpeta, n_perm=P39_N_PERM, con_distribucion=False):
             # Solo aristas entre agentes vivos en este año (las de agentes muertos no cuentan).
             vigentes = [(u, v) for u, v in aristas if u in vivos and v in vivos]
             for patron in P39_PATRONES:
-                f = _p39_medir(vigentes, vivos, etiquetas.get(patron, {}), rng, n_perm)
+                # Control de edad: azar dentro de la misma cohorte (no aplica a la propia cohorte).
+                estr = etiquetas.get('cohorte') if patron != 'cohorte' else None
+                f = _p39_medir(vigentes, vivos, etiquetas.get(patron, {}), rng, n_perm, estratos=estr)
                 filas.append(dict(carpeta=nombre, **meta, red=red, patron=patron,
                                   anio=T / P39_DIAS_ANIO, tick=T,
                                   n_etiquetados_en_vida=len(etiquetas.get(patron, {})), **f))
@@ -3052,6 +3091,7 @@ def p39_resumir(df):
         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
     d = df[~df['bloque'].astype(str).str.startswith('D')].copy()
     d['exceso_r'] = d['r_obs'] - d['r_nulo_media']
+    d['exceso_r_cohorte'] = (d['r_obs'] - d['r_nulo_cohorte_media']) if 'r_nulo_cohorte_media' in d.columns else np.nan
     d['homofilia_sig'] = (d['p_valor'] < 0.05) & (d['exceso_r'] > 0)
     d['heterofilia_sig'] = (d['p_valor'] < 0.05) & (d['exceso_r'] < 0)
     medido = d['exceso_r'].notna()
@@ -3059,35 +3099,42 @@ def p39_resumir(df):
     por_anio = (d[medido].groupby(['escenario', 'edad_inicial', 'red', 'patron', 'anio'])
                 .agg(n_corridas=('carpeta', 'nunique'), r_obs_media=('r_obs', 'mean'),
                      r_nulo_media=('r_nulo_media', 'mean'), exceso_r_media=('exceso_r', 'mean'),
-                     exceso_r_de=('exceso_r', 'std'), frac_homofilia_sig=('homofilia_sig', 'mean'),
+                     exceso_r_de=('exceso_r', 'std'), exceso_r_cohorte_media=('exceso_r_cohorte', 'mean'),
+                     frac_homofilia_sig=('homofilia_sig', 'mean'),
                      frac_heterofilia_sig=('heterofilia_sig', 'mean')).reset_index())
 
     por_corrida = (d[medido].groupby(['carpeta', 'escenario', 'edad_inicial', 'red', 'patron'])
-                   .agg(exceso_r=('exceso_r', 'mean'), anios_medidos=('anio', 'size'),
+                   .agg(exceso_r=('exceso_r', 'mean'), exceso_r_cohorte=('exceso_r_cohorte', 'mean'),
+                        anios_medidos=('anio', 'size'),
                         frac_anios_homofilia_sig=('homofilia_sig', 'mean')).reset_index())
 
-    def _probar(g):
-        x = g['exceso_r'].dropna().to_numpy()
+    def _probar_col(g, col, suf):
+        x = g[col].dropna().to_numpy()
         p = np.nan
         if len(x) >= 6 and np.any(x != 0):
             try:
                 p = stats.wilcoxon(x).pvalue
             except Exception:
                 p = np.nan
-        return pd.Series(dict(n_corridas=len(x), exceso_r_mediana=np.median(x) if len(x) else np.nan,
-                              exceso_r_media=x.mean() if len(x) else np.nan,
-                              frac_corridas_exceso_positivo=(x > 0).mean() if len(x) else np.nan,
-                              p_wilcoxon=p))
+        return {f'n_corridas{suf}': len(x), f'exceso_r_mediana{suf}': np.median(x) if len(x) else np.nan,
+                f'exceso_r_media{suf}': x.mean() if len(x) else np.nan,
+                f'frac_corridas_exceso_positivo{suf}': (x > 0).mean() if len(x) else np.nan,
+                f'p_wilcoxon{suf}': p}
+
+    def _probar(g):
+        # Sin sufijo: contra el azar libre. Sufijo _cohorte: contra el azar dentro de la misma
+        # cohorte de nacimiento (control de edad; vacío para el patrón 'cohorte').
+        return pd.Series({**_probar_col(g, 'exceso_r', ''), **_probar_col(g, 'exceso_r_cohorte', '_cohorte')})
 
     por_escenario = (por_corrida.groupby(['escenario', 'edad_inicial', 'red', 'patron'])
                      .apply(_probar, include_groups=False).reset_index())
-    por_escenario['p_holm'] = _p39_holm(por_escenario['p_wilcoxon'])
     glob_ = por_corrida.groupby(['red', 'patron']).apply(_probar, include_groups=False).reset_index()
-    glob_['p_holm'] = _p39_holm(glob_['p_wilcoxon'])
     for t in (por_escenario, glob_):
-        t['lectura'] = np.where(t['p_holm'] < 0.05,
-                                np.where(t['exceso_r_mediana'] > 0, 'homofilia', 'heterofilia'),
-                                'no distinguible del azar')
+        for suf in ('', '_cohorte'):
+            t[f'p_holm{suf}'] = _p39_holm(t[f'p_wilcoxon{suf}'])
+            t[f'lectura{suf}'] = np.where(t[f'p_holm{suf}'] < 0.05,
+                                          np.where(t[f'exceso_r_mediana{suf}'] > 0, 'homofilia', 'heterofilia'),
+                                          np.where(t[f'p_wilcoxon{suf}'].isna(), 'sin dato', 'no distinguible del azar'))
     return por_anio, por_escenario, glob_
 
 
@@ -3157,6 +3204,11 @@ def p39_escribir_distribucion(dist, salida):
 def p39_escribir(df, salida, dist=None):
     """Escribe la tabla detallada, los tres resúmenes y un LEEME con el significado de cada columna."""
     os.makedirs(salida, exist_ok=True)
+    # Las salidas nuevas reemplazan a las viejas: se borran antes los P39_* de esta carpeta, para
+    # que no quede ningún archivo de una versión anterior (p. ej. P39_errores.csv de otra corrida).
+    for viejo in glob.glob(os.path.join(salida, 'P39_*')):
+        if os.path.isfile(viejo):
+            os.remove(viejo)
     p39_escribir_distribucion(dist, salida)
     por_anio, por_escenario, glob_ = p39_resumir(df)
     df.to_csv(os.path.join(salida, 'P39_por_corrida_red_patron_anio.csv'), index=False, encoding='utf-8-sig')
@@ -3175,6 +3227,9 @@ def p39_escribir(df, salida, dist=None):
                 f"  r_nulo_media, r_nulo_de: media y desviación de la asortatividad al revolver {P39_N_PERM} veces las "
                 "etiquetas entre los mismos agentes vivos (lo que daría el puro azar).\n"
                 "  exceso_r: r_obs - r_nulo_media.\n"
+                "  r_nulo_cohorte_media, p_valor_cohorte, exceso_r_cohorte, lectura_cohorte: lo mismo, pero con el azar "
+                "revolviendo etiquetas SOLO entre agentes de la misma cohorte de nacimiento (control de edad). Si la "
+                "homofilia sobrevive aquí, no es la edad disfrazada. Vacío para el patrón 'cohorte'.\n"
                 "  p_valor: qué tan raro es r_obs bajo el azar (dos colas).\n"
                 "  densidad_a/_b/_cruzada: fracción de pares posibles conectados dentro de cada grupo y entre grupos "
                 "(solo patrones de dos categorías).\n"
@@ -4546,6 +4601,11 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
             if not os.path.isdir(carpeta) or not glob.glob(os.path.join(carpeta, "*", "resultado.json")):
                 continue
             o = os.path.join(raiz, "_analisis", b)
+            # 20261119 (petición del usuario): las salidas nuevas REEMPLAZAN a las viejas. Los
+            # nombres llevan fecha y hora, así que sin limpiar se acumulaban corridas de distintas
+            # fechas en la misma carpeta (había del 21 oct y del 1 nov mezcladas).
+            if os.path.isdir(o):
+                shutil.rmtree(o)
             os.makedirs(o, exist_ok=True)
             try:
                 os.chdir(o)
@@ -4730,7 +4790,8 @@ def main(directorio=None):
                     f"¿Los agentes con el mismo patrón de '{fila.patron}' terminan siendo amigos entre sí más que por azar?",
                     (f"{P39_PATRONES[fila.patron]}. Red de amistad vigente, año por año; exceso de asortatividad "
                      f"sobre {P39_N_PERM} permutaciones, mediana entre {int(fila.n_corridas)} corridas; "
-                     f"lectura: {fila.lectura}"),
+                     f"lectura: {fila.lectura}; con control de edad (azar dentro de la cohorte): "
+                     f"{fila.lectura_cohorte}"),
                     round(float(fila.exceso_r_mediana), 4) if pd.notna(fila.exceso_r_mediana) else 'sin dato',
                     'exceso de asortatividad sobre el azar')
                 print(f"   {fila.patron:<17} exceso={fila.exceso_r_mediana:+.4f}  ({fila.lectura})")

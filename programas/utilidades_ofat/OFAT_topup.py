@@ -22,7 +22,7 @@ OFAT_DIR = os.path.join(BASE, "OFAT_nuevo_batch")  # 20260906: cambiar por batch
 
 EDADES = [12, 33.5, 55]
 SEEDS_10 = [20260730, 999, 555, 42, 2024, 8675309, 13, 130, 1300, 13000]
-REPLICAS = {"E1": 10, "E2": 10, "E3": 10, "E4": 5, "E5": 5, "E8": 10, "E9": 10}
+REPLICAS = {"E1": 10, "E2": 10, "E3": 10, "E4": 5, "E5": 5, "E6": 10, "E7": 10}
 MAX_CONCURRENTES = 4
 
 jobs_todas = []
