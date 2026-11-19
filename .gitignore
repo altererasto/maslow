@@ -27,3 +27,18 @@ DETENER.txt
 
 # Scratchpad de trabajo (corridas OFAT, resultados intermedios, logs) -- no es código del proyecto
 scratchpad/
+
+# 20261103: resultados de simulación completos (JSON+CSV por corrida, miles de archivos,
+# varios GB) -- nunca deben versionarse; cada carpeta de lote trae su propio LEEME.md y
+# copia congelada del código que la generó, así que es autocontenida sin necesitar git.
+resultados_simulacion/
+
+# 20261119: entorno de Python de LapGrande (copia funcional del .venv, que apunta al Python de LapChica)
+.venv_lapgrande/
+
+# 20261119: exportaciones generadas de main.tex (se regeneran con pandoc; no son fuente)
+main.docx
+main_docx_b64.txt
+main_para_drive.md
+pandoc_err*.txt
+pandoc_*.log
