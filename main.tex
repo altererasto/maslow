@@ -195,7 +195,7 @@ Este trabajo consiste en el desarrollo de un \textbf{modelo generativo basado en
 \section{Hipótesis}
 La investigación plantea que pueden modelarse de forma computacional las interacciones no lineales entre:
 \begin{itemize}
-    \item las necesidades básicas y superiores de cada agente,
+    \item las necesidades básicas (Fisiológicas y de Seguridad) y superiores (Amor/Pertenencia, Estima y Autorrealización) de cada agente,
     \item  los agentes que integran la población simulada,
     \item los agentes y el entorno
 \end{itemize}
@@ -203,13 +203,13 @@ con la finalidad de observar emergencias sociales como cooperación, competencia
 Se hipotetiza que:
 \begin{enumerate}
 
-    \item El acceso estable a recursos básicos fomenta la construcción de redes sociales y estrategias cooperativas.
-    \item La escasez de recursos genera competencia y afecta la estabilidad poblacional.
-    \item La densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización.
-    \item La dinámica poblacional resultante se ajusta a modelos formales como el modelo Gompertz.
-    \item La edad promedio inicial y la distribución espacial de recursos interactúan significativamente afectando la sostenibilidad poblacional.
-    \item Los diferentes mecanismos de normalización (promedios vs. máximos) producen patrones demográficos cualitativamente distintos.
-    \item La distribución inicial de edades, controlada con precisión mediante un algoritmo de ajuste iterativo, determina de forma significativa la trayectoria demográfica de largo plazo.
+    \item[H1.] El acceso estable a recursos básicos fomenta la construcción de redes sociales y estrategias cooperativas.
+    \item[H2.] La escasez de recursos genera competencia y afecta la estabilidad poblacional.
+    \item[H3.] La densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización.
+    \item[H4.] La dinámica poblacional resultante se ajusta a modelos formales como el modelo Gompertz.
+    \item[H5.] La edad promedio inicial y la distribución espacial de recursos interactúan significativamente afectando la sostenibilidad poblacional.
+    \item[H6.] Los diferentes mecanismos de normalización (promedios vs. máximos) producen patrones demográficos cualitativamente distintos.
+    \item[H7.] La distribución inicial de edades, controlada con precisión mediante un algoritmo de ajuste iterativo, determina de forma significativa la trayectoria demográfica de largo plazo.
 \end{enumerate}
 
 \section{Descripción del Modelo}
@@ -273,58 +273,58 @@ Presentar un modelo basado en agentes que opere la teoría de Maslow para genera
 
 \section{Preguntas de Investigación}
 
-Las siete hipótesis anteriores concentran las afirmaciones centrales de la investigación, formuladas como proposiciones susceptibles de confirmarse o rechazarse. Su resultado se documenta hipótesis por hipótesis en la Discusión (Sección~\ref{sec:discusion}). El listado que sigue es más amplio: junto con las preguntas que corresponden directamente a esas hipótesis, incluye otras de carácter exploratorio, sobre especialización de roles, linajes, geografía de recursos y desigualdad, que no se plantearon como hipótesis formales desde el diseño original, pero que el mismo sistema de análisis (Capítulo~4) permite responder con los datos recolectados.
+Las siete hipótesis anteriores concentran las afirmaciones centrales de la investigación, formuladas como proposiciones susceptibles de confirmarse o rechazarse. Su resultado se documenta hipótesis por hipótesis en la Discusión (Sección~\ref{sec:discusion}). El listado que sigue es más amplio: junto con las preguntas que corresponden directamente a esas hipótesis, incluye otras de carácter exploratorio, sobre especialización de roles, linajes, geografía de recursos y desigualdad, que no se plantearon como hipótesis formales desde el diseño original, pero que el mismo sistema de análisis (Capítulo~4) permite responder con los datos recolectados. Al final de cada pregunta se indica entre paréntesis la hipótesis a la que responde (H1 a H7) o, si no responde a ninguna, la etiqueta \emph{Exploratoria}.
 
 \subsection*{Preguntas Macro (Diseño del Sistema)}
 \begin{enumerate}
-    \item ¿Cómo interactúan no linealmente las necesidades básicas y superiores de Maslow para generar emergencias sociales como cooperación, competencia y especialización de roles?
-    \item ¿En qué medida la densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización?
-    \item ¿Qué efectos individuales e interactivos producen la edad promedio inicial y la distribución de recursos sobre la dinámica poblacional de largo plazo, y en qué medida el tipo de normalización modificaría ese resultado, pregunta que queda, por ahora, sin corridas que la respondan (H6, Sección~\ref{sec:discusion})?
-    \item ¿Bajo qué condiciones la dinámica poblacional emergente se ajusta al modelo Gompertz?
+    \item ¿Qué patrones de cooperación, competencia y especialización de roles emergen de la interacción no lineal entre las necesidades básicas y superiores de Maslow? (H1/H2)
+    \item ¿En qué medida la densidad poblacional actúa como factor de estrés que penaliza las necesidades de seguridad y socialización? (H3)
+    \item ¿Qué efectos individuales e interactivos producen la edad promedio inicial y la distribución de recursos sobre la dinámica poblacional de largo plazo, y en qué medida el tipo de normalización modificaría ese resultado, pregunta que queda, por ahora, sin corridas que la respondan (H6, Sección~\ref{sec:discusion})? (H5/H6/H7)
+    \item ¿Bajo qué condiciones la dinámica poblacional emergente se ajusta al modelo Gompertz? (H4)
 \end{enumerate}
 
 \subsection*{Preguntas de Especialización y División del Trabajo}
 \begin{enumerate}
     \setcounter{enumi}{4}
-    \item ¿Emergen individuos que se especializan en reproducción, concentrando la mayor parte de la descendencia en un subconjunto de la población?
-    \item ¿Son los roles Mariposa (autorealizado), Camión (receptor) y Llave (extractor) estrategias de vida estables a lo largo de la simulación, o son transitorios?
-    \item ¿Hay agentes que donan energía sistemáticamente sin recibirla a cambio, y cuánto tiempo sobreviven en ese estado?
+    \item ¿Emergen individuos que se especializan en reproducción, concentrando la mayor parte de la descendencia en un subconjunto de la población? (Exploratoria)
+    \item ¿Son los roles Mariposa (autorealizado), Camión (receptor) y Llave (extractor) estrategias de vida estables a lo largo de la simulación, o son transitorios? (Exploratoria)
+    \item ¿Hay agentes que donan energía sistemáticamente sin recibirla a cambio, y cuánto tiempo sobreviven en ese estado? (Exploratoria)
 \end{enumerate}
 
 \subsection*{Preguntas de Linajes y Herencia Social}
 \begin{enumerate}
     \setcounter{enumi}{7}
-    \item ¿Hay linajes genea\-lógicos más fértiles que otros, con mayor número total de descendientes a partir de un fundador?
-    \item ¿Los linajes que se extinguen tempranamente muestran patrones identificables en la generación fundadora (edad, causa de muerte)?
-    \item ¿Los agentes con más amistades acumuladas viven más tiempo, y la red social actúa como factor protector de longevidad?
-    \item ¿Los progenitores que se reproducen jóvenes tienen menor esperanza de vida que los que se reproducen tarde?
-    \item ¿Los linajes más fértiles exhiben menor tasa de mortalidad neonatal (antes de los 12 años) en su descendencia?
+    \item ¿Hay linajes genea\-lógicos más fértiles que otros, con mayor número total de descendientes a partir de un fundador? (Exploratoria)
+    \item ¿Los linajes que se extinguen tempranamente muestran patrones identificables en la generación fundadora (edad, causa de muerte)? (Exploratoria)
+    \item ¿Los agentes con más amistades acumuladas viven más tiempo, y la red social actúa como factor protector de longevidad? (Exploratoria)
+    \item ¿Los progenitores que se reproducen jóvenes tienen menor esperanza de vida que los que se reproducen tarde? (Exploratoria)
+    \item ¿Los linajes más fértiles exhiben menor tasa de mortalidad neonatal (antes de los 12 años) en su descendencia? (Exploratoria)
 \end{enumerate}
 
 \subsection*{Preguntas de Geografía y Recursos}
 \begin{enumerate}
     \setcounter{enumi}{12}
-    \item ¿Los parches más visitados (top-5) corresponden preferentemente a fuentes de recursos renovables o no renovables?
-    \item ¿En configuraciones de recursos concentrados emerge un corredor de tránsito de alta densidad con mayor concentración espacial de visitas que en distribución aleatoria?
-    \item ¿El agotamiento de los recursos no renovables se correlaciona temporalmente con caídas poblacionales?
-    \item ¿Qué impacto tiene la forma de distribución espacial de los recursos y de los agentes (\texttt{ConcentratedResources} $\times$ \texttt{ConcentratedStart}) sobre duración, población máxima, desigualdad y autorrealización?
+    \item ¿Los parches más visitados (top-5) corresponden preferentemente a fuentes de recursos renovables o no renovables? (Exploratoria)
+    \item ¿En configuraciones de recursos concentrados emerge un corredor de tránsito de alta densidad con mayor concentración espacial de visitas que en distribución aleatoria? (Exploratoria)
+    \item ¿El agotamiento de los recursos no renovables se correlaciona temporalmente con caídas poblacionales? (H2)
+    \item ¿Qué impacto tiene la forma de distribución espacial de los recursos y de los agentes (\texttt{ConcentratedResources} $\times$ \texttt{ConcentratedStart}) sobre duración, población máxima, desigualdad y autorrealización? (H2/H5)
 \end{enumerate}
 
 \subsection*{Preguntas de Desigualdad y Colapso}
 \begin{enumerate}
     \setcounter{enumi}{16}
-    \item ¿El índice de Gini material predice la extinción poblacional? ¿Existe un umbral de Gini por encima del cual el colapso es inevitable?
-    \item ¿Con \texttt{KillSwitch = True} emerge una clase extractora estable o el sistema colapsa más rápido que sin extracción?
-    \item ¿La desigualdad material (Gini) y la desigualdad relacional (CV Social + Estima) se correlacionan o pueden disociarse?
-    \item ¿Las simulaciones con recursos concentrados producen mayor desigualdad material que las de distribución aleatoria?
+    \item ¿El índice de Gini material predice la extinción poblacional? ¿Existe un umbral de Gini por encima del cual el colapso es inevitable? (H2)
+    \item ¿Con \texttt{KillSwitch = True} (robo de energía entre agentes permitido) emerge una clase extractora estable o el sistema colapsa más rápido que sin extracción? (H1/H2)
+    \item ¿La desigualdad material (Gini) y la desigualdad relacional (CV Social + Estima) se correlacionan o pueden disociarse? (Exploratoria)
+    \item ¿Las simulaciones con recursos concentrados producen mayor desigualdad material que las de distribución aleatoria? (H2)
 \end{enumerate}
 
 \subsection*{Preguntas de Dinámica Poblacional}
 \begin{enumerate}
     \setcounter{enumi}{20}
-    \item ¿La densidad local actúa como anticonceptivo efectivo, reduciendo la tasa de nacimientos cuando la densidad supera el umbral $\rho^*$?
-    \item ¿Existe oscilación cíclica tipo Lotka-Volterra entre la población y los recursos renovables?
-    \item ¿Qué combinación de parámetros (\texttt{KillSwitch}, \texttt{ConcentratedResources}, \texttt{NeedsGrowthFactor}) produce la mayor diversidad simultánea de roles medida por el índice de Shannon?
+    \item ¿La densidad local actúa como anticonceptivo efectivo, reduciendo la tasa de nacimientos cuando la densidad supera el umbral $\rho^*$, la densidad local a partir de la cual se activa la penalización por hacinamiento? (H3)
+    \item ¿Existe oscilación cíclica tipo Lotka-Volterra, es decir, subidas y bajadas alternadas como las de una población de depredadores y sus presas, entre la población y los recursos renovables? (Exploratoria)
+    \item ¿Qué combinación de parámetros (\texttt{KillSwitch}, \texttt{ConcentratedResources}, \texttt{NeedsGrowthFactor}) produce la mayor diversidad simultánea de roles medida por la entropía de Shannon, $H = -\sum_k p_k \ln p_k$, donde $p_k$ es la proporción de agentes en el rol $k$? $H$ vale cero cuando todos los agentes tienen el mismo rol y alcanza su máximo cuando los roles están repartidos por igual. (Exploratoria)
 \end{enumerate}
 
 % ====================
@@ -670,7 +670,7 @@ El criterio de término de cada simulación es el primero de los dos eventos sig
 \subsection{Descripción de Escenarios}
 \label{sec:escenarios}
 
-El experimento vigente (OFAT, agosto 2026) se organiza en \textbf{siete escenarios} (E1--E7. En la versión de agosto de 2026 los dos últimos se llamaban E8 y E9 porque la numeración conservaba los huecos E6 y E7 del diseño anterior, del que se heredan E1--E5. Esos E6 y E7 del diseño anterior fueron descartados, véase más abajo, y la numeración se recorrió el 8 de octubre de 2026), cada uno replicado bajo \textbf{tres edades promedio iniciales} atadas a los límites de la ventana de edad fértil del modelo (12--55 años): \texttt{edad\_objetivo=12} (límite inferior), \texttt{33.5} (mediana) y \texttt{55} (límite superior). Los parámetros fijos en todos los escenarios son: \texttt{N\_AGENTS=100}, \texttt{GridSize=30}, \texttt{normalizacion\_tipo=percentiles}, \texttt{HAZARD\_DISPARO\_MODO=directa}, \texttt{FIX\_AE\_MORTALIDAD\_LOGISTICA=True}, \texttt{FIX\_AF\_REPRODUCCION\_LOGISTICA=True}, \texttt{FIX\_Y\_PROTECCION\_ACTIVA=False} y límite de 3\,650 ticks.
+El experimento vigente (OFAT, agosto 2026) se organiza en \textbf{siete escenarios} (E1--E7. En la versión de agosto de 2026 los dos últimos se llamaban E8 y E9 porque la numeración conservaba los huecos E6 y E7 del diseño anterior, del que se heredan E1--E5. Esos E6 y E7 del diseño anterior fueron descartados, véase más abajo, y la numeración se recorrió el 8 de octubre de 2026), cada uno replicado bajo \textbf{tres edades promedio iniciales} atadas a los límites de la ventana de edad fértil del modelo (12--55 años): \texttt{edad\_objetivo=12} (límite inferior), \texttt{33.5} (mediana) y \texttt{55} (límite superior)\footnote{Las tres edades las definió el autor a partir de la ventana fértil del modelo: 12~años es su límite inferior, 55~años su límite superior y 33.5~años la mediana entre ambos. El límite superior se apoya en la revisión de Lachman~\cite{Lachman2004} sobre la adultez media, la etapa de la vida en la que se ubica el fin de la ventana fértil. Lachman advierte que esa etapa se reconoce más por los roles y transiciones de cada persona (crianza, trabajo, cuidado de los padres) que por una edad exacta, de modo que 55~años es un valor razonable dentro de ella y no una frontera que la literatura fije.}. Los parámetros fijos en todos los escenarios son: \texttt{N\_AGENTS=100}, \texttt{GridSize=30}, \texttt{normalizacion\_tipo=percentiles}, \texttt{HAZARD\_DISPARO\_MODO=directa}, \texttt{FIX\_AE\_MORTALIDAD\_LOGISTICA=True}, \texttt{FIX\_AF\_REPRODUCCION\_LOGISTICA=True}, \texttt{FIX\_Y\_PROTECCION\_ACTIVA=False} y límite de 3\,650 ticks.
 
 \begin{description}
     \item[E1: Línea base:] \texttt{KillSwitch=False}, recursos y agentes dispersos, \texttt{COETANEIDAD\_MODO=bandas\_comoda} (el modo ganador de la investigación de coetaneidad de agosto 2026, entre ocho configuraciones probadas). 10 réplicas por edad (30 en total).
@@ -1882,6 +1882,8 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 \item \textbf{Incorporar transmisión cultural de umbrales.} Implementar herencia de umbrales hedónicos de padres a hijos con variación, para explorar si la Escalada Hedónica se amplifica o se amortigua intergeneracionalmente.
 
 \item \textbf{Incorporar sustitución tecnológica de recursos no renovables.} Agregar un mecanismo por el cual la presión de agotamiento de un recurso no renovable desencadene, con cierta probabilidad, la aparición de un recurso sustituto, modelando el tránsito tecnológico histórico. Esto permitiría explorar si el modelo puede sostener poblaciones a largo plazo bajo diferentes regímenes de innovación, y contrastar el escenario de colapso tipo Isla de Pascua con escenarios de resiliencia tecnológica.
+
+\item \textbf{Medir el impacto del avance tecnológico simulado sobre la dinámica poblacional} (pregunta exploratoria). En el modelo el avance tecnológico está representado por las eras $k$: cuando los parches no renovables se agotan, el costo de la Seguridad sube como $10^{k}$, las ganancias de los paquetes de renovables crecen como $k!-k$ y la capacidad de los parches renovables se multiplica por $10^{k}$ (Sección~\ref{sec:ciclo_diario}). La era no es un parámetro del diseño OFAT sino un resultado del propio agotamiento, de modo que con las 2\,087~corridas solo se puede describir cómo cambian la población y la seguridad al cruzar de una era a la siguiente, no atribuir a la era un efecto causal. Para eso haría falta un escenario que fije la escala por era (\texttt{ESCALA\_RENOVABLES\_POR\_ERA}) en valores distintos y lo compare contra la línea base.
 
 \item \textbf{Contrastar con datos de Isle Royale y otras poblaciones de referencia.} Sistematizar la comparación de los indicadores demográficos emergentes del modelo (ya completo, 2\,087 corridas) con los registros anuales de Isle Royale (lobos, 1959--presente), las ovejas Soay de St.~Kilda y los gorilas del Virunga, como referencia empírica de mamíferos sociales en sistemas aislados.
 
