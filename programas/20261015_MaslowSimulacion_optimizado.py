@@ -8411,7 +8411,9 @@ class TurtleAgent(Agent):
         if isinstance(destino, tuple):
             tipo_destino = destino[0]
             if tipo_destino == "parche":
-                destino_id = str(destino[1])
+                # Corregido 20261120: "x_y" en vez de str(tupla) = "(x, y)", cuya coma interna
+                # partía el campo en el CSV de trayectos (ver nota junto a fila_str).
+                destino_id = "{}_{}".format(*destino[1])
                 posicion_destino = destino[1]
             else:
                 destino_id = str(destino[1].unique_id)
@@ -8518,13 +8520,12 @@ class TurtleAgent(Agent):
             round(self.age / 365, 2), autorrealizado, round(datos['densidad_local_origen'], 4),
             datos['candidatos_evaluados'],
         ]
-        # PENDIENTE POR CORREGIR (detectado 20261118, sin corregir a propósito para no cambiar
-        # el formato del lote OFAT definitivo): cuando el destino es un parche, datos['destino_id']
-        # es una tupla (x, y) y str() la escribe como "(21, 24)" SIN comillas, así que la coma
-        # interna parte el campo y esa fila trae una columna más que el encabezado. Leer el CSV de
-        # forma normal desalinea todo el archivo. Corrección sugerida para lotes futuros: escribir
-        # con csv.writer, o convertir el destino a "21_24". Mientras tanto, el Analytics
-        # (_p39_trayectos_por_anio) repara la lectura por posición.
+        # CORREGIDO 20261120 (detectado 20261118): cuando el destino era un parche, destino_id se
+        # escribía como "(21, 24)" SIN comillas, la coma interna partía el campo y esa fila traía
+        # una columna más que el encabezado. Ahora se escribe "21_24" (ver _iniciar_trayecto_acumulado del
+        # trayecto). El lote OFAT definitivo de 2,087 corridas conserva el formato viejo: su
+        # copia congelada del simulador no se tocó, y el Analytics (_p39_trayectos_por_anio) lee
+        # ambos formatos por posición.
         fila_str = ",".join(str(v) for v in fila_vals)
         registrar_trayecto_acumulativo(self.model, self.model.sim_id_actual, fila_str)
 

@@ -2658,10 +2658,10 @@ def _p39_trayectos_por_anio(carpeta):
     columnas anteriores a Destino_ID no se mueven, y las posteriores se toman una posición más a
     la derecha en las filas que traen el campo extra.
 
-    PENDIENTE POR CORREGIR en el simulador (20261015_MaslowSimulacion_optimizado.py, donde se arma
-    fila_str del trayecto): el defecto sigue ahí. Si se corrige, este lector debe seguir
-    funcionando, porque sin columna extra lee las filas tal cual. Cualquier otro lector nuevo de
-    trayectos debe usar esta función y no pd.read_csv directo.
+    CORREGIDO en el simulador el 20261120 (20261015_MaslowSimulacion_optimizado.py ahora escribe
+    Destino_ID como '21_24'). Los lotes nuevos ya no traen la columna extra y este lector los lee
+    tal cual. El lote OFAT definitivo (2,087 corridas) conserva el formato viejo, así que cualquier
+    otro lector de trayectos debe seguir usando esta función y no pd.read_csv directo.
 
     Nota: el simulador escribe cada fila al TERMINAR el viaje (Tick = fin del viaje) y
     Autorrealizado es el estado del agente en ese momento."""
