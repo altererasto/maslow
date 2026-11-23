@@ -1213,3 +1213,7 @@ Pregunta abierta desde el 30 de julio: al sumar los satisfactores esperados de u
 - **Carpetas de bloque renombradas:** `main_ofat`, la consolidación, la reproducibilidad y el verificador de `OFAT_lanzador_1547.py` toman el bloque de `resultado.json`. El lanzador deduce la ruta del proyecto de su propia ubicación (antes, fija en LapChica).
 - **Copias:** `_analisis_preguntas_1_20` traía copias idénticas de 539 corridas de E12-E15 (verificado por hash); se vaciaron el 18 nov (15.9 GB) y el Analytics ya no entra a carpetas que empiezan con `_`.
 - **Salidas que se reemplazan:** `_analisis/<bloque>` se limpia antes de regenerarse y P39 borra sus `P39_*` anteriores.
+
+### 20261123 — Analytics: P6, P11, P17 y P20 corregidas (`--corregidas`, también en `--ofat`)
+
+P6: Cox con entrada tardía (antes tick del primer hijo, solo muertos). P11: cambios en vez de niveles. P17: periodograma contra AR1 (antes autocorrelación > 0.2). P20: muerte en el primer año, por nacido (por linaje daba r = 0.20 en datos sin efecto). Probadas con datos sintéticos. 2,045 corridas, sin errores. Reportes y gráficas viejos de esas cuatro sobrescritos en 21 carpetas. P1-P20 restantes no se rehicieron: su código no cambió desde el 27 oct.

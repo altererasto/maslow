@@ -606,6 +606,8 @@ def cargar_datos(directorio='.'):
         ('exposicion_edad', 'exposicion_edad', 'exposicion_edad',                False),
         # 20261014: tipo de cada parche (renovable / no renovable), para P9 con recursos dispersos
         ('parches_tipo', 'parches_tipo', 'parches_tipo',                          False),
+        # 20261123: vivos al final con su edad (P6 y P20 corregidas)
+        ('censo', 'censo_final', 'censo_final',                                   False),
         # 20261118: agentes_foto ya no se carga aquí. P39 (homofilia_corrida) lo lee por corrida
         # directamente de cada carpeta, junto con trayectos y regalos_menores, que serían
         # demasiado grandes para concatenar en memoria sobre todo el lote.
@@ -1152,67 +1154,43 @@ def analizar_donadores_cronicos(datos, resultados):
 def analizar_reproduccion_joven_y_longevidad(datos, resultados):
     """
     P6: ¿La reproducción joven acorta la esperanza de vida del progenitor?
-    Fuente: relaciones_ACUMULADO (source, tipo, tick, Simulacion_ID)
-            + muertes_ACUMULADO (Agente_ID, Edad_Anos, Simulacion_ID)
+    20261123: corregida (antes usaba el tick del primer hijo y solo a los muertos). Ver pc_p6_filas y pc_p6_cox.
     """
     print("─" * 50)
     print("P6: Reproducción joven y longevidad")
-    df_rel = datos['relaciones']
-    df_muertes = datos['muertes']
-    # 202603150008: COLUMN_MAPPING mapea 'tick' → 'Tick'; verificar y acceder con mayúscula
-    if not verificar_columnas(df_rel, ['source', 'tipo', 'Tick', 'Simulacion_ID'], 'relaciones'):
-        agregar_resultado(resultados, 'P6', '¿Reproducción joven acorta la vida?', 'Datos insuficientes')
+    preg = '¿Reproducción joven acorta la vida?'
+    rel, mue, cen = datos['relaciones'], datos['muertes'], datos.get('censo', pd.DataFrame())
+    if (not verificar_columnas(rel, ['source', 'target', 'tipo', 'Tick', 'Simulacion_ID'], 'relaciones')
+            or not verificar_columnas(mue, ['Agente_ID', 'Tick', 'Edad_Dias', 'Simulacion_ID'], 'muertes')
+            or not verificar_columnas(cen, ['Agente_ID', 'Tick_final', 'Edad_Dias', 'Simulacion_ID'], 'censo_final')):
+        agregar_resultado(resultados, 'P6', preg, 'Datos insuficientes')
         return
-    if not verificar_columnas(df_muertes, ['Agente_ID', 'Edad_Anos', 'Simulacion_ID'], 'muertes'):
-        agregar_resultado(resultados, 'P6', '¿Reproducción joven acorta la vida?', 'Datos insuficientes')
+    padres = rel[rel['tipo'] == 'padre']
+    partes = []
+    for sid, g in padres.groupby('Simulacion_ID'):
+        ed = pc_edades(mue[mue['Simulacion_ID'] == sid], cen[cen['Simulacion_ID'] == sid])
+        partes.append(pc_p6_filas(g, ed).assign(corrida=str(sid)))
+    filas = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=['entrada', 'salida', 'murio', 'corrida'])
+    r = pc_p6_cox(filas) if len(filas) else {'razon_riesgo_5a': np.nan, 'n_muertes': 0}
+    if not np.isfinite(r['razon_riesgo_5a']):
+        agregar_resultado(resultados, 'P6', preg, f"Muestra insuficiente ({r['n_muertes']} muertes de progenitores)", None)
         return
-
-    padres = df_rel[df_rel['tipo'] == 'padre'].copy()
-    if padres.empty:
-        agregar_resultado(resultados, 'P6', '¿Reproducción joven acorta la vida?',
-                          'Sin eventos reproductivos', None)
-        return
-
-    primer_hijo = padres.groupby(['Simulacion_ID', 'source'])['Tick'].min().reset_index()
-    primer_hijo.columns = ['Simulacion_ID', 'Agente_ID', 'Tick_Primer_Hijo']
-    combinado = pd.merge(primer_hijo,
-                         df_muertes[['Simulacion_ID', 'Agente_ID', 'Edad_Anos']],
-                         on=['Simulacion_ID', 'Agente_ID'])
-
-    if len(combinado) < 10:
-        agregar_resultado(resultados, 'P6', '¿Reproducción joven acorta la vida?',
-                          'Muestra insuficiente', None)
-        return
-
-    p25 = combinado['Tick_Primer_Hijo'].quantile(0.25)
-    jovenes = combinado[combinado['Tick_Primer_Hijo'] <= p25]['Edad_Anos']
-    tardios = combinado[combinado['Tick_Primer_Hijo'] > p25]['Edad_Anos']
-    r, p_val = spearmanr(combinado['Tick_Primer_Hijo'], combinado['Edad_Anos'])
-
-    print(f"   n={len(combinado)} | r={r:.3f}, p={p_val:.4f}")
-
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    fig.suptitle('P6: Reproducción Temprana y Longevidad', fontsize=13, fontweight='bold')
-    axes[0].scatter(combinado['Tick_Primer_Hijo'], combinado['Edad_Anos'], alpha=0.3, s=10)
-    z = np.polyfit(combinado['Tick_Primer_Hijo'], combinado['Edad_Anos'], 1)
-    xr = np.linspace(combinado['Tick_Primer_Hijo'].min(), combinado['Tick_Primer_Hijo'].max(), 100)
-    axes[0].plot(xr, np.poly1d(z)(xr), 'r-', linewidth=2)
-    axes[0].set_xlabel('Tick del primer hijo')
-    axes[0].set_ylabel('Edad de muerte (años)')
-    axes[0].set_title(f'r={r:.3f} (p={p_val:.4f})')
-    axes[1].boxplot([jovenes.tolist(), tardios.tolist()],
-                    tick_labels=[f'Jóvenes (≤P25)', 'Tardíos'],
-                    patch_artist=True, boxprops=dict(facecolor='lightblue'),
-                    medianprops=dict(color='red'))
-    axes[1].set_ylabel('Edad de muerte (años)')
-    _caption(fig, pregunta='¿La reproduccion joven acorta la longevidad del progenitor?', desc='Izq: scatter tick primer hijo vs edad muerte. Der: boxplot jovenes vs tardios.')
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.hist([filas.loc[filas['murio'] == 1, 'entrada'], filas.loc[filas['murio'] == 0, 'entrada']], bins=25,
+            stacked=True, label=['murió durante la corrida', 'vivo al final'])
+    ax.set_xlabel('Edad al primer hijo (años)')
+    ax.set_ylabel('Progenitores')
+    ax.set_title(f"Razón de riesgo por 5 años más tarde = {r['razon_riesgo_5a']:.3f} "
+                 f"[{r['ic_inf']:.3f}, {r['ic_sup']:.3f}]")
+    ax.legend()
+    _caption(fig, pregunta='¿La reproduccion joven acorta la longevidad del progenitor?',
+             desc='Modelo de Cox con entrada tardia en el primer hijo, estratos por corrida. Menor que 1: tener el primer '
+                  'hijo mas tarde se asocia con menos riesgo de morir a cada edad.')
     guardar_grafica(fig, 'P6_reproduccion_joven_longevidad.png')
-    dir_str = "negativa" if r < 0 else "positiva"
-    sig_str = "significativa" if p_val < 0.05 else "no significativa"
-    agregar_resultado(resultados, 'P6', '¿Reproducción joven acorta la vida?',
-                      f'Correlación {dir_str} {sig_str} (r={r:.3f}). '
-                      f'Vida: jóvenes={jovenes.mean():.1f} vs tardíos={tardios.mean():.1f} años',
-                      r, 'Spearman r')
+    agregar_resultado(resultados, 'P6', preg,
+                      f"Razón de riesgo por 5 años más tarde={r['razon_riesgo_5a']:.3f} "
+                      f"[{r['ic_inf']:.3f}, {r['ic_sup']:.3f}], p={r['p']:.4f}, "
+                      f"{r['n_progenitores']} progenitores, {r['n_muertes']} muertes", r['razon_riesgo_5a'], 'razón de riesgo')
 
 
 def analizar_linajes_extintos_fundadores(datos, resultados):
@@ -1624,10 +1602,21 @@ def analizar_agotamiento_no_renovables(datos, resultados):
         agregar_resultado(resultados, 'P11', '¿No-renovables → caída poblacional?', 'Sin datos', None)
         return
 
-    df_c = pd.DataFrame(corrs)
-    r_med = df_c['r'].median()
+    # 20261123: se correlacionan los CAMBIOS (sin tendencia) y se reporta si la población cayó. Ver pc_p11.
+    det = []
+    for sim_id, grupo in df.groupby('Simulacion_ID'):
+        g_ = grupo.sort_values('Tick')
+        x_ = pc_p11(g_['No_Renovables_restantes'], g_['Poblacion_Total'], _pc_semilla(sim_id))
+        if x_:
+            det.append(x_)
+    if not det:
+        agregar_resultado(resultados, 'P11', '¿No-renovables → caída poblacional?', 'Sin datos', None)
+        return
+    df_c = pd.DataFrame(det)
+    r_med = df_c['r_cambios'].median()
     pct_sig = (df_c['p'] < 0.05).mean() * 100
-    print(f"   r mediano={r_med:.3f} | {pct_sig:.1f}% sims con p<0.05")
+    crecen = (df_c['cambio_poblacion'] > 0).mean() * 100
+    print(f"   r mediano de los cambios={r_med:.3f} | {pct_sig:.1f}% sims con p<0.05 | {crecen:.1f}% crecen")
 
     df_avg = df.groupby('Tick').agg(
         Pob=('Poblacion_Total', 'mean'),
@@ -1641,11 +1630,12 @@ def analizar_agotamiento_no_renovables(datos, resultados):
     ax2 = ax1.twinx()
     ax2.plot(df_avg['Tick'], df_avg['Pob'], color='#2196F3', label='Población')
     ax2.set_ylabel('Población (prom.)', color='#2196F3')
-    ax1.set_title(f'Correlación mediana r={r_med:.3f}')
+    ax1.set_title(f'Correlación mediana de los cambios r={r_med:.3f}')
     _caption(fig, pregunta='¿El agotamiento de no-renovables se correlaciona con caidas poblacionales?', desc='Serie temporal de no-renovables (rojo) y poblacion (azul). Correlacion de Pearson por simulacion.')
     guardar_grafica(fig, 'P11_no_renovables_poblacion.png')
     agregar_resultado(resultados, 'P11', '¿No-renovables → caída poblacional?',
-                      f'r mediano={r_med:.3f}. {pct_sig:.1f}% con p<0.05', r_med, 'Pearson r')
+                      f'r mediano de los cambios={r_med:.3f}. {pct_sig:.1f}% con p<0.05. La población crece en {crecen:.1f}% '
+                      f'de las corridas (mayor caída, mediana: {df_c["mayor_caida_pct"].median():.1f}%)', r_med, 'Pearson r')
 
 
 def analizar_gini_predictor_extincion(datos, resultados):
@@ -1993,10 +1983,10 @@ def analizar_oscilacion_lotka_volterra(datos, resultados):
         return
 
     sim_val = df.groupby('Simulacion_ID')['Tick'].count()
-    sim_val = sim_val[sim_val >= 100].index.tolist()
+    sim_val = sim_val[sim_val >= PC_MIN_REGISTROS].index.tolist()
     if not sim_val:
         agregar_resultado(resultados, 'P17', '¿Existe oscilación cíclica?',
-                          'Ninguna sim ≥ 100 registros', None)
+                          f'Ninguna sim ≥ {PC_MIN_REGISTROS} registros', None)
         return
 
     max_lags = 50
@@ -2017,8 +2007,18 @@ def analizar_oscilacion_lotka_volterra(datos, resultados):
     min_len = min(len(a) for a in ac_pob) if ac_pob else 0
     pob_mean = np.mean([a[:min_len] for a in ac_pob], axis=0) if ac_pob else []
     ren_mean = np.mean([a[:min_len] for a in ac_ren], axis=0) if ac_ren else []
-    ciclo_pob = any(abs(v) > 0.2 for v in pob_mean[5:]) if len(pob_mean) > 5 else False
-    ciclo_ren = any(abs(v) > 0.2 for v in ren_mean[5:]) if len(ren_mean) > 5 else False
+    # 20261123: periodograma contra azar con memoria (pc_p17), no autocorrelación > 0.2
+    p_pob, p_ren = [], []
+    for sim_id in sim_val:
+        gr = df[df['Simulacion_ID'] == sim_id].sort_values('Tick')
+        rng_ = _pc_semilla(sim_id)
+        for col_, lst_ in (('Poblacion_Total', p_pob), ('Renovables_restantes', p_ren)):
+            x_ = pc_p17(gr[col_], rng_)
+            if x_:
+                lst_.append(x_['p'])
+    def _pct(v):
+        return float(np.mean(np.array(v) < 0.05) * 100) if v else float('nan')
+    ciclo_pob, ciclo_ren = (f'{_pct(v):.1f}% de {len(v)} corridas con p<0.05 (azar: 5%)' for v in (p_pob, p_ren))
     print(f"   Ciclos población: {ciclo_pob} | Ciclos renovables: {ciclo_ren}")
 
     df_avg = df.groupby('Tick')[['Poblacion_Total', 'Renovables_restantes']].mean().reset_index()
@@ -2032,17 +2032,17 @@ def analizar_oscilacion_lotka_volterra(datos, resultados):
         axes[1, 0].plot(range(1, len(pob_mean) + 1), pob_mean, color='#2196F3')
         axes[1, 0].axhline(0.2, color='red', linestyle='--')
         axes[1, 0].axhline(-0.2, color='red', linestyle='--')
-        axes[1, 0].set_title(f'AC Población (ciclos={ciclo_pob})')
+        axes[1, 0].set_title('Autocorrelación, población')
     if len(ren_mean) > 0:
         axes[1, 1].plot(range(1, len(ren_mean) + 1), ren_mean, color='#4CAF50')
         axes[1, 1].axhline(0.2, color='red', linestyle='--')
         axes[1, 1].axhline(-0.2, color='red', linestyle='--')
-        axes[1, 1].set_title(f'AC Renovables (ciclos={ciclo_ren})')
+        axes[1, 1].set_title('Autocorrelación, renovables')
     _caption(fig, pregunta='¿Existe oscilacion ciclica tipo Lotka-Volterra?', desc='Serie temporal de poblacion y renovables. Se detecta ciclicidad por autocorrelacion.')
     guardar_grafica(fig, 'P17_oscilacion_lotka_volterra.png')
     agregar_resultado(resultados, 'P17', '¿Existe oscilación cíclica?',
                       f'Ciclos pob: {ciclo_pob}. Ciclos renov: {ciclo_ren}',
-                      int(ciclo_pob or ciclo_ren), 'booleano')
+                      round(_pct(p_pob), 1), '% corridas')
 
 
 def analizar_diversidad_roles(datos, resultados):
@@ -2176,91 +2176,44 @@ def analizar_concentracion_visitas_parches(datos, resultados):
 def analizar_mortalidad_neonatal_linajes_fertiles(datos, resultados):
     """
     P20: ¿Los linajes más fértiles tienen menor mortalidad neonatal?
-    Fuente: relaciones_ACUMULADO (source, target, tipo, Simulacion_ID)
-            + muertes_ACUMULADO (Agente_ID, Edad_Dias, Simulacion_ID)
+    20261123: corregida (antes: muerte antes de 12 años, inalcanzable en 10 años de corrida). Ver pc_p20.
     """
     print("─" * 50)
     print("P20: Mortalidad neonatal en linajes fértiles")
-    df_rel = datos['relaciones']
-    df_muertes = datos['muertes']
-    if (not verificar_columnas(df_rel, ['source', 'target', 'tipo', 'Simulacion_ID'], 'relaciones') or
-            not verificar_columnas(df_muertes, ['Agente_ID', 'Edad_Dias', 'Simulacion_ID'], 'muertes')):
-        agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
-                          'Datos insuficientes')
+    preg = '¿Linajes fértiles → menor mortalidad neonatal?'
+    rel, mue, cen = datos['relaciones'], datos['muertes'], datos.get('censo', pd.DataFrame())
+    if (not verificar_columnas(rel, ['source', 'target', 'tipo', 'Tick', 'Simulacion_ID'], 'relaciones')
+            or not verificar_columnas(mue, ['Agente_ID', 'Tick', 'Edad_Dias', 'Simulacion_ID'], 'muertes')
+            or not verificar_columnas(cen, ['Agente_ID', 'Tick_final', 'Edad_Dias', 'Simulacion_ID'], 'censo_final')):
+        agregar_resultado(resultados, 'P20', preg, 'Datos insuficientes')
         return
-
-    padres = df_rel[df_rel['tipo'] == 'padre'].copy()
-    if padres.empty:
-        agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
-                          'Sin relaciones padre-hijo', None)
+    padres = rel[rel['tipo'] == 'padre']
+    rs, lin = [], []
+    for sid, g in padres.groupby('Simulacion_ID'):
+        c = cen[cen['Simulacion_ID'] == sid]
+        ed = pc_edades(mue[mue['Simulacion_ID'] == sid], c)
+        fin = pd.to_numeric(c['Tick_final'], errors='coerce').max() if len(c) else ed['Tick'].max()
+        x, r = pc_p20(g, ed, fin, 1)
+        rs.append(r)
+        lin.append(x)
+    lin = pd.concat(lin, ignore_index=True) if lin else pd.DataFrame()
+    rs = pd.Series(rs, dtype=float).dropna()
+    if lin.empty or rs.empty:
+        agregar_resultado(resultados, 'P20', preg, 'Correlación indefinida (sin variación en la mortalidad del primer año)', None)
         return
-
-    NEONATAL_DIAS = 12 * 365
-    res_p20 = []
-
-    for sim_id in padres['Simulacion_ID'].unique():
-        df_sr = padres[padres['Simulacion_ID'] == sim_id]
-        df_sm = df_muertes[df_muertes['Simulacion_ID'] == sim_id]
-        todos_targets = set(df_sr['target'].unique())
-        fundadores = [s for s in df_sr['source'].unique() if s not in todos_targets]
-        rel_dict = defaultdict(list)
-        for _, row in df_sr.iterrows():
-            rel_dict[row['source']].append(row['target'])
-        muertos_neonatal = set(df_sm[df_sm['Edad_Dias'] < NEONATAL_DIAS]['Agente_ID'].unique())
-
-        for fundador in fundadores:
-            visitados = set()
-            cola = [fundador]
-            while cola:
-                actual = cola.pop(0)
-                if actual in visitados:
-                    continue
-                visitados.add(actual)
-                cola.extend(rel_dict.get(actual, []))
-            desc = visitados - {fundador}
-            if len(desc) == 0:
-                continue
-            neon = len(desc.intersection(muertos_neonatal))
-            res_p20.append({'Simulacion_ID': sim_id, 'Fundador': fundador,
-                             'Tam_Linaje': len(desc),
-                             'Tasa_Mortalidad_Neonatal': neon / len(desc)})
-
-    if len(res_p20) < 5:
-        agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
-                          'Muestra insuficiente', None)
-        return
-
-    df_p20 = pd.DataFrame(res_p20)
-    r, p = spearmanr(df_p20['Tam_Linaje'], df_p20['Tasa_Mortalidad_Neonatal'])
-    media_tasa = df_p20['Tasa_Mortalidad_Neonatal'].mean()
-    print(f"   n={len(df_p20)} linajes | r={r:.3f}, p={p:.4f} | tasa media={media_tasa:.3f}")
-
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    fig.suptitle('P20: Tamaño de Linaje y Mortalidad Neonatal', fontsize=13, fontweight='bold')
-    axes[0].scatter(df_p20['Tam_Linaje'], df_p20['Tasa_Mortalidad_Neonatal'],
-                    alpha=0.4, s=20, color='steelblue')
-    if len(df_p20) > 2:
-        xr = np.linspace(df_p20['Tam_Linaje'].min(), df_p20['Tam_Linaje'].max(), 100)
-        axes[0].plot(xr, np.poly1d(np.polyfit(df_p20['Tam_Linaje'],
-                                               df_p20['Tasa_Mortalidad_Neonatal'], 1))(xr), 'r-')
-    axes[0].set_xlabel('Tamaño del linaje')
-    axes[0].set_ylabel('Tasa mortalidad neonatal')
-    axes[0].set_title(f'r={r:.3f}, p={p:.4f}')
-    axes[1].hist(df_p20['Tasa_Mortalidad_Neonatal'], bins=20, color='steelblue', alpha=0.8)
-    axes[1].axvline(media_tasa, color='red', linestyle='--', label=f'Media={media_tasa:.3f}')
-    axes[1].legend()
-    _caption(fig, pregunta='¿Los linajes mas fertiles tienen menor mortalidad neonatal?', desc='Scatter descendencia total del fundador vs tasa de mortalidad neonatal del linaje.')
+    tasa = lin['muertos'].sum() / lin['nacidos'].sum()
+    p = _pc_wilcoxon(rs)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.scatter(lin['nacidos'], lin['tasa'], alpha=0.3, s=15)
+    ax.set_xlabel('Nacidos del linaje con un año de observación')
+    ax.set_ylabel('Mortalidad en el primer año')
+    ax.set_title(f'r mediana por corrida={rs.median():.3f}')
+    _caption(fig, pregunta='¿Los linajes mas fertiles tienen menor mortalidad neonatal?',
+             desc='Un punto por linaje. Solo nacidos en la corrida con un ano completo de observacion.')
     guardar_grafica(fig, 'P20_mortalidad_neonatal_linajes.png')
-    if not (np.isfinite(r) and np.isfinite(p)):
-        # 20261014: sin variación (p. ej. E7, donde solo se muere por falta de energía y la tasa neonatal es 0) la
-        # correlación no está definida; antes se informaba como 'no significativa (r=nan)'
-        agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
-                          f'Correlación indefinida (sin variación en la tasa neonatal). Tasa media={media_tasa:.3f}', None)
-        return
-    sig = "significativa" if p < 0.05 else "no significativa"
-    agregar_resultado(resultados, 'P20', '¿Linajes fértiles → menor mortalidad neonatal?',
-                      f'Correlación {sig} (r={r:.3f}, p={p:.4f}). Tasa media={media_tasa:.3f}',
-                      r, 'Spearman r')
+    agregar_resultado(resultados, 'P20', preg,
+                      f'r mediana por corrida={rs.median():.3f} (p Wilcoxon={p:.4f}, {len(rs)} corridas). '
+                      f'Mortalidad en el primer año={tasa:.3f}', float(rs.median()), 'Spearman r')
 
 
 def analizar_poblacion_minima_viable(datos, resultados):
@@ -2555,6 +2508,420 @@ def run_fragility_analysis(df_relaciones, sim_ids):
 
 # ======================================================================
 # P39 — HOMOFILIA POR PATRÓN DE COMPORTAMIENTO (20261118, rediseño acordado con el usuario)
+# ======================================================================
+# 20261123 (petición del usuario): P6, P11, P17 y P20 CORREGIDAS. Las versiones anteriores medían otra cosa:
+#   P6  usaba el TICK del primer hijo (no la edad del progenitor), contaba los vínculos del tick 0 y solo a quienes
+#       murieron; además quien tiene un hijo tarde tuvo que sobrevivir hasta entonces (sesgo de tiempo inmortal).
+#   P11 correlacionaba dos series con tendencia (la población crece y el recurso baja), no caídas.
+#   P17 llamaba ciclo a cualquier autocorrelación > 0.2, que cumple toda serie con tendencia.
+#   P20 llamaba neonatal a morir antes de los 12 años, edad que nadie nacido en 10 años puede alcanzar, y sumaba
+#       nacidos con distinto tiempo de observación.
+# Los núcleos pc_* reciben los datos de UNA corrida; los usan el modo --corregidas (lote) y las 4 funciones analizar_*.
+# ======================================================================
+PC_EDAD_MIN_PADRE = 12.0     # años; edad mínima reproductiva del modelo
+PC_N_SUSTITUTOS = 999        # series de azar por corrida (P11 y P17)
+PC_CICLOS_MIN = 3            # un periodo cuenta solo si caben al menos 3 ciclos en la ventana
+PC_MIN_REGISTROS = 60
+
+
+def pc_edades(muertes, censo):
+    """{Agente_ID: (tick de nacimiento, tick final observado, murió)} con los muertos y los vivos del censo final.
+    El tick de nacimiento de un fundador es negativo (nació antes de empezar)."""
+    m = muertes[['Agente_ID', 'Tick', 'Edad_Dias']].apply(pd.to_numeric, errors='coerce').dropna()
+    v = censo[['Agente_ID', 'Tick_final', 'Edad_Dias']].apply(pd.to_numeric, errors='coerce').dropna()
+    v.columns = ['Agente_ID', 'Tick', 'Edad_Dias']
+    m['murio'], v['murio'] = 1, 0
+    d = pd.concat([m, v]).drop_duplicates('Agente_ID', keep='first').astype({'Agente_ID': int})
+    d['nac'] = d['Tick'] - d['Edad_Dias']
+    return d.set_index('Agente_ID')[['nac', 'Tick', 'murio']]
+
+
+def pc_p6_filas(padres, edades):
+    """Una fila por progenitor con su primer hijo DURANTE la corrida y sin hijos en el tick 0 (de esos se ignora la
+    edad del primero): edad al primer hijo, edad final y si murió. La observación empieza en el primer hijo."""
+    p = padres[['source', 'Tick']].apply(pd.to_numeric, errors='coerce').dropna()
+    con_previos = set(p.loc[p['Tick'] <= 0, 'source'].astype(int))
+    pr = p[p['Tick'] > 0].groupby('source')['Tick'].min()
+    pr.index = pr.index.astype(int)
+    pr = pr[~pr.index.isin(con_previos)]
+    d = edades.join(pr.rename('t1'), how='inner')
+    d['entrada'] = (d['t1'] - d['nac']) / 365.0
+    d['salida'] = (d['Tick'] - d['nac']) / 365.0
+    menores = int((d['entrada'] < PC_EDAD_MIN_PADRE - 0.01).sum())
+    d = d[(d['entrada'] >= PC_EDAD_MIN_PADRE - 0.01) & (d['salida'] >= d['entrada'])]
+    d.attrs['menores'] = menores
+    return d[['entrada', 'salida', 'murio']].reset_index(drop=True)
+
+
+def pc_p6_cox(filas):
+    """Modelo de Cox con la edad como reloj y entrada tardía en el primer hijo: compara agentes de la MISMA edad
+    alcanzada. Covariable: edad al primer hijo (por cada 5 años). Estratos: la corrida. Razón de riesgo < 1 = tener
+    el primer hijo MÁS TARDE se asocia con menos riesgo de morir a cada edad."""
+    from lifelines import CoxPHFitter
+    d = filas.copy()
+    d['salida'] = np.maximum(d['salida'], d['entrada'] + 0.5 / 365)   # muerte el mismo día: medio día de exposición
+    d['x'] = d['entrada'] / 5.0
+    base = dict(n_progenitores=len(d), n_muertes=int(d['murio'].sum()),
+                edad_primer_hijo_mediana=float(d['entrada'].median()) if len(d) else np.nan)
+    if base['n_muertes'] < 20 or d['x'].std() == 0:
+        return {**base, 'razon_riesgo_5a': np.nan, 'ic_inf': np.nan, 'ic_sup': np.nan, 'p': np.nan}
+    try:
+        c = CoxPHFitter().fit(d[['entrada', 'salida', 'murio', 'x', 'corrida']], duration_col='salida',
+                              event_col='murio', entry_col='entrada', strata=['corrida'])
+        s = c.summary.loc['x']
+        return {**base, 'razon_riesgo_5a': float(s['exp(coef)']), 'ic_inf': float(s['exp(coef) lower 95%']),
+                'ic_sup': float(s['exp(coef) upper 95%']), 'p': float(s['p'])}
+    except Exception as e:
+        return {**base, 'razon_riesgo_5a': np.nan, 'ic_inf': np.nan, 'ic_sup': np.nan, 'p': np.nan,
+                'nota': str(e)[:80]}
+
+
+def _pc_semilla(nombre):
+    return np.random.default_rng(int(hashlib.md5(str(nombre).encode()).hexdigest()[:8], 16))
+
+
+def pc_p11(nr, pob, rng):
+    """Con CAMBIOS entre registros (sin tendencia): correlación máxima en valor absoluto entre el cambio de los no
+    renovables y el de la población 0 a 4 registros después. p por desplazamientos circulares (conservan la memoria
+    de cada serie y rompen su relación). Incluye cuánto cambió la población y su mayor caída."""
+    nr, pob = np.asarray(nr, float), np.asarray(pob, float)
+    ok = np.isfinite(nr) & np.isfinite(pob)
+    nr, pob = nr[ok], pob[ok]
+    if len(pob) < 20:
+        return None
+    tope = np.maximum.accumulate(pob)
+    r = dict(r_niveles=float(np.corrcoef(nr, pob)[0, 1]) if nr.std() > 0 and pob.std() > 0 else np.nan,
+             cambio_poblacion=float(pob[-1] - pob[0]),
+             mayor_caida_pct=float(np.max((tope - pob) / np.maximum(tope, 1)) * 100))
+    dn, dp = np.diff(nr), np.diff(pob)
+    if dn.std() == 0 or dp.std() == 0:
+        return {**r, 'r_cambios': np.nan, 'r_max_rezagos': np.nan, 'rezago': np.nan, 'p': np.nan}
+
+    def correl(a):
+        return np.array([np.corrcoef(a[:len(a) - k], dp[k:])[0, 1] for k in range(5)])
+    obs = correl(dn)
+    k = int(np.nanargmax(np.abs(obs)))
+    despl = rng.integers(6, len(dn) - 5, PC_N_SUSTITUTOS)
+    nulo = np.array([np.nanmax(np.abs(correl(np.roll(dn, s)))) for s in despl])
+    p = (1 + (nulo >= abs(obs[k])).sum()) / (1 + len(nulo))
+    return {**r, 'r_cambios': float(obs[0]), 'r_max_rezagos': float(obs[k]), 'rezago': k, 'p': float(p)}
+
+
+def pc_p17(serie, rng):
+    """¿Hay un periodo que sobresalga? Se quita la tendencia (polinomio de grado 3), se ajusta un azar con memoria
+    (AR1: cada valor depende del anterior) y se compara el pico del periodograma, dividido entre el espectro de ese
+    azar, con el pico de 999 series AR1 simuladas a las que se quita la tendencia igual. Solo periodos con 3 ciclos
+    o más dentro de la ventana."""
+    x = np.asarray(serie, float)
+    x = x[np.isfinite(x)]
+    n = len(x)
+    if n < PC_MIN_REGISTROS or x.std() == 0:
+        return None
+    t = np.linspace(-1, 1, n)
+    V = np.vander(t, 4)
+    Q, _ = np.linalg.qr(V)
+    quitar = lambda Y: Y - (Y @ Q) @ Q.T
+    d = quitar(x[None, :])[0]
+    if d.std() == 0:
+        return None
+    phi = float(np.clip(np.corrcoef(d[:-1], d[1:])[0, 1] + 4.0 / n, -0.99, 0.99))  # corrección de sesgo del AR1
+    f = np.fft.rfftfreq(n)
+    banda = (f >= PC_CICLOS_MIN / n) & (f <= 0.25)
+    esp = (1 - phi ** 2) / (1 + phi ** 2 - 2 * phi * np.cos(2 * np.pi * f[banda]))
+
+    def pico(Y):
+        P = np.abs(np.fft.rfft(Y, axis=1)[:, banda]) ** 2
+        R = P / esp
+        R = R / R.mean(axis=1, keepdims=True)
+        return R
+    obs = pico(d[None, :])[0]
+    e = rng.standard_normal((PC_N_SUSTITUTOS, n + 200))
+    from scipy.signal import lfilter
+    Y = quitar(lfilter([1.0], [1.0, -phi], e, axis=1)[:, 200:])
+    nulo = pico(Y).max(axis=1)
+    j = int(obs.argmax())
+    return dict(periodo_registros=float(1 / f[banda][j]), ciclos=float(f[banda][j] * n), fi_ar1=phi,
+                p=float((1 + (nulo >= obs[j]).sum()) / (1 + PC_N_SUSTITUTOS)))
+
+
+def pc_p20(padres, edades, fin, limite_anios=1):
+    """Mortalidad antes de `limite_anios` por linaje. Solo nacidos DURANTE la corrida con al menos ese tiempo de
+    observación por delante (todos se observan lo mismo). Tamaño del linaje = nacidos así de cada fundador.
+    La correlación se mide por NACIDO (tamaño de su linaje contra si murió) y no por linaje: con uno o dos nacidos la
+    tasa solo puede valer 0, 0.5 o 1, y eso da correlación positiva (~0.2 en datos sin efecto) por puro artefacto.
+    Devuelve (por linaje, correlación de Spearman de la corrida)."""
+    p = padres[['source', 'target', 'Tick']].apply(pd.to_numeric, errors='coerce').dropna().astype(int)
+    padre_de = dict(zip(p['target'], p['source']))
+    raiz = {}
+
+    def fundador(a):
+        camino = []
+        while a in padre_de and a not in raiz:
+            camino.append(a)
+            a = padre_de[a]
+            if len(camino) > 10000:
+                break
+        r = raiz.get(a, a)
+        for c in camino:
+            raiz[c] = r
+        return r
+    L = limite_anios * 365
+    h = p[(p['Tick'] > 0) & (p['Tick'] <= fin - L)].drop_duplicates('target')
+    if h.empty:
+        return pd.DataFrame(columns=['fundador', 'nacidos', 'muertos', 'tasa']), np.nan
+    e = edades.reindex(h['target'])
+    conocido = e['nac'].notna().to_numpy()
+    murio = ((e['murio'] == 1) & (e['Tick'] - e['nac'] < L)).to_numpy()
+    q = pd.DataFrame({'fundador': [fundador(a) for a in h['target']], 'm': murio})[conocido]
+    g = q.groupby('fundador')['m'].agg(nacidos='size', muertos='sum').reset_index()
+    g['tasa'] = g['muertos'] / g['nacidos']
+    tam = q['fundador'].map(g.set_index('fundador')['nacidos'])
+    r = spearmanr(tam, q['m'])[0] if len(g) >= 5 and tam.nunique() > 1 and q['m'].nunique() > 1 else np.nan
+    return g, float(r) if np.isfinite(r) else np.nan
+
+
+def _pc_csv(carpeta, prefijo, columnas):
+    a = glob.glob(os.path.join(glob.escape(carpeta), f'{prefijo}_S*.csv'))
+    return pd.read_csv(a[0], usecols=columnas, low_memory=False) if a else pd.DataFrame(columns=columnas)
+
+
+def _pc_padres(carpeta):
+    """Solo las aristas 'padre', por bloques (el archivo de relaciones de una corrida larga pesa varios GB)."""
+    a = glob.glob(os.path.join(glob.escape(carpeta), 'relaciones_S*.csv'))
+    if not a:
+        return pd.DataFrame(columns=['source', 'target', 'Tick'])
+    partes = [b.loc[b['tipo'] == 'padre', ['source', 'target', 'tick']]
+              for b in pd.read_csv(a[0], usecols=['source', 'target', 'tipo', 'tick'], dtype={'tipo': 'category'},
+                                   chunksize=1_000_000)]
+    return pd.concat(partes, ignore_index=True).rename(columns={'tick': 'Tick'})
+
+
+def pc_corrida(carpeta):
+    """Las cuatro preguntas corregidas de una corrida: (fila, progenitores de P6, linajes de P20)."""
+    j = json.load(open(os.path.join(carpeta, 'resultado.json'), encoding='utf-8'))
+    ident = dict(carpeta=os.path.basename(carpeta), bloque=j['bloque'], escenario=j['escenario'],
+                 edad_inicial=float(j['edad']), dias=int(j['dias']))
+    rng = _pc_semilla(ident['carpeta'] + str(ident['dias']))
+    padres = _pc_padres(carpeta)
+    edades = pc_edades(_pc_csv(carpeta, 'muertes', ['Agente_ID', 'Tick', 'Edad_Dias']),
+                       _pc_csv(carpeta, 'censo_final', ['Agente_ID', 'Tick_final', 'Edad_Dias']))
+    s = _pc_csv(carpeta, 'datos_simulacion', ['Tick', 'Poblacion_Total', 'No_Renovables_restantes',
+                                             'Renovables_restantes']).sort_values('Tick')
+    fila = dict(ident)
+    p6 = pc_p6_filas(padres, edades)
+    fila['P6_padres_menores_12'] = p6.attrs.get('menores', 0)
+    for k, v in (pc_p11(s['No_Renovables_restantes'], s['Poblacion_Total'], rng) or {}).items():
+        fila['P11_' + k] = v
+    paso = float(s['Tick'].diff().median())
+    for nom, col in (('pob', 'Poblacion_Total'), ('ren', 'Renovables_restantes')):
+        r = pc_p17(s[col], rng)
+        if r:
+            fila.update({f'P17_{nom}_p': r['p'], f'P17_{nom}_periodo_dias': r['periodo_registros'] * paso,
+                         f'P17_{nom}_fi_ar1': r['fi_ar1']})
+    lin = []
+    for a in (1, 5):
+        g, r = pc_p20(padres, edades, ident['dias'], a)
+        fila[f'P20_r_{a}a'] = r
+        fila[f'P20_nacidos_{a}a'] = int(g['nacidos'].sum()) if len(g) else 0
+        fila[f'P20_tasa_{a}a'] = float(g['muertos'].sum() / g['nacidos'].sum()) if len(g) else np.nan
+        lin.append(g.assign(limite_anios=a, **ident))
+    return fila, p6.assign(**ident), pd.concat(lin, ignore_index=True)
+
+
+def pc_hallazgos(df, p6, lin):
+    """{pregunta: (hallazgo, valor, unidad)} de un subconjunto de corridas, para los reportes."""
+    h = {}
+    c = pc_p6_cox(p6) if len(p6) else {'razon_riesgo_5a': np.nan, 'n_muertes': 0}
+    h['P6'] = ((f"Razón de riesgo por tener el primer hijo 5 años más tarde={c['razon_riesgo_5a']:.3f} "
+                f"[{c['ic_inf']:.3f}, {c['ic_sup']:.3f}], p={c['p']:.4f}, {c['n_progenitores']} progenitores, "
+                f"{c['n_muertes']} muertes") if np.isfinite(c['razon_riesgo_5a'])
+               else f"Muestra insuficiente ({c['n_muertes']} muertes de progenitores)",
+               c['razon_riesgo_5a'], 'razón de riesgo')
+    m = df['P11_r_cambios'].median()
+    h['P11'] = (f"r mediano de los cambios={m:.3f}. {(df['P11_p'] < 0.05).mean() * 100:.1f}% con p<0.05. La población crece en "
+                f"{(df['P11_cambio_poblacion'] > 0).mean() * 100:.1f}% de las corridas (mayor caída, mediana: "
+                f"{df['P11_mayor_caida_pct'].median():.1f}%)", m, 'Pearson r')
+    pct = lambda c: (df[c].dropna() < 0.05).mean() * 100
+    h['P17'] = (f"Corridas con un periodo que sobresale del azar (p<0.05, el azar daría 5%): población "
+                f"{pct('P17_pob_p'):.1f}%, renovables {pct('P17_ren_p'):.1f}%", pct('P17_pob_p'), '% corridas')
+    r = df['P20_r_1a'].dropna()
+    g = lin[lin['limite_anios'] == 1]
+    h['P20'] = (f"r mediana por corrida={r.median():.3f} (p Wilcoxon={_pc_wilcoxon(r):.4f}, {len(r)} corridas). Mortalidad en "
+                f"el primer año={g['muertos'].sum() / max(1, g['nacidos'].sum()):.3f}" if len(r)
+                else 'Correlación indefinida (sin muertes en el primer año)', r.median() if len(r) else np.nan, 'Spearman r')
+    return h
+
+
+def _pc_figuras(df, p6, lin, h, carpeta):
+    """Reemplaza las gráficas viejas de P6, P11 y P20 (y agrega P17) en la carpeta de un reporte."""
+    def guardar(fig, nombre, titulo):
+        fig.suptitle(titulo, fontsize=9)
+        fig.tight_layout()
+        fig.savefig(os.path.join(carpeta, nombre), dpi=150)
+        plt.close(fig)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.hist([p6.loc[p6['murio'] == 1, 'entrada'], p6.loc[p6['murio'] == 0, 'entrada']], bins=25, stacked=True,
+            label=['murió durante la corrida', 'vivo al final'])
+    ax.set_xlabel('Edad al primer hijo (años)')
+    ax.set_ylabel('Progenitores')
+    ax.legend()
+    guardar(fig, 'P6_reproduccion_joven_longevidad.png', 'P6: ' + h['P6'][0])
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.hist(df['P11_r_cambios'].dropna(), bins=25)
+    ax.axvline(0, color='red', linestyle='--')
+    ax.set_xlabel('Correlación entre cambios de no renovables y de población (una por corrida)')
+    ax.set_ylabel('Corridas')
+    guardar(fig, 'P11_no_renovables_poblacion.png', 'P11: ' + h['P11'][0])
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.hist([df['P17_pob_p'].dropna(), df['P17_ren_p'].dropna()], bins=np.linspace(0, 1, 21), label=['población', 'renovables'])
+    ax.axvline(0.05, color='red', linestyle='--')
+    ax.set_xlabel('p de cada corrida (si no hay ciclos, se reparten parejo entre 0 y 1)')
+    ax.set_ylabel('Corridas')
+    ax.legend()
+    guardar(fig, 'P17_oscilacion_lotka_volterra.png', 'P17: ' + h['P17'][0])
+    g = lin[lin['limite_anios'] == 1].groupby(pd.cut(lin.loc[lin['limite_anios'] == 1, 'nacidos'], [0, 1, 2, 4, 8, np.inf],
+                                                     labels=['1', '2', '3-4', '5-8', '9+']), observed=True)[['muertos', 'nacidos']].sum()
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.bar(g.index.astype(str), g['muertos'] / g['nacidos'])
+    ax.set_xlabel('Nacidos del linaje')
+    ax.set_ylabel('Mortalidad en el primer año')
+    guardar(fig, 'P20_mortalidad_neonatal_linajes.png', 'P20: ' + h['P20'][0])
+
+
+def pc_actualizar_reportes(raiz, df, p6, lin):
+    """Sobrescribe P6, P11, P17 y P20 (texto, CSV y gráficas) en los reportes de _analisis_preguntas_1_20. Las demás
+    preguntas no se tocan: su código no cambió. Los analisis_log.txt son bitácoras y conservan lo que se imprimió."""
+    base = os.path.join(raiz, '_analisis_preguntas_1_20')
+    hechos = 0
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        ed = re.search(r'edad([0-9.]+)$', d)
+        esc = [f'E{k}' for k in range(1, 8)] if d.startswith('los_siete') else re.findall(r'E\d+', d)
+        if not esc:
+            continue
+        sel = lambda x: x[(x['dias'] == 3650) & x['escenario'].isin(esc) & ((x['edad_inicial'] == float(ed[1])) if ed else True)]
+        a, b, c = sel(df), sel(p6), sel(lin)
+        if a.empty:
+            continue
+        h = pc_hallazgos(a, b, c)
+        for f in glob.glob(os.path.join(glob.escape(os.path.join(base, d)), 'reporte_investigacion_*')):
+            if f.endswith('.txt'):
+                s = open(f, encoding='utf-8').read()
+                for q, (txt, val, uni) in h.items():
+                    s = re.sub(r'(?m)^(' + q + r': [^\n]*\n)(?:   →[^\n]*\n)+',
+                               lambda m: f'{m[1]}   → {txt} [corregida 20261123]\n   → Valor clave: {val} {uni}\n', s)
+                open(f, 'w', encoding='utf-8').write(s)
+            else:
+                x = pd.read_csv(f, encoding='utf-8-sig', dtype=str, keep_default_na=False)
+                for q, (txt, val, uni) in h.items():
+                    x.loc[x['Pregunta_ID'] == q, ['Hallazgo', 'Valor_Clave', 'Unidad']] = [txt + ' [corregida 20261123]', str(val), uni]
+                x.to_csv(f, index=False, encoding='utf-8-sig')
+        g = os.path.join(base, d, 'graficas')
+        os.makedirs(g, exist_ok=True)
+        _pc_figuras(a, b, c, h, g)
+        hechos += 1
+    print(f'   Reportes de P1-P20 actualizados (P6, P11, P17, P20): {hechos} carpetas')
+
+
+def _pc_trabajo(c):
+    try:
+        return pc_corrida(c)
+    except Exception as e:
+        return dict(carpeta=os.path.basename(c), error=repr(e)), None, None
+
+
+def _pc_wilcoxon(v):
+    v = pd.Series(v).dropna()
+    return float(stats.wilcoxon(v).pvalue) if len(v) >= 10 and (v != 0).any() else np.nan
+
+
+def pc_lote(raiz, n_proc=None, salida=None, limite=None):
+    """P6, P11, P17 y P20 corregidas sobre todo el lote (sin el bloque de reproducibilidad, que repite corridas)."""
+    from multiprocessing import Pool
+    carpetas = []
+    for b, c in _ofat_carpetas_bloque(raiz).items():
+        if b != 'D_reproducibilidad':
+            carpetas += [os.path.dirname(p) for p in glob.glob(os.path.join(glob.escape(c), '*', 'resultado.json'))]
+    carpetas = sorted(carpetas)[:limite]
+    salida_lote = salida is None   # solo la corrida completa en la carpeta del lote sobrescribe los reportes
+    salida = salida or os.path.join(raiz, '_posproceso', 'P6_P11_P17_P20_corregidas')
+    if os.path.isdir(salida):
+        shutil.rmtree(salida)
+    os.makedirs(salida)
+    with Pool(n_proc or max(1, (os.cpu_count() or 2) - 2)) as pool:
+        res = list(tqdm(pool.imap_unordered(_pc_trabajo, carpetas), total=len(carpetas), desc='Corregidas'))
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+    df = pd.DataFrame([r[0] for r in res])
+    if 'error' in df.columns:
+        if df['error'].notna().any():
+            esc(df[df['error'].notna()][['carpeta', 'error']], 'errores.csv')
+            print('⚠️ corridas con error:', int(df['error'].notna().sum()))
+        df = df[df['error'].isna()].drop(columns='error')
+    df = df.sort_values(['dias', 'escenario', 'edad_inicial', 'carpeta'])
+    p6 = pd.concat([r[1] for r in res if r[1] is not None], ignore_index=True)
+    p6['corrida'] = p6['bloque'] + '/' + p6['carpeta']
+    lin = pd.concat([r[2] for r in res if r[2] is not None], ignore_index=True)
+    esc(df, 'por_corrida.csv')
+    esc(p6, 'P6_progenitores.csv')
+    esc(lin, 'P20_linajes.csv')
+
+    # P6: un Cox por escenario y duración (las tres edades juntas, estratos por corrida) y otro por edad inicial.
+    filas = []
+    for (d, e), g in p6.groupby(['dias', 'escenario']):
+        filas.append(dict(dias=d, escenario=e, edad_inicial='todas', **pc_p6_cox(g)))
+        for ed, h in g.groupby('edad_inicial'):
+            filas.append(dict(dias=d, escenario=e, edad_inicial=ed, **pc_p6_cox(h)))
+    r6 = pd.DataFrame(filas)
+    r6['p_holm'] = np.nan
+    for m in (r6['edad_inicial'] == 'todas', r6['edad_inicial'] != 'todas'):
+        r6.loc[m, 'p_holm'] = _p39_holm(r6.loc[m, 'p'])
+    esc(r6, 'P6_resumen.csv')
+
+    a11, a17, a20 = [], [], []
+    for (d, e), g in df.groupby(['dias', 'escenario']):
+        a11.append(dict(dias=d, escenario=e, n=len(g), r_niveles_mediana=g['P11_r_niveles'].median(),
+                        r_cambios_mediana=g['P11_r_cambios'].median(), p_wilcoxon=_pc_wilcoxon(g['P11_r_cambios']),
+                        pct_corridas_p05=(g['P11_p'] < 0.05).mean() * 100,
+                        cambio_poblacion_mediana=g['P11_cambio_poblacion'].median(),
+                        pct_corridas_crecen=(g['P11_cambio_poblacion'] > 0).mean() * 100,
+                        mayor_caida_pct_mediana=g['P11_mayor_caida_pct'].median()))
+        for nom in ('pob', 'ren'):
+            v = g[f'P17_{nom}_p'].dropna() if f'P17_{nom}_p' in g else pd.Series(dtype=float)
+            k = int((v < 0.05).sum())
+            a17.append(dict(dias=d, escenario=e, serie={'pob': 'poblacion', 'ren': 'renovables'}[nom], n=len(v),
+                            corridas_p05=k, pct_p05=k / len(v) * 100 if len(v) else np.nan,
+                            p_binomial=stats.binomtest(k, len(v), 0.05, 'greater').pvalue if len(v) else np.nan,
+                            periodo_dias_mediana_sig=g.loc[g.get(f'P17_{nom}_p') < 0.05, f'P17_{nom}_periodo_dias'].median()
+                            if k else np.nan))
+        for a in (1, 5):
+            r = g[f'P20_r_{a}a']
+            a20.append(dict(dias=d, escenario=e, limite_anios=a, corridas=int(r.notna().sum()), r_mediana=r.median(),
+                            pct_r_positivo=(r.dropna() > 0).mean() * 100 if r.notna().any() else np.nan,
+                            p_wilcoxon=_pc_wilcoxon(r), nacidos=int(g[f'P20_nacidos_{a}a'].sum()),
+                            tasa=(g[f'P20_tasa_{a}a'] * g[f'P20_nacidos_{a}a']).sum() / max(1, g[f'P20_nacidos_{a}a'].sum())))
+    for lst, n, p in ((a11, 'P11_resumen.csv', 'p_wilcoxon'), (a17, 'P17_resumen.csv', 'p_binomial'),
+                      (a20, 'P20_resumen.csv', 'p_wilcoxon')):
+        t = pd.DataFrame(lst)
+        t['p_holm'] = _p39_holm(t[p])
+        esc(t, n)
+    lin['tamano'] = pd.cut(lin['nacidos'], [0, 1, 2, 4, 8, np.inf], labels=['1', '2', '3-4', '5-8', '9+'])
+    t = lin.groupby(['dias', 'escenario', 'limite_anios', 'tamano'], observed=True).agg(
+        linajes=('nacidos', 'size'), nacidos=('nacidos', 'sum'), muertos=('muertos', 'sum')).reset_index()
+    t['tasa'] = t['muertos'] / t['nacidos']
+    esc(t, 'P20_tasa_por_tamano_linaje.csv')
+    with open(os.path.join(salida, 'LEEME.txt'), 'w', encoding='utf-8') as fh:
+        fh.write(
+            'P6, P11, P17 y P20 corregidas (Analytics --corregidas). Se excluye el bloque D (repite corridas).\n\n'
+            'P6  ' + pc_p6_cox.__doc__ + '\n    ' + pc_p6_filas.__doc__ + '\n\n'
+            'P11 ' + pc_p11.__doc__ + '\n\nP17 ' + pc_p17.__doc__ +
+            '\n    p_binomial: si hay más corridas con p<0.05 que el 5 % que daría el puro azar.\n\n'
+            'P20 ' + pc_p20.__doc__ + '\n    Se reporta antes de 1 año y antes de 5 años.\n\n'
+            'p_holm: p corregida por haber hecho varias pruebas. Todo es asociación, no causa.\n')
+    print('   →', salida)
+    if limite is None and salida_lote:
+        pc_actualizar_reportes(raiz, df, p6, lin)
+    return df
+
+
 # ======================================================================
 # Pregunta: ¿los agentes con un mismo patrón de comportamiento terminan conectados entre sí
 # (homofilia) más de lo que daría el azar? Se generaliza el P39 original (solo recursos) a
@@ -4629,6 +4996,9 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
             for (pid, ptxt), n in resumen_sig.items():
                 print(f"   {pid} ({ptxt[:90]}...): {n} variables/edades con diferencia significativa")
 
+    print("6. P6, P11, P17 y P20 corregidas ...")
+    pc_lote(raiz)
+
     print("Listo. Salidas en", out)
 
 
@@ -4973,6 +5343,9 @@ if __name__ == "__main__":
     parser.add_argument('--homofilia', action='store_true',
                         help='Solo P39 (homofilia por patrón de comportamiento) sobre todas las corridas bajo --raiz, '
                              'una corrida por proceso; salidas en <raiz>/_posproceso/P39_homofilia/')
+    parser.add_argument('--corregidas', action='store_true',
+                        help='Solo P6, P11, P17 y P20 corregidas sobre todas las corridas bajo --raiz; salidas en '
+                             '<raiz>/_posproceso/P6_P11_P17_P20_corregidas/')
     parser.add_argument('--procesos', type=int, default=None, help='--homofilia: número de procesos (por omisión, núcleos - 1)')
     parser.add_argument('--permutaciones', type=int, default=P39_N_PERM, help='--homofilia: permutaciones del modelo nulo')
     parser.add_argument('--limite', type=int, default=None, help='--homofilia: procesar solo las primeras N corridas (prueba)')
@@ -4993,6 +5366,10 @@ if __name__ == "__main__":
     if args.homofilia:
         p39_homofilia_lote(args.raiz or args.path or '.', n_proc=args.procesos, n_perm=args.permutaciones,
                            salida=args.salida, limite=args.limite)
+        sys.exit(0)
+
+    if args.corregidas:
+        pc_lote(args.raiz or args.path or '.', n_proc=args.procesos, salida=args.salida, limite=args.limite)
         sys.exit(0)
 
     if args.ofat:
