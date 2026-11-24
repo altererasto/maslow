@@ -2923,6 +2923,85 @@ def pc_lote(raiz, n_proc=None, salida=None, limite=None):
 
 
 # ======================================================================
+# 20261123: MUERTES ADULTAS (petición del usuario). Separa las muertes por falta de energía que ocurren al día siguiente
+# de un parto: el progenitor paga hijos·energiaminima sin que se verifique si puede, queda en 0 y muere en el tick
+# siguiente (simulador: _ejecutar_reproduccion y _check_death_resource_exhaustion).
+# ======================================================================
+MA_EDADES = [0, 1, 5, 10, 11, 12, 12.25, 12.5, 13, 14, 18, 120]
+
+
+def ma_corrida(carpeta):
+    j = json.load(open(os.path.join(carpeta, 'resultado.json'), encoding='utf-8'))
+    ident = dict(carpeta=os.path.basename(carpeta), escenario=j['escenario'], edad_inicial=float(j['edad']), dias=int(j['dias']))
+    p = _pc_padres(carpeta).sort_values('Tick')
+    p['orden'] = p.groupby('source').cumcount() + 1
+    m = _pc_csv(carpeta, 'muertes', ['Agente_ID', 'Tick', 'Edad_Dias', 'Edad_Anos', 'Causa'])
+    c = _pc_csv(carpeta, 'censo_final', ['Agente_ID', 'Tick_final', 'Edad_Dias']).rename(columns={'Tick_final': 'Tick'})
+    m['hambre'] = m['Causa'].str.contains('energ')
+    h = p[p['Tick'] > 0]
+    m = m.join(h.groupby('source')['Tick'].max().rename('ult'), on='Agente_ID')
+    m['parto'] = m['hambre'] & ((m['Tick'] - m['ult']) <= 1)
+    muertos = m.set_index('Agente_ID')
+    x = h.join(muertos[['Tick', 'hambre']].rename(columns={'Tick': 'tm'}), on='source')
+    x['mortal'] = x['hambre'].eq(True) & ((x['tm'] - x['Tick']) <= 1)
+    e = _pc_csv(carpeta, 'exposicion_edad', ['Pob_12_18', 'Pob_18_30', 'Pob_30_45', 'Pob_45_65', 'Pob_65_plus'])
+    ad = m[m['Edad_Anos'] >= 12]
+    fila = dict(ident, partos=len(h), partos_mortales=int(x['mortal'].sum()), muertes_menores=int((m['Edad_Anos'] < 12).sum()),
+                menores_hambre=int(((m['Edad_Anos'] < 12) & m['hambre']).sum()), muertes_adultas=len(ad),
+                adultas_hambre=int(ad['hambre'].sum()), adultas_parto=int(ad['parto'].sum()),
+                adultos_dia=float(e.to_numpy().sum()))
+    orden = x.groupby('orden')['mortal'].agg(partos='size', mortales='sum').reset_index().assign(**ident)
+    z = pd.concat([m.assign(ev=1), c.assign(ev=0, hambre=False, parto=False)])
+    z['nac'] = z['Tick'] - z['Edad_Dias']
+    desde = 10000 if ident['dias'] > 10000 else 0
+    r = []
+    for lo, hi in zip(MA_EDADES[:-1], MA_EDADES[1:]):
+        ex = np.clip(np.minimum(z['Tick'], z['nac'] + hi * 365) - np.maximum(z['nac'] + lo * 365, desde), 0, None).sum()
+        d = z[(z['ev'] == 1) & (z['Edad_Dias'] >= lo * 365) & (z['Edad_Dias'] < hi * 365) & (z['Tick'] > desde)]
+        r.append(dict(ident, edad_desde=lo, edad_hasta=hi, personas_anio=ex / 365, muertes=len(d), parto=int(d['parto'].sum()),
+                      hambre_sin_parto=int((d['hambre'].eq(True) & ~d['parto'].eq(True)).sum())))
+    return fila, orden, pd.DataFrame(r)
+
+
+def ma_lote(raiz, n_proc=None, salida=None, limite=None):
+    """Escribe <raiz>/_posproceso/Muertes_adultas/ (sin el bloque de reproducibilidad)."""
+    from multiprocessing import Pool
+    carpetas = sorted(os.path.dirname(p) for b, c in _ofat_carpetas_bloque(raiz).items() if b != 'D_reproducibilidad'
+                      for p in glob.glob(os.path.join(glob.escape(c), '*', 'resultado.json')))[:limite]
+    salida = salida or os.path.join(raiz, '_posproceso', 'Muertes_adultas')
+    if os.path.isdir(salida):
+        shutil.rmtree(salida)
+    os.makedirs(salida)
+    with Pool(n_proc or max(1, (os.cpu_count() or 2) - 2)) as pool:
+        res = list(tqdm(pool.imap_unordered(ma_corrida, carpetas), total=len(carpetas), desc='Muertes adultas'))
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+    df = pd.DataFrame([r[0] for r in res]).sort_values(['dias', 'escenario', 'edad_inicial', 'carpeta'])
+    esc(df, 'por_corrida.csv')
+    k = ['dias', 'escenario']
+    s = df.groupby(k).sum(numeric_only=True).drop(columns='edad_inicial')
+    s.insert(0, 'corridas', df.groupby(k).size())
+    s['pct_adultas_parto'] = s['adultas_parto'] / s['muertes_adultas'] * 100
+    s['pct_hambre_parto'] = s['adultas_parto'] / s['adultas_hambre'] * 100
+    s['pct_partos_mortales'] = s['partos_mortales'] / s['partos'] * 100
+    s['pct_esperado_por_azar'] = 2 * s['partos'] / s['adultos_dia'] * 100   # día del parto y el siguiente
+    esc(s.reset_index(), 'resumen_por_escenario.csv')
+    o = pd.concat([r[1] for r in res]).groupby(k + ['orden'])[['partos', 'mortales']].sum().reset_index()
+    o['pct_mortales'] = o['mortales'] / o['partos'] * 100
+    o['costo_energia'] = o['orden'] * 10
+    esc(o, 'mortalidad_por_orden_de_hijo.csv')
+    q = pd.concat([r[2] for r in res]).groupby(k + ['edad_desde', 'edad_hasta'])[['personas_anio', 'muertes', 'parto', 'hambre_sin_parto']].sum().reset_index()
+    for c in ('muertes', 'parto', 'hambre_sin_parto'):
+        q[c + '_por_100'] = q[c] / q['personas_anio'] * 100
+    esc(q, 'riesgo_por_edad.csv')
+    with open(os.path.join(salida, 'LEEME.txt'), 'w', encoding='utf-8') as fh:
+        fh.write('Muertes adultas (12 años o más) y partos. "parto": muerte por falta de energía el día del parto o el siguiente.\n'
+                 'pct_esperado_por_azar: parte de los días-adulto que caen en esa ventana, es decir, lo que se vería si el parto\n'
+                 'no tuviera que ver. riesgo_por_edad: por 100 personas-año (en las corridas de 20,000 días, desde el día 10,000).\n')
+    print('   →', salida)
+    return s
+
+
+# ======================================================================
 # Pregunta: ¿los agentes con un mismo patrón de comportamiento terminan conectados entre sí
 # (homofilia) más de lo que daría el azar? Se generaliza el P39 original (solo recursos) a
 # todos los patrones que tienen dato por agente en las salidas del simulador.
@@ -4998,6 +5077,8 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
 
     print("6. P6, P11, P17 y P20 corregidas ...")
     pc_lote(raiz)
+    print("7. Muertes adultas ...")
+    ma_lote(raiz)
 
     print("Listo. Salidas en", out)
 
@@ -5343,6 +5424,8 @@ if __name__ == "__main__":
     parser.add_argument('--homofilia', action='store_true',
                         help='Solo P39 (homofilia por patrón de comportamiento) sobre todas las corridas bajo --raiz, '
                              'una corrida por proceso; salidas en <raiz>/_posproceso/P39_homofilia/')
+    parser.add_argument('--muertes-adultas', action='store_true', dest='muertes_adultas',
+                        help='Muertes adultas y partos; salidas en <raiz>/_posproceso/Muertes_adultas/')
     parser.add_argument('--corregidas', action='store_true',
                         help='Solo P6, P11, P17 y P20 corregidas sobre todas las corridas bajo --raiz; salidas en '
                              '<raiz>/_posproceso/P6_P11_P17_P20_corregidas/')
@@ -5366,6 +5449,10 @@ if __name__ == "__main__":
     if args.homofilia:
         p39_homofilia_lote(args.raiz or args.path or '.', n_proc=args.procesos, n_perm=args.permutaciones,
                            salida=args.salida, limite=args.limite)
+        sys.exit(0)
+
+    if args.muertes_adultas:
+        ma_lote(args.raiz or args.path or '.', n_proc=args.procesos, salida=args.salida, limite=args.limite)
         sys.exit(0)
 
     if args.corregidas:

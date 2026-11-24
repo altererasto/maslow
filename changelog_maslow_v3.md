@@ -1217,3 +1217,13 @@ Pregunta abierta desde el 30 de julio: al sumar los satisfactores esperados de u
 ### 20261123 — Analytics: P6, P11, P17 y P20 corregidas (`--corregidas`, también en `--ofat`)
 
 P6: Cox con entrada tardía (antes tick del primer hijo, solo muertos). P11: cambios en vez de niveles. P17: periodograma contra AR1 (antes autocorrelación > 0.2). P20: muerte en el primer año, por nacido (por linaje daba r = 0.20 en datos sin efecto). Probadas con datos sintéticos. 2,045 corridas, sin errores. Reportes y gráficas viejos de esas cuatro sobrescritos en 21 carpetas. P1-P20 restantes no se rehicieron: su código no cambió desde el 27 oct.
+
+### 20261123 — Muertes adultas (Analytics `--muertes-adultas`)
+
+PENDIENTE DE DECISIÓN (simulador): `_ejecutar_reproduccion` cobra hijos x energiaminima con max(0, ...) sin verificar el pago; el progenitor queda en 0 y muere al tick siguiente. En E1 (10 años) es el 96.7 % de las muertes adultas por falta de energía. El hijo nace con 48 unidades aunque el progenitor no las pague. Simulador sin cambios.
+
+### 20261123-24 — Piloto del parto y error de la edad 0
+
+- **Piloto** (`programas/utilidades_ofat/piloto_parto_verifica_pago.py`, resultados en `resultados_simulacion/07_piloto_parto_verifica_pago/`): 192 corridas sin errores. Reglas probadas en copias del simulador: A (pagar si alcanza), B (pagar y conservar 10), C (dote = disponible/(n+1)), D (dote en E2). En E1 de 10 años las muertes por parto pasan de 31.9 a 0.2 / 0 / 0 y los adultos finales de 21.8 a 51.6 / 53.1 / 54.3. D baja la población de E2 de 84 a 45. A 10,000 días (3 semillas) los mayores de 18 pasan de 5 a 125 / 147 / 126.
+- **ERROR del lote:** `is_setup_agent = (age > 0)` trata a los fundadores de edad 0 como recién nacidos. Con el código congelado empiezan con 10 de Energía; con el del 1 nov, con 48. Comprobado repitiendo corridas (edad 12): E1 y E11 salen idénticas con el congelado (29/29) y E12-E15 con el del 1 nov (28/29, solo difiere trayectos). Las comparaciones P35-P38 (E12-E15 contra E1) están contaminadas en edades 12 y 33.5. Además E12/E13 no multiplican a los de edad 0 y E14/E15 sí. La tesis NO se ha corregido todavía.
+- 24 nov: se completan a 135 el E1 con el código del 1 nov y el E1 con dote (futuro E16), más 3 corridas con dote a 20,000 días.
