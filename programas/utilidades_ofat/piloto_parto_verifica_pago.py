@@ -96,20 +96,6 @@ def crear_copia_dote():
     compile(s, COPIA_DOTE, "exec")
 
 
-def plan_completar():
-    """24 nov 2026: completar a 45 réplicas por edad el control (E1 con el código del 1 nov) y C (E1 con dote, futuro E16)."""
-    c = [dict(brazo=b, edad=edad, semilla=lote.semilla("E1", a, k), dias=3650)
-         for k in range(11, 46) for a, edad in enumerate(lote.EDADES) for b in ("control", "C")]
-    for x in c:
-        x["carpeta"] = f"{x['brazo']}/E1_edad{x['edad']}_semilla{x['semilla']}"
-    return c
-
-
-def plan_c20():
-    return [dict(brazo="C", edad=12.0, semilla=2_010_000 + k, dias=20_000,
-                 carpeta=f"C/larga20_E1_edad12.0_semilla{2_010_000 + k}") for k in range(1, 4)]
-
-
 def plan_dote():
     c = [dict(brazo="C", edad=12.0, semilla=2_010_000 + k, dias=10_000) for k in range(1, 4)]
     for k in range(1, 11):
@@ -118,6 +104,15 @@ def plan_dote():
                 c.append(dict(brazo=b, edad=edad, semilla=lote.semilla(esc, a, k), dias=3650))
     for x in c:
         x["carpeta"] = f"{x['brazo']}/{'larga_' if x['dias'] > 3650 else ''}{DOTE_BRAZOS[x['brazo']][0]}_edad{x['edad']}_semilla{x['semilla']}"
+    return c
+
+
+def plan_completar():
+    """24 nov 2026: completa a 45 réplicas por edad el control de E1 (código actual) y el brazo C (E16, la dote)."""
+    c = [dict(brazo=b, edad=edad, semilla=lote.semilla("E1", a, k), dias=3650)
+         for k in range(11, 46) for a, edad in enumerate(lote.EDADES) for b in ("control", "C")]
+    for x in c:
+        x["carpeta"] = f"{x['brazo']}/E1_edad{x['edad']}_semilla{x['semilla']}"
     return c
 
 
@@ -194,12 +189,12 @@ if __name__ == "__main__":
         p = [c for c in p if c["dias"] > 3650]
     elif a.filtro == "control":
         p = [c for c in p if c["brazo"] == "control"]
-    elif a.filtro in ("completar", "c20"):
-        p = plan_completar() if a.filtro == "completar" else plan_c20()
     elif a.filtro in ("dote", "dote_larga"):
         p = [c for c in plan_dote() if (c["dias"] > 3650) == (a.filtro == "dote_larga")]
         if a.lanzar and not os.path.exists(COPIA_DOTE):
             crear_copia_dote()
+    elif a.filtro == "completar":
+        p = plan_completar()
     print(len(p), "corridas")
     if a.lanzar:
         if not os.path.exists(COPIA):

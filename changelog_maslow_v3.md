@@ -1222,8 +1222,405 @@ P6: Cox con entrada tardía (antes tick del primer hijo, solo muertos). P11: cam
 
 PENDIENTE DE DECISIÓN (simulador): `_ejecutar_reproduccion` cobra hijos x energiaminima con max(0, ...) sin verificar el pago; el progenitor queda en 0 y muere al tick siguiente. En E1 (10 años) es el 96.7 % de las muertes adultas por falta de energía. El hijo nace con 48 unidades aunque el progenitor no las pague. Simulador sin cambios.
 
-### 20261123-24 — Piloto del parto y error de la edad 0
+### 20261124 — Revisión completa del simulador (REV-1 a REV-7) y piloto de coetaneidad
 
-- **Piloto** (`programas/utilidades_ofat/piloto_parto_verifica_pago.py`, resultados en `resultados_simulacion/07_piloto_parto_verifica_pago/`): 192 corridas sin errores. Reglas probadas en copias del simulador: A (pagar si alcanza), B (pagar y conservar 10), C (dote = disponible/(n+1)), D (dote en E2). En E1 de 10 años las muertes por parto pasan de 31.9 a 0.2 / 0 / 0 y los adultos finales de 21.8 a 51.6 / 53.1 / 54.3. D baja la población de E2 de 84 a 45. A 10,000 días (3 semillas) los mayores de 18 pasan de 5 a 125 / 147 / 126.
-- **ERROR del lote:** `is_setup_agent = (age > 0)` trata a los fundadores de edad 0 como recién nacidos. Con el código congelado empiezan con 10 de Energía; con el del 1 nov, con 48. Comprobado repitiendo corridas (edad 12): E1 y E11 salen idénticas con el congelado (29/29) y E12-E15 con el del 1 nov (28/29, solo difiere trayectos). Las comparaciones P35-P38 (E12-E15 contra E1) están contaminadas en edades 12 y 33.5. Además E12/E13 no multiplican a los de edad 0 y E14/E15 sí. La tesis NO se ha corregido todavía.
-- 24 nov: se completan a 135 el E1 con el código del 1 nov y el E1 con dote (futuro E16), más 3 corridas con dote a 20,000 días.
+Simulador `20261015_MaslowSimulacion_optimizado.py`. REV-1: fundador = argumento `es_fundador`, ya no `age > 0` (los de edad 0 contaban como nacidos). REV-2: `create_new_agent` registra hermanos (antes 0 de 35 nacidos vivos los tenían, 29 tenían hermano real). REV-3: el muerto sale de la agenda, la cuadrícula y la lista de vivos (37 celdas ocupadas solo por muertos al día 365). REV-4: `mediana_contactos_amigos` ausente en la semilla ya no entra como 0.0 (88 % de las evaluaciones del primer año). REV-5: `_identificar_necesidad_activa(contar=False)` al cerrar trayectos. REV-6: retardo de crecimiento de umbrales en los cuatro satisfactores (docstring y tesis). REV-7: se respeta `GridSize`.
+
+Comprobado: los 100 fundadores reciben la misma dote (48 / 144 / 15.84), balance de población 0, 0 muertos en agenda, 0 nacidos con hermanos incompletos. Las corridas previas (2,087 y 270) NO son comparables con el código corregido.
+
+Sin corregir, requieren decisión: adulto que busca Energía en otro agente no recibe nada (594 de 594 en E1 y 488 de 488 en E2 el primer año; con KillSwitch la fórmula haría dar al que busca); mundo toroidal solo en movimiento al azar y densidad; término de coetaneidad acotado por abajo (1e-3) y no por arriba; trayecto suma magnitudes de distinta unidad; `_report_velocidad_ajustada` casi no reduce la velocidad; progenitores iniciales 12-55 (tesis dice 15-50) sin diferencia mínima de edad.
+
+Piloto: `programas/utilidades_ofat/piloto_coetaneidad.py` (18 cortas + 18 largas), resultados en `resultados_simulacion/08_piloto_coetaneidad_codigo_corregido/`. Zips: `programas/utilidades_ofat/zippear_resultados.py`.
+
+### 20261125 — Interruptor TAU_PARCHES_FIJO y piloto 08 en el Analytics
+
+`TAU_PARCHES_FIJO` (False por omisión): True deja tau = 1 en todos los parches no renovables; como T de un agente es el mayor tau adoptado, implica T = 1. Analytics: `--piloto-coetaneidad CARPETA_08 CARPETA_07`.
+
+### 20261125 (2) — Modos de coetaneidad probados, causa de las muertes y seis interruptores nuevos
+
+**Modos de coetaneidad** (con quién se compara cada persona para calcular su riesgo de morir y de reproducirse). En los tres se usan ocho grupos de edad y tres referencias: los fundadores, la población actual y la generación de los padres.
+
+| Modo | Grupo de edad | Cómo combina las tres referencias |
+|---|---|---|
+| bandas_comoda | tal cual, aunque tenga 1 persona | elige la más fácil de superar |
+| bandas_suavizadas | mezclado con toda la población; pesa menos si el grupo es chico o ancho (K=10 y 365 días, elegidos por criterio) | elige la más fácil de superar |
+| promedio_suavizadas | igual que el anterior | promedia las tres (media geométrica) |
+
+Prueba del 24-25 nov (piloto 08, E1, edad 12, 10,000 días, 3 semillas por celda, código REV-1 a REV-7). Población final por semilla: bandas_comoda 831/951/710 (regla original) y 857/1090/643 (dote); bandas_suavizadas 743/734/727 y 711/586/683; promedio_suavizadas 25/13/37 y 4/5/17. Historial de agosto (sección 20260817, código de entonces, 30,000 días): bandas_suavizadas quedó en 59, 7 y una extinción; promedio_suavizadas se extinguió en 18 de 18. Nada prueba la viabilidad de bandas_suavizadas a 20,000 o 30,000 días con el código actual. bandas_suavizadas corrige el ruido de los grupos chicos, no la elección de la referencia más fácil; la más rigurosa en eso es promedio_suavizadas, que casi extingue la población.
+
+**Causa de las muertes adultas:** 84 corridas (12 semillas x 7 variantes, 5 años, bandas_comoda, REV deshechas una a la vez). Muertes adultas por probabilidad: 30.9 con todo corregido, 18.1 con todo deshecho, 19.2 deshaciendo solo REV-4 (12 de 12 pares bajan). REV-1 no cambia nada en E1; REV-2, REV-3 y REV-6 no tienen dirección clara. REV-4 no es un error: antes, a los fundadores se les comparaba con un 0 inexistente y ese término nunca podía perjudicarlos.
+
+**Interruptores:** VELOCIDAD_MODO (infancia por omisión: la velocidad baja desde los 12 años; vejez = anterior), RULETA_RUSA_ACTIVA, REGALOS_MENORES_ACTIVOS, VINCULO_ACTIVO, TRANSMISION_TECNOLOGIA y TAU_PARCHES_FIJO. Con VELOCIDAD_MODO=vejez y el resto por omisión: 28 archivos idénticos al código anterior.
+
+**Lanzador:** línea base bandas_suavizadas, escenarios E16 a E26, 3,572 corridas (docs/OFAT_tabla_escenarios.md). **Analytics:** --estructura-social RAIZ. **Borrado:** 14 carpetas de 06 y 07, verificadas contra su zip (nombres, tamaños y CRC).
+
+### 20261125 (3) — La dote pasa a la línea base y la edad de inicio de la baja de velocidad es configurable
+
+**Dote como regla base** (decisión del usuario: "la mayor parte de las simulaciones deben tener activa la dote, solo para probar su efecto una debe tenerla inactiva"). En el lanzador, la línea base lleva `REGLA_PARTO="dote"` y E16 pasa a ser la regla original (sin dote). Consecuencia conocida: todos los escenarios heredan la baja de Estima que trae la dote (piloto 07: de 80-85 a 29 en E1 de 10 años).
+
+**VELOCIDAD_EDAD_INICIO** (años, 12 por omisión): en `VELOCIDAD_MODO="infancia"`, la velocidad vale max(0.1, (1+NeedsGrowthFactor)^-(días desde esa edad)). Es la misma ley compuesta con que crecen los umbrales de las necesidades (estos se multiplican por 1+f cada día que están cubiertos). Con f=0.0001: un año la reduce a 96.4 %; desde los 12 años da 74.7 % a los 20 y llega al piso a los 75; desde los 33.5 llega al piso a los 96.6. La versión lineal 1 − f × días llegaría al piso en 24.7 años. E8 y E9 (necesidades fijas y 10 veces más rápidas) también cambian el envejecimiento: decisión del usuario, para no añadir un factor nuevo.
+
+Piloto del 25 nov (E1 con dote y bandas_suavizadas, 10 años, 2 semillas por celda, scratchpad de la sesión). Población final media, inicio 12 / inicio 33.5 / vejez: edad 12: 63 / 82 / 84; edad 33.5: 64 / 91 / 102; edad 55: 73 / 59 / 94. Ventas de Seguridad: 241 / 606 / 609 (edad 12) y 654 / 854 / 2,004 (edad 55). Muertes adultas por hambre: 0 en las 18. Con 2 semillas no hay prueba estadística. **Sin ruleta** (fundadores de 85 años, 4 corridas): las 116 muertes de mayores de 100 fueron por probabilidad, ninguna por hambre. La edad máxima al morir fue 109 años, que es lo que permite el horizonte de 10 años, no un límite natural.
+
+### 20261125 (4) — Decisiones del usuario: velocidad desde los 33.5 sin piso, vínculo emergente en la base y modo ponderado
+
+**Decisiones (palabras del usuario):**
+- Velocidad: "me interesa que la disminución de velocidad a partir de los 33.5 sea la linea base". Razón: "es el término de la juventud, a partir de esa edad biológicamente el individuo se desgasta más rápido de lo que se recupera". Y: "No uses piso, debe llegar a cero eventualmente" y "debemos medir el comportamiento y situación de quienes llegan a cero". Nota: con la ley compuesta (dividir entre 1+f cada día) la velocidad se acerca a cero sin tocarlo (desde los 33.5: 0.32 a los 65, 0.09 a los 100). Solo la ley lineal llega a cero, a los 60.9 años.
+- Vínculo: "la línea base debiera ser el factor del vínculo emergente". La regla por parentesco queda como E27.
+- Coetaneidad: sobre ponderar las tres referencias, "plantéalo como una nueva modalidad" y, para probarla a 20,000 días, "adelante".
+- Edad fuera de las fórmulas: "asegúrate de que quede en la tesis". Se agregó a main.tex el párrafo "Por qué la edad no es un término de la fórmula" (Sección de la fórmula vigente).
+
+**Simulador:** `VELOCIDAD_EDAD_INICIO` = 33.5 y `VELOCIDAD_PISO` = 0.0 por omisión. `VINCULO_MODO` = "emergente" por omisión: factor = 0.1 + 0.1 × (veces que esa persona aparece en los últimos MAX_CONTACTOS encuentros ÷ veces que aparece el contacto más frecuente). Al elegir destino el multiplicador es 10 × factor (1.0 a 2.0) y ahora también se aplica a desconocidos. "parentesco" = regla anterior; VINCULO_ACTIVO=False = "ninguno". Modo nuevo `ponderado_suavizadas`: promedio de los logaritmos de las tres razones, cada una pesada por el tamaño del grupo completo que la respalda (fundadores, población viva, generación de los padres). `muertes_S*.csv` y `agentes_foto_S*.csv` tienen la columna Velocidad.
+
+**Equivalencia comprobada:** con VINCULO_MODO=parentesco, VELOCIDAD_EDAD_INICIO=12 y VELOCIDAD_PISO=0.1, el código nuevo da 27 de 27 archivos idénticos al anterior (4 corridas de 2 años, edades 12 y 55).
+
+**Prueba corta del modo nuevo (2 años, 2 semillas, edades 12 y 55; sin valor estadístico):** población final base nueva 56/67/51/69, con parentesco 58/63/53/59, con ponderado 44/38/23/48. Factor de vínculo medio en los regalos a menores: 0.166-0.170 emergente contra 0.135-0.152 parentesco.
+
+**Lanzador:** E1 = dote + velocidad desde 33.5 sin piso + vínculo emergente; E27 = parentesco. 3,707 corridas. **Analytics** (`--estructura-social`): grupos lentos (velocidad < 0.25) y casi inmóviles (< 0.1): porcentaje de fotos anuales de adultos, medianas de satisfactores, amigos, familia, energía extraída y recibida, muertes por causa y edad media al morir; factor de vínculo medio a menores y a huérfanos.
+
+**Piloto 09** (`programas/utilidades_ofat/piloto_20000_coetaneidad_ponderada.py`, `resultados_simulacion/09_piloto_20000_linea_base_nueva`): E1 nuevo, edad 12, 20,000 días, 3 semillas × {bandas_suavizadas, ponderado_suavizadas}. Lanzado el 25 nov.
+
+### 20261126 — Se quita E27, regalos por parentesco, comportamiento por grupo de edad y premisas del usuario
+
+**Comentarios y premisas del usuario (textuales):**
+- Vínculo con factores fijos: "Me parece que la regla con factores fijos no añade valor. Quitémosla de la tabla ofat y de los escenarios, no es necesario modificar el código".
+- Consistencia: "Añade al Listado de Cambios la necesidad de revisar la consistencia entre los códigos y la tesis".
+- Regalos: "Entonces, la regla es de búsqueda de satisfactores por parte de los hijos en los padres (en primer lugar), ¿correcto? Por otra parte, al estar activo killswitch se puede regalar más de lo que hay de sobra en el donador." Ambas premisas son correctas en el código (ver abajo).
+- Regalos por relación: "Hay que medirlo".
+- Grupos de edad: "¿tenemos información para medir el comportamiento por grupo de edad?"
+- Velocidad compuesta: "esta es la línea base, la elijo porque en realidad nunca llegamos a ser completamente inmóviles por edad, salvo enfermedad". Con esto queda sin efecto el pedido anterior de que la velocidad llegue a cero: se acerca a cero sin tocarlo (desde los 33.5: 0.32 a los 65, 0.09 a los 100).
+- Registro: "mis comentarios y premisas deben quedar registradas".
+- Ecuaciones: "Todas las ecuaciones que se han planteado, que se encuentran ya en el código y que estén al final en el código congelado deben estar en la tesis, de forma organizada, quizá en paralelo con la narrativa del día de un agente".
+
+**Lectura del código sobre los regalos (comprobado):** desde el 13 ago 2026, un menor de 12 años que busca cualquier satisfactor en otra persona recorre una cascada padre → hermanos → amigos → el resto (`_obtener_niveles_cascada_menor`, `_generar_candidatos_menor`) y solo baja de nivel si nadie del nivel puede ayudar en ese momento. La cascada no depende de `VINCULO_MODO`. Con KillSwitch activo (solo E2), el donador puede regalar toda su Energía, no solo lo que tiene sobre su umbral (`_recibir_regalo_energy`, `_agente_puede_ayudar_menor`); el tope es factor × energiaminima y lo que le falta al menor. Corrección a lo dicho el 25 nov en la conversación: sí existe prioridad de los padres en la búsqueda.
+
+**Lanzador y tabla:** se quita E27. 26 escenarios, 3,572 corridas (comprobado con `--plan`). Encabezado del lanzador actualizado (decía 1,547).
+
+**Analytics (`es_corrida`, `--estructura-social`):**
+- Regalos a menores por relación reconstruida (padre según `relaciones_S*.csv`, hermano = mismo padre, amigo = `Es_amigo`, otro), para Energía y Seguridad, en número y en cantidad, para todos los menores, para los que tienen padre vivo y para huérfanos, más el factor de vínculo medio por relación. Reemplaza la clasificación por valor del factor, que con el vínculo emergente ya no sirve.
+- Comportamiento por grupo de edad (0-12, 12-33.5, 33.5-55, 55-71.5, 71.5-96.6, 96.6 o más): porcentaje de fotos anuales, medianas de satisfactores, amigos, familia, Energía y Seguridad extraídas y recibidas, contactos distintos, y muertes por causa. Advertencia metodológica: en la base la velocidad depende solo de la edad, así que "lentos" (< 0.25) son exactamente los mayores de 71.5 años y "casi inmóviles" (< 0.1) los mayores de 96.6. El efecto de la velocidad separado del de la edad sale de comparar el mismo grupo de edad entre E1 y E25.
+
+**Primera lectura del piloto 09, modo ponderado_suavizadas (3 corridas de 20,000 días terminadas; las de bandas_suavizadas siguen corriendo):** población final 195, 159 y 87, ninguna extinción (mínimos de 36, 27 y 25). Edad media final de 9 a 11 años. De 60 a 64 % de las fotos anuales son menores de 12 y de 83 a 90 % de las muertes son de menores de 12, todas por probabilidad. Regalos de Energía a menores: del padre 14 a 25 %, de hermanos 1 a 2 %, de amigos 13 a 19 %, de otros 58 a 67 %. De Seguridad: del padre 25 a 29 %, de hermanos 18 a 30 %, de amigos 32 a 40 %, de otros 11 a 13 %. La mayor parte de los regalos de Energía ocurre al encontrarse (`E_interact`, 4,642) y no al buscar (`E_busca`, 747), por eso la cascada pesa poco en la Energía.
+
+### 20261126 (2) — Mortalidad de menores en el piloto 09 y pregunta sobre el vínculo emergente
+
+**Comentarios del usuario (textuales):**
+- Sobre la nota del vínculo emergente sin contraste en la tabla OFAT: "quitemoslo, probablemente debamos añadir una pregunta de investigación sobre el destino de ese vínculo emergente". Se quitó la nota de `docs/OFAT_tabla_escenarios.md`. La pregunta queda propuesta en el Listado.
+- "para los otros satisfactores, social y estima ¿también medimos los intercambios?" Respuesta del código: no son intercambios. En cada encuentro los dos ganan Social (factor × 10) y nadie pierde. La Estima sube para los dos si son familia o amigos, y con desconocidos sube o baja al azar para cada uno. Quien regala a un menor gana Social y Estima. Nada de esto se registra por pareja.
+- Sobre ajustar las bandas lentas por edad: "De acuerdo, lo consideraremos en las comparaciones".
+- Mortalidad infantil: "De acuerdo, es crítico" y "No, no es aceptable". "¿Tenemos forma de conocer los valores de sus satisfactores?" Sí: `perfil_muerte_S*.csv` guarda los satisfactores al morir.
+- Criterios para elegir el modo base: "De acuerdo" con no extinción, estructura de edades plausible y población estable, en ese orden.
+
+**Analytics:** `--muertes-menores RAIZ` (`mm_corrida`, `mm_lote`): muertes de menores de fundadores y de nacidos, nacidos muertos antes de 7 días, 30 días y un año, y satisfactores, amigos y familiares al morir contra los menores vivos de la misma edad. Lee corridas sin terminar. Salida en `RAIZ/_posproceso/Muertes_menores/`.
+
+**Resultado (piloto 09; bandas_suavizadas con datos parciales de 11,459 a 14,994 días):**
+- Nacidos muertos antes del primer año: bandas_suavizadas 6.5, 11.3 y 11.3 %; ponderado_suavizadas 51.6, 55.4 y 57.4 %.
+- El indicador "porcentaje de muertes que son de menores" engaña: da 83 a 91 % en los dos modos, pero en bandas es porque casi no mueren adultos.
+- En ponderado, los bebés que mueren tienen satisfactores casi iguales a los de los bebés vivos (Seguridad 16.2 contra 16.2, Social 33 a 39 contra 33 a 44). La muerte no la explica que estén peor que sus coetáneos: la explica la vara de comparación, que en ponderado pesa más a la población completa.
+- bandas_suavizadas no se extingue pero crece sin freno: unas 1,000 personas a los 12,500 a 15,000 días (por eso tarda tanto). ponderado_suavizadas termina con 87 a 195.
+- Edad media de la población en los dos modos: 9 a 15 años.
+- Fundadores: con edad media 12, el generador sortea edades de 0 a 99 y las desplaza hacia abajo cortando en 0, así que unos 57 de 100 fundadores empiezan con edad 0 y sin padre (punto 8 y 16 del Listado). **Corregido el mismo día (3):** sí tienen padre en su mayoría, ver abajo.
+
+### 20261126 (3) — Registro de Social y Estima por relación, orden padre-hijo en relaciones y bandas_comoda
+
+**Comentarios del usuario (textuales):**
+- Sobre registrar Social y Estima por pareja: "sí, también es importante, quizá nos permita identificar la emergencia (de existir) de liderazgos".
+- "necesito que confirmes si está activa la regla que obliga a los menores de 12 a buscar satisfactores con la cascada padres-hermanos-familiares-desconocidos".
+- "Con "bandas_comoda" se cumplian los tres criterios?"
+- "Pero tenemos una rutina en el código para asignarles padre, según recuerdo. Revísalo y confirma."
+
+**Cascada (comprobado en el código):** activa en la línea base (`REGALOS_MENORES_ACTIVOS=True`). Un menor de 12 que busca cualquier satisfactor en otra persona solo considera el primer escalón con alguien que pueda ayudarle: padre, hermanos, amigos, resto. No hay escalón de "otros familiares". Dos límites: (1) para Energía y Seguridad el menor también considera los parches del mundo y va al destino con mejor puntaje, así que la cascada elige a qué persona ir, no obliga a ir a una persona; (2) la mayor parte de los regalos de Energía ocurre en encuentros casuales, fuera de la cascada.
+
+**Rutina de padres de los fundadores (comprobado en el código y en el piloto 09):** existe (inicio del modelo, "ASIGNACIÓN SISTEMÁTICA DE HIJOS Y HERMANOS"): cada fundador de 12 a 55 años recibe 1 o 2 hijos al azar entre los fundadores menores de 12. En el piloto 09 quedaron con padre 51 de 64, 54 de 60 y 59 de 59 menores fundadores. No exige diferencia mínima de edad (punto 8 del Listado).
+
+**Error de registro encontrado y corregido:** `registrar_relacion_acumulativo` escribía cada par ordenado por número de agente. En los nacidos durante la corrida da igual (el hijo siempre tiene número mayor), pero en las familias del día 0 casi la mitad de los pares quedaba con el hijo como "padre". Simulador: en "padre" se respeta el orden (source = padre). Analytics: `_pc_padres` corrige por edad inicial los pares del día 0 de corridas viejas. Afecta a todo lo que leía padres del día 0 en el lote anterior (P6, muertes adultas por orden de hijo, regalos por relación del 26 nov). Hay que revisar si cambia algo publicado en el Capítulo 5.
+
+**Detalle encontrado de paso (no corregido):** los hermanos fundadores nunca se escriben en `relaciones` (la condición `if hermano_id not in hijo.hermanos` siempre es falsa justo después de asignarlos). La lista en memoria sí existe, así que la dinámica no cambia. Y en la Estima de un encuentro, los hermanos cuentan como desconocidos (sube o baja al azar), porque la "red" solo incluye amigos, padre e hijos.
+
+**Simulador, registro nuevo (solo escritura, no usa azar):** `social_estima_relacion_S*.csv`, una fila por año, relación (padre_hijo, hermano, amigo, otro) y si quien gana es menor: encuentros, Social ganado, Estima ganada y perdida. En `agentes_foto_S*.csv`, tres columnas nuevas por persona y año: `Social_dado_anio` y `Estima_dada_anio` (lo que sus encuentros provocaron en otros) y `Receptores_distintos_anio` (a cuántas personas distintas). Son la base para buscar liderazgos.
+
+**Equivalencia comprobada:** contra la copia congelada del piloto 09 (base nueva, 2 años, edades 12 y 55, 2 semillas): 29 de 29 archivos iguales en las 4 corridas (la foto sin las 3 columnas nuevas y relaciones como pares sin orden), más el archivo nuevo. Los 58 pares padre-hijo del día 0 de una corrida tienen ahora al padre mayor que el hijo.
+
+**bandas_comoda (piloto 08, 10,000 días, con el código de entonces: velocidad desde los 65 y vínculo por parentesco):**
+- Con dote: nacidos muertos antes del año 7 a 8 %, población 643 a 1,090 y subiendo, edad media 10. No se extingue, mortalidad infantil plausible, pero no es estable.
+- bandas_suavizadas con dote: 12 a 16 %, población 586 a 711 y subiendo.
+- promedio_suavizadas con dote: 59 a 72 %, población final 4 a 17.
+- Patrón en los dos pilotos: los modos que comparan con el grupo de edad dejan crecer la población sin freno, y los que promedian con la población entera matan a los bebés. Ninguno cumple los tres criterios.
+
+### 20261126 (4) — Padres fundadores factibles, otros familiares en la cascada y revisión del agotamiento de recursos
+
+**Comentarios del usuario (textuales):**
+- Sobre los hermanos en la Estima: "deben tratarse distinto a los desconocidos, ¿qué opciones tenemos?"
+- Sobre la cascada: "REvisa la tesis, según recuerdo la idea original era que los menores buscaran los satisfactores en la cascada y luego en los parches".
+- "Revisa en el resto del código si se hace del mismo modo (otros familaires excluidos) me encantaría que fueran incluidos entre hermanos y amigos".
+- "la asignación de hijos debe considerar la diferencia de edad, de modo que sea numericamente factible que exista la relación padre - hijo, aunque cada padre tenga más de 2 hijos".
+- Sobre la corrección del orden padre-hijo en el Analytics: "si ya está corregido en el simulador y generaremos un lote nuevo con el código corregido, está demás la corrección del analytics, no la elimines, solo es un comentario mío". "Quedará corregido para los nuevos lotes, ¿verdad?"
+- "me parece que la más justificable es "bandas_suavizadas", qué piensas?"
+- "Coincido, debieran morir de hambre, eso debiera aparecer en el escenario en que apagamos la tecnología. Primero revisa si el código considera y aplica correctamente el agotamiento de recursos".
+
+**Cascada contra parches (comprobado en la tesis y en este changelog):** la tesis (párrafo "Quién compra y quién recibe") dice que el menor sigue buscando "como cualquier otro agente, recorriendo la cascada padres, hermanos, amigos y extraños", sin decir qué pasa con los parches. La decisión del 13 de agosto (sección 20260813 de este changelog) dice que los parches siguen disponibles "como respaldo, en paralelo a la cascada". El código hace lo segundo: el menor compara en una sola lista a las personas del primer escalón útil y a los parches, y va al de mejor puntaje. No se cambió: queda como decisión del usuario.
+
+**Parentesco en el resto del código (comprobado):** el modelo solo conoce padre, hijos y hermanos. Ningún mecanismo considera abuelos, tíos, primos, nietos ni sobrinos: ni la cascada, ni la "red" de la Estima (amigos, padre, hijos; sin hermanos), ni el término de familia del riesgo de muerte y de reproducción (padre, hijos y hermanos vivos), ni el multiplicador de vínculo en modo parentesco. En la línea base (vínculo emergente) el multiplicador no mira el parentesco, solo la frecuencia de encuentros.
+
+**Simulador, dos interruptores nuevos (encendidos en la línea base):**
+- `PADRES_INICIALES_REGLA="factible"` (con `PADRES_INICIALES_EDAD=(15, 50)` y `PADRES_INICIALES_DIF_MIN=15`, punto 8 del Listado): cada fundador menor de 12, en orden aleatorio, recibe como padre al fundador de 15 a 50 años, al menos 15 años mayor que él, que lleve menos hijos asignados (empates al azar). Un padre puede tener más de 2 hijos. Los hermanos de cada familia se escriben ahora en `relaciones`. `"original"` reproduce la regla anterior (fundadores de 12 a 55, 1 o 2 hijos al azar, sin mirar la edad). La tesis ya decía "adultos de 15 a 50 años"; el código decía 12 a 55: ahora coinciden, falta agregar a la tesis la diferencia mínima de 15 años.
+- `CASCADA_OTROS_FAMILIARES=True`: escalón nuevo entre hermanos y amigos con los otros familiares vivos: abuelo (padre del padre), tíos (otros hijos del abuelo y hermanos registrados del padre), primos (hijos de los tíos), nietos y sobrinos. Nadie aparece en dos escalones. `False` reproduce la cascada anterior.
+
+**Equivalencia comprobada:** con los dos interruptores en su valor anterior (`"original"`, `False`), el código de hoy da 30 de 30 archivos idénticos al código de esta mañana (2 años, edades 12 y 55, semillas 4201 y 4202, incluidas las columnas nuevas de la foto).
+
+**Prueba de la regla nueva (2 años, edad 12, semillas 4201 y 4202):** los 61 y 64 menores fundadores tienen padre, de 15.2 a 49.3 años, con diferencia mínima de 15.0 años. Familias de 1 a 3 hijos. En 2 años el escalón de otros familiares no se usa todavía: los fundadores no tienen padre ni hermanos adultos con hijos, así que ningún menor tiene abuelo ni tíos.
+
+**Agotamiento de recursos (comprobado en el código y en las corridas de bandas_suavizadas y ponderado_suavizadas del piloto 09):**
+- El código sí agota los renovables: cada extracción baja el parche, la reposición es logística (como mucho 1 unidad por día por parche, a la mitad de su capacidad) y la última unidad no se extrae. En bandas_suavizadas el stock medio de los parches renovables baja de 89 % a 15 a 23 % de su capacidad, y los intentos fallidos de extraer pasan de 20 a 500 a 620 por día.
+- Muerte por hambre: existe solo cuando la Energía de una persona llega exactamente a 0 (`_check_death_resource_exhaustion`). En las 6 corridas del piloto 09 no hubo ninguna: todas las muertes son del riesgo semanal. En el lote anterior sí las había, casi todas en el parto; la dote quitó esa vía.
+- Por qué no frena: (1) la tecnología multiplica la Energía que da cada unidad de renovable (T). En bandas_suavizadas, T sube de 1 a 7.8, 16 y 25.7, porque extraer no renovables hace crecer el factor y más gente extrae más: es un círculo que se alimenta solo. La capacidad teórica del mundo sube con T de unas 1,000 a 2,600 a 13,000 personas, siempre por encima de la población. (2) El riesgo de muerte compara la Energía de cada quien con la de su grupo de edad. Si todos pasan hambre a la vez, nadie está peor que su grupo y el riesgo no sube: la escasez colectiva es invisible para esa fórmula. (3) El metabolismo medio es 0.05 por día: una persona con 20 unidades aguanta unos 400 días sin comer.
+- Señal de techo: en la semilla 2090003 la población se estancó en 1,019 a 1,021 entre los días 15,000 y 15,500, con el stock en 15 % y la parte de adultos con Energía sobre su umbral bajando de 99 a 57 %.
+
+**Piloto 10 lanzado (`programas/utilidades_ofat/piloto_20000_sin_tecnologia.py`):** las mismas 3 corridas de bandas_suavizadas del piloto 09 (mismas semillas y mismo código congelado), con E17 (T fijo en 1). Salida en `resultados_simulacion/10_piloto_20000_sin_tecnologia/`. Pregunta: sin tecnología, ¿aparece la muerte por hambre y se frena la población?
+
+**Prueba larga del escalón de otros familiares (6,000 días, edad 12, semilla 4201):** la cascada devolvió el escalón de otros familiares 2,273 veces, todas en búsquedas de Seguridad. Las demás búsquedas de Seguridad se repartieron así: padre 16,119, hermanos 14,441, amigos 15,196 y resto 1,885. En Energía, Social y Estima casi siempre basta con el padre o los hermanos, así que el escalón nuevo no llega a usarse. Funciona y no rompe nada.
+
+### 20261126 (5) — Hermanos en la Estima, parches junto a los extraños, edades 12 a 55, hambre y piloto sin tecnología
+
+**Comentarios del usuario (textuales):**
+- Hermanos en la Estima: "De acuerdo" y "1" (opción 1: cuentan como red).
+- Cascada: "familia, amigos y en el mismo nivel (lo que le convenga más) parches y extraños". "ya lo comenté antes".
+- Otros familiares en la cascada: "de acuerdo".
+- "Los grupos de edad van entre los 12, 33.5 y 55, eso debe quedar en la tesis y en el código donde aplique".
+- Fundadores de edad 0 (punto 16): "De acuerdo".
+- "También aumenta el costo de extracción de los renovables?"
+- "A apagar la tecnología debiera entonces haber muertes por hambre, ¿correcto?"
+- "y si añadimos un factor que evalue el hambre individual respecto del hambre de todos los que no sean de su grupo?"
+- "Búscate referencias serias que nos indiquen cuánto vive un humano sin comer, vienen a mi mente datos (sin referencia) que indican unos 3 meses. Con base en la información que obtengas (que debe ser elegida para luego incluirse en la tesis donde corresponda), decidamos si ampliamos el tamaño del consumo metabólico o algún otro cambio".
+
+**Simulador, dos interruptores nuevos (encendidos en la línea base):**
+- `HERMANOS_RED_ESTIMA=True`: en un encuentro, los hermanos (mismo padre o registrados como hermanos) cuentan como red para la Estima: les sube a los dos, igual que con padre, hijos y amigos.
+- `CASCADA_PARCHES_AL_FINAL=True`: un menor que busca Energía o Seguridad va solo con su familia (padre, hermanos, otros familiares) o sus amigos mientras alguno pueda ayudarle. Si nadie de ellos puede, compara en una sola lista los parches y los extraños y va al que más le conviene. `False` = regla del 13 de agosto.
+- `PADRES_INICIALES_EDAD` pasa de (15, 50) a (12, 55), la ventana reproductiva del resto del modelo. Con la diferencia mínima de 15 años, el padre más joven posible tiene 15.
+
+**Tesis (con indicación del usuario):** el paso de las familias iniciales dice ahora que el progenitor sale de los agentes de 12 a 55 años que le lleven al menos 15 años al menor, el de menos hijos asignados, y que un progenitor puede tener más de dos.
+
+**Equivalencia comprobada:** con los cuatro interruptores nuevos del día en su valor anterior, 30 de 30 archivos idénticos al código de esta mañana (2 años, edades 12 y 55, semillas 4201 y 4202). Con la línea base nueva (2 años, edad 12): todos los menores fundadores tienen padre (de 15.2 a 52.2 años, diferencia mínima 15.0), y las búsquedas de Energía de los menores que terminan en una persona pasan de 83 y 106 a 1,480 y 641, porque los parches ya no compiten con la familia.
+
+**Costo de extraer renovables (comprobado en `_extraer_renovable`):** no sube nunca. Extraer un renovable no cobra Energía (solo se gasta en moverse), y con tecnología cada unidad rinde T de Energía, así que hace falta extraer menos unidades. Lo que sube con el factor F es el costo de la Seguridad en los no renovables.
+
+**Hambre en el modelo (medido en las 3 corridas de bandas_suavizadas del piloto 09):** gasto diario medio por persona (metabolismo más movimiento) 0.095 a 0.097. Energía mediana: menores 68 a 156, de 12 a 55 años 62 a 97, mayores de 55 156 a 229. Con eso un adulto mediano aguanta de 650 a 1,000 días sin comer, y el 10 % con menos Energía, unos 380 días.
+
+**Referencias sobre supervivencia sin comer (con agua):** Kottusch, Tillmann y Püschel (2009, Archiv für Kriminologie, PMID 20069776): sin comida pero con agua, hasta unos dos meses; sin comida ni agua, de 8 a 21 días. Huelga de hambre de 1981 en Irlanda del Norte: los diez muertos fallecieron entre 46 y 73 días (CAIN, Universidad de Ulster). Leiter y Marliss (1982, JAMA 248: 2306-2307): la muerte llega cuando se acaba la grasa, así que la reserva corporal manda. Caso extremo: Stewart y Fleming (1973, Postgraduate Medical Journal 49: 203-209), ayuno supervisado de 382 días en un hombre con obesidad, con vitaminas. Los niños aguantan mucho menos por tener menos reserva, pero no hay una cifra medida.
+
+**Piloto 10 (E17, T fijo en 1, mismas semillas que el piloto 09; 2 de 3 corridas terminadas, la tercera va en el día 14,500):** ninguna muerte por hambre. La población se estabiliza: 145 y 133 personas al día 20,000, con un máximo de 156 y 131 (la tercera llegó a 228 y bajó a 174). Edad media final 29.6, 28.9 y 25.1 años. El stock de renovables queda en 61 a 71 % y la parte de adultos con Energía sobre su umbral baja a 48 a 81 %. Sin tecnología, bandas_suavizadas cumple en estas corridas los tres criterios (no extinción, edades plausibles, población estable). No está comprobado por qué vía llega el freno (menos nacimientos o más riesgo semanal).
+
+**Piloto 10 completo (las 3 corridas validadas):** la semilla 2090002 terminó con 133 personas (185 en el día 14,000 y 153 en el 17,000), edad media final 31.9 años y 342 muertes, ninguna por hambre. Las tres corridas sin tecnología quedan entre 133 y 145 personas al final, con edad media de 28.9 a 31.9 años.
+
+### 20261126 (6) — Escenarios E28-E30 (renovables sin tecnología y consumo 0.1); repaso de eras y costo
+
+**Comentarios del usuario (textuales):**
+- "me parece que necesitamo añadir al ofat un escenario en que varie la cantidad inicial de renovables que se distribuyen entre los parches, que debe cruzarse con la tecnología apagada."
+- "Recuerdame, ¿la era tecnológica en un parche cambia cada vez que se agotan los recursos no renovables de ese parche? ¿el costo de extracción aumenta exponencialmente con base 10, correcto?"
+- "Fijate que en algún momento lo probé, creo que aún estaba en Netlogo. Quizá necesitamos añadir al OFAT variando el valor de consumo a 0.1, ¿qué piensas?"
+
+**Eras y costo (comprobado en `_extraer_no_renovable_con_costo`, `costo_unidad_parche`, `_adoptar_tec` y `_T`):**
+- Sí: cuando un parche no renovable llega a 0 se rellena a su capacidad inicial y su nivel (era) sube en 1. Cada parche lleva su propia era.
+- La base 10 (costo 10^nivel) era la regla anterior al 10 de octubre y solo rige con `FACTOR_EMERGENTE=False`. En la línea base el costo por unidad es C0·F, con F el factor del día en que el parche llegó a su era. F crece cada día en la fracción del stock inicial total de no renovables que se extrajo ese día: F[t+1] = F[t]·(1 + γ[t]), γ = X_nr/S0. Así F se multiplica por unas 2.7 veces (el número e) cada vez que el sistema extrae el equivalente a todo su stock inicial, sin importar cuántas eras pasen en cada parche.
+- El mismo F es la tecnología: quien extrae de un parche adopta su F como T (la Energía que le da cada unidad de renovable) y lo transmite a hijos, por regalo y por comercio. Con `FACTOR_EMERGENTE=False`, T vale 1 siempre.
+
+**Simulador, parámetro nuevo `RENOVABLES_FACTOR` (1.0 en la línea base):** multiplica el total de renovables que se reparte entre los 90 parches y la reposición máxima diaria g. Razón: con la reposición logística (r0 = 4·g/K), lo más que se repone al día por parche es g, sea cual sea la capacidad K. Cambiar solo la cantidad inicial cambiaría el colchón de arranque y no la comida que el mundo produce cada día. Escalar los dos mantiene la misma velocidad relativa de reposición.
+
+**Lanzador y tabla (`OFAT_lanzador_1547.py`, `docs/OFAT_tabla_escenarios.md`), bloque nuevo J (405 corridas):**
+- E28: `RENOVABLES_FACTOR=0.5`, `TECNOLOGIA_AGENTE_FIJA=True` (mitad de renovables, sin tecnología).
+- E29: `RENOVABLES_FACTOR=2.0`, `TECNOLOGIA_AGENTE_FIJA=True` (doble, sin tecnología).
+- E30: `disminucion=0.1` (consumo diario: metabolismo, cada paso y gasto por recepción).
+- E28 y E29 se comparan contra E17 (renovables normales, sin tecnología). El número E27 queda retirado. Total del lote: 3,977 (comprobado con `--plan`, semillas únicas).
+
+**Comprobado:** con `RENOVABLES_FACTOR=1` el código da 30 de 30 archivos idénticos al de antes del cambio (4 corridas de 2 años). En un año de prueba (edad 12, semilla 4201): E28 reparte 500 unidades con g = 0.5, E29 2,000 con g = 2, los dos con T fijo en 1. E30 tiene metabolismo 0.1 y el gasto diario por persona pasa de 0.096 a 0.185.
+
+**Sobre el consumo de 0.1 (estimado con las reservas medidas en el piloto 09):** con un gasto de 0.185 al día, un adulto mediano aguantaría todavía unos 335 a 525 días sin comer, de 5 a 9 veces lo real (unos 60 días). E30 mide la sensibilidad al consumo; no vuelve realista el hambre. No se encontró en este changelog el resultado de la prueba que el usuario recuerda haber hecho en NetLogo.
+
+### 20261126 (7) — Semillas legibles, equilibrio de renovables sin tecnología y valor sugerido para el consumo
+
+**Comentarios del usuario (textuales):**
+- "esperaría yo que se alcanzara un punto de equilibrio entre consumo y reposición que reduzca la cantidad disponible en los parches, lo que resultaría en mayores probabilidades de muerte por hambre"
+- "da igual que indiques un bloque, porque correremos todos en un solo lote"
+- "muestrame la ecuación o el modelo, no recuerdo cómo quedó el asunto"
+- "Sugiere un valor para disminución, y justifícalo"
+- "Las semillas deben tener un nombre amigable y claro, las actuales no me dicen nada"
+
+**Lanzador (`OFAT_lanzador_1547.py`), semillas legibles:** la semilla se lee por grupos T EE AA RR (duración 1 = 10 años o 2 = 20,000 días, número del escenario, edad inicial 12/33/55, réplica). Ejemplo: 1_17_33_08 = E17, edad 33.5, réplica 8. Antes el número de escenario en la semilla era su posición en la lista (E28 llevaba 27), no su nombre. El formato de las carpetas no cambia (el Analytics lo lee). Comprobado con `--plan`: 3,977 corridas, semillas únicas.
+
+**Equilibrio de renovables en el piloto 10 (sin tecnología, 20,000 días, comprobado en `capacidad_carga_*.csv`):** el mundo nunca llegó al equilibrio que el usuario espera. Los 90 parches renovables siguieron con más de 1 unidad durante toda la corrida. Se extrajeron de 14 a 64 unidades al día, contra un máximo de reposición de 90. La población (133 a 219) la limitó la fórmula de muerte y reproducción, no la comida. La capacidad de carga teórica bajó de 1,000 a 540-650 personas porque el costo de la Seguridad sigue subiendo aunque T esté fijo (en E17 F llegó a 2.0-2.7).
+Estimado: en E28 la reposición máxima baja a 45 al día, cerca de la demanda observada (unas 33-43 al día). E28 es el escenario donde el equilibrio puede apretar.
+
+**Consumo (`disminucion`), prueba de un año (edad 12, semilla 4201, comprobado):**
+- Con 0.18 el gasto diario por persona fue de 0.323 (E1), 0.324 (E17) y 0.326 (E28). Con un umbral de Energía de unos 20, una persona en su umbral sin comer muere en unos 62 días.
+- Muertes por hambre en ese año: 0 con 0.05; 1 (E1), 4 (E17) y 10 (E28) con 0.18. Las 15 fueron bebés de 0.4 a 1 año, probablemente fundadores de edad 0.
+- Sugerencia: 0.18, pendiente de un piloto de 10 años, porque `disminucion` también cobra cada paso y el gasto por recibir regalos, y el primer efecto cae sobre los bebés.
+
+**Corrección de la entrada (6) sobre el costo (comprobado en el código y en `parametros_simulacion` del piloto 10):** la línea base usa `TECNOLOGIA_MODO="tau"`, no el factor global F. Cada parche no renovable p tiene su propio τ_p (empieza en 1). Una unidad de Seguridad en p cuesta C0·τ_p, con C0 = 1. Cuando p se vacía, se rellena a su capacidad inicial, su era sube en 1 y τ_p ← τ_p·(1 + γ), con γ = X_nr ÷ Σ umbrales de Seguridad de los vivos (X_nr = unidades de no renovables extraídas el día anterior). T de un agente es el mayor τ que adoptó. El F global se queda en 1 en este modo. Lo dicho en (6) ("F se multiplica por unas 2.7 veces por cada vuelta del stock") describe el modo "F", que no es la línea base. En el piloto 10 el τ medio llegó a 2.0-2.3 en 20,000 días.
+
+### 20261126 (8) — Piloto 11 (consumo 0.18), por qué se dejó la base 10, calibración del hambre en la tesis y costo por usar tecnología
+
+**Comentarios del usuario (textuales):**
+- Sobre el freno a la tecnología por costo: "Me encanta! Adoptarla como tal no necesariamente debe costar, usarla sí. Tiene su equivalente en la realidad: el mismo pedazo de tierra producirá más si, de una forma u otra, se le mete energía para modificar la humedad, la temperatura o la cantidad de luz que recibe"
+- Sobre τ: "eso resulta en un costo de extracción de no renovables mucho menor que el modelo con base 10, ¿verdad? ¿Por qué lo cambiamos?"
+- Sobre 0.18: "esto, con todo y las referencias debe quedar documentado, también en la tesis"
+- Piloto: "Sí, lánzalo"
+
+**Piloto 11 (`programas/utilidades_ofat/piloto_consumo_018.py`, carpeta `resultados_simulacion/11_piloto_consumo_018`):** edad 12, 3,650 días, 2 semillas por brazo (réplicas 91 y 92, semillas legibles): E1 con 0.05 (control), E1, E17 y E28 con 0.18. 8 corridas, cada una en su proceso, código congelado en `_codigo/`.
+
+**Por qué se dejó la base 10 (del documento `docs/Diseno_Parches_Naturaleza_Tecnologia_20261009.md` y del handoff del 17 ago, puntos 23-33):** (1) 10^k era una constante elegida a mano, sin relación con el ritmo de extracción; el usuario prefirió un factor que saliera de la propia simulación (Kurzweil: la tecnología crece más rápido cuanto más rápido se explota). (2) Al decidir que la tecnología multiplica la comida con el mismo factor del costo, con 10^k la energía se inflaba sin control: con el F global del 10 oct las eras duraban unos 100 días y F llegaba a 5·10^15 en 10 años, y la población de 322 era un artefacto de esa energía inflada (11 oct). τ por parche con γ = X_nr ÷ Σ umbrales (11 oct) crece despacio. Sí: el costo hoy es mucho menor (τ medio 2.0-2.3 en 20,000 días contra 10, 100 y 1,000 en las eras 1 a 3 con base 10).
+
+**Hallazgo (comprobado en el código, `_run_contadores`):** `disminucion` (δ_m) fija también el consumo diario de Seguridad (0.8·δ_m), Social (0.6·δ_m) y Estima (0.4·δ_m), por la proporción 5:4:3:2 de la pirámide con κ = 10. Con 0.18, todo el consumo sube 3.6 veces, no solo la Energía. Esto vale también para E30.
+
+**Tesis (`main.tex`, tras el párrafo "1. Metabolismo"):** párrafo nuevo "Calibración del metabolismo con la supervivencia sin alimento" con Kottusch 2009, CAIN (huelga de 1981), Leiter y Marliss 1982 y Stewart y Fleming 1973 (datos verificados en PubMed: PMID 20069776, 7131684, 4803438; la página de CAIN responde). Entradas nuevas en `referencias.bib`. Las otras menciones de δ_m = 0.05 en la tesis no se cambiaron todavía: se cambian si el piloto 11 confirma 0.18. No se compiló la tesis.
+
+**Costo por usar tecnología (propuesta, sin código):** un costo proporcional (k Energía por cada unidad extra) no frena: la ganancia neta T(1−k) sigue creciendo sin límite con T. Para que frene, el costo de cada unidad extra debe crecer más que la anterior (rendimientos decrecientes). Ejemplo: usar intensidad t ≤ T cuesta c·t², la ganancia neta t − c·t² es máxima en t = 1/(2c), techo que sale de la decisión del agente.
+
+**Resultado del piloto 11 (comprobado, 8 de 8 corridas válidas, edad 12, 10 años, 2 semillas por brazo):**
+
+| Brazo | Población final | Nacimientos | Muertes por hambre (todas menores de 12) | Renovables sacados al día |
+|---|---|---|---|---|
+| E1, consumo 0.05 | 57, 78 | 16, 31 | 0, 0 | 12.8, 18.6 |
+| E1, consumo 0.18 | 37, 34 | 14, 21 | 2, 0 | 31.9, 33.6 |
+| E17, consumo 0.18 | 7, 12 | 1, 1 | 9, 4 | 19.4, 20.9 |
+| E28, consumo 0.18 | 2, 4 | 0, 0 | 20, 22 | 11.0, 11.6 |
+
+Ningún mayor de 12 años murió de hambre. Del 75 al 89 % de los adultos estuvo, en promedio, por encima de su umbral de Energía. La comida del mundo sobró: se sacaron de 11 a 34 unidades al día contra una reposición máxima de 90 (45 en E28). Sin tecnología, con 0.18, la población va a la extinción porque casi no nacen bebés y los pocos niños mueren de hambre, no porque falte comida. Deducido, sin verificar: la caída de nacimientos viene de que la Seguridad, el Social y la Estima también se gastan 3.6 veces más rápido. Conclusión: 0.18 aplicado a todo `disminucion` no sirve como línea base. Propuesta: separar el gasto de Energía (calibrado a 60 días) del consumo de los otros tres satisfactores (que se quedaría en 0.05).
+
+### 20261126 (9) — Repaso del Listado, otros familiares como red, mundo plano, E31-E32 y la causa del colapso del piloto 11
+
+**Comentarios del usuario (textuales, los que deciden algo):**
+- Punto 7: "La pueden obtener de ambos: de parches y de otras personas."
+- Punto 9: "Se queda como está actualmente, sin límite, es el equivalente a los ultrarricos de la realidad. Documéntalo (no necesariamente en la tesis)"
+- Punto 12: "podemos modicarlo para que queden en lugares opuestos del toroide. Si no, mantenlo como cuadrícula plana en vez de que sea un "semi-toroide""
+- Puntos 22 y 23: "añadelo como escenario y elimina este pendiente"
+- Otros familiares en la Estima y en el término de familia: "Añadelo"
+- Separar el gasto de Energía: "No, porque implica añadir más constantes." y "El 0.18 aplica solo para la energía, el resto de los satisfactores debe disminuir en la proporcion que ya teníamos definida antes (5:4:3:2, creo)"
+- "Y si usamos gamma como exponente en vez de usarlo como producto?"
+
+**Punto 9, decisión documentada:** la protección por estar por encima de la referencia de tu grupo de edad no tiene tope, a propósito. Representa a los muy ricos: quien acumula mucho más que sus pares queda casi a salvo del riesgo relativo de morir.
+
+**Punto 7 (leído en el código):** un adulto que busca Energía ya evalúa juntos los parches renovables y a las personas con más de 20 de Energía, y va al que le conviene más. Lo que recibe de otra persona es una transferencia según el vínculo, no una compra (solo la Seguridad se compra). Sin cambio.
+
+**Simulador, interruptores nuevos (los dos True en la línea base):**
+- `OTROS_FAMILIARES_RED`: abuelo, tíos, primos, nietos y sobrinos (`_otros_familiares_vivos`) cuentan como red en la Estima de un encuentro y se suman en `_contar_familia_viva`, que alimenta el término de familia de muerte y reproducción y su referencia.
+- `MUNDO_PLANO`: la cuadrícula de Mesa era un toro (bordes unidos) para la densidad local, el umbral de hacinamiento y el paso al azar, pero el movimiento hacia un destino y las distancias eran planos. Con True nada cruza los bordes. La densidad de una celda cerca del borde se divide solo entre la parte de su ventana que cae dentro del mundo (en una esquina, 16 de 49 celdas).
+
+**Comprobado:** con los dos interruptores en False, 119 de 119 archivos idénticos a la copia del piloto 11 (4 corridas de 2 años, edades 12 y 55). Con todo encendido, un año de E1, E31 y E32 corre sin errores y los parámetros quedan registrados.
+
+**Lanzador y tabla:** E31 `EXTRACCION_COOPERATIVA=False` (punto 22) y E32 `DENSITY_SPEED_REDUCTION_MAX=1.0` (punto 23: E11 ya apagaba la resta de Seguridad y Social por hacinamiento, faltaba el freno a la velocidad). Total 4,247 corridas (comprobado con `--plan`, semillas únicas). Nota: la extracción cooperativa casi no ocurre al principio (1 vez en el primer año de la prueba) y en 20,000 días ocurre unas 5,700-9,600 veces (piloto 10).
+
+**Causa del colapso del piloto 11 (comprobado en `embudo_reproduccion` y en el código):** las personas sí ganan el sorteo de reproducción (186 veces en E17), pero el parto falla porque la dote no alcanza: el primer hijo necesita al menos 10 de Energía de dote, o sea 20 por encima del umbral. El excedente medio de los adultos fue 13.8-18.8 con 0.05, 11.5-14.8 en E1 con 0.18, 5.1-5.2 en E17 y 1.9-2.0 en E28. La comida del mundo sobraba, pero cada persona solo junta comida hasta poco más de su umbral. Corrige la explicación anterior (que culpaba al consumo de Seguridad, Social y Estima sin verificarlo).
+
+**Exponente de γ (medido en el piloto 10):** cada parche no renovable se vació unas 185-267 veces en 20,000 días y τ medio llegó a 2.2-2.8, así que γ por vaciado vale en promedio unos 0.004. Con τ ← τ^(1+γ), como τ empieza en 1, se quedaría en 1 para siempre. Con la base 10 por era, el costo llegaría a 10^200.
+
+**Punto 16 (comprobado en una semilla, edad 12):** al menos 52 de los 100 fundadores empiezan con edad 0. La reasignación de padres arregló las edades de los padres, no esta estructura de edades.
+
+### 20261126 (10) — Consumo 0.18 en proporción 5:4:3:2, sin reproducibilidad, E17 en las largas y carpeta nueva del lote
+
+**Comentarios del usuario (textuales):**
+- Regla del hambre: "Deben disminuir en la proporción de la pirámide de maslow: las necesidades fisiológicas ocupan 5 unidades mientras que las de seguridad ocupan 4 unidades y así sucesivamente. En esa misma proporción debe disminuir por metabolismo los niveles de los satisfactores respecto del valor de "disminución""
+- Corridas largas con E17: "De acuerdo"
+- Elección de ruta: "la alternativa es multiplicar la cantidad de cada satisfactor utilizando las proporciones de la pirámide, así todo quedaría en unidades de energía"
+- Toroide: "En la tesis dice "toroidal", considera su revisión en los pendientes"
+- Interruptores: "no me parece neceario un interruptor, el mundo debe ser plano" y "esto es para todos los escenarios, no necesitamos un interruptor, dejalo para ya no moverle al código"
+- Edades iniciales: "Acabo de pensar que quizá la mediana es más correcta que la media en éste punto. Qué piensas?"
+- Reproducibilidad: "no, quita estos, cada vez que corres un piloto salen exactamente los mismos datos, no tiene sentido añadir las de reproducibilidad"
+- P6: "Entonces, borra el pendiente de la correción del simulador y anota el pendiente de la reescritura"
+
+**Lanzador (`OFAT_lanzador_1547.py`):**
+- Línea base con `disminucion=0.18`. Energía baja 0.18 al día y, por la escala de la pirámide ya existente (κ = 10), Seguridad 0.144, Social 0.108 y Estima 0.072: proporción 5:4:3:2. Es la configuración del piloto 11.
+- E30 pasa a `disminucion=0.05` (el consumo anterior).
+- Corridas largas: E1, E7 y E17, 10 cada uno (30).
+- Se quita el bloque D de reproducibilidad (42 corridas).
+- Total 4,215 (comprobado con `--plan`, semillas únicas).
+- Carpeta de salida nueva `resultados_simulacion/20_OFAT_lote_nuevo`. El lanzador apuntaba todavía a la carpeta 06 del lote anterior y, como la reanudación omite toda carpeta con `resultado.json`, se habría saltado corridas que existieran ahí.
+- Los interruptores `OTROS_FAMILIARES_RED` y `MUNDO_PLANO` se quedan en el código (True en todos los escenarios) para no mover más el código.
+
+**Por qué el paquete de renovables no da excedente para la dote (leído en el código):** una persona solo sale a buscar Energía cuando está por debajo de su umbral (o ahorra para comprar Seguridad). Cada extracción le da un paquete de hasta `energiaminima` = 10 unidades por T. Con T = 1 (E17), llega a lo mucho unos 10 por encima del umbral, menos lo que gasta caminando, y el primer hijo necesita 20. Con tecnología (T > 1) el paquete rinde 10·T y sí alcanza.
+
+### 20261127 (1) — Cuatro cambios de la línea base: ahorro para el parto, edades simétricas, ruta en equivalentes de Energía y tecnología que gasta Seguridad
+
+**Comentarios del usuario (textuales):**
+- "1. La dote sin tecnología. Probemos, me parece que debe ser parte de la línea base, pues implicaría dos modificaciones para un solo escenario."
+- "2. De acuerdo." (edades iniciales simétricas)
+- "3. De acuerdo." (ruta en equivalentes de Energía)
+- "4. (c) Recomendada: que usar tecnología gaste Seguridad."
+
+**Simulador (`20261015_MaslowSimulacion_optimizado.py`), sin interruptores nuevos (son línea base en todos los escenarios):**
+1. **Ahorro para el parto.** Si gana el sorteo de reproducción y la dote no alcanza, el agente enciende `_ahorro_parto`. Mientras esté encendido y su Energía sea menor que umbral + (hijos + 2) × `energiaminima` (lo que pide la dote del siguiente hijo), su necesidad activa es Energía (`_meta_energia_parto`, antes del bloque de Seguridad en `_identificar_necesidad_activa`), y en extracción por unidad el déficit se mide contra esa meta. Se apaga al poder pagar, al nacer el hijo o al salir de la edad reproductiva (55 años) o del cupo de crías. Misma lógica que el ahorro dirigido de Seguridad; sin constante nueva. Contador `model._ahorro_parto_ticks`.
+2. **Edades iniciales.** `generar_edades_ajustadas` sortea de forma pareja entre objetivo − a y objetivo + a, con a = min(objetivo, 99 − objetivo): 0-24 (12), 0-67 (33.5), 11-99 (55). Media = mediana. Antes: 0-99 desplazado y recortado en 0, con unos 52 de 100 fundadores en edad 0 para el objetivo 12.
+3. **Elección de ruta, etapa 2.** Ganancia neta en equivalentes de Energía: peso × beneficio absoluto del destino + recursos del trayecto (renovables × 1, no renovables × 0.08κ) − costo del camino (cada satisfactor gastado × su peso). Pesos de la pirámide: Energía 1, Seguridad 0.08κ, Social 0.06κ, Estima 0.04κ (con κ = 10, 5:4:3:2). La etapa 1 (cociente beneficio ÷ costo) solo preselecciona los 3 finalistas. La rama de Seguridad por costo total (`ELECCION_COSTO_TOTAL`) no cambia.
+4. **Tecnología que gasta Seguridad.** `_T_usable()`: extraer renovable con tecnología t cuesta t − 1 unidades de Seguridad propia; quien no tiene esa Seguridad usa t = 1 + su Seguridad. La extracción cooperativa del mismo día usa la t ya pagada (`_t_ultimo`), sin cobrar otra vez. El beneficio de un parche renovable en la elección de destino descuenta ese costo (× 0.08κ). Contador `model._seguridad_por_tecnologia`. E17 (T = 1) no paga nada.
+
+Copia del simulador anterior a estos cambios en el scratchpad de la sesión (`sim_antes_20261127.py`). Compila. Carpeta del lote renombrada a `20_OFAT_lote_nuevo` para no repetir el número del piloto 12 (`12_piloto_cambios_listado`).
+
+**Piloto 12 (`resultados_simulacion/12_piloto_cambios_listado`, 8 de 8 corridas válidas, 10 años, consumo 0.18; mismas semillas que el piloto 11).** Comprobado:
+
+| Brazo | Población final (P11 → P12) | Nacimientos (P11 → P12) | Muertes por hambre (P11 → P12) |
+|---|---|---|---|
+| E1 edad 12 | 37, 34 → 40, 26 | 14, 21 → 37, 32 | 2, 0 → 3, 5 |
+| E17 edad 12 | 7, 12 → 25, 28 | 1, 1 → 9, 5 | 9, 4 → 9, 4 |
+| E28 edad 12 | 2, 4 → 0, 4 | 0, 0 → 1, 2 | 20, 22 → 65, 60 |
+| E1 edad 55 (nuevo) | 13, 14 | 24, 27 | 11, 16 |
+
+- Los nacimientos suben en todos los brazos: el ahorro para el parto funciona.
+- En E28 (mitad de renovables, sin tecnología) ahora mueren de hambre adultos jóvenes (34 por corrida, de 12 a 25 años) y la Seguridad mediana de los adultos es 0. En el piloto 11 morían solo bebés, porque la mitad de los fundadores empezaba en edad 0. Hay escasez real.
+- En E1 con edad 55, los que mueren de hambre son sobre todo viejos (mediana de unos 85 años).
+- Los cuatro cambios se probaron juntos: no se puede atribuir cada efecto a un cambio.
+- T medio a los 10 años en E1: 3.6-3.8 (piloto 11: 2.6-2.8). En 10 años el costo en Seguridad no frenó a T.
+
+**Piloto 13** (`13_piloto_20000_cambios_listado`): E1 y E17, edad 12, réplicas 91 y 92, 20,000 días, para ver el freno a la tecnología a largo plazo. Lanzado el 27 nov. Carpeta del lote renombrada a `20_OFAT_lote_nuevo`.
+
+### 20261127 (2) — Pilotos 13 a 16: la línea base con 0.18 en proporción 5:4:3:2 se extingue en 30-45 años
+
+**Piloto 13** (E1 y E17, edad 12, 20,000 días, réplicas 91 y 92). Comprobado: las 4 corridas se extinguen (población final 0). Población a los 10 años: 25-33. Casi sin muertes de hambre (1-5 por corrida); mueren por la probabilidad de muerte, adultos de 25 a 40 años. En 10 años solo 32-34 de unos 300 sorteos ganados terminaron en parto en E1 (8-9 en E17).
+
+**Corrección del ahorro para el parto** (causa encontrada al leer el código): el ahorro se apagaba al alcanzar la meta y el excedente se gastaba antes del siguiente sorteo ganado. Ahora se apaga solo al nacer el hijo o al salir de la edad reproductiva.
+
+**Piloto 14** (atribución, E1, 20,000 días). Código de antes de los cuatro cambios con 0.18: 25-28 personas a los 10 años y solo 5-9 nacimientos; al final 1 y 32. Código nuevo con 0.05: la población crece (86-103 hacia el año 13). Conclusión: lo que despuebla es el consumo 0.18 en proporción 5:4:3:2, no los cuatro cambios.
+
+**Piloto 15** (piloto 13 repetido con el ahorro corregido). Los partos en 10 años suben (E1 71-80, E17 35-40), pero las 4 corridas se extinguen igual, entre los días 10,400 y 16,890 (28 a 46 años).
+
+**Piloto 16** (diagnóstico, 10 años): Energía 0.18 y Seguridad, Social y Estima como antes (0.04, 0.03, 0.02, escala de la pirámide 2.78). A los 10 años E1 tiene 50 personas (contra 27-28 en el piloto 15) y E17 36-46 (contra 12-13), con menos muertes (104-118 contra 123-153) y más muertes de hambre en E17 (29-39). El desgaste rápido de Seguridad, Social y Estima explica buena parte de la despoblación. Ese desgaste no está calibrado con ningún dato: solo la Energía lo está.
+
+Nota: en la ruta, los pesos de la pirámide salen hoy de la escala κ (0.08κ, 0.06κ, 0.04κ). Si κ cambia, habría que fijarlos en 0.8, 0.6 y 0.4 para que sigan siendo 5:4:3:2.
+
+### 20261127 (3) — Trabajo futuro decidido, herencia de umbrales (E33) y la regla del consumo queda en 0.18 proporcional
+
+**Comentarios del usuario (textuales):**
+- "1. Cultivo de parches renovables. Recomendación aceptada." (trabajo futuro, con la justificación corregida)
+- "2. Sustitución tecnológica de los recursos no renovables. De facto es lo que ya tenemos al rellenarse los parches con recursos no renovables de mayor costo. Quitemos este punto."
+- "3. Herencia de umbrales de padres a hijos. Uffffffff! Sí. No le veo problema, simplemente se copia el umbral del padre al hijo sin variación y listo. El ahorro para parto, cuando aplique, debiera considerar esos nuevos umbrales. Esto sí debiera tener un interruptor que esté encendido para la línea base."
+- "4. Se queda para trabajo futuro." (geografía) y "5. Se queda para trabajo futuro." (datos reales)
+- "Supervivencia a largo plazo, la corremos al final de los lotes con el código congelado de la línea base mientras trabajo en la redacción de la tesis."
+- "regla del consumo diario, el 0.18 de energía debe aplicarse al resto de los satisfactores en la proporción piramidal, cómo cambia ésto el comportamiento de la simulación?"
+
+**Regla del consumo:** se queda como está (0.18 de Energía; 0.144, 0.108 y 0.072 de los otros tres, κ = 10). Los pesos de la ruta (0.8, 0.6, 0.4) siguen saliendo de κ = 10 sin cambio.
+
+**Mecanismo medido (pilotos 15 y 16, E1, años 1 a 10):** con 0.18 en los cuatro, cada persona gasta 0.378 de Energía al día en conseguir Seguridad, contra 0.106 con 0.18 solo en Energía (3.6 veces más). El término de Seguridad de la fórmula de muerte (logaritmo de la Seguridad propia entre la de referencia) promedia −1.82 contra −0.68, y los de Social y Estima bajan de 1.33 a 0.65 y de 1.41 a 0.99. Resultado: más muertes por la probabilidad de muerte, menos Energía libre para la dote y extinción en 28 a 46 años sin hambre.
+
+**Simulador:** `HERENCIA_UMBRALES` (True en la línea base). Al nacer, el hijo copia los cuatro umbrales actuales del progenitor que lo pare, sin variación, y se recalcula su estado de cruces de umbral. El ahorro para el parto usa el umbral de Energía propio de cada quien, así que el de un hijo ya es el heredado. E33 la apaga. Lanzador: bloque L, total 4,350 (comprobado con `--plan`, semillas únicas).
+
+**Piloto 17** (`17_piloto_herencia_umbrales`, 10 años, edad 12, réplicas 91 y 92; 6 de 6 válidas). E1 (con herencia): población final 21 y 24, nacimientos 64 y 74, umbral de Energía medio final 26.6-27.0. E33 (sin herencia): 33 y 26, 85 y 82, 24.2. E17: 8 y 9. La herencia sube los umbrales y baja un poco los nacimientos y la población a 10 años.
+
+**Piloto 14 terminado (brazo código nuevo con 0.05, sin herencia de umbrales, 20,000 días).** Comprobado: la población sobrevive los 55 años. Final 68 y 78, máximo 185 y 208, 471 y 499 nacimientos, 37 y 41 muertes de hambre. Población cada 10 años: 70, 92, 135, 130, 93 y 85, 120, 192, 135, 83 (sube unos 30 años y luego baja). T medio final 12.8 y 11.5: el costo en Seguridad no impidió que la tecnología creciera. Confirma que la extinción de los pilotos 13 y 15 viene del consumo 0.18 proporcional y no de los cuatro cambios.
+
+### 20261127 (4) — Brazos de amistad E34 y E35, gracia fija de 365 días y piloto 18
+
+**Comentarios del usuario (textuales):**
+- "Abunda sobre 3. Amistad"
+- "Los dos escenarios propuestos: sí a todo"
+
+**Escenarios nuevos (bloque M del lanzador, 270 corridas; total 4,620, comprobado con `--plan`, semillas únicas):**
+- E34: `AMISTAD_OLVIDO_TIPO="fijo"`. La amistad se pierde tras 365 días sin reencuentro, en vez de por el percentil 10 de la frecuencia de contacto de la población.
+- E35: `CUPO_AMISTAD_ACTIVO=False`. Sin límite de amigos (Dunbar por deciles de contactos); las amistades solo se pierden por olvido.
+Con E23 (formación con umbral fijo) quedan probados como brazos experimentales los tres criterios de la amistad que la tesis tenía como trabajo futuro.
+
+**Simulador:** periodo de gracia de la amistad fijo en 365 días (`AMISTAD_GRACIA_TICKS=365`, `AMISTAD_GRACIA_FRAC=0.0`). Antes era max(90, 0.10 × MAX_TICKS): 365 días en las corridas de 10 años y 2,000 en las de 20,000 días, de modo que la misma regla actuaba distinto según la duración de la corrida. Los valores por omisión de `__init__` leen ahora `DEFAULT_PARAMS`.
+
+**Piloto 18** (`18_piloto_amistad`, 10 años, edad 12, réplicas 91 y 92; 6 de 6 válidas):
+- E1 sale idéntico byte a byte al E1 del piloto 17 (`datos_simulacion` igual en las dos semillas): el cambio de la gracia no mueve las corridas de 10 años, como se esperaba. Los parámetros registrados muestran gracia 365 y fracción 0.
+- E1: población final 21 y 24, nacimientos 64 y 74; mediana de amigos de los adultos entre 8 y 12 a lo largo de la corrida.
+- E34: población 28 y 26, nacimientos 75 y 72; mediana de amigos de los adultos sube hasta 20-24 entre los años 3 y 5 y baja a 7.5-11 al final.
+- E35: población 17 y 23, nacimientos 61 y 71; mediana de amigos casi igual a E1 (8 a 12).
+- Lectura provisional (2 semillas, y semillas distintas por escenario): el número de amigos lo frena sobre todo el olvido, no el límite. Coincide con la prueba anterior de 4 años en la que el límite "no cambió nada".

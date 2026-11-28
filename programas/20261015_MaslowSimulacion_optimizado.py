@@ -959,8 +959,12 @@ DEFAULT_PARAMS = {
     # ======================================================================
     "CUPO_AMISTAD_ACTIVO": True,
     "CUPO_AMISTAD_DECILES": 10,
-    "AMISTAD_GRACIA_TICKS": 90,
-    "AMISTAD_GRACIA_FRAC": 0.10,
+    # 20261127 (decisión del usuario, "sí a todo"): gracia FIJA de 365 días en
+    #   todas las corridas. Antes era max(90, 0.10 * MAX_TICKS): 365 días en las
+    #   de 10 años pero 2,000 en las de 20,000 días, de modo que la misma regla
+    #   actuaba distinto según la duración. Con FRAC = 0 la gracia es el piso.
+    "AMISTAD_GRACIA_TICKS": 365,
+    "AMISTAD_GRACIA_FRAC": 0.0,
     "CUPO_RECORTE_POR_CICLO": 1,
     # ======================================================================
     # 20260721 FIX-W (interruptor de transmutación):
@@ -1068,6 +1072,12 @@ DEFAULT_PARAMS = {
     "PAQUETES_RENOVABLES": False,
     "METABOLISMO_CRECE": True,
     "REPOSICION_RENOVABLE_G": 1.0,
+    # 20261126 (usuario: "un escenario en que varie la cantidad inicial de renovables que se distribuyen entre los parches,
+    # que debe cruzarse con la tecnología apagada"). Multiplica el total de renovables que se reparte entre los parches
+    # (capacidad K de cada uno) Y la reposición máxima diaria g, para que la velocidad relativa de reposición (r0 = 4·g/K)
+    # no cambie: con la reposición logística, cambiar solo K no cambia cuánto se repone al día como máximo (g), solo el
+    # colchón inicial. 1.0 = sin cambio.
+    "RENOVABLES_FACTOR": 1.0,
     # 20261010 (decidido con el usuario): MERCADO_COSTO_LOCAL -- piso y techo del precio de venta de seguridad.
     #  - PISO (costo de producir del vendedor): costo MARGINAL del sistema: las q unidades más baratas
     #    (primero las del parche más barato; si éste no tiene stock suficiente, las del siguiente). El vendedor
@@ -1372,6 +1382,83 @@ DEFAULT_PARAMS = {
     # EXCLUSIVO de los agentes nacidos durante la corrida (is_setup_agent=False). No toca a
     # los fundadores. Valor 1.0 = misma dote que un fundador, sin ventaja ni desventaja.
     "STOCK_INICIAL_NACIDOS": 1.0,
+
+    # 20261124 (petición del usuario): dos interruptores nuevos, apagados por omisión.
+    #  - REGLA_PARTO: "original" (costo 10 x número de hijo, sin verificar pago) o "dote" (ecuación eq:dote de la
+    #    tesis: el hijo n recibe disponible / (n + 1) de Energía y Seguridad / (n + 1), y el progenitor pierde
+    #    exactamente eso; procede solo si la dote de Energía es >= energiaminima).
+    #  - TECNOLOGIA_AGENTE_FIJA: True = nadie adopta tecnología por ninguna vía y T_i se queda en 1. El factor tau de
+    #    los parches no renovables (el costo de extraer Seguridad) sigue creciendo.
+    "REGLA_PARTO": "original",
+    "TECNOLOGIA_AGENTE_FIJA": False,
+    # 20261125 (petición del usuario): TAU_PARCHES_FIJO: True = tau de cada parche no renovable se queda en 1 (el parche se
+    # rellena y sube de nivel igual, pero extraer Seguridad cuesta siempre C0 por unidad). Como T de un agente es el mayor
+    # tau que adoptó, tau fijo implica T = 1: la combinación "tau fijo y T creciente" no existe en el modelo.
+    "TAU_PARCHES_FIJO": False,
+    # 20261125 (petición del usuario): cinco interruptores más.
+    #  - VELOCIDAD_MODO: "infancia" (nuevo) = la velocidad baja desde los 12 años, 1/(1+NeedsGrowthFactor)^(días desde los 12),
+    #    piso 0.1; "vejez" = comportamiento anterior (desde los 65 años, decremento casi nulo).
+    #  - RULETA_RUSA_ACTIVA: False = no hay muerte extra a partir de los 100 años.
+    #  - REGALOS_MENORES_ACTIVOS: False = nadie regala Energía ni Seguridad a un menor de 12 años (buscada o en interact()).
+    #  - VINCULO_ACTIVO: False = el parentesco y la amistad no cambian cuánto se transfiere ni a quién se prefiere
+    #    (factor 0.1 para todos, multiplicadores 1.0). El signo de la Estima dentro de la red no cambia.
+    #  - TRANSMISION_TECNOLOGIA: canales por los que la tecnología pasa entre agentes ("descendencia,regalo,comercio";
+    #    "" = solo se adopta extrayendo uno mismo).
+    "VELOCIDAD_MODO": "infancia",
+    # 20261125 (petición del usuario): edad (años) desde la que empieza la baja de velocidad en el modo "infancia".
+    "VELOCIDAD_EDAD_INICIO": 33.5,
+    # 20261125 (decisión del usuario: "No uses piso, debe llegar a cero eventualmente"): piso de la velocidad en el modo
+    # "infancia". 0.0 = sin piso (la ley compuesta se acerca a cero sin tocarlo); 0.1 = piso anterior.
+    "VELOCIDAD_PISO": 0.0,
+    "RULETA_RUSA_ACTIVA": True,
+    "REGALOS_MENORES_ACTIVOS": True,
+    # 20261126 (usuario: "la asignación de hijos debe considerar la diferencia de edad, de modo que sea numéricamente
+    # factible que exista la relación padre - hijo, aunque cada padre tenga más de 2 hijos"; punto 8 de su Listado:
+    # padres al menos 15 años mayores que el hijo). "factible" = cada fundador menor de 12 recibe
+    # un padre entre los fundadores de PADRES_INICIALES_EDAD años con al menos PADRES_INICIALES_DIF_MIN años más que
+    # él (el de menos hijos asignados, empates al azar); "original" = regla anterior (cada fundador de 12 a 55 recibe
+    # 1 o 2 hijos al azar, sin mirar la diferencia de edad).
+    "PADRES_INICIALES_REGLA": "factible",
+    # 20261126 (usuario: "Los grupos de edad van entre los 12, 33.5 y 55, eso debe quedar en la tesis y en el código donde
+    # aplique"): la edad de los padres fundadores es la misma ventana reproductiva del resto del modelo, 12 a 55 años (ya no
+    # 15 a 50). Con la diferencia mínima de 15 años, en la práctica el padre más joven posible tiene 15.
+    "PADRES_INICIALES_EDAD": (12, 55),
+    "PADRES_INICIALES_DIF_MIN": 15,
+    # 20261126 (usuario: que los otros familiares "fueran incluidos entre hermanos y amigos" en la cascada de los
+    # menores de 12). True = escalón nuevo padre -> hermanos -> otros familiares (abuelo, tíos, primos) -> amigos ->
+    # resto; False = cascada anterior de cuatro escalones.
+    "CASCADA_OTROS_FAMILIARES": True,
+    # 20261126 (usuario: "familia, amigos y en el mismo nivel (lo que le convenga más) parches y extraños"). True = un
+    # menor de 12 que busca Energía o Seguridad va solo con la familia o los amigos mientras alguno pueda ayudarle; si
+    # nadie de ellos puede, compara en una sola lista los parches y los extraños y va al que más le conviene. False =
+    # regla del 13 ago: los parches compiten siempre con el primer escalón útil de la cascada.
+    "CASCADA_PARCHES_AL_FINAL": True,
+    # 20261126 (usuario, opción 1: los hermanos "deben tratarse distinto a los desconocidos"). True = en un encuentro,
+    # los hermanos cuentan como red para la Estima (sube para los dos, igual que padre, hijos y amigos). False = como
+    # desconocidos (sube o baja al azar).
+    "HERMANOS_RED_ESTIMA": True,
+    # 20261127 (decisión del usuario, punto "herencia de umbrales" del Listado): el hijo nace con los umbrales que tenga
+    # en ese momento el progenitor que lo pare (Energía, Seguridad, Social y Estima), sin variación: "simplemente se copia
+    # el umbral del padre al hijo sin variación y listo". True en la línea base; False = umbrales fijos al nacer
+    # (2 × energiaminima × 1, 0.8, 0.6, 0.4), la regla anterior (escenario E33).
+    "HERENCIA_UMBRALES": True,
+    # 20261126 (usuario: otros familiares en la Estima y en el término de familia, "Añadelo"). True = abuelo, tíos,
+    # primos, nietos y sobrinos (ver `_otros_familiares_vivos`) cuentan como red en la Estima de un encuentro y se suman
+    # al conteo de familiares vivos del término de familia de las fórmulas de muerte y reproducción (y a su referencia).
+    # False = solo padre, hijos y hermanos, como antes.
+    "OTROS_FAMILIARES_RED": True,
+    # 20261126 (usuario: "mantenlo como cuadrícula plana en vez de que sea un semi-toroide"). Antes la cuadrícula de Mesa
+    # era un toro (bordes unidos) para la densidad local, el umbral de hacinamiento y el paso al azar, pero el movimiento
+    # hacia un destino y las distancias eran planos. True = mundo plano en todo: nada cruza los bordes, y la densidad de una
+    # celda junto al borde se divide solo entre la parte de su ventana que cae dentro del mundo. False = como antes.
+    "MUNDO_PLANO": True,
+    "VINCULO_ACTIVO": True,
+    # 20261125 (decisión del usuario: "la línea base debiera ser el factor del vínculo emergente"): de dónde sale el factor
+    # de vínculo. "emergente" = 0.1 + 0.1 x (encuentros recientes con esa persona / encuentros con el contacto más
+    # frecuente), en la ventana de los últimos MAX_CONTACTOS encuentros; "parentesco" = 0.2 padre/hijo, 0.175 hermanos,
+    # 0.15 amigos, 0.1 los demás (regla anterior). VINCULO_ACTIVO=False equivale a "ninguno" (0.1 para todos).
+    "VINCULO_MODO": "emergente",
+    "TRANSMISION_TECNOLOGIA": "descendencia,regalo,comercio",
     # 20260810 FIX-Z (b) — evaluación de destino en dos etapas. Especificado
     # en HANDOFF_pendientes_20260729.md §4.2, nunca codificado. Consolidado
     # con lo reportado por tres sesiones distintas: preselección barata (ya
@@ -1528,10 +1615,11 @@ def merge_sim_files(sim_start_time, sim_ids):
         'factor_tecnologico',  # 20261010
         'adopciones_tecnologia',  # 20261010
         'agentes_por_nivel',  # 20261010
-        'agentes_foto',  # 20261010
+        'agentes_foto', 'partos_dote',  # 20261010
         'capacidad_carga',  # 20261010
         'diagnostico_cosecha',  # 20261014
         'parches_tipo',  # 20261014
+        'social_estima_relacion',  # 20261126
     ]
     print(f"\n{'='*60}")
     print("FASE 3 — FUSIONANDO ARCHIVOS POR SIMULACIÓN...")
@@ -1641,7 +1729,11 @@ def generar_edades_ajustadas(n_agentes, edad_objetivo, usar_cache=True,
         return EDADES_CACHE[cache_key].copy()
 
     # PASO 1: Generación aleatoria inicial (en años)
-    edades_años = [random.randint(0, 99) for _ in range(n_agentes)]
+    # 20261127 (decisión del usuario, punto 2 del Listado): reparto PAREJO Y SIMÉTRICO alrededor de la edad objetivo,
+    # de (objetivo - a) a (objetivo + a) con a = min(objetivo, 99 - objetivo); así media y mediana coinciden. Antes se
+    # sorteaba de 0 a 99 y se desplazaba hasta la media; con objetivo 12 quedaban unos 52 de 100 fundadores en edad 0.
+    _a = min(edad_objetivo, 99 - edad_objetivo)
+    edades_años = [random.uniform(edad_objetivo - _a, edad_objetivo + _a) for _ in range(n_agentes)]
 
     # PASO 2: Cálculo del desfase inicial
     promedio_actual = sum(edades_años) / n_agentes
@@ -2483,7 +2575,7 @@ def registrar_parches_transito_acumulativo(model, sim_id):
 def registrar_muerte_acumulativo(model, sim_id, agente_id, tick, edad_en_dias, causa, probabilidad_muerte=None):
     """OPTIMIZACIÓN FASE 1/2: buffer en RAM + archivo por-simulación"""
     archivo = f"muertes_S{sim_id:04d}_{model.sim_start_time}.csv"
-    _enc = "Simulacion_ID,Agente_ID,Tick,Edad_Dias,Edad_Anos,Causa,Probabilidad_Muerte"
+    _enc = "Simulacion_ID,Agente_ID,Tick,Edad_Dias,Edad_Anos,Causa,Probabilidad_Muerte,Velocidad"
 
     edad_anos = edad_en_dias / 365.0
 
@@ -2496,7 +2588,8 @@ def registrar_muerte_acumulativo(model, sim_id, agente_id, tick, edad_en_dias, c
         probabilidad_normalizada = 0.0
     probabilidad_normalizada = max(0.0, min(1.0, probabilidad_normalizada))
 
-    fila = f"{sim_id},{agente_id},{tick},{edad_en_dias},{edad_anos:.6f},{causa},{probabilidad_normalizada:.6f}"
+    _vel = agente._report_velocidad_ajustada() if agente is not None and hasattr(agente, '_report_velocidad_ajustada') else float('nan')
+    fila = f"{sim_id},{agente_id},{tick},{edad_en_dias},{edad_anos:.6f},{causa},{probabilidad_normalizada:.6f},{_vel:.6g}"
     _buf_fila(model, archivo, _enc, fila)
 
 # ======================================================================
@@ -2675,9 +2768,9 @@ def _combinar_banda_con_plana(banda, plana, ancho_dias):
     peso_muestra = n_banda / (n_banda + K_MUESTRA_SUAVIZADO)
     peso_ancho = ANCHO_REFERENCIA_DIAS / (ANCHO_REFERENCIA_DIAS + ancho_dias)
     peso = peso_muestra * peso_ancho
-    combinado = {'n': n_banda}
+    combinado = {'n': n_banda, 'n_plano': (plana or {}).get('n', 0)}
     for clave, valor_plano in plana.items():
-        if clave == 'n':
+        if clave in ('n', 'n_plano'):
             continue
         valor_banda = (banda or {}).get(clave, valor_plano)
         combinado[clave] = peso * valor_banda + (1 - peso) * valor_plano
@@ -2707,6 +2800,10 @@ _COETANEIDAD_MODOS = {
     # ninguna función/estructura nueva, ambos interruptores (combinación,
     # banda) ya eran independientes por diseño.
     'promedio_suavizadas': ('promedio', 'suave'),
+    # 20261125 (petición del usuario: "plantéalo como una nueva modalidad"): como promedio_suavizadas, pero cada una de
+    # las tres referencias pesa según cuántas personas tiene detrás su grupo completo (fundadores, población viva,
+    # generación de los padres), no un tercio cada una.
+    'ponderado_suavizadas': ('ponderado', 'suave'),
 }
 
 def registrar_exposicion_edad_acumulativo(model, sim_id):
@@ -3149,7 +3246,9 @@ def registrar_relacion_acumulativo(model, fuente, destino, tipo, sim_id):
     """Relaciones — OPTIMIZACIÓN FASE 1/2: buffer en RAM + archivo por-simulación"""
     archivo = f"relaciones_S{sim_id:04d}_{model.sim_start_time}.csv"
     _enc = "Simulacion_ID,Inicio,source,target,tipo,tick"
-    ordenados = sorted([fuente, destino])
+    # 20261126: en "padre" se respeta el orden (source = padre, target = hijo). Antes se ordenaba por número y
+    # las familias armadas el día 0 entre fundadores quedaban al revés en casi la mitad de los pares.
+    ordenados = [fuente, destino] if tipo == "padre" else sorted([fuente, destino])
     fila = f"{sim_id},{model.sim_start_time},{ordenados[0]},{ordenados[1]},{tipo},{model.schedule.steps}"
     _buf_fila(model, archivo, _enc, fila)
 
@@ -3160,7 +3259,7 @@ def registrar_relacion_acumulativo(model, fuente, destino, tipo, sim_id):
 
 class TurtleAgent(Agent):
     """An agent with Maslow's hierarchy of needs and resources."""
-    def __init__(self, unique_id, model, age, initial_resources=100, is_trader=False):
+    def __init__(self, unique_id, model, age, initial_resources=100, is_trader=False, es_fundador=False):
         # CORRECCIÓN MESA 3.x: Agent.__init__ ya no acepta (unique_id, model)
         if _MESA_MAJOR >= 3:
             super().__init__(model)
@@ -3235,6 +3334,10 @@ class TurtleAgent(Agent):
         self.metabolismo = getattr(model, 'disminucion', 0.05)
         self.n_cruces_umbral = 0
         self.ult_extraccion = 0.0   # 20261011: energía de su última extracción de renovable (costo de oportunidad)
+        # 20261127 (decisión del usuario, punto 1 del Listado): "ahorro para el parto". Se enciende cuando gana el
+        # sorteo de reproducción pero la dote no alcanza; mientras esté encendido, junta Energía hasta poder pagarla.
+        self._ahorro_parto = False
+        self._t_ultimo = 1.0        # 20261127: tecnología que usó en su última extracción de renovable
         self._evals = 0             # 20261011: veces que fue evaluado como vendedor candidato
         self._wins = 0              # ... y veces que fue elegido
         self.mu_recargo = 1.0       # recargo de demanda μ = 1 + victorias/evaluaciones
@@ -3266,7 +3369,9 @@ class TurtleAgent(Agent):
 
         # --- SATISFACTORES ---
         e_min = self.model.energiaminima
-        is_setup_agent = (age > 0)
+        # 20261124 (REV-1): antes era (age > 0), y los fundadores de edad 0 (hasta la mitad con edad
+        # inicial 12) contaban como nacidos durante la corrida.
+        is_setup_agent = es_fundador
 
         self.recursos = initial_resources
         self.satisfactores = {}
@@ -4235,6 +4340,10 @@ class TurtleAgent(Agent):
             if hermano and hermano.is_alive:
                 familia_viva += 1
 
+        # 20261126 (OTROS_FAMILIARES_RED): se suman abuelo, tíos, primos, nietos y sobrinos vivos
+        if getattr(self.model, 'otros_familiares_red', False):
+            familia_viva += len(self._otros_familiares_vivos())
+
         return familia_viva
 
     def _referencia_cohorte_anterior(self, semilla):
@@ -4358,10 +4467,22 @@ class TurtleAgent(Agent):
         combinacion, _ = _COETANEIDAD_MODOS.get(modo, ('comoda', None))
 
         referencias = []
+        pesos = []  # 20261125: personas detrás de cada referencia (solo los usa "ponderado")
+        _np = lambda d: d.get('n_plano', d.get('n', 0)) or 0
         if incluir_semilla:
-            referencias.append(ref_semilla.get(clave, 0.0))
-        referencias.append(ref_actual.get(clave, 0.0))
-        referencias.append(ref_cohorte.get(clave, 0.0))
+            referencias.append(ref_semilla.get(clave, 0.0)); pesos.append(_np(ref_semilla))
+        referencias.append(ref_actual.get(clave, 0.0)); pesos.append(_np(ref_actual))
+        # 20261124 (REV-4): para los fundadores la cohorte anterior cae en la semilla, que no tiene
+        # mediana_contactos_amigos; el 0.0 por omisión metía justo la referencia que incluir_semilla=False excluye.
+        if incluir_semilla or clave in ref_cohorte:
+            referencias.append(ref_cohorte.get(clave, 0.0)); pesos.append(_np(ref_cohorte))
+
+        if combinacion == 'ponderado':
+            logs = [log(max(PISO_LOG, (valor_propio + epsilon) / (ref + epsilon))) for ref in referencias]
+            w = sum(pesos)
+            if w <= 0:
+                return sum(logs) / len(logs)
+            return sum(p * x for p, x in zip(pesos, logs)) / w
 
         if combinacion in ('producto', 'promedio'):
             total = 0.0
@@ -4566,13 +4687,14 @@ class TurtleAgent(Agent):
 
         # CRECIMIENTO DE UMBRALES (con retardo)
         # Solo crece si EN EL TICK ANTERIOR ya estaba satisfecho
-        if self.recursos >= self.umbral_energia_personal:
+        # 20261124 (REV-6): el retardo solo se aplicaba a Estima; la tesis y este docstring lo declaran para los cuatro.
+        if self.energia_satisfecha_anterior and energia_satisfecha_ahora:
             self.umbral_energia_personal *= (1 + self.model.NeedsGrowthFactor)
 
-        if self.satisfactores["Security"] >= self.umbral_seguridad_personal:
+        if self.seguridad_satisfecha_anterior and seguridad_satisfecha_ahora:
             self.umbral_seguridad_personal *= (1 + self.model.NeedsGrowthFactor)
 
-        if self.satisfactores["Social"] >= self.umbral_social_personal:
+        if self.social_satisfecha_anterior and social_satisfecha_ahora:
             self.umbral_social_personal *= (1 + self.model.NeedsGrowthFactor)
 
         if self.estima_satisfecha_anterior and estima_satisfecha_ahora:
@@ -4613,6 +4735,12 @@ class TurtleAgent(Agent):
         self.is_alive = False
         # OPT-4: remover del diccionario para que no participe en calculos
         self.model._agentes_dict.pop(self.unique_id, None)
+        # 20261124 (REV-3): el muerto salía del diccionario pero seguía en la agenda y ocupando su celda
+        # (bloqueaba _move_randomly) y en la lista de vivos hasta el día siguiente.
+        self.model.schedule.remove(self)
+        if self.pos is not None:
+            self.model.grid.remove_agent(self)
+        self.model.marcar_cache_como_dirty()
 
         # 🆕 CORRECCIÓN: Registrar edad AL INICIO del tick (antes del incremento)
         # _run_contadores() ya incrementó la edad en +1, debemos restarlo
@@ -5432,7 +5560,7 @@ class TurtleAgent(Agent):
         # No depende de filtros de protección, autorrealización ni red social.
         # Representa mortalidad inevitable por edad extrema (senescencia terminal).
         # ======================================================================
-        if self.age >= (100 * 365) and random.random() < self.model.prob_ruleta:
+        if self.model.ruleta_rusa_activa and self.age >= (100 * 365) and random.random() < self.model.prob_ruleta:
             self._morir("ruleta rusa")
             return
 
@@ -5686,6 +5814,18 @@ class TurtleAgent(Agent):
         # Calcular nuevas crías ANTES de crear
         nuevas_crias = len(self.children) + 1
 
+        # 20261124: REGLA_PARTO = "dote" (ver DEFAULT_PARAMS)
+        dote_e = dote_s = None
+        if self.model.regla_parto == "dote":
+            disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
+            dote_e = disponible / (nuevas_crias + 1)
+            dote_s = max(0.0, self.satisfactores["Security"]) / (nuevas_crias + 1)
+            if dote_e < self.model.energiaminima:
+                self._ultima_causa_fallo_reproduccion = "dote_insuficiente"
+                self._ahorro_parto = True   # 20261127: ahorro para el parto
+                return False
+            self._ahorro_parto = False
+
         # Crear nuevo agente. El valor de `base_resources` es un placeholder: `TurtleAgent.__init__`
         # lo sobreescribe con la dote unificada (4 × factor_privilegio × e_min) multiplicada por
         # `model.stock_inicial_nacidos` (20261101, OFAT de dotación a recién nacidos) — igual que
@@ -5702,6 +5842,22 @@ class TurtleAgent(Agent):
         if new_agent is None:
             self._ultima_causa_fallo_reproduccion = "create_new_agent_devolvio_None"
             return False
+
+        if dote_e is not None:
+            antes_e, antes_s = self.recursos, self.satisfactores["Security"]
+            new_agent.recursos = dote_e
+            new_agent.satisfactores["Security"] = dote_s
+
+        # 20261127 (decisión del usuario): HERENCIA DE UMBRALES. El hijo copia los umbrales actuales del progenitor (ya
+        # crecidos por la escalada de necesidades), sin variación. El ahorro para el parto del hijo, cuando le toque,
+        # usará estos umbrales, porque su meta es su propio umbral de Energía + la dote.
+        if getattr(self.model, 'herencia_umbrales', False):
+            for _u in ('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal'):
+                setattr(new_agent, _u, getattr(self, _u))
+            new_agent._estado_umbrales = (new_agent.recursos >= new_agent.umbral_energia_personal,
+                                          new_agent.satisfactores["Security"] >= new_agent.umbral_seguridad_personal,
+                                          new_agent.satisfactores["Social"] >= new_agent.umbral_social_personal)
+            new_agent._estado_estima = new_agent.satisfactores["Esteem"] >= new_agent.umbral_estima_personal
 
         # Actualizar relaciones
         self.children.append(new_agent)
@@ -5733,10 +5889,21 @@ class TurtleAgent(Agent):
         costo_energia = nuevas_crias * self.model.energiaminima
 
         # 1. Energy: DESCUENTO progresivo
-        self.recursos = max(0.0, self.recursos - costo_energia)
+        if dote_e is None:
+            self.recursos = max(0.0, self.recursos - costo_energia)
+        else:
+            self.recursos -= dote_e
 
         # 2. Security: DESCUENTO progresivo
-        self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - costo_energia)
+        if dote_s is None:
+            self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - costo_energia)
+        else:
+            self.satisfactores["Security"] -= dote_s
+            _buf_fila(self.model, f"partos_dote_S{self.model.sim_id_actual:04d}_{self.model.sim_start_time}.csv",
+                      "Simulacion_ID,Tick,Padre,Orden,E_antes,Dote_E,E_despues,S_antes,Dote_S,S_despues,Hijo,Umbral_E",
+                      f"{self.model.sim_id_actual},{self.model.schedule.steps},{self.unique_id},{nuevas_crias},{antes_e:.6g},{dote_e:.6g},"
+                      f"{self.recursos:.6g},{antes_s:.6g},{dote_s:.6g},{self.satisfactores['Security']:.6g},{new_agent.unique_id},"
+                      f"{self.umbral_energia_personal:.6g}")
 
         # 3. Social: SUMA progresiva
         self.satisfactores["Social"] = self.satisfactores["Social"] + costo_energia
@@ -5747,7 +5914,7 @@ class TurtleAgent(Agent):
         self.model.registro_intercambios.append({
             "Inicio": self.model.sim_start_time, "Tick": self.model.schedule.steps,
             "Fuente": self.unique_id, "Destino": "reproduccion",
-            "Cantidad": -costo_energia,
+            "Cantidad": -(costo_energia if dote_e is None else dote_e),
         })
 
         # 20260801 FIX-AC (embudo de reproducción): confirma nacimiento efectivo.
@@ -6034,6 +6201,10 @@ class TurtleAgent(Agent):
 
         Retorna un factor entre 0.1 (lento) y 1.0 (normal).
         """
+        # 20261125 (petición del usuario): la baja empieza al terminar la infancia y crece con NeedsGrowthFactor, con la misma
+        # ley compuesta diaria que hace crecer los umbrales de las necesidades.
+        if self.model.velocidad_modo == "infancia":
+            return max(self.model.velocidad_piso, (1.0 + self.model.NeedsGrowthFactor) ** -max(0, self.age - self.model.velocidad_edad_inicio_dias))
         # Parámetros en días
         edad_dias = self.age
         UMBRAL_65_AÑOS_DIAS = 65 * 365
@@ -6194,6 +6365,10 @@ class TurtleAgent(Agent):
             factor = max(factor, 0.175)
         elif vecino in self.amigos:
             factor = max(factor, 0.15)
+        if not self.model.vinculo_activo:
+            factor = 0.1
+        elif self.model.vinculo_modo == "emergente":
+            factor = self._factor_vinculo(vecino)
 
         # 3. CÁLCULO DE ENERGÍA A PASAR
         deficit_energy = max(0.0, vecino.umbral_energia_personal - vecino.recursos)
@@ -6238,6 +6413,10 @@ class TurtleAgent(Agent):
         # igual, gated por `energia_a_pasar > 0` — eso sí depende
         # legítimamente de que haya Energy real que mover.
         # ======================================================================
+        # 20261126 (usuario: medir Social y Estima por relación, "quizá nos permita identificar la emergencia (de
+        # existir) de liderazgos"): se guardan los valores previos para anotar cuánto ganó cada uno por el otro.
+        _s0_self, _s0_vec = self.satisfactores["Social"], vecino.satisfactores["Social"]
+        _e0_self, _e0_vec = self.satisfactores["Esteem"], vecino.satisfactores["Esteem"]
         self.satisfactores["Social"] = min(100.0, self.satisfactores["Social"] + (factor * 10))
         vecino.satisfactores["Social"] = min(100.0, vecino.satisfactores["Social"] + (factor * 10))
 
@@ -6245,6 +6424,13 @@ class TurtleAgent(Agent):
             es_red = ((vecino in self.amigos) or (self in vecino.amigos) or
                       (vecino.parent == self) or (self.parent == vecino) or
                       (vecino in self.children) or (self in vecino.children))
+            # 20261126 (HERMANOS_RED_ESTIMA): hermanos = mismo padre, o registrados como hermanos
+            if not es_red and getattr(self.model, 'hermanos_red_estima', False):
+                es_red = ((self.parent is not None and vecino.parent is self.parent)
+                          or (vecino.unique_id in self.hermanos))
+            # 20261126 (OTROS_FAMILIARES_RED): abuelo, tíos, primos, nietos y sobrinos también son red
+            if not es_red and getattr(self.model, 'otros_familiares_red', False):
+                es_red = any(o is vecino for o in self._otros_familiares_vivos())
 
             if es_red:
                 signo_esteem_self = 1
@@ -6273,6 +6459,11 @@ class TurtleAgent(Agent):
                 _dbg_e[f'{clave}_pos'] += 1
 
         self.model.total_intercambios_altruistas += 1
+        # 20261126: registro de solo escritura (no usa azar ni cambia estados) de lo ganado por cada uno gracias al otro
+        self.model._anotar_social_estima(self, vecino, self.satisfactores["Social"] - _s0_self,
+                                         self.satisfactores["Esteem"] - _e0_self)
+        self.model._anotar_social_estima(vecino, self, vecino.satisfactores["Social"] - _s0_vec,
+                                         vecino.satisfactores["Esteem"] - _e0_vec)
 
         self.actuo_este_tick = True
         if hasattr(vecino, 'actuo_este_tick'):
@@ -6294,7 +6485,7 @@ class TurtleAgent(Agent):
         # completas — la condición de Security nunca coincidía con que
         # ADEMÁS hubiera Energy de sobra en la misma llamada).
         # ======================================================================
-        if vecino.age < (12 * 365):
+        if vecino.age < (12 * 365) and self.model.regalos_menores_activos:
             self.model._dbg_vecino_menor_en_interact = getattr(self.model, '_dbg_vecino_menor_en_interact', 0) + 1
             _deficit_security = max(0.0, vecino.umbral_seguridad_personal - vecino.satisfactores["Security"])
             _superavit_security = max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal)
@@ -6371,6 +6562,9 @@ class TurtleAgent(Agent):
             if _rechazo_techo:
                 self.model._mercado_acum['rechazos_techo'] += 1
             _energia_normal = energia_a_pasar  # sin atribución a KillSwitch en la compra de seguridad
+        elif vecino.age < (12 * 365) and not self.model.regalos_menores_activos:
+            energia_a_pasar = 0.0  # 20261125: sin regalos de Energía a menores
+            _energia_normal = 0.0
 
         if energia_a_pasar > 0:
             # 4. TRANSFERENCIA Y REGISTRO
@@ -6636,10 +6830,34 @@ class TurtleAgent(Agent):
                 int((self._presupuesto_energia_compra() - self.model.disminucion) / precio + 1e-9))
         return max(0, q)
 
+    def _conteo_contactos(self):
+        """20261125: (versión, conteo por agente, máximo) de la ventana de contactos; se recalcula solo si cambió."""
+        v = (getattr(self, '_ver_contactos', 0), len(self.contactos))
+        c = getattr(self, '_cache_conteo_contactos', None)
+        if c is None or c[0] != v:
+            cnt = Counter(self.contactos)
+            c = self._cache_conteo_contactos = (v, cnt, max(cnt.values()) if cnt else 0)
+        return c
+
+    def _mult_vinculo(self, otro, constante):
+        """20261125: multiplicador de vínculo al elegir destino. parentesco = la constante de siempre (2.0/1.75/1.5, o 1.0
+        para los demás); ninguno = 1.0; emergente = 10 x factor de vínculo (1.0 a 2.0, misma razón que en interact())."""
+        modo = self.model.vinculo_modo
+        if modo == "parentesco":
+            return constante
+        if modo == "ninguno":
+            return 1.0
+        return 10.0 * self._factor_vinculo(otro)
+
     def _factor_vinculo(self, otro):
         """20261005: el mismo factor de vínculo que usa `interact()` (0.2 padre/hijo,
         0.175 hermanos, 0.15 amigos, 0.1 los demás)."""
         factor = 0.1
+        if not self.model.vinculo_activo:
+            return factor
+        if self.model.vinculo_modo == "emergente":
+            _, cnt, mx = self._conteo_contactos()
+            return 0.1 + 0.1 * cnt.get(otro.unique_id, 0) / mx if mx > 0 else 0.1
         if (otro.parent and otro.parent.unique_id == self.unique_id) or (
                 self.parent and self.parent.unique_id == otro.unique_id):
             factor = 0.2
@@ -6659,6 +6877,8 @@ class TurtleAgent(Agent):
         gasto fijo de recepción (0.05) y el donador gana el bono de Social y
         Estima por donar a un menor (`_bonificar_donador_por_menor`).
         """
+        if not self.model.regalos_menores_activos:
+            return 0.0
         factor = self._factor_vinculo(donador)
         regalada = min(factor * self.model.energiaminima, donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
@@ -6683,6 +6903,8 @@ class TurtleAgent(Agent):
         al menor para su umbral. Paga el gasto fijo de recepción; el donador gana
         Social y Estima por donar a un menor.
         """
+        if not self.model.regalos_menores_activos:
+            return 0.0
         factor = self._factor_vinculo(donador)
         if getattr(self.model, 'KillSwitch', False):
             sobrante = max(0.0, donador.recursos)
@@ -6760,8 +6982,9 @@ class TurtleAgent(Agent):
             return 0.0
         if not getattr(self.model, 'renovable_por_unidad', False):
             return float(tope)
-        deficit = self.umbral_energia_personal - self.recursos
-        n = int(ceil(deficit / self._T() - 1e-9)) if deficit > 0 else 1
+        _meta = self._meta_energia_parto()   # 20261127: con ahorro para el parto, el déficit es contra la dote
+        deficit = (self.umbral_energia_personal if _meta is None else _meta) - self.recursos
+        n = int(ceil(deficit / self._T_usable() - 1e-9)) if deficit > 0 else 1
         return float(max(1, min(tope, n)))
 
     def _T(self):
@@ -6773,6 +6996,10 @@ class TurtleAgent(Agent):
         20261010 (decidido con el usuario): el agente adquiere un nivel tecnológico (nunca baja). Se
         registra la adopción (`adopciones_tecnologia_S*.csv`) cuando sube su nivel entero.
         """
+        if self.model.tecnologia_agente_fija:
+            return
+        if canal != "extraccion" and canal not in self.model.transmision_tecnologia:
+            return
         subio_nivel = nivel > self.nivel_tec
         if factor > self.tec_factor:
             self.tec_factor = factor
@@ -6833,6 +7060,37 @@ class TurtleAgent(Agent):
             self.satisfactores["Esteem"] = min(100.0, self.satisfactores["Esteem"] + ganancia)
             m_._estima_cruces['eventos'] += 1
             m_._estima_cruces['cantidad'] += ganancia
+
+    def _meta_energia_parto(self):
+        """
+        20261127 (decisión del usuario, punto 1 del Listado): Energía que necesita para pagar la dote del siguiente hijo
+        (regla "dote": excedente / (n + 1) >= energiaminima, con n = hijos que tendría). None si no está ahorrando.
+        """
+        if not self._ahorro_parto:
+            return None
+        if self.model.regla_parto != "dote" or self.age > 55 * 365 or (
+                self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias):
+            self._ahorro_parto = False
+            return None
+        base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
+        meta = base + (len(self.children) + 2) * self.model.energiaminima
+        # 20261127 (corrección tras el piloto 13): el ahorro NO se apaga al alcanzar la meta, sino al nacer el hijo
+        # (o al salir de la edad reproductiva). Si se apagaba al alcanzarla, el excedente se gastaba (metabolismo,
+        # compra de Seguridad) antes del siguiente sorteo ganado y la dote volvía a fallar: en 10 años de E1 solo
+        # 32-34 de unos 300 sorteos ganados terminaron en parto. Con la meta alcanzada la necesidad no es Energía
+        # (quien llama compara recursos < meta); si baja de la meta, vuelve a juntar.
+        return meta
+
+    def _T_usable(self):
+        """
+        20261127 (decisión del usuario, punto 4 del Listado, opción c): usar tecnología gasta Seguridad, como el
+        invernadero que necesita que se le meta algo para producir más. Extraer con tecnología t cuesta t - 1 unidades de
+        Seguridad propia; quien no tiene esa Seguridad usa solo la tecnología que puede pagar (t = 1 + su Seguridad).
+        """
+        T = self._T()
+        if T <= 1.0:
+            return T
+        return min(T, 1.0 + max(0.0, self.satisfactores["Security"]))
 
     def _meta_energia_ahorro(self):
         """
@@ -6921,7 +7179,7 @@ class TurtleAgent(Agent):
     # 🆕 MÉTODOS NUEVOS PARA EL MOTOR DE BÚSQUEDA DE NETLOGO - CORREGIDOS
     # ======================================================================
 
-    def _identificar_necesidad_activa(self):
+    def _identificar_necesidad_activa(self, contar=True):
         """
         Identifica la primera necesidad insatisfecha según el orden jerárquico.
         Orden: Energy → Security → Social → Esteem
@@ -6944,7 +7202,16 @@ class TurtleAgent(Agent):
 
         # 1. Energy - verificar si está por debajo del umbral
         if self.recursos < self.umbral_energia_personal:
-            self.model._dbg_necesidad_activa["Energy"] += 1
+            if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+            return "Energy"
+
+        # 20261127 (decisión del usuario, punto 1): AHORRO PARA EL PARTO. Quien ganó el sorteo de reproducción y no pudo
+        # pagar la dote sigue juntando Energía hasta tener la dote del siguiente hijo (misma lógica que el ahorro
+        # dirigido de Seguridad; sin constante nueva). Se apaga al salir de la edad reproductiva.
+        _meta_parto = self._meta_energia_parto()
+        if _meta_parto is not None and self.recursos < _meta_parto:
+            if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+            if contar: self.model._ahorro_parto_ticks = getattr(self.model, '_ahorro_parto_ticks', 0) + 1
             return "Energy"
 
         # 2. Security - solo evaluar si Energy está satisfecha
@@ -6957,24 +7224,24 @@ class TurtleAgent(Agent):
             # seguridad cuando puede pagar; no se contrapone con seguir buscando
             # ambas (en el camino recoge lo que encuentre).
             if self._puede_transar() and self.recursos < self._meta_energia_ahorro():
-                self.model._dbg_necesidad_activa["Energy"] += 1
-                self.model._ahorro_dirigido_ticks = getattr(self.model, '_ahorro_dirigido_ticks', 0) + 1
+                if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+                if contar: self.model._ahorro_dirigido_ticks = getattr(self.model, '_ahorro_dirigido_ticks', 0) + 1
                 return "Energy"
-            self.model._dbg_necesidad_activa["Security"] += 1
+            if contar: self.model._dbg_necesidad_activa["Security"] += 1
             return "Security"
 
         # 3. Social - solo evaluar si Energy y Security están satisfechas
         if self.satisfactores["Social"] < self.umbral_social_personal:
-            self.model._dbg_necesidad_activa["Social"] += 1
+            if contar: self.model._dbg_necesidad_activa["Social"] += 1
             return "Social"
 
         # 4. Esteem - solo evaluar si Energy, Security y Social están satisfechas
         if self.satisfactores["Esteem"] < self.umbral_estima_personal:
-            self.model._dbg_necesidad_activa["Esteem"] += 1
+            if contar: self.model._dbg_necesidad_activa["Esteem"] += 1
             return "Esteem"
 
         # Todas las necesidades están satisfechas
-        self.model._dbg_necesidad_activa["None"] += 1
+        if contar: self.model._dbg_necesidad_activa["None"] += 1
         return None
 
     def _obtener_niveles_cascada_menor(self):
@@ -6992,11 +7259,54 @@ class TurtleAgent(Agent):
             hermano = _get_agent_by_id(self.model.schedule, hermano_id)
             if hermano and hermano.is_alive:
                 hermanos.append(hermano)
-        amigos = [a for a in self.amigos if getattr(a, 'is_alive', False)]
-        ids_excluidos = {a.unique_id for a in (padres + hermanos + amigos)}
+        # 20261126 (CASCADA_OTROS_FAMILIARES): escalón de otros familiares entre hermanos y amigos. Quien ya está en un
+        # escalón anterior no se repite en los siguientes.
+        otros_fam = self._otros_familiares_vivos() if getattr(self.model, 'cascada_otros_familiares', False) else []
+        ya = {a.unique_id for a in (padres + hermanos)}
+        otros_fam = [a for a in otros_fam if a.unique_id not in ya]
+        ya |= {a.unique_id for a in otros_fam}
+        amigos = [a for a in self.amigos if getattr(a, 'is_alive', False) and a.unique_id not in ya]
+        ids_excluidos = ya | {a.unique_id for a in amigos}
         ids_excluidos.add(self.unique_id)
         extranos = [a for a in self.model.get_agentes_vivos() if a.unique_id not in ids_excluidos]
+        if getattr(self.model, 'cascada_otros_familiares', False):
+            return [padres, hermanos, otros_fam, amigos, extranos]
         return [padres, hermanos, amigos, extranos]
+
+    def _otros_familiares_vivos(self):
+        """20261126: familiares vivos que no son padre, hijo ni hermano. Como cada persona tiene un solo padre, la
+        familia es un árbol: abuelo (padre del padre), tíos (los otros hijos del abuelo y los hermanos registrados del
+        padre), primos (hijos de los tíos), nietos (hijos de los hijos) y sobrinos (hijos de los hermanos)."""
+        vivos = {}
+
+        def _add(a):
+            if a is not None and a is not self and getattr(a, 'is_alive', False):
+                vivos[a.unique_id] = a
+
+        p = self.parent
+        tios = []
+        if p is not None:
+            abuelo = p.parent
+            _add(abuelo)
+            if abuelo is not None:
+                tios.extend(c for c in abuelo.children if c is not p)
+            for hid in getattr(p, 'hermanos', []):
+                h = _get_agent_by_id(self.model.schedule, hid)
+                if h is not None and h is not p and h not in tios:
+                    tios.append(h)
+        for t in tios:
+            _add(t)
+            for primo in t.children:
+                _add(primo)
+        for hijo in self.children:
+            for nieto in hijo.children:
+                _add(nieto)
+        for hid in self.hermanos:
+            h = _get_agent_by_id(self.model.schedule, hid)
+            if h is not None:
+                for sobrino in h.children:
+                    _add(sobrino)
+        return sorted(vivos.values(), key=lambda a: a.unique_id)   # orden fijo: no depende del orden de un set
 
     def _agente_puede_ayudar_menor(self, agente, tipo_satisfactor):
         """
@@ -7022,6 +7332,8 @@ class TurtleAgent(Agent):
         """
         if tipo_satisfactor in ("Social", "Esteem"):
             return True
+        if not self.model.regalos_menores_activos:
+            return False
         umbral2 = self.model.energiaminima * 2
         if tipo_satisfactor == "Energy":
             if agente.recursos > umbral2:
@@ -7050,11 +7362,23 @@ class TurtleAgent(Agent):
         usuario: un menor sin nadie en la cascada no debe quedarse sin
         ninguna fuente).
         """
-        for nivel in self._obtener_niveles_cascada_menor():
+        self._escalon_conocido = False      # 20261126: True si ayuda alguien de la familia o de los amigos
+        niveles = self._obtener_niveles_cascada_menor()
+        for i, nivel in enumerate(niveles):
             usables = [a for a in nivel if self._agente_puede_ayudar_menor(a, tipo_satisfactor)]
             if usables:
+                self._escalon_conocido = i < len(niveles) - 1      # el último escalón es el de los extraños
                 return [("agente", a) for a in usables]
         return []
+
+    def _candidatos_menor_con_parches(self, destinos, tipo_satisfactor):
+        """20261126 (CASCADA_PARCHES_AL_FINAL): agrega la cascada a `destinos` (que ya trae los parches). Si alguien de
+        la familia o de los amigos puede ayudar, se quitan los parches: el menor va solo con ellos. Si no, quedan los
+        parches y los extraños juntos y el menor elige el que más le conviene."""
+        cand = self._generar_candidatos_menor(tipo_satisfactor)
+        if getattr(self.model, 'cascada_parches_al_final', False) and self._escalon_conocido:
+            destinos[:] = [d for d in destinos if not (isinstance(d, tuple) and d[0] == "parche")]
+        destinos.extend(cand)
 
     def _generar_destinos_candidatos(self, tipo_satisfactor):
         """
@@ -7113,7 +7437,7 @@ class TurtleAgent(Agent):
             # extraños para menores de 12 años (20260813, petición del
             # usuario); comportamiento sin cambios para adultos.
             if self.age < (12 * 365):
-                destinos.extend(self._generar_candidatos_menor("Energy"))
+                self._candidatos_menor_con_parches(destinos, "Energy")
             else:
                 umbral2 = self.model.energiaminima * 2
                 for agente in self.model.get_agentes_vivos():
@@ -7176,7 +7500,7 @@ class TurtleAgent(Agent):
                     # _promedio_nivel_no_renovable), solo decide a quién
                     # preferir DENTRO de quienes ya son elegibles.
                     if self.age < (12 * 365):
-                        destinos.extend(self._generar_candidatos_menor("Security"))
+                        self._candidatos_menor_con_parches(destinos, "Security")
                     else:
                         for agente in self.model.get_agentes_vivos():
                             # 20261004: vendedor = quien tiene Security vendible.
@@ -7249,7 +7573,10 @@ class TurtleAgent(Agent):
                                               + (self._costo_oportunidad(False) if self.model.mercado_recargo else 0.0))
                     else:
                         # 20261010: unidades extraíbles (sin el piso) × energía por unidad de MI nivel tecnológico
-                        beneficio = self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * self._T()
+                        # 20261127: con la tecnología que puede pagar, menos su costo en Seguridad pasado a Energía (peso 0.08·κ)
+                        _t = self._T_usable()
+                        beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
+                                     - (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
                     # renovables, ley de rendimientos acelerados de Kurzweil:
@@ -7344,14 +7671,16 @@ class TurtleAgent(Agent):
                 # "hermanos" entre fundadores sin hijos, retirado el
                 # 2026-02-16).
                 if agente_destino.parent == self or self.parent == agente_destino:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif agente_destino in self.children or self in agente_destino.children:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif (self.parent and getattr(agente_destino, 'parent', None)) and (
                         self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
-                    beneficio *= 1.75
+                    beneficio *= self._mult_vinculo(agente_destino, 1.75)
                 elif agente_destino in self.amigos:
-                    beneficio *= 1.5
+                    beneficio *= self._mult_vinculo(agente_destino, 1.5)
+                else:
+                    beneficio *= self._mult_vinculo(agente_destino, 1.0)
 
             elif tipo_satisfactor == "Social":
                 # Beneficio social: interacción mejora Social
@@ -7361,14 +7690,16 @@ class TurtleAgent(Agent):
                 # 20260817: mismo orden y niveles que arriba (padre/hijo,
                 # hermanos, amigos) -- ver nota completa en la rama de arriba.
                 if agente_destino.parent == self or self.parent == agente_destino:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif agente_destino in self.children or self in agente_destino.children:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif (self.parent and getattr(agente_destino, 'parent', None)) and (
                         self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
-                    beneficio *= 1.75
+                    beneficio *= self._mult_vinculo(agente_destino, 1.75)
                 elif agente_destino in self.amigos:
-                    beneficio *= 1.5
+                    beneficio *= self._mult_vinculo(agente_destino, 1.5)
+                else:
+                    beneficio *= self._mult_vinculo(agente_destino, 1.0)
 
             elif tipo_satisfactor == "Esteem":
                 # Beneficio estima: depende de la interacción
@@ -7377,14 +7708,14 @@ class TurtleAgent(Agent):
                 # Priorizar familiares y amigos
                 # 20260817: mismo orden y niveles que arriba.
                 if agente_destino.parent == self or self.parent == agente_destino:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif agente_destino in self.children or self in agente_destino.children:
-                    beneficio *= 2.0
+                    beneficio *= self._mult_vinculo(agente_destino, 2.0)
                 elif (self.parent and getattr(agente_destino, 'parent', None)) and (
                         self.parent.unique_id == agente_destino.parent.unique_id) and (self != agente_destino):
-                    beneficio *= 1.75
+                    beneficio *= self._mult_vinculo(agente_destino, 1.75)
                 elif agente_destino in self.amigos:
-                    beneficio *= 1.5
+                    beneficio *= self._mult_vinculo(agente_destino, 1.5)
                 else:
                     # 20260807 (decidido con el usuario): un desconocido sigue
                     # siendo un volado 50/50 en interact() (la red, en cambio,
@@ -7393,6 +7724,7 @@ class TurtleAgent(Agent):
                     # hay 50% de probabilidad de obtener el beneficio nominal,
                     # así que se descuenta a la mitad. Con la red no hay
                     # descuento porque el resultado ya es seguro.
+                    beneficio *= self._mult_vinculo(agente_destino, 1.0)
                     beneficio *= 0.5
 
             else:
@@ -7406,6 +7738,7 @@ class TurtleAgent(Agent):
         else:
             conveniencia = beneficio / (costo_movimiento + 0.1)
 
+        self._ult_beneficio_eval = beneficio   # 20261127: beneficio absoluto para la etapa 2 (punto 3 del Listado)
         return conveniencia
 
     def _celdas_trayecto_completo(self, origen, destino):
@@ -7447,7 +7780,7 @@ class TurtleAgent(Agent):
                 celdas.append((x, y))
         return celdas
 
-    def _evaluar_trayecto_completo(self, destino, tipo_satisfactor, beneficio_base):
+    def _evaluar_trayecto_completo(self, destino, tipo_satisfactor, beneficio_base, beneficio_abs=0.0):
         """
         FIX-Z (b) — evaluación DETALLADA del trayecto, solo para los mejores
         `RUTAS_A_EVALUAR` candidatos de la etapa barata (ver
@@ -7487,16 +7820,25 @@ class TurtleAgent(Agent):
             return beneficio_base
         celdas = self._celdas_trayecto_completo(self.pos, posicion_destino)
 
+        # 20261127 (decisión del usuario, punto 3 del Listado): todo en EQUIVALENTES DE ENERGÍA. Cada cantidad se
+        # multiplica por su peso en la pirámide (Energía 1, Seguridad 0.08·κ, Social 0.06·κ, Estima 0.04·κ; con κ = 10,
+        # 5:4:3:2 respecto de la Energía): "multiplicar la cantidad de cada satisfactor utilizando las proporciones de la
+        # pirámide, así todo quedaría en unidades de energía". La etapa 2 es una ganancia neta: lo que obtiene en el
+        # destino + lo que hay en el camino - lo que gasta caminando. Antes sumaba la calificación de la etapa 1 (un
+        # cociente sin unidades) con unidades de recursos y costos de los cuatro satisfactores.
+        k = self.model.escala_consumo_piramide
+        w = {"Energy": 1.0, "Security": 0.08 * k, "Social": 0.06 * k, "Esteem": 0.04 * k}
         beneficio_trayecto = 0.0
         for celda in celdas:
-            beneficio_trayecto += self.model.recursos_renovables.get(celda, 0.0)
-            beneficio_trayecto += self.model.recursos_no_renovables.get(celda, 0.0)
+            beneficio_trayecto += w["Energy"] * self.model.recursos_renovables.get(celda, 0.0)
+            beneficio_trayecto += w["Security"] * self.model.recursos_no_renovables.get(celda, 0.0)
 
         distancia_total = chebyshev_distance(self.pos, posicion_destino)
         costo_movimiento_total = distancia_total * self._paso()
-        costo_vectorial = costo_movimiento_total * (1.0 + (0.08 + 0.06 + 0.04) * self.model.escala_consumo_piramide)
+        costo_vectorial = costo_movimiento_total * (w["Energy"] + w["Security"] * 0.08 * k
+                                                    + w["Social"] * 0.06 * k + w["Esteem"] * 0.04 * k)
 
-        return beneficio_base + beneficio_trayecto - costo_vectorial
+        return w.get(tipo_satisfactor, 1.0) * beneficio_abs + beneficio_trayecto - costo_vectorial
 
     def _seleccionar_mejor_destino(self, destinos, tipo_satisfactor):
         """
@@ -7526,7 +7868,13 @@ class TurtleAgent(Agent):
         # nalización de racionalidad limitada, Simon — registrado para la
         # tesis en el changelog).
         # ======================================================================
-        _puntuados_etapa1 = [(d, self._evaluar_destino(d, tipo_satisfactor)) for d in destinos]
+        _puntuados_etapa1 = []
+        _beneficio_abs = {}
+        for d in destinos:
+            self._ult_beneficio_eval = 0.0
+            _c = self._evaluar_destino(d, tipo_satisfactor)
+            _puntuados_etapa1.append((d, _c))
+            _beneficio_abs[id(d)] = self._ult_beneficio_eval
         _puntuados_etapa1.sort(key=lambda par: par[1], reverse=True)
 
         _n_finalistas = max(1, getattr(self.model, 'rutas_a_evaluar', 3))
@@ -7535,7 +7883,8 @@ class TurtleAgent(Agent):
         mejor_conveniencia = -float('inf')
         mejor_destino = None
         for _destino, _beneficio_base in _finalistas:
-            _conveniencia_final = self._evaluar_trayecto_completo(_destino, tipo_satisfactor, _beneficio_base)
+            _conveniencia_final = self._evaluar_trayecto_completo(_destino, tipo_satisfactor, _beneficio_base,
+                                                                  _beneficio_abs.get(id(_destino), 0.0))
             if _conveniencia_final > mejor_conveniencia:
                 mejor_conveniencia = _conveniencia_final
                 mejor_destino = _destino
@@ -7666,7 +8015,11 @@ class TurtleAgent(Agent):
             if consumo <= 0:
                 self.model._diag['ren_fallos'] += 1  # 20261014: el parche no tenía una unidad extraíble
                 return False
-            _T = self._T()  # 20261010: energía por unidad según mi nivel tecnológico
+            _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
+            if _T > 1.0:
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
+                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
+            self._t_ultimo = _T
             self.recursos += consumo * _T
             self.energy_extraida += consumo * _T
             self.ult_extraccion = consumo * _T  # 20261011: base del costo de oportunidad
@@ -8502,7 +8855,7 @@ class TurtleAgent(Agent):
         vector_obtenido = {tipo: (estado_actual[tipo] - datos['satisfactores_inicio'][tipo])
                            for tipo in ('Energy', 'Security', 'Social', 'Esteem')}
 
-        autorrealizado = self._identificar_necesidad_activa() is None
+        autorrealizado = self._identificar_necesidad_activa(contar=False) is None  # 20261124 (REV-5): no contar dos veces
 
         fila_vals = [
             self.model.schedule.steps, self.unique_id,
@@ -8787,6 +9140,7 @@ class TurtleAgent(Agent):
 
         self.contactos.append(otro_id)
         self.contactos_ticks.append(tick_actual)
+        self._ver_contactos = getattr(self, '_ver_contactos', 0) + 1  # 20261125: invalida el conteo del vínculo emergente
         while len(self.contactos) > max_c:
             self.contactos.pop(0)
             if self.contactos_ticks:
@@ -8968,6 +9322,14 @@ class TurtleAgent(Agent):
         if area_aproximada == 0:
             area_aproximada = 1
 
+        # 20261126 (MUNDO_PLANO): junto al borde, el área se reduce a la parte de la ventana que cae dentro del mundo
+        if getattr(self.model, 'mundo_plano', False):
+            _r = int(self.density_radius)
+            _w, _h = self.model.grid.width, self.model.grid.height
+            _x, _y = self.pos
+            _dentro = ((min(_x + _r, _w - 1) - max(_x - _r, 0) + 1) * (min(_y + _r, _h - 1) - max(_y - _r, 0) + 1))
+            area_aproximada *= _dentro / float((2 * _r + 1) ** 2)
+
         # Calcular densidad (agentes por área)
         densidad = len(agentes_cercanos) / area_aproximada
 
@@ -9124,7 +9486,8 @@ class MaslowModel(Model):
 
         # Parámetros básicos
         self.num_agents = N_AGENTS
-        self.grid = MultiGrid(DEFAULT_PARAMS["GridSize"], DEFAULT_PARAMS["GridSize"], True)
+        self.grid = MultiGrid(kwargs.get("GridSize", DEFAULT_PARAMS["GridSize"]), kwargs.get("GridSize", DEFAULT_PARAMS["GridSize"]),
+                              not bool(kwargs.get("MUNDO_PLANO", DEFAULT_PARAMS["MUNDO_PLANO"])))  # 20261124 (REV-7); 20261126: torus = no MUNDO_PLANO: ignoraba el GridSize pedido
         self.schedule = RandomActivation(self)
         self.running = True
         self.current_id = 0
@@ -9254,8 +9617,8 @@ class MaslowModel(Model):
         # ======================================================================
         self.cupo_amistad_activo = kwargs.get("CUPO_AMISTAD_ACTIVO", True)
         self.cupo_amistad_deciles = kwargs.get("CUPO_AMISTAD_DECILES", 10)
-        self.amistad_gracia_ticks = kwargs.get("AMISTAD_GRACIA_TICKS", 90)
-        self.amistad_gracia_frac = kwargs.get("AMISTAD_GRACIA_FRAC", 0.10)
+        self.amistad_gracia_ticks = kwargs.get("AMISTAD_GRACIA_TICKS", DEFAULT_PARAMS["AMISTAD_GRACIA_TICKS"])
+        self.amistad_gracia_frac = kwargs.get("AMISTAD_GRACIA_FRAC", DEFAULT_PARAMS["AMISTAD_GRACIA_FRAC"])
         self.cupo_recorte_por_ciclo = kwargs.get("CUPO_RECORTE_POR_CICLO", 1)
         # 20260721 FIX-W (interruptor de transmutación): ver DEFAULT_PARAMS.
         self.transmutation_switch = kwargs.get("TRANSMUTATION_SWITCH", True)
@@ -9284,6 +9647,8 @@ class MaslowModel(Model):
         self.paquetes_renovables = bool(kwargs.get("PAQUETES_RENOVABLES", DEFAULT_PARAMS["PAQUETES_RENOVABLES"]))
         self.metabolismo_crece = bool(kwargs.get("METABOLISMO_CRECE", DEFAULT_PARAMS["METABOLISMO_CRECE"]))
         self.g_renovable = float(kwargs.get("REPOSICION_RENOVABLE_G", DEFAULT_PARAMS["REPOSICION_RENOVABLE_G"]))
+        self.renovables_factor = float(kwargs.get("RENOVABLES_FACTOR", DEFAULT_PARAMS["RENOVABLES_FACTOR"]))
+        self.g_renovable *= self.renovables_factor          # 20261126: ver RENOVABLES_FACTOR
         self.costo_base = 1.0
         self._piso_renovable = 1.0 if self.reposicion_logistica else 0.0
         self._F = 1.0                 # factor F[t]
@@ -9350,6 +9715,34 @@ class MaslowModel(Model):
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
         # 20261101 (OFAT nuevo): análogo, exclusivo de los nacidos durante la corrida — ver DEFAULT_PARAMS.
         self.stock_inicial_nacidos = kwargs.get("STOCK_INICIAL_NACIDOS", DEFAULT_PARAMS["STOCK_INICIAL_NACIDOS"])
+        self.regla_parto = str(kwargs.get("REGLA_PARTO", DEFAULT_PARAMS["REGLA_PARTO"]))
+        if self.regla_parto not in ("original", "dote"):
+            raise ValueError(f"REGLA_PARTO desconocida: {self.regla_parto}")
+        self.tecnologia_agente_fija = bool(kwargs.get("TECNOLOGIA_AGENTE_FIJA", DEFAULT_PARAMS["TECNOLOGIA_AGENTE_FIJA"]))
+        self.tau_parches_fijo = bool(kwargs.get("TAU_PARCHES_FIJO", DEFAULT_PARAMS["TAU_PARCHES_FIJO"]))
+        self.velocidad_modo = str(kwargs.get("VELOCIDAD_MODO", DEFAULT_PARAMS["VELOCIDAD_MODO"]))
+        self.velocidad_edad_inicio_dias = float(kwargs.get("VELOCIDAD_EDAD_INICIO", DEFAULT_PARAMS["VELOCIDAD_EDAD_INICIO"])) * 365
+        self.velocidad_piso = float(kwargs.get("VELOCIDAD_PISO", DEFAULT_PARAMS["VELOCIDAD_PISO"]))
+        if self.velocidad_modo not in ("infancia", "vejez"):
+            raise ValueError(f"VELOCIDAD_MODO desconocido: {self.velocidad_modo}")
+        self.ruleta_rusa_activa = bool(kwargs.get("RULETA_RUSA_ACTIVA", DEFAULT_PARAMS["RULETA_RUSA_ACTIVA"]))
+        self.regalos_menores_activos = bool(kwargs.get("REGALOS_MENORES_ACTIVOS", DEFAULT_PARAMS["REGALOS_MENORES_ACTIVOS"]))
+        self.padres_iniciales_regla = kwargs.get("PADRES_INICIALES_REGLA", DEFAULT_PARAMS["PADRES_INICIALES_REGLA"])
+        self.padres_iniciales_edad = tuple(kwargs.get("PADRES_INICIALES_EDAD", DEFAULT_PARAMS["PADRES_INICIALES_EDAD"]))
+        self.padres_iniciales_dif_min = float(kwargs.get("PADRES_INICIALES_DIF_MIN", DEFAULT_PARAMS["PADRES_INICIALES_DIF_MIN"]))
+        self.cascada_otros_familiares = bool(kwargs.get("CASCADA_OTROS_FAMILIARES", DEFAULT_PARAMS["CASCADA_OTROS_FAMILIARES"]))
+        self.cascada_parches_al_final = bool(kwargs.get("CASCADA_PARCHES_AL_FINAL", DEFAULT_PARAMS["CASCADA_PARCHES_AL_FINAL"]))
+        self.hermanos_red_estima = bool(kwargs.get("HERMANOS_RED_ESTIMA", DEFAULT_PARAMS["HERMANOS_RED_ESTIMA"]))
+        self.otros_familiares_red = bool(kwargs.get("OTROS_FAMILIARES_RED", DEFAULT_PARAMS["OTROS_FAMILIARES_RED"]))
+        self.mundo_plano = bool(kwargs.get("MUNDO_PLANO", DEFAULT_PARAMS["MUNDO_PLANO"]))
+        self.herencia_umbrales = bool(kwargs.get("HERENCIA_UMBRALES", DEFAULT_PARAMS["HERENCIA_UMBRALES"]))  # 20261127
+        self.vinculo_activo = bool(kwargs.get("VINCULO_ACTIVO", DEFAULT_PARAMS["VINCULO_ACTIVO"]))
+        self.vinculo_modo = str(kwargs.get("VINCULO_MODO", DEFAULT_PARAMS["VINCULO_MODO"])) if self.vinculo_activo else "ninguno"
+        if self.vinculo_modo not in ("emergente", "parentesco", "ninguno"):
+            raise ValueError(f"VINCULO_MODO desconocido: {self.vinculo_modo}")
+        self.transmision_tecnologia = frozenset(x.strip() for x in str(kwargs.get("TRANSMISION_TECNOLOGIA", DEFAULT_PARAMS["TRANSMISION_TECNOLOGIA"])).split(",") if x.strip())
+        if self.transmision_tecnologia - {"descendencia", "regalo", "comercio"}:
+            raise ValueError("TRANSMISION_TECNOLOGIA admite descendencia, regalo, comercio")
         # 20260810 FIX-Z (b): ver DEFAULT_PARAMS.
         self.rutas_a_evaluar = kwargs.get("RUTAS_A_EVALUAR", DEFAULT_PARAMS["RUTAS_A_EVALUAR"])
         # Cupo vigente por decil de contactos; lo llena _actualizar_cupos_amistad().
@@ -10075,6 +10468,8 @@ class MaslowModel(Model):
         20261011: factor del nuevo nivel de un parche que acaba de rellenarse. Modo "tau": τ_p·(1+γ), con γ del día
         anterior (X_nr ÷ Σ umbral de seguridad de los vivos). Modo "F": el factor global F del día.
         """
+        if self.tau_parches_fijo:
+            return 1.0
         if self.tecnologia_modo == "tau":
             return self._F_parche.get(pos, 1.0) * (1.0 + self._gamma_prev)
         return self._F
@@ -10102,13 +10497,22 @@ class MaslowModel(Model):
         for a in self.get_agentes_vivos():
             cuenta[a.pos[0], a.pos[1]] += 1.0
         r = int(self.DENSITY_RADIUS)
-        s1 = np.zeros_like(cuenta)
-        for d in range(-r, r + 1):
-            s1 += np.roll(cuenta, d, axis=0)
-        s2 = np.zeros_like(cuenta)
-        for d in range(-r, r + 1):
-            s2 += np.roll(s1, d, axis=1)
-        dens = s2 / (3.14159 * (r ** 2) if r > 0 else 1.0)
+        if getattr(self, 'mundo_plano', False):
+            # 20261126 (MUNDO_PLANO): ventana sin bordes unidos; cada celda se divide solo entre su parte dentro del mundo
+            def _ventana(m):
+                pad = np.pad(m, r)
+                s1_ = sum(pad[r + d: r + d + ancho, :] for d in range(-r, r + 1))
+                return sum(s1_[:, r + d: r + d + alto] for d in range(-r, r + 1))
+            fr = _ventana(np.ones_like(cuenta)) / float((2 * r + 1) ** 2)
+            dens = _ventana(cuenta) / ((3.14159 * (r ** 2) if r > 0 else 1.0) * fr)
+        else:
+            s1 = np.zeros_like(cuenta)
+            for d in range(-r, r + 1):
+                s1 += np.roll(cuenta, d, axis=0)
+            s2 = np.zeros_like(cuenta)
+            for d in range(-r, r + 1):
+                s2 += np.roll(s1, d, axis=1)
+            dens = s2 / (3.14159 * (r ** 2) if r > 0 else 1.0)
         media, sd = float(dens.mean()), float(dens.std())
         self._densidad_media_sd = (media, sd)
         self._umbral_densidad_dinamico = media + sd
@@ -10303,12 +10707,58 @@ class MaslowModel(Model):
         """20261010: una foto por agente vivo cada 365 días (para Gini, CV y descomposición por nivel)."""
         sim_id = getattr(self, 'sim_id_actual', 1)
         arch = f"agentes_foto_S{sim_id:04d}_{self.sim_start_time}.csv"
-        enc = "Simulacion_ID,Tick,Agente_ID,Edad_Anos,Nivel_tec,Factor_tec,Metabolismo,Energia,Seguridad,Social,Estima,Cruces_umbral"
+        # 20261124 (petición del usuario): rol, riqueza y contactos; las formas se recalculan aquí porque
+        # _actualizar_formas_agentes solo corre cada 10 días (no cambia la dinámica: nadie decide con la forma)
+        self._calcular_promedios_trucks_persons()
+        self._actualizar_formas_agentes()
+        enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Nivel_tec,Factor_tec,Metabolismo,Energia,Seguridad,Social,Estima,Cruces_umbral,Rol,Riqueza,N_amigos,N_contactos,N_contactos_distintos,Familiares_vivos,Hijos,"
+                   "Energia_recibida,Energia_extraida,Seguridad_recibida,Seguridad_extraida,Densidad_local,Velocidad,"
+                   "Social_dado_anio,Estima_dada_anio,Receptores_distintos_anio")
         for a in self.get_agentes_vivos():
             _buf_fila(self, arch, enc,
                       f"{sim_id},{tick},{a.unique_id},{a.age / 365.0:.3f},{a.nivel_tec},{a.tec_factor:.6g},{a.metabolismo:.6g},"
                       f"{a.recursos:.6g},{a.satisfactores['Security']:.6g},{a.satisfactores['Social']:.6g},"
-                      f"{a.satisfactores['Esteem']:.6g},{a.n_cruces_umbral}")
+                      f"{a.satisfactores['Esteem']:.6g},{a.n_cruces_umbral},{a.shape},{a.recursos + a.satisfactores['Security']:.6g},{len(a.amigos)},"
+                      f"{len(a.contactos)},{len(set(a.contactos))},{a._contar_familia_viva()},{len(a.children)},{a.energy_recibida:.6g},{a.energy_extraida:.6g},"
+                      f"{a.security_recibida:.6g},{a.security_extraida:.6g},{a.densidad_local:.6g},{a._report_velocidad_ajustada():.6g},"
+                      f"{getattr(a, '_ss_social_dado', 0.0):.6g},{getattr(a, '_ss_estima_dada', 0.0):.6g},{len(getattr(a, '_ss_receptores', ()))}")
+            a._ss_social_dado, a._ss_estima_dada, a._ss_receptores = 0.0, 0.0, set()
+        # 20261126: Social y Estima ganadas en encuentros, por relación entre quien gana y quien la provoca (del año)
+        arch2 = f"social_estima_relacion_S{sim_id:04d}_{self.sim_start_time}.csv"
+        enc2 = "Simulacion_ID,Tick,Relacion,Receptor_menor,Encuentros,Social_ganado,Estima_ganada,Estima_perdida"
+        for (rel, menor), v in sorted(getattr(self, '_ss_rel', {}).items()):
+            _buf_fila(self, arch2, enc2, f"{sim_id},{tick},{rel},{menor},{v[0]},{v[1]:.6g},{v[2]:.6g},{v[3]:.6g}")
+        self._ss_rel = {}
+
+    def _anotar_social_estima(self, receptor, dador, d_social, d_estima):
+        """
+        20261126 (petición del usuario: medir Social y Estima por relación y buscar liderazgos). Registro de SOLO
+        ESCRITURA: `receptor` ganó `d_social` de Social y cambió `d_estima` de Estima por encontrarse con `dador`.
+        Acumula por relación (padre_hijo, hermano, amigo, otro) y si el receptor es menor de 12, y en el dador lo que
+        provocó en otros y a cuántas personas distintas (columnas nuevas de la foto anual). No usa azar.
+        """
+        if receptor.parent is dador or dador.parent is receptor:
+            rel = "padre_hijo"
+        elif receptor.parent is not None and receptor.parent is dador.parent:
+            rel = "hermano"
+        elif dador in receptor.amigos or receptor in dador.amigos:
+            rel = "amigo"
+        else:
+            rel = "otro"
+        if not hasattr(self, '_ss_rel'):
+            self._ss_rel = {}
+        v = self._ss_rel.setdefault((rel, int(receptor.age < 12 * 365)), [0, 0.0, 0.0, 0.0])
+        v[0] += 1
+        v[1] += d_social
+        if d_estima >= 0:
+            v[2] += d_estima
+        else:
+            v[3] -= d_estima
+        dador._ss_social_dado = getattr(dador, '_ss_social_dado', 0.0) + d_social
+        dador._ss_estima_dada = getattr(dador, '_ss_estima_dada', 0.0) + d_estima
+        if not hasattr(dador, '_ss_receptores'):
+            dador._ss_receptores = set()
+        dador._ss_receptores.add(receptor.unique_id)
 
     def _registrar_extraccion_tick(self, tipo, posicion, agente, cantidad):
         """
@@ -10358,7 +10808,7 @@ class MaslowModel(Model):
                 if extra <= 0:
                     continue
                 if tipo == 'R':
-                    _T = ag._T()  # 20261010: energía por unidad según el nivel tecnológico del agente
+                    _T = getattr(ag, '_t_ultimo', 1.0)  # 20261127: la tecnología que ya pagó en su extracción de hoy
                     ag.recursos += extra * _T
                     ag.energy_extraida += extra * _T
                     ag.ult_extraccion += extra * _T  # 20261011
@@ -10607,6 +11057,9 @@ class MaslowModel(Model):
         # ----------------------------------------------------------------------
         total_no_renovables = self.RecursosNoRenovables
         total_renovables = total_no_renovables  # 🆕 MISMA CANTIDAD PARA RENOVABLES
+        _fr = getattr(self, 'renovables_factor', 1.0)       # 20261126: ver RENOVABLES_FACTOR
+        if _fr != 1.0:
+            total_renovables = int(round(total_renovables * _fr))
 
         num_parches_totales = max_x * max_y
         num_parches_renovables = int(num_parches_totales * 0.1)  # 10% parches
@@ -10829,6 +11282,12 @@ class MaslowModel(Model):
             if self.factor_emergente and new_agent.parent.nivel_tec > 0:
                 new_agent._adoptar_tec(new_agent.parent.nivel_tec, new_agent.parent.tec_factor, "descendencia",
                                        f"agente_{new_agent.parent.unique_id}")
+            # 20261124 (REV-2): los hermanos solo se registraban entre los hijos iniciales; ningún nacido
+            # durante la corrida tenía hermanos en familia_factor ni en la cascada de ayuda a menores.
+            for _h in new_agent.parent.children:
+                if _h is not new_agent and _h.is_alive:
+                    new_agent.hermanos.append(_h.unique_id)
+                    _h.hermanos.append(new_agent.unique_id)
         self.schedule.add(new_agent)
         # 20260717 FIX-O2: registrar al recién nacido en _agentes_dict (ver FIX-O1).
         # Sin esto, cada nacimiento reproducía el defecto para el nuevo agente.
@@ -10956,7 +11415,7 @@ class MaslowModel(Model):
             age_in_days = int(edades_en_dias[i])  # Usar la edad ajustada
 
             a = TurtleAgent(self._next_id(), self, age_in_days,
-                            initial_resources=self.energiaminima, is_trader=random.choice([True, False]))
+                            initial_resources=self.energiaminima, is_trader=random.choice([True, False]), es_fundador=True)
             self.schedule.add(a)
             # ==================================================================
             # 20260717 FIX-O1: poblar _agentes_dict al crear el agente.
@@ -11034,6 +11493,36 @@ class MaslowModel(Model):
         # 3. Asignar 1-2 hijos a cada adulto reproductivo
         random.shuffle(jovenes_menores)
         random.shuffle(adultos_reproductivos)
+
+        # 20261126 (ver PADRES_INICIALES_REGLA): regla "factible". Cada menor, en orden aleatorio, recibe como padre al
+        # candidato posible con menos hijos asignados hasta ese momento (empates al azar). Posible = edad dentro de
+        # PADRES_INICIALES_EDAD y al menos PADRES_INICIALES_DIF_MIN años mayor que el menor. Un menor sin ningún
+        # candidato posible queda sin padre. Un padre puede quedar con más de 2 hijos.
+        if getattr(self, 'padres_iniciales_regla', 'original') == "factible":
+            _emin, _emax = self.padres_iniciales_edad
+            _posibles_padres = [a for a in all_agents if (_emin * 365) <= a.age <= (_emax * 365)]
+            _hijos_de = {a.unique_id: [] for a in _posibles_padres}
+            for hijo in jovenes_menores:
+                cand = [a for a in _posibles_padres if a.age - hijo.age >= self.padres_iniciales_dif_min * 365]
+                if not cand:
+                    continue
+                menos = min(len(_hijos_de[a.unique_id]) for a in cand)
+                adulto = random.choice([a for a in cand if len(_hijos_de[a.unique_id]) == menos])
+                hijo.parent = adulto
+                adulto.children.append(hijo)
+                _hijos_de[adulto.unique_id].append(hijo.unique_id)
+                registrar_relacion_acumulativo(self, adulto.unique_id, hijo.unique_id, "padre", self.sim_id_actual)
+            for _ids in _hijos_de.values():
+                for hijo_id in _ids:
+                    hijo = _get_agent_by_id(self.schedule, hijo_id)
+                    if hijo:
+                        hijo.hermanos = [hid for hid in _ids if hid != hijo_id]
+                for i, a_id in enumerate(_ids):          # cada par de hermanos se escribe una vez
+                    for b_id in _ids[i + 1:]:
+                        par_ordenado = sorted([a_id, b_id])
+                        registrar_relacion_acumulativo(self, par_ordenado[0], par_ordenado[1], "hermano",
+                                                       self.sim_id_actual)
+            adultos_reproductivos = []           # la regla original de abajo no corre
 
         hijo_index = 0
         for adulto in adultos_reproductivos:
@@ -11604,8 +12093,8 @@ class MaslowModel(Model):
         del tick 0 no caducan por olvido.
         """
         max_ticks = getattr(self, '_max_steps_configurado', 0) or 0
-        frac = getattr(self, 'amistad_gracia_frac', 0.10)
-        piso = getattr(self, 'amistad_gracia_ticks', 90)
+        frac = getattr(self, 'amistad_gracia_frac', 0.0)
+        piso = getattr(self, 'amistad_gracia_ticks', 365)
         gracia = max(piso, int(frac * max_ticks))
         return self.schedule.steps < gracia
 
@@ -12053,7 +12542,7 @@ class MaslowModel(Model):
             saturado = 1 if n_cont >= max_c else 0
 
             try:
-                necesidad = ag._identificar_necesidad_activa()
+                necesidad = ag._identificar_necesidad_activa(contar=False)
             except Exception:
                 necesidad = "NA"
 
@@ -13277,6 +13766,26 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPOSICION_LOGISTICA", getattr(model, 'reposicion_logistica', True), "Reposicion logistica de los renovables con r0 = 4g/K y piso de 1 unidad; capacidad y reposicion constantes")
     _reg_param("PAQUETES_RENOVABLES", getattr(model, 'paquetes_renovables', False), "Paquetes k! de los renovables (retirados)")
     _reg_param("METABOLISMO_CRECE", getattr(model, 'metabolismo_crece', True), "El metabolismo de cada agente crece x(1+NeedsGrowthFactor) al cruzar hacia arriba cualquier umbral")
+    _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
+    _reg_param("TECNOLOGIA_AGENTE_FIJA", model.tecnologia_agente_fija, "True = nadie adopta tecnologia y T = 1 siempre")
+    _reg_param("TAU_PARCHES_FIJO", model.tau_parches_fijo, "True = tau de los parches no renovables se queda en 1 (y por tanto T = 1)")
+    _reg_param("VELOCIDAD_MODO", model.velocidad_modo, "infancia = baja desde VELOCIDAD_EDAD_INICIO con NeedsGrowthFactor; vejez = desde los 65")
+    _reg_param("VELOCIDAD_EDAD_INICIO", model.velocidad_edad_inicio_dias / 365, "Edad (anios) desde la que baja la velocidad en el modo infancia")
+    _reg_param("RULETA_RUSA_ACTIVA", model.ruleta_rusa_activa, "Muerte extra diaria con prob_ruleta desde los 100 anios")
+    _reg_param("REGALOS_MENORES_ACTIVOS", model.regalos_menores_activos, "Regalos de Energia y Seguridad a menores de 12 anios")
+    _reg_param("PADRES_INICIALES_REGLA", getattr(model, 'padres_iniciales_regla', 'original'), "factible = padre de los fundadores menores con edad y diferencia de edad posibles; original = 1 o 2 hijos al azar")
+    _reg_param("PADRES_INICIALES_EDAD", "-".join(str(x) for x in getattr(model, 'padres_iniciales_edad', (12, 55))), "Edad en anios de los fundadores que pueden ser padres (regla factible)")
+    _reg_param("PADRES_INICIALES_DIF_MIN", getattr(model, 'padres_iniciales_dif_min', 0), "Anios minimos que el padre fundador le lleva al hijo (regla factible)")
+    _reg_param("CASCADA_PARCHES_AL_FINAL", getattr(model, 'cascada_parches_al_final', False), "Menores: parches solo en el ultimo escalon, junto con los extranos")
+    _reg_param("HERMANOS_RED_ESTIMA", getattr(model, 'hermanos_red_estima', False), "Hermanos cuentan como red en la Estima de un encuentro")
+    _reg_param("OTROS_FAMILIARES_RED", getattr(model, 'otros_familiares_red', False), "Abuelo, tios, primos, nietos y sobrinos cuentan como red en la Estima y en el termino de familia")
+    _reg_param("HERENCIA_UMBRALES", getattr(model, 'herencia_umbrales', False), "El hijo copia al nacer los umbrales del progenitor sin variacion")
+    _reg_param("MUNDO_PLANO", getattr(model, 'mundo_plano', False), "Cuadricula plana en todo (sin bordes unidos); densidad junto al borde corregida por la parte de la ventana dentro del mundo")
+    _reg_param("CASCADA_OTROS_FAMILIARES", getattr(model, 'cascada_otros_familiares', False), "Escalon de otros familiares (abuelo, tios, primos) entre hermanos y amigos en la cascada de menores")
+    _reg_param("VINCULO_ACTIVO", model.vinculo_activo, "El parentesco y la amistad cambian transferencias y preferencia de destino")
+    _reg_param("VINCULO_MODO", model.vinculo_modo, "emergente = por encuentros reales; parentesco = 0.2/0.175/0.15/0.1; ninguno = 0.1")
+    _reg_param("VELOCIDAD_PISO", model.velocidad_piso, "Piso de la velocidad en el modo infancia (0 = sin piso)")
+    _reg_param("TRANSMISION_TECNOLOGIA", "+".join(sorted(model.transmision_tecnologia)) or "ninguna", "Canales de transmision de tecnologia entre agentes")
     _reg_param("TECNOLOGIA_MODO", getattr(model, 'tecnologia_modo', 'tau'), "tau = factor tau por parche (tau*(1+gamma) al rellenar; gamma = X_nr / suma de umbrales de seguridad); F = factor global F")
     _reg_param("MOVIMIENTO_CRECE", getattr(model, 'movimiento_crece', True), "El costo de moverse usa el metabolismo de cada agente")
     _reg_param("ELECCION_COSTO_TOTAL", getattr(model, 'eleccion_costo_total', True), "Para Security el agente elige por unidades por energia total gastada")
@@ -13287,6 +13796,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DENSIDAD_PENALIZACION_MULT", getattr(model, 'densidad_penalizacion_mult', 2.0), "Penalizacion maxima diaria por hacinamiento, en veces el consumo diario de Security y de Social del agente")
     _reg_param("RENOVABLE_POR_UNIDAD", getattr(model, 'renovable_por_unidad', True), "Renovables: se extraen solo las unidades necesarias para cubrir el deficit de energia (hasta energiaminima)")
     _reg_param("MERCADO_COSTO_LOCAL", getattr(model, 'mercado_costo_local', True), "Piso del precio de venta de seguridad = costo marginal de producir q unidades (las mas baratas del sistema); techo = lo que le cuesta al comprador extraerlas el mismo desde donde esta")
+    _reg_param("RENOVABLES_FACTOR", getattr(model, 'renovables_factor', 1.0), "Multiplica el total inicial de renovables y la reposicion maxima g (r0 = 4g/K no cambia)")
     _reg_param("REPOSICION_RENOVABLE_G", getattr(model, 'g_renovable', 1.0), "g: reposicion maxima por tick de un renovable (unidades por parche por dia)")
     _reg_param("EXTRACCION_COOPERATIVA", getattr(model, 'extraccion_cooperativa', True), "Si True, lo que cada agente extrae de un parche se multiplica por el numero de agentes que extraen de ese parche el mismo dia, sin costo adicional (se liquida al final del dia)")
     _reg_param("ESCALA_RENOVABLES_POR_ERA", getattr(model, 'escala_renovables_por_era', 10.0), "Capacidad y reposición de los parches renovables se multiplican por esta base elevada a la era k (10 = 10^k)")

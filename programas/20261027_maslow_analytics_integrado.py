@@ -2693,7 +2693,21 @@ def _pc_padres(carpeta):
     partes = [b.loc[b['tipo'] == 'padre', ['source', 'target', 'tick']]
               for b in pd.read_csv(a[0], usecols=['source', 'target', 'tipo', 'tick'], dtype={'tipo': 'category'},
                                    chunksize=1_000_000)]
-    return pd.concat(partes, ignore_index=True).rename(columns={'tick': 'Tick'})
+    p = pd.concat(partes, ignore_index=True).rename(columns={'tick': 'Tick'})
+    # 20261126: el simulador (hasta el 26 nov) escribía cada par ORDENADO por número de agente, no padre primero.
+    # En los nacidos durante la corrida da igual (el hijo siempre tiene número mayor), pero en las familias que se
+    # arman el día 0 entre fundadores casi la mitad de los pares quedaba al revés. Se corrigen por edad inicial:
+    # el padre es el de mayor edad (edad inicial = Edad_Dias - Tick, de muertes o del censo final).
+    t0 = p['Tick'] <= 0
+    if t0.any():
+        e = pd.concat([_pc_csv(carpeta, 'muertes', ['Agente_ID', 'Tick', 'Edad_Dias']),
+                       _pc_csv(carpeta, 'censo_final', ['Agente_ID', 'Tick_final', 'Edad_Dias']).rename(columns={'Tick_final': 'Tick'})])
+        e = e.apply(pd.to_numeric, errors='coerce').dropna()
+        ini = dict(zip(e['Agente_ID'].astype(int), e['Edad_Dias'] - e['Tick']))
+        s_, t_ = p.loc[t0, 'source'].astype(int).map(ini), p.loc[t0, 'target'].astype(int).map(ini)
+        al_reves = (s_ < t_).reindex(p.index, fill_value=False)
+        p.loc[al_reves, ['source', 'target']] = p.loc[al_reves, ['target', 'source']].to_numpy()
+    return p
 
 
 def pc_corrida(carpeta):
@@ -4942,6 +4956,25 @@ PREGUNTAS_P21_P30 = {
     "E13": ("P36", "¿Que los fundadores arranquen con un tercio de la dote inicial (STOCK_INICIAL_FUNDADORES=0.33) cambia esos mismos resultados?"),
     "E14": ("P37", "¿Que los nacidos durante la corrida reciban el triple de la dote inicial (STOCK_INICIAL_NACIDOS=3.0) cambia esos mismos resultados?"),
     "E15": ("P38", "¿Que los nacidos durante la corrida reciban un tercio de la dote inicial (STOCK_INICIAL_NACIDOS=0.33) cambia esos mismos resultados?"),
+    # 20261126 (usuario pidió contexto de "nombres de pregunta para E16-E30 en el reporte de Holm"): borradores de
+    # pregunta para los escenarios nuevos. P39 es la homofilia por necesidad y P40 queda para el destino del vínculo
+    # emergente, así que se sigue en P41. E27 está retirado. E28 y E29 se interpretan contra E17 (tecnología apagada).
+    "E16": ("P41", "¿Volver a la regla original del parto (cuesta 10 x número de hijo y puede matar al progenitor) en vez de la dote cambia esos mismos resultados?"),
+    "E17": ("P42", "¿Apagar la tecnología (la Energía por unidad de renovable se queda en 1) cambia esos mismos resultados?"),
+    "E18": ("P43", "¿Fijar en 1 el factor de costo de los parches no renovables (ni costo creciente ni tecnología) cambia esos mismos resultados?"),
+    "E19": ("P44", "¿Quitar los regalos de familiares y conocidos a los menores de 12 años cambia esos mismos resultados?"),
+    "E20": ("P45", "¿Quitar la compraventa de Seguridad entre personas cambia esos mismos resultados?"),
+    "E21": ("P46", "¿Quitar el recargo que cobra el vendedor de Seguridad mientras más lo eligen cambia esos mismos resultados?"),
+    "E22": ("P47", "¿Elegir dónde conseguir Seguridad por distancia, en vez de por la Energía total gastada, cambia esos mismos resultados?"),
+    "E23": ("P48", "¿Usar un número fijo de contactos para hacerse amigos, en vez de uno que depende de la población, cambia esos mismos resultados?"),
+    "E24": ("P49", "¿Quitar la muerte extra después de los 100 años (ruleta rusa) cambia esos mismos resultados?"),
+    "E25": ("P50", "¿Que la velocidad baje desde los 65 años casi nada, en vez de bajar desde los 33.5 sin mínimo, cambia esos mismos resultados?"),
+    "E26": ("P51", "¿Compararse con grupos de edad sin suavizar, en vez de suavizados, cambia esos mismos resultados?"),
+    "E28": ("P52", "Sin tecnología, ¿tener la mitad de renovables y de su reposición cambia esos mismos resultados (contra E17)?"),
+    "E29": ("P53", "Sin tecnología, ¿tener el doble de renovables y de su reposición cambia esos mismos resultados (contra E17)?"),
+    "E30": ("P54", "¿Un consumo diario de 0.1 en vez de 0.05 cambia esos mismos resultados?"),
+    "E31": ("P55", "¿Quitar la extracción cooperativa (varios en el mismo parche sacan de más) cambia esos mismos resultados?"),
+    "E32": ("P56", "¿Que el hacinamiento no frene la velocidad cambia esos mismos resultados?"),
 }
 
 VARIABLES_P21_P30 = ("poblacion_final", "muertes_totales", "nacimientos_totales", "gini_final",
@@ -4987,6 +5020,357 @@ def ofat_comparar_vs_base(df, escenarios, edades, baseline="E1", variables=VARIA
                 r["sig_0.05"] = "SI" if p_aj < 0.05 else "no"
             filas.extend(pend)
     return pd.DataFrame(filas)
+
+
+def _pd_revisar(carpeta):
+    """Problemas de integridad de una corrida (lista vacía = limpia). Las filas repetidas aparecen
+    cuando una corrida se interrumpe y se relanza sobre la misma carpeta."""
+    j = json.load(open(os.path.join(carpeta, 'resultado.json'), encoding='utf-8'))
+    pr = []
+    if j['ticks_totales'] != j['dias']:
+        pr.append('días incompletos')
+    if _pc_csv(carpeta, 'datos_simulacion', ['Tick'])['Tick'].duplicated().any():
+        pr.append('días repetidos')
+    m = _pc_csv(carpeta, 'muertes', ['Agente_ID'])
+    if len(m) != j['muertes_totales'] or m['Agente_ID'].duplicated().any():
+        pr.append('muertes repetidas o incompletas')
+    if len(_pc_csv(carpeta, 'censo_final', ['Agente_ID'])) != j['poblacion_final']:
+        pr.append('censo distinto de la población final')
+    if 100 + j['nacimientos_totales'] - j['muertes_totales'] != j['poblacion_final']:
+        pr.append('balance de población')
+    return pr
+
+
+def pd_piloto_dote(raiz, raiz_piloto, salida=None):
+    """E16 (regla de la dote en el parto) contra E1 con el código actual, y E12-E15 contra ese mismo E1
+    (el E1 del lote usó el código anterior al arreglo de los fundadores de edad 0). Mann-Whitney + Holm
+    sobre los cinco escenarios dentro de cada (edad, variable); E16 además en pares por semilla
+    (Wilcoxon + Holm sobre las variables de cada edad). Solo corridas de 3,650 días."""
+    salida = salida or os.path.join(raiz_piloto, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+    dp = ofat_consolidar(raiz_piloto)
+    dp = dp[dp['bloque'].isin(['piloto_control', 'piloto_C']) & (dp['dias'] == 3650)].copy()
+    carp = {(b, c): os.path.join(raiz_piloto, b.replace('piloto_', ''), c) for b, c in zip(dp['bloque'], dp['carpeta'])}
+    val = pd.DataFrame([dict(bloque=k[0], carpeta=k[1], problemas='; '.join(_pd_revisar(c))) for k, c in carp.items()])
+    esc(val, 'validacion.csv')
+    malas = val[val['problemas'] != '']
+    print(f'Validación: {len(val)} corridas, {len(malas)} con problemas')
+    if len(malas):
+        print(malas.to_string(index=False))
+        return
+    extra = pd.DataFrame([dict(bloque=k[0], carpeta=k[1], **{v: ma_corrida(c)[0][v] for v in
+                          ('partos_mortales', 'muertes_adultas', 'adultas_hambre', 'muertes_menores')},
+                          adultos_final=int((_pc_csv(c, 'censo_final', ['Edad_Dias'])['Edad_Dias'] >= 12 * 365).sum()))
+                          for k, c in carp.items()])
+    dp = dp.merge(extra, on=['bloque', 'carpeta'])
+    dp['escenario'] = dp['bloque'].map({'piloto_control': 'E1', 'piloto_C': 'E16'})
+    dl = ofat_consolidar(raiz)
+    dl = dl[(dl['dias'] == 3650) & ~dl['carpeta'].str.contains('_repro')]
+    df = pd.concat([dp, dl[dl['escenario'].isin(['E12', 'E13', 'E14', 'E15'])]], ignore_index=True)
+    esc(dp, 'por_corrida.csv')
+    edades = sorted(df['edad'].unique())
+    comp = ofat_comparar_vs_base(df, ['E12', 'E13', 'E14', 'E15', 'E16'], edades)
+    esc(comp, 'E12_E16_vs_E1_codigo_actual.csv')
+    # Qué cambió solo por el código: E1 del lote contra E1 actual.
+    v1 = pd.concat([dp[dp['escenario'] == 'E1'], dl[dl['escenario'] == 'E1'].assign(escenario='E1_lote')], ignore_index=True)
+    esc(ofat_comparar_vs_base(v1, ['E1_lote'], edades), 'E1_lote_vs_E1_codigo_actual.csv')
+    a, b = dp[dp['escenario'] == 'E1'], dp[dp['escenario'] == 'E16']
+    m = a.merge(b, on=['edad', 'semilla'], suffixes=('_E1', '_E16'))
+    filas = []
+    for edad, g in m.groupby('edad'):
+        sub = []
+        for v in VARIABLES_P21_P30 + ('partos_mortales', 'muertes_adultas', 'adultas_hambre', 'muertes_menores', 'adultos_final'):
+            d = g[v + '_E16'] - g[v + '_E1']
+            sub.append(dict(edad=edad, variable=v, pares=len(d), media_E1=g[v + '_E1'].mean(), media_E16=g[v + '_E16'].mean(),
+                            dif_media=d.mean(), dif_mediana=d.median(), pares_sube=int((d > 0).sum()), pares_baja=int((d < 0).sum()),
+                            p_wilcoxon=stats.wilcoxon(d).pvalue if (d != 0).any() else 1.0))
+        for f, h in zip(sub, _p39_holm([s['p_wilcoxon'] for s in sub])):
+            filas.append(dict(f, p_holm=h))
+    pares = pd.DataFrame(filas)
+    esc(pares, 'E16_vs_E1_pares_por_semilla.csv')
+    pd.set_option('display.width', 220, 'display.max_columns', 30, 'display.max_rows', 500)
+    print(pares.round(4).to_string(index=False))
+    print(comp[['escenario', 'edad', 'variable', 'mediana_base', 'mediana_esc', 'diff_pct', 'p_holm', 'sig_0.05']]
+          .sort_values(['variable', 'escenario', 'edad']).round(3).to_string(index=False))
+    print('Salidas en', salida)
+
+
+def es_corrida(carpeta):
+    """Indicadores de estructura social de una corrida, con cuatro ajustes: duración de amistades por Kaplan-Meier
+    (las vivas al final cuentan como observación incompleta), reciprocidad solo entre menores (los regalos se registran
+    únicamente hacia menores), cruces de umbral por necesidad, y mortalidad como tasa."""
+    j = json.load(open(os.path.join(carpeta, 'resultado.json'), encoding='utf-8'))
+    T = int(j['dias'])
+    f = dict(escenario=j.get('escenario'), bloque=j.get('bloque'), edad=j.get('edad'), semilla=j.get('semilla'), dias=T)
+    e = _pc_csv(carpeta, 'exposicion_edad', ['Tick', 'Pob_0_1', 'Pob_1_5', 'Pob_5_12', 'Pob_12_18', 'Pob_18_30', 'Pob_30_45', 'Pob_45_65', 'Pob_65_plus'])
+    e = e.drop(columns='Tick')
+    men = float(e[['Pob_0_1', 'Pob_1_5', 'Pob_5_12']].to_numpy().sum())
+    adu = float(e.to_numpy().sum()) - men
+    # cruces por necesidad
+    c = _pc_csv(carpeta, 'cruces_umbral', ['Tick', 'Agente_ID', 'Edad_Anos', 'Necesidad'])
+    for n, g in c.groupby('Necesidad'):
+        f[f'cruces_{n}_menores_por_100_agente_dia'] = 100 * (g['Edad_Anos'] < 12).sum() / max(men, 1)
+        f[f'cruces_{n}_adultos_por_100_agente_dia'] = 100 * (g['Edad_Anos'] >= 12).sum() / max(adu, 1)
+        d = g.sort_values(['Agente_ID', 'Tick']).groupby('Agente_ID')['Tick'].diff().dropna()
+        f[f'intervalo_{n}_mediana_dias'] = d.median()
+    f['agentes_total'] = int(100 + j['nacimientos_totales'])
+    f['pct_agentes_sin_ningun_cruce'] = 100 * (1 - c['Agente_ID'].nunique() / f['agentes_total'])
+    # amistades
+    a = glob.glob(os.path.join(glob.escape(carpeta), 'relaciones_S*.csv'))
+    x = pd.concat([b[b['tipo'].astype(str).str.contains('amigo')] for b in
+                   pd.read_csv(a[0], usecols=['source', 'target', 'tipo', 'tick'], chunksize=1_000_000)])
+    x['par'] = np.minimum(x['source'], x['target']).astype(str) + '-' + np.maximum(x['source'], x['target']).astype(str)
+    x = x.sort_values('tick', kind='stable')
+    m = _pc_csv(carpeta, 'muertes', ['Agente_ID', 'Tick', 'Edad_Dias', 'Edad_Anos'])
+    tm = dict(zip(m['Agente_ID'], m['Tick']))
+    dur, ev, abierta = [], [], {}
+    for par, tipo, tk in zip(x['par'], x['tipo'], x['tick']):
+        if tipo == 'amigo':
+            abierta.setdefault(par, tk)
+        elif par in abierta:
+            dur.append(tk - abierta.pop(par)); ev.append(True)
+    nvivas = 0
+    for par, ini in abierta.items():
+        u, v = (int(float(k)) for k in par.split('-'))
+        fin = min(tm.get(u, T), tm.get(v, T))        # muerte de un amigo o fin de la corrida: incompleta
+        nvivas += int(fin >= T)
+        dur.append(max(0, fin - ini)); ev.append(False)
+    dur, ev = np.array(dur, float), np.array(ev, bool)
+    f.update(amistades_iniciadas=len(dur), amistades_por_olvido=int(ev.sum()), amistades_abiertas_al_final=nvivas)
+    if len(dur):
+        S, med, s365 = 1.0, np.nan, np.nan
+        for q in np.unique(dur[ev]):
+            if q >= 365 and np.isnan(s365):
+                s365 = S
+            S *= 1 - ((dur == q) & ev).sum() / (dur >= q).sum()
+            if np.isnan(med) and S <= 0.5:
+                med = q
+        f['amistad_km_mediana_dias'] = med           # vacío = más de la mitad nunca se olvida
+        f['amistad_km_pct_llega_a_1_anio'] = 100 * (S if np.isnan(s365) else s365)
+    # red de ayuda (solo regalos hacia menores)
+    g = _pc_csv(carpeta, 'regalos_menores', ['Tick', 'Donador_ID', 'Receptor_ID', 'Tipo', 'Cantidad', 'Factor_vinculo', 'Donador_Edad_Anos', 'Receptor_Huerfano'])
+    f['regalos_por_menor_dia'] = len(g) / max(men, 1)
+    h = g[g['Receptor_Huerfano'] == 1]
+    f['donantes_por_huerfano_mediana'] = h.groupby('Receptor_ID')['Donador_ID'].nunique().median() if len(h) else np.nan
+    nom = {0.2: 'padre_hijo', 0.175: 'hermano', 0.15: 'amigo', 0.1: 'otro'}
+    # 20261125: con VINCULO_MODO="emergente" el factor es continuo (0.1 a 0.2) y las categorías de arriba no aplican;
+    # se reporta además el factor medio y el porcentaje con el factor máximo (el contacto más frecuente del menor).
+    f['factor_vinculo_medio_a_huerfanos'] = h['Factor_vinculo'].mean() if len(h) else np.nan
+    f['factor_vinculo_medio_a_menores'] = g['Factor_vinculo'].mean() if len(g) else np.nan
+    # 20261126 (petición del usuario: "hay que medirlo"): con el vínculo emergente el factor ya no dice el parentesco,
+    # así que la relación se reconstruye: padre (relaciones_S*.csv, tipo "padre": source = padre, target = hijo),
+    # hermano (mismo padre), amigo (columna Es_amigo del regalo) y otro. Vale para cualquier VINCULO_MODO.
+    pp = _pc_padres(carpeta)
+    padre_de = dict(zip(pp['target'].astype(int), pp['source'].astype(int)))
+    am = _pc_csv(carpeta, 'regalos_menores', ['Es_amigo'])['Es_amigo'].to_numpy()   # misma lectura, mismas filas que g
+    pr = g['Receptor_ID'].astype(int).map(padre_de)
+    pd_ = g['Donador_ID'].astype(int).map(padre_de)
+    relacion = np.where(pr == g['Donador_ID'].astype(int), 'padre',
+               np.where(pr.notna() & (pd_ == pr), 'hermano', np.where(am == 1, 'amigo', 'otro')))
+    g = g.assign(Relacion=relacion)
+    h = g[g['Receptor_Huerfano'] == 1]
+    cp = g[g['Receptor_Huerfano'] == 0]                  # menores con padre vivo
+    for n in ('padre', 'hermano', 'amigo', 'otro'):
+        for rec in ('E', 'S'):
+            t = g[g['Tipo'].str.startswith(rec)]
+            f[f'pct_{rec}_a_menores_de_{n}'] = 100 * (t['Relacion'] == n).mean() if len(t) else np.nan
+            f[f'pct_{rec}_cantidad_a_menores_de_{n}'] = 100 * t.loc[t['Relacion'] == n, 'Cantidad'].sum() / t['Cantidad'].sum() if len(t) and t['Cantidad'].sum() > 0 else np.nan
+            t = cp[cp['Tipo'].str.startswith(rec)]
+            f[f'pct_{rec}_a_menores_con_padre_vivo_de_{n}'] = 100 * (t['Relacion'] == n).mean() if len(t) else np.nan
+            if n != 'padre':                             # un huérfano no tiene padre vivo que le regale
+                t = h[h['Tipo'].str.startswith(rec)]
+                f[f'pct_{rec}_a_huerfanos_de_{n}'] = 100 * (t['Relacion'] == n).mean() if len(t) else np.nan
+        f[f'factor_vinculo_medio_de_{n}'] = g.loc[g['Relacion'] == n, 'Factor_vinculo'].mean() if (g['Relacion'] == n).any() else np.nan
+    mm = g[g['Donador_Edad_Anos'] < 12]              # entre menores: los únicos pares que pueden ser recíprocos
+    par = set(zip(mm['Donador_ID'], mm['Receptor_ID']))
+    nodir = {tuple(sorted(p)) for p in par}
+    f['pct_pares_de_menores_con_ayuda_mutua'] = 100 * sum((b, a_) in par and (a_, b) in par for a_, b in nodir) / max(len(nodir), 1)
+    # mortalidad como tasa
+    f['muertes_menores_por_100_persona_anio'] = 100 * 365 * (m['Edad_Anos'] < 12).sum() / max(men, 1)
+    f['muertes_adultos_por_100_persona_anio'] = 100 * 365 * (m['Edad_Anos'] >= 12).sum() / max(adu, 1)
+    nac = m[(m['Tick'] - m['Edad_Dias'] > 0) & (m['Edad_Dias'] < 365)]
+    f['muertes_menores_de_1_por_100_nacidos'] = 100 * len(nac) / max(j['nacimientos_totales'], 1)
+    # 20261125 (petición del usuario: "medir el comportamiento y situación de quienes llegan a cero"): la velocidad
+    # compuesta se acerca a cero sin tocarlo, así que se miden dos grupos: lentos (velocidad < 0.25, se mueven menos de
+    # un día de cada cuatro) y casi inmóviles (< 0.1). Requiere la columna Velocidad (simulador desde el 25 nov).
+    fo = glob.glob(os.path.join(glob.escape(carpeta), 'agentes_foto_S*.csv'))
+    mv = glob.glob(os.path.join(glob.escape(carpeta), 'muertes_S*.csv'))
+    if fo and mv:
+        a = pd.read_csv(fo[0], comment='#')
+        q = pd.read_csv(mv[0], comment='#')
+        if 'Velocidad' in a.columns and 'Velocidad' in q.columns:
+            ad = a[a['Edad_Anos'] >= 12]
+            for nom, lim in (('lentos', 0.25), ('casi_inmoviles', 0.1)):
+                g_ = ad[ad['Velocidad'] < lim]
+                f[f'{nom}_pct_fotos_adultas'] = 100 * len(g_) / max(len(ad), 1)
+                for col in ('Energia', 'Seguridad', 'Social', 'Estima', 'N_amigos', 'Familiares_vivos', 'Energia_extraida', 'Energia_recibida'):
+                    f[f'{nom}_{col}_mediana'] = g_[col].median() if len(g_) else np.nan
+                    f[f'resto_adultos_{col}_mediana'] = ad.loc[ad['Velocidad'] >= lim, col].median() if len(ad) else np.nan
+                mq = q[q['Velocidad'] < lim]
+                f[f'{nom}_muertes'] = len(mq)
+                for causa, patron in (('hambre', 'energ'), ('probabilidad', 'probabilidad'), ('ruleta', 'ruleta')):
+                    f[f'{nom}_muertes_por_{causa}'] = int(mq['Causa'].astype(str).str.contains(patron).sum())
+                f[f'{nom}_edad_media_al_morir'] = mq['Edad_Anos'].mean() if len(mq) else np.nan
+            f['velocidad_minima_observada'] = float(min(a['Velocidad'].min(), q['Velocidad'].min()))
+        # 20261126 (pregunta del usuario: "¿tenemos información para medir el comportamiento por grupo de edad?"): sí,
+        # la foto anual trae la edad. OJO: en la base la velocidad depende SOLO de la edad, así que "lentos" (< 0.25)
+        # son exactamente los mayores de 71.5 años y "casi inmóviles" (< 0.1) los mayores de 96.6. El efecto de la
+        # velocidad, separado del de la edad, sale de comparar el mismo grupo de edad entre E1 y E25 (velocidad vejez).
+        for nom, lo, hi in (('g00_12', 0, 12), ('g12_33', 12, 33.5), ('g33_55', 33.5, 55), ('g55_71', 55, 71.5),
+                            ('g71_96', 71.5, 96.6), ('g96_mas', 96.6, 1e9)):
+            g_ = a[(a['Edad_Anos'] >= lo) & (a['Edad_Anos'] < hi)]
+            f[f'edad_{nom}_pct_fotos'] = 100 * len(g_) / max(len(a), 1)
+            for col in ('Energia', 'Seguridad', 'Social', 'Estima', 'N_amigos', 'Familiares_vivos', 'Energia_extraida',
+                        'Energia_recibida', 'Seguridad_extraida', 'Seguridad_recibida', 'N_contactos_distintos'):
+                if col in g_.columns:
+                    f[f'edad_{nom}_{col}_mediana'] = g_[col].median() if len(g_) else np.nan
+            mq = q[(q['Edad_Anos'] >= lo) & (q['Edad_Anos'] < hi)]
+            f[f'edad_{nom}_muertes'] = len(mq)
+            for causa, patron in (('hambre', 'energ'), ('probabilidad', 'probabilidad'), ('ruleta', 'ruleta')):
+                f[f'edad_{nom}_muertes_por_{causa}'] = int(mq['Causa'].astype(str).str.contains(patron).sum())
+    return f
+
+
+MM_GRUPOS = (('0_1', 0, 1), ('1_5', 1, 5), ('5_12', 5, 12))
+MM_COLS = ('Energy', 'Security', 'Social', 'Esteem', 'Num_Amigos', 'Num_Familiares_Vivos')
+MM_FOTO = {'Energy': 'Energia', 'Security': 'Seguridad', 'Social': 'Social', 'Esteem': 'Estima',
+           'Num_Amigos': 'N_amigos', 'Num_Familiares_Vivos': 'Familiares_vivos'}
+
+
+def mm_corrida(carpeta):
+    """20261126 (usuario: la mortalidad infantil "no es aceptable"; "¿Tenemos forma de conocer los valores de sus
+    satisfactores?"). Muertes de menores de 12 años: cuántas son de fundadores (nacieron antes del día 1) y cuántas de
+    nacidos en la corrida, a qué edad mueren, y sus satisfactores, amigos y familiares al morir (perfil_muerte_S*.csv)
+    contra los de los menores VIVOS de la misma edad en la foto anual (agentes_foto_S*.csv). Funciona con corridas
+    sin terminar (lee lo que ya se escribió)."""
+    a_ = lambda p: glob.glob(os.path.join(glob.escape(carpeta), p))
+    m = pd.read_csv(a_('muertes_S*.csv')[0], usecols=['Agente_ID', 'Tick', 'Edad_Dias', 'Edad_Anos', 'Causa'])
+    pm = pd.read_csv(a_('perfil_muerte_S*.csv')[0], usecols=['Agente_ID'] + list(MM_COLS) + ['Num_Hijos'])
+    m = m.merge(pm.drop_duplicates('Agente_ID'), on='Agente_ID', how='left')
+    m['nacido'] = (m['Tick'] - m['Edad_Dias']) > 0
+    fo = pd.read_csv(a_('agentes_foto_S*.csv')[0], usecols=lambda c: c in {'Tick', 'Edad_Anos', *MM_FOTO.values()})
+    for c in MM_FOTO.values():          # corridas viejas sin N_amigos o Familiares_vivos en la foto
+        if c not in fo.columns:
+            fo[c] = np.nan
+    nac = 0
+    dd = a_('diagnostico_demografico_S*.csv')
+    if dd:
+        nac = int(pd.read_csv(dd[0], usecols=['Nacimientos_Tick'])['Nacimientos_Tick'].sum())
+    T = int(max(m['Tick'].max(), fo['Tick'].max()))
+    f = dict(carpeta=carpeta, dias_leidos=T, muertes=len(m), nacimientos=nac,
+             muertes_menores=int((m['Edad_Anos'] < 12).sum()),
+             muertes_menores_fundadores=int(((m['Edad_Anos'] < 12) & ~m['nacido']).sum()),
+             muertes_menores_nacidos=int(((m['Edad_Anos'] < 12) & m['nacido']).sum()))
+    f['pct_muertes_que_son_menores'] = 100 * f['muertes_menores'] / max(len(m), 1)
+    nm = m[m['nacido']]
+    f['nacidos_muertos_antes_7_dias'] = int((nm['Edad_Dias'] < 7).sum())
+    f['nacidos_muertos_antes_30_dias'] = int((nm['Edad_Dias'] < 30).sum())
+    f['nacidos_muertos_antes_1_anio'] = int((nm['Edad_Dias'] < 365).sum())
+    f['pct_nacidos_muertos_antes_1_anio'] = 100 * f['nacidos_muertos_antes_1_anio'] / max(nac, 1)
+    f['edad_mediana_al_morir_nacidos_menores_dias'] = nm.loc[nm['Edad_Anos'] < 12, 'Edad_Dias'].median()
+    for g, lo, hi in MM_GRUPOS:
+        mu = nm[(nm['Edad_Anos'] >= lo) & (nm['Edad_Anos'] < hi)]
+        vi = fo[(fo['Edad_Anos'] >= lo) & (fo['Edad_Anos'] < hi)]
+        f[f'm{g}_muertes_nacidos'] = len(mu)
+        for c in MM_COLS:
+            f[f'm{g}_{c}_al_morir'] = mu[c].median() if len(mu) else np.nan
+            f[f'm{g}_{c}_vivos'] = vi[MM_FOTO[c]].median() if len(vi) else np.nan
+            f[f'm{g}_pct_muertos_con_{c}_cero'] = 100 * (mu[c] <= 0).mean() if len(mu) else np.nan
+    return f
+
+
+def mm_lote(raiz, salida=None, n_proc=None):
+    """Escribe <raiz>/_posproceso/Muertes_menores/por_corrida.csv para todas las carpetas con muertes_S*.csv."""
+    carpetas = sorted({os.path.dirname(p) for p in glob.glob(os.path.join(glob.escape(raiz), '**', 'muertes_S*.csv'), recursive=True)
+                       if os.sep + '_' not in p[len(raiz):]})
+    salida = salida or os.path.join(raiz, '_posproceso', 'Muertes_menores')
+    os.makedirs(salida, exist_ok=True)
+    d = pd.DataFrame([mm_corrida(c) for c in carpetas])
+    d['carpeta'] = [os.path.relpath(c, raiz) for c in d['carpeta']]
+    d.to_csv(os.path.join(salida, 'por_corrida.csv'), index=False, encoding='utf-8-sig')
+    with open(os.path.join(salida, 'LEEME.txt'), 'w', encoding='utf-8') as fh:
+        fh.write("Muertes de menores de 12 años (Analytics --muertes-menores, 26 nov 2026).\n"
+                 "fundadores = nacieron antes del día 1; nacidos = nacieron durante la corrida.\n"
+                 "mG_<satisfactor>_al_morir: mediana al morir de los nacidos del grupo de edad G (años 0_1, 1_5, 5_12).\n"
+                 "mG_<satisfactor>_vivos: mediana de los menores vivos de esa edad en la foto anual.\n"
+                 "Si dias_leidos < días de la corrida, la corrida no había terminado: son datos parciales.\n")
+    print(d.T.to_string())
+    return d
+
+
+def es_lote(raiz, salida=None, n_proc=None):
+    """Indicadores de estructura social de todas las corridas bajo `raiz` (salida en _posproceso)."""
+    from multiprocessing import Pool
+    carpetas = sorted({os.path.dirname(p) for p in glob.glob(os.path.join(glob.escape(raiz), '**', 'resultado.json'), recursive=True)
+                       if os.sep + '_' not in p[len(raiz):]})
+    salida = salida or os.path.join(raiz, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    with Pool(n_proc or max(1, (os.cpu_count() or 2) - 2)) as pool:
+        d = pd.DataFrame([dict(carpeta=os.path.relpath(c, raiz), **f) for c, f in zip(carpetas, pool.map(es_corrida, carpetas))])
+    d.to_csv(os.path.join(salida, 'estructura_social_por_corrida.csv'), index=False, encoding='utf-8-sig')
+    print(len(d), 'corridas ->', os.path.join(salida, 'estructura_social_por_corrida.csv'))
+    return d
+
+
+def pc_piloto_coetaneidad(raiz_piloto, raiz_previo, salida=None):
+    """Piloto 08 (código corregido): valida las 36 corridas, resume las largas por modo de coetaneidad y
+    regla del parto, y mide en las cortas cuánto cambió el código (mismas semillas que control y C del
+    piloto 07). Con 3 semillas por grupo no hay prueba estadística posible en las largas."""
+    salida = salida or os.path.join(raiz_piloto, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+
+    def fila(c, **extra):
+        j = json.load(open(os.path.join(c, 'resultado.json'), encoding='utf-8'))
+        m = ma_corrida(c)[0]
+        ed = _pc_csv(c, 'censo_final', ['Edad_Dias'])['Edad_Dias']
+        s = _pc_csv(c, 'datos_simulacion', ['Tick', 'Poblacion_Total', 'Seguridad_avg'])
+        v = lambda k: j.get(k)
+        return dict(extra, edad=float(j['edad']), semilla=j['semilla'], dias=j['dias'], poblacion=v('poblacion_final'),
+                    pob_min=v('poblacion_min_historico'), pob_max=v('poblacion_maxima_historico'),
+                    nacimientos=v('nacimientos_totales'), muertes=v('muertes_totales'), gini=v('gini_final'), cv_rel=v('cv_relacional_final'),
+                    seguridad=v('seguridad_promedio_final'), seg_min_serie=s['Seguridad_avg'].min(),
+                    seg_media_ultimo_tercio=s.loc[s['Tick'] > j['dias'] * 2 / 3, 'Seguridad_avg'].mean(),
+                    energia=v('recursos_promedio_final'), social=v('social_promedio_final'), estima=v('estima_promedio_final'),
+                    ar=v('ar_count_final'), ventas=v('mercado_ventas_total'),
+                    adultos_12=int((ed >= 12 * 365).sum()), adultos_18=int((ed >= 18 * 365).sum()), edad_max=ed.max() / 365 if len(ed) else 0,
+                    **{k: m[k] for k in ('partos_mortales', 'muertes_menores', 'menores_hambre', 'muertes_adultas', 'adultas_hambre')},
+                    problemas='; '.join(_pd_revisar(c))), s.assign(**extra, semilla=j['semilla'])
+    filas, series = [], []
+    for rj in sorted(glob.glob(os.path.join(raiz_piloto, '*', '*', '*', 'resultado.json'))):
+        c = os.path.dirname(rj)
+        grupo = os.path.basename(os.path.dirname(c))
+        modo, regla = grupo.rsplit('_', 1)
+        f, s = fila(c, tipo=os.path.basename(os.path.dirname(os.path.dirname(c))), codigo='corregido', modo=modo, regla=regla)
+        filas.append(f)
+        series.append(s)
+    d = pd.DataFrame(filas)
+    for regla, brazo in (('original', 'control'), ('dote', 'C')):
+        for _, x in d[(d['tipo'] == 'cortas') & (d['regla'] == regla)].iterrows():
+            c = os.path.join(raiz_previo, brazo, f"E1_edad{x['edad']}_semilla{x['semilla']}")
+            if os.path.exists(os.path.join(c, 'resultado.json')):
+                filas.append(fila(c, tipo='cortas', codigo='anterior', modo='bandas_comoda', regla=regla)[0])
+    d = pd.DataFrame(filas)
+    esc(d, 'por_corrida.csv')
+    ser = pd.concat(series)
+    esc(ser[ser['tipo'] == 'largas'], 'series_poblacion_seguridad_largas.csv')
+    pd.set_option('display.width', 260, 'display.max_columns', 30, 'display.max_rows', 500)
+    print('Corridas:', d.groupby(['tipo', 'codigo']).size().to_dict(), '| con problemas:', int((d['problemas'] != '').sum()))
+    print(d.loc[d['problemas'] != '', ['tipo', 'codigo', 'modo', 'regla', 'edad', 'semilla', 'problemas']].to_string(index=False))
+    num = [k for k in d.columns if k not in ('tipo', 'codigo', 'modo', 'regla', 'edad', 'semilla', 'dias', 'problemas')]
+    lg = d[d['tipo'] == 'largas'].groupby(['modo', 'regla'])[num].agg(lambda x: ' / '.join(f'{v:.3g}' for v in x)).T
+    esc(lg.reset_index(), 'largas_valores_por_semilla.csv')
+    print(lg.to_string())
+    cor = d[d['tipo'] == 'cortas'].pivot_table(index=['regla', 'edad', 'semilla'], columns='codigo', values=num)
+    out = pd.DataFrame([dict(regla=r, variable=v, pares=len(g), anterior=g[(v, 'anterior')].mean(), corregido=g[(v, 'corregido')].mean(),
+                             sube=int((g[(v, 'corregido')] > g[(v, 'anterior')]).sum()), baja=int((g[(v, 'corregido')] < g[(v, 'anterior')]).sum()))
+                        for r, g in cor.groupby(level='regla') for v in num])
+    out['cambio_pct'] = 100 * (out['corregido'] / out['anterior'] - 1)
+    esc(out, 'cortas_codigo_anterior_vs_corregido.csv')
+    print(out.round(3).to_string(index=False))
+    s = ser[(ser['tipo'] == 'largas') & (ser['Tick'] % 1000 == 0)].groupby(['modo', 'regla', 'Tick'])['Poblacion_Total'].mean().unstack('Tick')
+    print(s.round(0).to_string())
 
 
 def main_ofat(raiz, parcial=False, sin_analizador=False):
@@ -5429,6 +5813,16 @@ if __name__ == "__main__":
     parser.add_argument('--corregidas', action='store_true',
                         help='Solo P6, P11, P17 y P20 corregidas sobre todas las corridas bajo --raiz; salidas en '
                              '<raiz>/_posproceso/P6_P11_P17_P20_corregidas/')
+    parser.add_argument('--muertes-menores', default=None, dest='muertes_menores', metavar='RAIZ',
+                        help='Muertes de menores de 12 (fundadores y nacidos, satisfactores al morir contra vivos); '
+                             'salidas en RAIZ/_posproceso/Muertes_menores/')
+    parser.add_argument('--estructura-social', default=None, dest='estructura_social', metavar='RAIZ',
+                        help='Indicadores de estructura social de todas las corridas bajo RAIZ')
+    parser.add_argument('--piloto-coetaneidad', nargs=2, default=None, dest='piloto_coetaneidad', metavar=('CARPETA_08', 'CARPETA_07'),
+                        help='Valida y compara el piloto de coetaneidad (08) contra el piloto 07')
+    parser.add_argument('--piloto-dote', type=str, default=None, dest='piloto_dote', metavar='CARPETA_PILOTO',
+                        help='E16 (dote en el parto) y E12-E15 contra E1 con el código actual; requiere --raiz (el lote); '
+                             'salidas en <CARPETA_PILOTO>/_posproceso/')
     parser.add_argument('--procesos', type=int, default=None, help='--homofilia: número de procesos (por omisión, núcleos - 1)')
     parser.add_argument('--permutaciones', type=int, default=P39_N_PERM, help='--homofilia: permutaciones del modelo nulo')
     parser.add_argument('--limite', type=int, default=None, help='--homofilia: procesar solo las primeras N corridas (prueba)')
@@ -5453,6 +5847,19 @@ if __name__ == "__main__":
 
     if args.muertes_adultas:
         ma_lote(args.raiz or args.path or '.', n_proc=args.procesos, salida=args.salida, limite=args.limite)
+        sys.exit(0)
+
+    if args.muertes_menores:
+        mm_lote(args.muertes_menores, salida=args.salida)
+        sys.exit(0)
+    if args.estructura_social:
+        es_lote(args.estructura_social, salida=args.salida, n_proc=args.procesos)
+        sys.exit(0)
+    if args.piloto_coetaneidad:
+        pc_piloto_coetaneidad(*args.piloto_coetaneidad, salida=args.salida)
+        sys.exit(0)
+    if args.piloto_dote:
+        pd_piloto_dote(args.raiz, args.piloto_dote, salida=args.salida)
         sys.exit(0)
 
     if args.corregidas:
