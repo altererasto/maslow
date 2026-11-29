@@ -14,21 +14,22 @@ se llamó E9 en las carpetas de prueba, pero en el diseño es E7):
   E5  E3 + E4                          E10 extracción de renovables por unidad (RENOVABLE_POR_UNIDAD = True)
   E11 SIN penalización por hacinamiento sobre Seguridad y Social (DENSIDAD_PENALIZA_SATISFACTORES = False; el hacinamiento solo frena)
 
-  E12-E15 dotación inicial de fundadores y de nacidos;  E16-E26 interruptores;  E28-E30 recursos renovables y consumo;  E31-E32 extracción y hacinamiento;  E33 herencia de umbrales;  E34-E35 amistad
-  (E27 retirado). Descripción en docs/OFAT_tabla_escenarios.md
+  E12-E15 dotación inicial de fundadores y de nacidos;  E16-E26 interruptores;  E28-E30 recursos renovables y consumo;  E31-E32 extracción y hacinamiento;  E33 herencia de umbrales;  E34-E35 amistad;  E36 NeedsGrowthFactor a la décima;  E37-E38 vecindad de intercambio
+  (E27 y E23 retirados). Descripción en docs/OFAT_tabla_escenarios.md
 
-BLOQUES (20261127: suman 4,620; el nombre del archivo conserva el 1547 histórico):
+BLOQUES (20261128: suman 4,890; el nombre del archivo conserva el 1547 histórico):
   A  principal            E1-E7  x 3 edades x 45 réplicas              = 945   (3,650 días)
-  B  OFAT de f            E8, E9 x 3 edades x 45 réplicas              = 270   (3,650 días)
+  B  OFAT de f            E8, E9, E36 x 3 edades x 45 réplicas         = 405   (3,650 días)
   C  OFAT de extracción   E10    x 3 edades x 45 réplicas              = 135   (3,650 días)
   F  OFAT de hacinamiento E11    x 3 edades x 45 réplicas              = 135   (3,650 días)
   G  OFAT de fundadores   E12, E13 x 3 edades x 45 réplicas            = 270   (3,650 días)
   H  OFAT de nacidos      E14, E15 x 3 edades x 45 réplicas            = 270   (3,650 días)
-  I  OFAT de interruptores E16-E26 (11) x 3 edades x 45 réplicas       = 1,485 (3,650 días)
+  I  OFAT de interruptores E16-E26 sin E23 (10) x 3 edades x 45 réplicas = 1,350 (3,650 días)
   J  OFAT de recursos y consumo E28-E30 x 3 edades x 45 réplicas       = 405   (3,650 días)
   K  OFAT de extracción y hacinamiento E31-E32 x 3 edades x 45 réplicas = 270 (3,650 días)
   L  OFAT de herencia de umbrales E33 x 3 edades x 45 réplicas           = 135 (3,650 días)
   M  OFAT de amistad E34, E35 x 3 edades x 45 réplicas                   = 270 (3,650 días)
+  N  OFAT de la vecindad de intercambio E37, E38 x 3 edades x 45 réplicas = 270 (3,650 días)
   E  corridas largas      E1, E7 y E17, edad 12, 10 semillas cada uno  = 30    (20,000 días)
   (El bloque D de reproducibilidad se quitó el 26 nov 2026 por decisión del usuario: con la misma semilla y el mismo
   código los pilotos ya salen idénticos.)
@@ -72,7 +73,7 @@ PY = next((p for p in (R + r"\.venv_lapgrande\Scripts\python.exe", R + r"\.venv\
            if os.path.isfile(p)), sys.executable)
 # 26 nov 2026: carpeta NUEVA. La 06 guarda el lote anterior; si el lote nuevo escribiera ahí, la reanudación
 # (omitir toda carpeta con resultado.json) se habría saltado las corridas que ya existían con el código viejo.
-RAIZ_OFAT = R + r"\resultados_simulacion\20_OFAT_lote_nuevo"
+RAIZ_OFAT = R + r"\resultados_simulacion\21_OFAT_lote_nuevo"  # 27 nov 2026: la 20 quedó con el código anterior a la revisión de congruencia
 RAIZ_PILOTO = R + r"\resultados_simulacion\04_piloto_15_oct\20261015_piloto_escenarios_con_hacinamiento"
 EDADES = [12.0, 33.5, 55.0]
 REPLICAS = 45
@@ -91,6 +92,10 @@ CAMBIOS = {
     "E1": {}, "E2": dict(KillSwitch=True), "E3": dict(ConcentratedResources=True), "E4": dict(ConcentratedStart=True),
     "E5": dict(ConcentratedResources=True, ConcentratedStart=True), "E6": dict(COETANEIDAD_MODO="comoda"),
     "E7": dict(MUERTE_SOLO_ENERGIA=True), "E8": dict(NeedsGrowthFactor=0.0), "E9": dict(NeedsGrowthFactor=0.001),
+    # 20261128 (petición del usuario: "escenarios para medir el impacto de variar el tamaño de NeedsGrowthFactor"):
+    # la décima parte. Con E8 (0), E1 (0.0001) y E9 (0.001) da cuatro puntos. Mueve todo lo que depende de él a la vez
+    # (umbrales, metabolismo, velocidad y desgaste de la memoria), por decisión del usuario.
+    "E36": dict(NeedsGrowthFactor=0.00001),
     "E10": dict(RENOVABLE_POR_UNIDAD=True), "E11": dict(DENSIDAD_PENALIZA_SATISFACTORES=False),
     # 20261101 (OFAT nuevo, petición del usuario): dotación inicial de fundadores (E12/E13) y de
     # recién nacidos durante la corrida (E14/E15), tres veces y un tercio de la dote por defecto.
@@ -101,6 +106,8 @@ CAMBIOS = {
     # 20261125 (petición del usuario): escenarios nuevos; descripción de cada uno en docs/OFAT_tabla_escenarios.md
     "E16": dict(REGLA_PARTO="original"), "E17": dict(TECNOLOGIA_AGENTE_FIJA=True), "E18": dict(TAU_PARCHES_FIJO=True),
     "E19": dict(REGALOS_MENORES_ACTIVOS=False), "E20": dict(TRANSMUTATION_SWITCH=False), "E21": dict(MERCADO_RECARGO=False),
+    # 28 nov 2026 (decisión del usuario, "sigue teniendo sentido e23? Me parece que no"): E23 se retira del lote (ver
+    # plan_completo); se deja aquí para no mover nada más. Con la amistad por valor, su umbral fijo sería un número arbitrario.
     "E22": dict(ELECCION_COSTO_TOTAL=False), "E23": dict(UMBRAL_AMISTAD_TIPO="fijo"), "E24": dict(RULETA_RUSA_ACTIVA=False),
     "E25": dict(VELOCIDAD_MODO="vejez"), "E26": dict(COETANEIDAD_MODO="bandas_comoda"),
     # 20261126 (decisión del usuario): se QUITA el antiguo E27 (VINCULO_MODO="parentesco", factores fijos
@@ -109,7 +116,7 @@ CAMBIOS = {
     #  E28/E29 "un escenario en que varie la cantidad inicial de renovables ... que debe cruzarse con la tecnología
     #  apagada": mitad y doble de renovables (y de su reposición máxima), con T fijo en 1. Se comparan contra E17
     #  (renovables normales, T fijo). E30 "variando el valor de consumo a 0.1": disminucion (metabolismo, paso y gasto
-    #  por recepción) de 0.05 a 0.1.
+    #  por recepción) de 0.05 a 0.1. 26 nov 2026: la base pasó a 0.18 y E30 quedó en 0.05 (el consumo anterior).
     "E28": dict(RENOVABLES_FACTOR=0.5, TECNOLOGIA_AGENTE_FIJA=True),
     "E29": dict(RENOVABLES_FACTOR=2.0, TECNOLOGIA_AGENTE_FIJA=True),
     "E30": dict(disminucion=0.05),   # 26 nov 2026: la base pasó a 0.18; E30 conserva el consumo anterior (hambre lenta)
@@ -125,6 +132,12 @@ CAMBIOS = {
     #  percentil 10 de la población. E35: sin cupo de amigos (Dunbar por deciles); solo se pierden por olvido.
     "E34": dict(AMISTAD_OLVIDO_TIPO="fijo"),
     "E35": dict(CUPO_AMISTAD_ACTIVO=False),
+    #  28 nov 2026 (decisión del usuario, "El radio amerita su propio OFAT!" y "Usemos las vecinas de moore, de con
+    #  Newman y el que le siga en alcance en vez de los radios"): vecindad en la que dos personas intercambian cualquier
+    #  satisfactor, cuentan como juntas y pueden ser pareja. Línea base Moore (8 vecinas). E37: von Neumann (4).
+    #  E38: Moore de alcance 2 (24).
+    "E37": dict(VECINDAD_INTERCAMBIO="von_neumann"),
+    "E38": dict(VECINDAD_INTERCAMBIO="moore2"),
 }
 INDICE = {e: i + 1 for i, e in enumerate(CAMBIOS)}
 
@@ -146,10 +159,10 @@ def plan_completo():
     for esc in ("E1", "E7", "E17"):   # 26 nov 2026: E17 agregado (decisión del usuario)
         for k in range(1, 11):
             agregar("E_largas", esc, 12.0, semilla(esc, EDADES.index(12.0), k, duracion=2), 20_000)
-    for bloque, escs in (("A_principal", ["E1", "E2", "E3", "E4", "E5", "E6", "E7"]), ("B_OFAT_f", ["E8", "E9"]),
+    for bloque, escs in (("A_principal", ["E1", "E2", "E3", "E4", "E5", "E6", "E7"]), ("B_OFAT_f", ["E8", "E9", "E36"]),
                          ("C_OFAT_extraccion", ["E10"]), ("F_OFAT_hacinamiento", ["E11"]),
-                         ("G_OFAT_fundadores", ["E12", "E13"]), ("H_OFAT_nacidos", ["E14", "E15"]), ("I_OFAT_interruptores", [f"E{i}" for i in range(16, 27)]),
-                         ("J_OFAT_recursos_consumo", ["E28", "E29", "E30"]), ("K_OFAT_extraccion_hacinamiento", ["E31", "E32"]), ("L_OFAT_herencia_umbrales", ["E33"]), ("M_OFAT_amistad", ["E34", "E35"])):
+                         ("G_OFAT_fundadores", ["E12", "E13"]), ("H_OFAT_nacidos", ["E14", "E15"]), ("I_OFAT_interruptores", [f"E{i}" for i in range(16, 27) if i != 23]),  # 28 nov: E23 retirado (amistad por valor)
+                         ("J_OFAT_recursos_consumo", ["E28", "E29", "E30"]), ("K_OFAT_extraccion_hacinamiento", ["E31", "E32"]), ("L_OFAT_herencia_umbrales", ["E33"]), ("M_OFAT_amistad", ["E34", "E35"]), ("N_OFAT_vecindad", ["E37", "E38"])):
         for esc in escs:
             for a_idx, edad in enumerate(EDADES):
                 for k in range(1, REPLICAS + 1):

@@ -1624,3 +1624,152 @@ Con E23 (formación con umbral fijo) quedan probados como brazos experimentales 
 - E34: población 28 y 26, nacimientos 75 y 72; mediana de amigos de los adultos sube hasta 20-24 entre los años 3 y 5 y baja a 7.5-11 al final.
 - E35: población 17 y 23, nacimientos 61 y 71; mediana de amigos casi igual a E1 (8 a 12).
 - Lectura provisional (2 semillas, y semillas distintas por escenario): el número de amigos lo frena sobre todo el olvido, no el límite. Coincide con la prueba anterior de 4 años en la que el límite "no cambió nada".
+
+### 20261127 (5) — Revisión de congruencia del código; el lote de la carpeta 20 se detuvo
+
+**Comentarios del usuario (textuales):**
+- "Pero antes, revisa con detenimiento y meticulosidad la congruencia y consistencia del código"
+- "1. En todos los demás lugares del código, Social y Estima tienen tope de 100:  ningún satisfactor debe tener límite en los agentes."
+- "2. Propuesta aceptada" (recalcular el estado de umbrales del recién nacido después de la dote)
+- "3. Propuesta aceptada" (valores por omisión iguales a la línea base)
+- "4. Propuesta aceptada" (textos viejos)
+- "5. De acuerdo" (la capacidad de carga reportada usa la tecnología completa; se aclara en la tesis)
+
+**Revisión:** los 662 renglones del simulador cambiados desde el commit 212e413, los 30 parámetros del lanzador contra lo que lee el simulador y los datos del piloto 18. Lo nuevo (ahorro para el parto, herencia, tecnología que gasta Seguridad, ruta en equivalentes de Energía, edades simétricas, amistad) quedó congruente.
+
+**Lote detenido:** `20_OFAT_lote_nuevo` con unas 113 corridas del código anterior; se conserva, no se borró. El lanzador apunta ahora a `21_OFAT_lote_nuevo`.
+
+**Cambios en el simulador:**
+1. Sin tope de 100 en Social ni en Estima (siete lugares: encuentro, Estima del encuentro, cruce de umbral y bono del donador). Quedan los pisos en 0. El diccionario `necesidades` (solo de reporte) conserva su tope.
+2. El estado arriba/abajo de los umbrales del recién nacido se recalcula siempre después de la dote (antes solo con herencia).
+3. Valores por omisión iguales a la línea base del lote: KillSwitch False, disminucion 0.18, REGLA_PARTO "dote", COETANEIDAD_MODO "bandas_suavizadas", FIX_AE y FIX_AF True, MAX_TICKS 3650, edad_objetivo 33.5; firma de MaslowModel con ConcentratedResources False y normalización por percentiles.
+4. Textos viejos corregidos (comentario del consumo, de la velocidad, descripción registrada de la escala de consumo, comentario de E30 en el lanzador, E9 en la tabla).
+
+**Piloto 19** (`19_piloto_congruencia`, E1, E33 y E15, edad 12, réplicas 91 y 92; 6 de 6 válidas). Sin el tope, Social y Estima crecen sin parar: la mediana de Social pasa de 156 al año 1 a 1,452 al año 10, y la de Estima de 80 a 954 (con tope: 66-99 y 97). Lo ganado en los encuentros (1 a 2 unidades por encuentro, varios al día) supera con mucho el consumo diario (0.108 y 0.072). El tope era el regulador de esas dos necesidades. E1: población final 36 y 28 (antes 21 y 24), nacimientos 79 y 61 (antes 64 y 74). Pendiente: decisión del usuario sobre el tope antes de relanzar.
+
+### 20261128 (6) Social y Estima sin tope: rediseño del intercambio (en discusión, sin cambios en el código)
+
+**Comentarios del usuario (textuales):**
+- "Entiendo que, según Maslow, ninguna necesidad está topada. El problema está, probablemente, en la cantidad intercambiada, que debiera ser proporcional a la proporción de la pirámide."
+- "Por otra parte, los signos en intercambios de familiares y amigos actualmente son siempre positivos y también debieran ser aleatorios para garantizar el balance. La construcción de amistad y la búsqueda de social y estima deben considerar una memoria de las veces que la contraparte tuvo intercambios positivos para el receptor (de todos los satisfactores) para definir el tamaño del siguiente intercambio de social o estima. Así, el agente que busca social o estima puede usar esa memoria y la historia que contiene para estimar la cantidad que probablemente intercambiará. Es decir, los agentes deben buscar intercambio de social y estima evaluando a los otros agentes tienen mayor probabilidad de entregar social o estima con signo positivo."
+- "En las siguiente respuestas, tratemos solo este punto, hasta nuevo aviso"
+
+**Medido en el piloto 19 (E1, réplicas 91 y 92, sin tope):** cada persona recibe de 0.25 a 0.68 encuentros al día; gana de 0.34 a 0.99 de Social al día (consumo 0.108) y de 0.15 a 0.47 de Estima neta al día (consumo 0.072). Cada encuentro da 1.42 a 1.44 de Social en promedio. Solo 399 y 499 de unos 74,000 y 66,000 viajes buscaban Social o Estima: casi todo lo ganado llega como efecto de los viajes por Energía y Seguridad.
+
+**Propuesta en discusión:** tamaño proporcional a la pirámide (Social 0.6 y Estima 0.4 de lo que se mueve de Energía), signo aleatorio para todos (también familia y amigos, y también en Social), memoria por pareja de los intercambios positivos de los cuatro satisfactores, probabilidad de signo positivo por reciprocidad (Laplace: (positivos + 1) / (total + 2)), elección de pareja por valor esperado según la memoria y amistad contada solo con encuentros positivos. Pendiente: aprobación del usuario y piloto.
+
+**Comentario del usuario (textual, 28 nov):** "Me parece que social y estima no deben intercambiarse solo por encontrarse en la ruta, deben intercambiarse cuando los agentes estén "haciéndolo algo" en exactamente el mismo parche, es decir, cuando estén teniendo "encuentros sociales" ya sea extrayendo de un parche o intercambiando intencionalmente un satisfactor. Que piensas?"
+
+**Medido en el piloto 19 (E1, réplicas 91 y 92):** unas 15,600 interacciones de paso por réplica (encuentros en la ruta). De 49,509 y 42,649 viajes completados a otra persona por Energía o Seguridad, solo 22,143 y 19,528 movieron algo (los demás dieron Social y Estima sin intercambio). Extracción en grupo: 868 y 941 eventos con 13.4 y 14.9 personas en promedio (máximo 29); si cada pareja intercambiara serían 101,282 y 132,983 encuentros, más que todos los actuales. Hoy la interacción con el destino ocurre a distancia de 1.5 o menos (celda vecina), no en la misma celda.
+
+**Comentario del usuario (textual, 28 nov):** "Además, aún con la memoria, debe continuar existiendo la posibilidad de que un encuentro entre amigos o con agentes de mayoría de intercambios positivos resulte en un encuentro con resultados negativos. Me explique?"
+
+**Comentario del usuario (textual, 28 nov):** "- "solo los últimos 100 intercambios." se justifica también con Dunbar? Antes de proceder, presenta sintéticamente la propuesta"
+Respuesta: Dunbar justifica que la memoria sea limitada (principio, como ya lo usa la tesis en la sección "El Número de Dunbar"), no el número 100 (Dunbar habla de personas, unas 150, no de intercambios). El 100 se justifica por ser la misma ventana MAX_CONTACTOS que ya usa el modelo.
+
+**Comentario del usuario (textual, 28 nov):** "El 100 es un valor impuesto de forma arbitraria. Preferiría que esa arbitrariedad fuese sobre el ritmo de crecimiento de esa memoria con la edad del agente, es decir entre mayor es la edad del agente más memorias tiene para guardar. Quizá la memoria deba crecer con al ritmo del crecimiento de necesidades o al ritmo de disminución, comenzando en cero al nacer. Qué piensas?"
+Respuesta propuesta: memoria sin límite que empieza vacía al nacer (crece con lo vivido) y en la que cada recuerdo pierde peso al ritmo NeedsGrowthFactor (0.0001 por día, el mismo con que crecen los umbrales y baja la velocidad desde los 33.5 años); vida media de un recuerdo de unos 19 años. Ningún número nuevo.
+
+**Comentario del usuario (textual, 28 nov):** "Social debe resultar de interacciones (cómo ya las definimos) con cualquier agente. Estima solo de las interacciones (ya definidas) con los amigos, para estos efectos, un familiar también puede ser amigo. Está así?"
+Respuesta: no del todo. Hoy la Estima también sale de encuentros con desconocidos (volado 50/50) y del bono por regalar a cualquier menor. Propuesta: Estima de encuentros solo con amigos y familiares (signo por reciprocidad); bono del donador en Estima solo si el menor es amigo o familiar; el bono por cruzar un umbral (logro) se queda.
+
+**Comentario del usuario (textual, 28 nov):** "La memoria inicial del agente debe estar ocupada por su padre (o padres, hasta el momento toda la programación ha considerado un solo padre y debe estar considerada la opción de dos). Y sí crece con needsgrowthfactor y se desgasta con disminución? Muéstra la propuesta sintéticamente"
+Respuesta: memoria inicial = la dote recibida de cada progenitor (y el progenitor recuerda el nacimiento), con una lista de progenitores que admite dos (hoy ReproduccionSexual=False en el lote; con True la pareja ya recibe al hijo en sus `children`, pero el hijo solo registra un `parent`). Desgaste a ritmo de disminución (0.18 por día) desaconsejado: vida media de 3.5 días, menor que el intervalo entre reencuentros con un amigo; capacidad que crece con NeedsGrowthFactor desde 1 recuerdo da 1.4 recuerdos a los 10 años y 3 a los 30. Se propone memoria sin tope que se desvanece a NeedsGrowthFactor (vida media de 19 años).
+
+**Comentario del usuario (textual, 28 nov):** "1. El primer amigo siempre debe ser el padre, o los padres según el caso. Los demás familiares deben serlo si resultan como resultado de la regla. 2. De acuerdo. No me queda claro a qué ritmo crece la memoria. Muéstrame la propuesta de forma sintética"
+Respuesta: el progenitor (o los dos) es amigo desde el nacimiento, en ambos sentidos, y después sigue las reglas de amistad como cualquiera; hermanos y otros familiares solo si la regla los vuelve amigos. La memoria crece un recuerdo por cada intercambio vivido (ritmo propio de cada agente, sin número impuesto); NeedsGrowthFactor solo desvanece.
+
+**Comentarios del usuario (textuales, 28 nov):**
+- "Huérfanos de nacimiento y fundadores: empiezan sin amigos. Creo que todos deben asignarse al inicio de la simulación, cómo se asignan padres. A qué te refieres con huérfanos de nacimiento?"
+- ""el bono por regalar a un menor da Estima solo si el menor es amigo" regalar siempre debe dar estima al donador"
+- "8. Reciprocidad da la probabilidad del signo del intercambio?"
+- "Creo que necesitamos escenarios para medir el impacto de variar el tamaño de NeedsGrowthFactor"
+Respuesta: "huérfano de nacimiento" no ocurre con la dote (el progenitor no muere por el parto); sí hay fundadores menores sin padre posible (regla "factible") y fundadores adultos sin padre. Propuesta: primer amigo de cada fundador sin padre = un fundador de su misma banda de edad, al azar y recíproco. Regalar a un menor da Estima siempre (como logro). Reciprocidad = probabilidad de signo positivo. Escenarios propuestos: E36 (memoria sin desgaste), E37 (desgaste de memoria 0.001), E38 (NeedsGrowthFactor 0.00001); E8 y E9 se quedan.
+
+**Comentarios del usuario (textuales, 28 nov):**
+- "quien regala cualquier cosa a cualquier persona (menor o mayor de edad) gana social y estima; esto debe considerarse en la evaluación de destinos para obtener estima."
+- "mover solo el efecto en la memoria es asignarle un nuevo parámetro arbitrario. Hazlo como pido aunque el efecto se diluya."
+- "revisa y ajusta lo necesario para que el código funcione correctamente y según las reglas en caso de que se active la reproducción sexual"
+
+**Implementado en el simulador (28 nov):**
+1. Memoria por agente (`memoria`: buenos, total y tick por persona), que se desgasta ×(1 + NeedsGrowthFactor)^-días. Recibir Energía o Seguridad (regalo, compra, venta cobrada) se anota como bueno; Social o Estima con signo − como malo; el despojo del KillSwitch como malo.
+2. Reciprocidad: lo que A da a B sale bueno con probabilidad (buenos + 1) / (total + 2) según la memoria de A sobre B.
+3. Encuentro social (`_encuentro_social`) solo si hubo intercambio real en la misma celda (o el viaje era por Social o Estima) y en la extracción del mismo parche el mismo día (uno por persona y día, con quien la memoria marca como mejor; también en E31). Social con cualquiera (0.06·κ × factor × energiaminima con signo); Estima solo entre amigos (0.04·κ × ...). Se quitan los encuentros sociales de paso en la ruta.
+4. Intercambios con otra persona en la misma celda (antes la celda vecina).
+5. Corrección de dirección: quien busca Energía la recibe de la otra persona (excedente sobre su umbral y su meta de ahorro, hasta lo que le falta). KillSwitch: toma todo lo que le falta y la otra persona puede quedar en cero (se marca a ella como drenada).
+6. Quien busca Social o Estima regala lo que le sobra y la otra persona necesita (Energía y Seguridad, a lo más factor × energiaminima de cada una). El bono del donador (cantidad × factor en Social y Estima) vale para cualquier receptor, no solo menores.
+7. Evaluación de destinos para Social y Estima: (2p − 1) × tamaño según la memoria propia, más el bono por regalar; sustituye los valores fijos 5 y 10, los multiplicadores por parentesco y el descuento a la mitad. Sin nada que esperar, desempata la cercanía.
+8. Amistad: contactos solo de encuentros sociales en la misma celda, y cada quien anota el contacto solo si lo recibido fue bueno.
+9. Primer amigo: el progenitor (o los dos) al nacer, con un recuerdo bueno en cada lado. Fundadores: el progenitor asignado; quienes quedan sin amigo se emparejan al azar (antes solo los adultos sin hijos). Luego, reglas normales de amistad.
+10. Reproducción con pareja (ReproduccionSexual, apagada en el lote): pareja en la misma celda, de 12 a 55 años, sin pasar MaxCrias, que no sea progenitor, hijo ni hermano y que pueda pagar su dote; la elige la memoria. Cada progenitor paga su dote y recibe la recompensa; el hijo registra los dos progenitores (`padres`), umbrales heredados como promedio, generación máxima + 1, hermanos por los dos lados. Las 49 lecturas de `parent` pasan por `padres`. Valor por omisión unificado en False.
+11. Lanzador: E36 (NeedsGrowthFactor 0.00001) en el bloque B; el lote suma 4,755.
+
+**Piloto 20** (`20_piloto_memoria`, E1 réplicas 91 y 92, E2, E36 y E1 con reproducción sexual; 10 años; 5 de 5 válidas). La población se derrumba: E1 termina con 4 y 5 personas (piloto 17 con tope: 21 y 24; piloto 19 sin tope: 36 y 28); nacimientos 22 y 17 (antes 64 y 74). Social mediana casi siempre 0, amigos medianos 2 a 3 (antes 8 a 10). Muertes por hambre en dos años: 20 y 16 (antes 7 y 8). E1 con reproducción sexual: 0 nacimientos (19 fallos "sin_pareja": nunca hubo pareja en la misma celda con dote).
+**Descomposición** (copias modificadas del código del piloto en el directorio temporal, mismas semillas): volver a la celda vecina baja el hambre a 1 muerte pero no los nacimientos (21 y 29); contar contactos como antes devuelve 7 a 10 amigos pero no la población; Social siempre positivo y quitar el costo de Social al moverse tampoco. Las tres relajaciones juntas (celda vecina, contactos de antes y Social positivo) dan 39 y 54 nacimientos y 5 y 10 personas al final: siguen debajo de los pilotos 17 y 19. La causa restante no está identificada. Después del piloto se corrigió además que un menor que recibe un regalo al llegar tenga su encuentro social.
+
+**Comentarios del usuario (textuales, 28 nov):**
+- "1. Perseguir a alguien, ¿para que? Si es para intercambiar estima, puede aplicar en el radio del esquema previo."
+- "2. Y si usamos el valor total de social y estima para definir a los amigos, en vez de solo quien haya tenido contactos positivos?"
+- "3. Caminar no debe consumir social ni estima ni seguridad, solo energía. El consumo metabólico sí disminuye los cuatro satisfactores. Está así? Revisa la causa que indicas."
+
+**Cambios:** (1) viajes por Social o Estima intercambian en la celda propia o vecina (1.5); Energía y Seguridad siguen en la misma celda; los contactos de amistad vuelven a contar la celda vecina (con encuentro social ese día). (3) COSTO_MOVIMIENTO_VECTORIAL pasa a False por omisión (caminar solo gasta Energía; desde el 30 jul gastaba los cuatro) y la ruta se evalúa solo con la Energía del paso (antes 2.16 equivalentes por celda). El consumo metabólico sigue gastando los cuatro.
+
+**Causa revisada (comprobado con terminos_formula, primeros 3 años, réplica 91):** la suma de los términos de protección de la fórmula de muerte (los mismos de la de reproducción) fue 2.47 con tope (piloto 17), 4.02 sin tope (piloto 19) y 0.46 con el diseño nuevo (piloto 20). Los términos de Social (0.91 / 1.76 / 0.57) y de amistad (1.97 / 1.98 / 0.30) explican casi toda la caída. Cada término es log(valor propio / referencia), con la referencia más fácil de tres medianas (fundadores al inicio, población actual y generación anterior, por banda de edad).
+
+**Prueba (copias en el directorio temporal, E1 réplicas 91 y 92, 10 años):** A = cambios (1) y (3): población final 13 y 14, nacimientos 31 y 46, hambre 24 y 17, protección -0.21 y 0.18. B = A con radio 1.5 también para Energía y Seguridad: población final 27 y 26, nacimientos 57 y 47, hambre 8 y 6, protección 1.59 y 0.73. En B, Social mediana sube de unos 20 a 360-509 en 10 años y Estima de 80 a 520-680 (siguen creciendo, más despacio que sin tope); amigos medianos 1 a 3.
+
+**Comentarios del usuario (textuales, 28 nov, después):**
+- "1. El radio amerita  su propio OFAT!"
+- "Olvida el asunto del tope. No usaremos tope para el nivel de satisfacción de cada agente."
+
+**Cambios:** parámetro nuevo `RADIO_INTERCAMBIO` (línea base 1.5 = celda propia y las 8 vecinas). Un solo radio para todo intercambio entre dos personas (Energía, Seguridad, Social y Estima) y para decidir quiénes están "juntos" en el barrido de contactos de amistad. La extracción de un parche y la búsqueda de pareja (ReproduccionSexual) siguen en la misma celda. Escenarios nuevos en el bloque N del lanzador: E37 (`RADIO_INTERCAMBIO=0`, exactamente la misma celda) y E38 (`RADIO_INTERCAMBIO=3.0`, dos celdas a la redonda). El lote suma 37 × 135 + 30 = 5,025 (comprobado con `--plan`). Se corrigió además el valor por omisión mostrado de COSTO_MOVIMIENTO_VECTORIAL en los registros de parámetros (decía True). Tope de satisfacción: descartado por el usuario, no se vuelve a comparar contra él.
+
+**Prueba del radio (copia del código actual en el directorio temporal, semillas de E1 réplicas 91 y 92, 10 años):**
+| Radio | Población final | Nacimientos | Muertes por hambre | Protección (3 primeros años) | Amigos medianos al final |
+|---|---|---|---|---|---|
+| 0 (E37) | 11 y 9 | 29 y 25 | 9 y 12 | -0.14 y 0.52 | 1 y 1 |
+| 1.5 (base) | 27 y 26 | 57 y 47 | 8 y 6 | 1.59 y 0.73 | 2 y 1 |
+| 3 (E38) | 41 y 37 | 71 y 81 | 4 y 4 | 2.07 y 1.90 | 3 y 5 |
+La base reproduce idéntica la variante B de la prueba anterior (mismas cifras), lo que confirma que el parámetro no cambió nada más.
+
+**Comentario del usuario (textual, 28 nov):** "2. Se acepta" (sobre: "Y si usamos el valor total de social y estima para definir a los amigos, en vez de solo quien haya tenido contactos positivos?").
+
+**Cambios (amistad por valor):** interruptor nuevo `AMISTAD_MEDIDA` ("valor" en la línea base; "contactos" conserva la regla anterior). La memoria de cada persona guarda, además de buenos y totales, el Social + Estima neto que ha recibido de cada otra persona en los encuentros sociales (el cambio real, con signo), con el mismo desgaste ×(1 + NeedsGrowthFactor)^-días. Con "valor":
+- Candidatos a amigo: los 5 que más valor neto positivo le han dado.
+- Umbral para hacerse amigos: percentil 90 (el mismo de antes) de todos los valores de todas las parejas de la población; piso = valor mayor que 0 (antes, piso de 2 contactos).
+- Olvido (percentil 10, mismo de antes): sobre el valor neto, no sobre la frecuencia. El olvido a plazo fijo de E34 no cambia.
+- Cupo (Dunbar por deciles): los grupos se forman por el valor positivo total recibido y el cupo es el promedio de personas que le han dado valor positivo; al recortar sale el amigo con menos valor.
+- Ya no se usa la ventana de los últimos 100 contactos para la amistad. Sigue usándola el factor de vínculo emergente (tamaño de lo que se intercambia), que no se tocó.
+- Lo que uno gana por regalar (bono del donador) no cuenta como valor recibido de la otra persona.
+
+**Prueba (copia del código actual en el directorio temporal, semillas de E1 réplicas 91 y 92, 10 años; antes = amistad por contactos con el radio nuevo):**
+| Radio | Población final (antes → valor) | Nacimientos | Muertes por hambre | Amigos promedio al final |
+|---|---|---|---|---|
+| 0 (E37) | 11 y 9 → 16 y 12 | 29 y 25 → 33 y 38 | 9 y 12 → 13 y 18 | |
+| 1.5 (base) | 27 y 26 → 27 y 22 | 57 y 47 → 66 y 47 | 8 y 6 → 16 y 5 | 2.7 y 1.9 → 5.4 y 5.2 |
+| 3 (E38) | 41 y 37 → 53 y 46 | 71 y 81 → 74 y 75 | 4 y 4 → 6 y 7 | |
+En la base, las amistades perdidas por olvido bajan de 178 y 163 a 28 y 36, y el promedio de amigos crece de 2 al inicio a más de 5 al final (antes se quedaba en 2 a 3).
+
+**Comentarios del usuario (textuales, 28 nov):**
+- "¿programo la amistad por el valor de Social y Estima recibido? Sí"
+- "Aplica esos radios a la formación de parejas"
+- "Sobre el piloto, solo úsalo para prueba, lo recién definido sobre amistad es parte aplicable a todos los escenarios, es la base"
+
+**Cambios:** (a) con ReproduccionSexual, la pareja puede estar a RADIO_INTERCAMBIO o menos (antes, la misma celda), así que E37 y E38 también mueven la búsqueda de pareja. (b) La amistad por valor es la línea base de todos los escenarios (ningún escenario cambia AMISTAD_MEDIDA). Para que E23 (umbral de amistad fijo) siga siendo comparable, su umbral fijo se traduce a valor: UMBRAL_INTERACCIONES (5) encuentros sociales buenos con un desconocido = 5 × 0.06·κ × 0.1 × energiaminima = 3.
+
+**Prueba de funcionamiento (no es evidencia de resultados; semillas de E1 réplicas 91 y 92, 10 años):** E23 corre (población final 36 y 26, nacimientos 62 y 46). Reproducción con pareja, nacimientos: radio 0 → 0 y 0; radio 1.5 → 3 y 3; radio 3 → 18 y 10 (sin pareja, la reproducción asexual de la base da 66 y 47). Población final 2 y 2, 8 y 9, 22 y 24.
+
+**Comentarios del usuario (textuales, 28 nov):**
+- "Usemos las vecinas de moore, de con Newman y el que le siga en alcance en vez de los radios."
+- "En trabajo futuro, mete el asunto de la reproducción sexual."
+- "sigue teniendo sentido e23? Me parece que no, salvo tu mejor opinión."
+- "2. Si" (factor de vínculo emergente medido por valor)
+- "1. Si, al revisar por última vez la consistencia y congruencia del código, todo está bien, haz commit y lanza el lote"
+
+**Cambios:**
+- `RADIO_INTERCAMBIO` se sustituye por `VECINDAD_INTERCAMBIO`: "moore" (celda propia y las 8 que la rodean, línea base, igual al radio 1.5 anterior), "von_neumann" (celda propia y las 4 de los lados, E37) y "moore2" (celda propia y las 24 a dos pasos, E38). Rige el intercambio, quiénes están juntos para la amistad y la búsqueda de pareja.
+- Factor de vínculo emergente (tamaño de lo que se intercambia con cada persona) por valor: 0.1 + 0.1 × valor neto recibido de esa persona / mayor valor neto propio (antes, contactos en la ventana de 100). Con AMISTAD_MEDIDA = "contactos" vuelve la regla anterior.
+- E23 retirado del lote (de acuerdo con el usuario: con la amistad por valor, un umbral fijo es un número arbitrario). El lote queda en 36 escenarios × 135 + 30 largas = 4,890 (comprobado con `--plan`).
+- Tesis: reproducción sexual agregada a Líneas de Investigación Futuras. Antes, commit aparte de los cambios pendientes de main.tex y referencias.bib (c6778b8).
+
+**Revisión final (comprobado):** los 36 escenarios corren un año sin error y cada uno registra la vecindad y la medida de amistad que le tocan. E1 a 10 años (semillas 91 y 92): población final 29 y 26, nacimientos 51 y 53, muertes por hambre 1 y 2. E37: 23 y 27; E38: 38 y 47. Reproducción con pareja (semilla 91): von Neumann 2 nacimientos, Moore de alcance 2, 11. E3 y E5 (recursos concentrados) quedan en 8 y 9 personas al año; con el código anterior al rediseño de hoy, E3 quedaba en 10 (comportamiento previo, no introducido hoy). Sin restos de `.parent` fuera de la creación de agentes; el resto de las distancias fijas de 1.5 son de parches (extracción), no entre personas.
