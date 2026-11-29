@@ -4966,7 +4966,8 @@ PREGUNTAS_P21_P30 = {
     "E20": ("P45", "¿Quitar la compraventa de Seguridad entre personas cambia esos mismos resultados?"),
     "E21": ("P46", "¿Quitar el recargo que cobra el vendedor de Seguridad mientras más lo eligen cambia esos mismos resultados?"),
     "E22": ("P47", "¿Elegir dónde conseguir Seguridad por distancia, en vez de por la Energía total gastada, cambia esos mismos resultados?"),
-    "E23": ("P48", "¿Usar un número fijo de contactos para hacerse amigos, en vez de uno que depende de la población, cambia esos mismos resultados?"),
+    # E23 (P48, umbral fijo de amistad) retirado el 28 nov (decisión del usuario: con la amistad por valor un umbral
+    # fijo sería un número arbitrario). P48 no se reutiliza.
     "E24": ("P49", "¿Quitar la muerte extra después de los 100 años (ruleta rusa) cambia esos mismos resultados?"),
     "E25": ("P50", "¿Que la velocidad baje desde los 65 años casi nada, en vez de bajar desde los 33.5 sin mínimo, cambia esos mismos resultados?"),
     "E26": ("P51", "¿Compararse con grupos de edad sin suavizar, en vez de suavizados, cambia esos mismos resultados?"),
@@ -4975,7 +4976,17 @@ PREGUNTAS_P21_P30 = {
     "E30": ("P54", "¿Un consumo diario de 0.1 en vez de 0.05 cambia esos mismos resultados?"),
     "E31": ("P55", "¿Quitar la extracción cooperativa (varios en el mismo parche sacan de más) cambia esos mismos resultados?"),
     "E32": ("P56", "¿Que el hacinamiento no frene la velocidad cambia esos mismos resultados?"),
+    # 20261129 (petición del usuario, "Sí a todo"): preguntas de los escenarios del lote 21 (27 y 28 nov).
+    "E33": ("P57", "¿Que el hijo nazca con umbrales fijos (2 × 10 × 1, 0.8, 0.6, 0.4), en vez de copiar los del progenitor, cambia esos mismos resultados?"),
+    "E34": ("P58", "¿Perder una amistad tras 365 días sin reencontrarse, en vez de cuando lo recibido del amigo cae bajo el percentil 10 de la población, cambia esos mismos resultados?"),
+    "E35": ("P59", "¿Quitar el límite de amigos por deciles de valor recibido (tipo Dunbar) cambia esos mismos resultados?"),
+    "E36": ("P60", "¿Que las necesidades crezcan y la memoria de intercambios se desgaste diez veces más despacio (NeedsGrowthFactor = 0.00001) cambia esos mismos resultados?"),
+    "E37": ("P61", "¿Intercambiar, contar como 'juntos' y buscar pareja solo con las 4 celdas de los lados (von Neumann), en vez de las 8 que rodean (Moore), cambia esos mismos resultados?"),
+    "E38": ("P62", "¿Ampliar ese alcance a las 24 celdas a dos pasos (Moore de alcance 2) cambia esos mismos resultados?"),
 }
+
+# 20261126/29: E28 y E29 cambian los renovables CON la tecnología apagada, así que su línea base es E17, no E1.
+BASE_ALTERNA_OFAT = {"E28": "E17", "E29": "E17"}
 
 VARIABLES_P21_P30 = ("poblacion_final", "muertes_totales", "nacimientos_totales", "gini_final",
                       "ar_count_final", "cv_relacional_final", "seguridad_final", "social_final",
@@ -5020,6 +5031,427 @@ def ofat_comparar_vs_base(df, escenarios, edades, baseline="E1", variables=VARIA
                 r["sig_0.05"] = "SI" if p_aj < 0.05 else "no"
             filas.extend(pend)
     return pd.DataFrame(filas)
+
+
+# ======================================================================
+# 20261129 (petición del usuario, "Sí a todo" sobre las propuestas del 28-29 nov): LOTE 21.
+#   - Tamaños de efecto con intervalo de confianza, ordenados (no solo valores p).
+#   - Canal de cada escenario: cuánto cambia cada término de la fórmula de muerte.
+#   - Validación contra patrones reales (mortalidad por edad, capas de Dunbar, intervalo entre nacimientos).
+#   - P40: hacia quién se dirige el vínculo (regalos a menores y Social ganado, por relación) y su
+#     asociación con la mortalidad de menores. Incluye el escalón de "otros familiares".
+#   - Liderazgos: concentración y persistencia de quién da Social a más personas.
+# Todo sale de archivos que el lote ya escribe; no se vuelve a correr nada.
+# Límites comprobados el 29 nov (leídos en el código y en resultado.json):
+#   - Los contadores de ahorro para el parto (model._ahorro_parto_ticks) y de Seguridad gastada en
+#     tecnología NO se guardan en las corridas: no se pueden medir sin cambiar el simulador.
+#   - La fórmula de muerte suma 7 términos de protección y terminos_formula_S*.csv guarda 6 de ellos más el
+#     riesgo: falta "contactos con amigos" (_term_muerte_contactos_amigos). El canal se descompone sin él.
+# ======================================================================
+
+BANDAS_EDAD = [("0_1", 0, 1), ("1_5", 1, 5), ("5_12", 5, 12), ("12_18", 12, 18),
+               ("18_30", 18, 30), ("30_45", 30, 45), ("45_65", 45, 65), ("65_plus", 65, 999)]
+TERMINOS_MUERTE = ["energy", "security", "social", "esteem", "familia", "amistad", "riesgo"]
+RELACIONES_P40 = ["padre", "hermano", "otro_familiar", "amigo", "extrano"]
+VARIABLES_EFECTO = ("poblacion_final", "nacimientos_totales", "muertes_totales", "esperanza_vida_final",
+                    "gini_final", "cv_relacional_final", "seguridad_final", "social_final", "ar_count_final")
+
+# Valores de referencia: (central, mínimo, máximo, fuente). ESCRITOS DE MEMORIA: verificarlos en los artículos
+# antes de citarlos en la tesis. El rango es aproximado y sirve para saber si el modelo cae "en la zona" real.
+REFERENCIAS_VALIDACION = {
+    "sobrevivir_0_15": (0.57, 0.40, 0.70, "Gurven y Kaplan (2007): fracción que llega a los 15 años en cazadores-recolectores"),
+    "sobrevivir_15_45": (0.64, 0.50, 0.80, "Gurven y Kaplan (2007): de quienes llegan a 15, fracción que llega a 45"),
+    "amigos_adultos_mediana": (5, 5, 15, "Dunbar: capa de apoyo de unas 5 personas y de simpatía de unas 15"),
+    "intervalo_nac_mediana_anios": (3.5, 3.0, 4.0, "Intervalo típico entre nacimientos en cazadores-recolectores"),
+}
+
+
+def _l21_csv(carpeta, prefijo, columnas=None):
+    a = glob.glob(os.path.join(glob.escape(carpeta), f"{prefijo}_S*.csv"))
+    if not a:
+        return pd.DataFrame(columns=columnas or [])
+    if columnas:
+        return pd.read_csv(a[0], usecols=lambda c: c in columnas, low_memory=False)
+    return pd.read_csv(a[0], low_memory=False)
+
+
+def _l21_gini(x):
+    x = np.sort(np.asarray(x, float))
+    n, s = len(x), x.sum()
+    return float((2 * np.arange(1, n + 1) - n - 1).dot(x) / (n * s)) if n and s > 0 else np.nan
+
+
+def _l21_parentesco(padres):
+    """{hijo: progenitor} desde las aristas 'padre' (reproducción asexual: un solo progenitor)."""
+    return dict(zip(padres["target"].astype(int), padres["source"].astype(int)))
+
+
+def _l21_relacion(donador, receptor, padre_de, es_amigo):
+    """Relación del donador con el menor, en el orden de la cascada: padre, hermanos, otros familiares,
+    amigos, extraños. Otros familiares = abuelo, tíos, primos y sobrinos (los que arma la cascada)."""
+    p = padre_de.get(receptor)
+    pd_ = padre_de.get(donador)
+    if p is not None and donador == p:
+        return "padre"
+    if p is not None and pd_ == p:
+        return "hermano"
+    abuelo = padre_de.get(p) if p is not None else None
+    if abuelo is not None and (donador == abuelo or pd_ == abuelo or
+                               (pd_ is not None and padre_de.get(pd_) == abuelo)):
+        return "otro_familiar"            # abuelo, tío o primo
+    if p is not None and pd_ is not None and padre_de.get(pd_) == p:
+        return "otro_familiar"            # sobrino (hijo de un hermano del menor)
+    return "amigo" if es_amigo else "extrano"
+
+
+def l21_corrida(carpeta):
+    """Una fila por corrida con todo lo que necesitan los análisis del lote 21."""
+    r = json.load(open(os.path.join(carpeta, "resultado.json"), encoding="utf-8"))
+    f = dict(carpeta=os.path.basename(carpeta), bloque=r.get("bloque"), escenario=r.get("escenario"),
+             edad=r.get("edad"), semilla=r.get("semilla"), dias=r.get("dias"),
+             nacimientos_totales=r.get("nacimientos_totales"))
+
+    # 1. Términos de la fórmula de muerte, promedio de todos los días pesado por la población del día.
+    t = _l21_csv(carpeta, "terminos_formula")
+    if len(t) and t["Poblacion"].sum() > 0:
+        w = t["Poblacion"].clip(lower=0)
+        for n in TERMINOS_MUERTE:
+            c = f"term_{n}_avg"
+            if c in t:
+                f[f"term_{n}"] = float((t[c] * w).sum() / w.sum())
+
+    # 2. Años-persona vividos y muertes por franja de edad (exposicion_edad es diaria).
+    ex = _l21_csv(carpeta, "exposicion_edad")
+    mu = _l21_csv(carpeta, "muertes", ["Edad_Anos"])
+    edades_muerte = pd.to_numeric(mu["Edad_Anos"], errors="coerce").dropna() if len(mu) else pd.Series(dtype=float)
+    if len(ex):
+        for b, lo, hi in BANDAS_EDAD:
+            c = f"Pob_{b}"
+            f[f"anios_persona_{b}"] = float(ex[c].sum() / 365.0) if c in ex else np.nan
+            f[f"muertes_{b}"] = int(((edades_muerte >= lo) & (edades_muerte < hi)).sum())
+        ap = sum(f[f"anios_persona_{b}"] for b in ("0_1", "1_5", "5_12"))
+        dm = sum(f[f"muertes_{b}"] for b in ("0_1", "1_5", "5_12"))
+        f["mortalidad_menores_por_mil"] = 1000 * dm / ap if ap > 0 else np.nan
+
+    # 3. Amigos (Dunbar) y liderazgos, desde la foto anual de cada persona.
+    fo = _l21_csv(carpeta, "agentes_foto", ["Tick", "Agente_ID", "Edad_Anos", "Riqueza", "N_amigos",
+                                            "N_contactos_distintos", "Social_dado_anio", "Receptores_distintos_anio"])
+    if len(fo):
+        ult = fo[fo["Tick"] == fo["Tick"].max()]
+        ad = ult[ult["Edad_Anos"] >= 18]
+        if len(ad):
+            f["amigos_adultos_mediana"] = float(ad["N_amigos"].median())
+            f["amigos_adultos_p90"] = float(ad["N_amigos"].quantile(0.9))
+            f["contactos_distintos_adultos_mediana"] = float(ad["N_contactos_distintos"].median())
+        gin, parte, jac, azar, r_edad, r_riq = [], [], [], [], [], []
+        previo = None
+        for _, g in fo.sort_values("Tick").groupby("Tick"):
+            x = g["Social_dado_anio"].clip(lower=0)
+            if len(g) < 10 or x.sum() <= 0:
+                previo = None
+                continue
+            k = max(1, int(round(0.1 * len(g))))
+            gin.append(_l21_gini(x))
+            parte.append(float(x.nlargest(k).sum() / x.sum()))
+            top = set(g.nlargest(k, "Receptores_distintos_anio")["Agente_ID"])
+            if previo is not None:
+                jac.append(len(top & previo) / len(top | previo))
+                e = k * k / len(g)                       # coincidencia esperada si el 10 % de arriba fuera al azar
+                azar.append(e / (2 * k - e))
+            previo = top
+            if g["Receptores_distintos_anio"].nunique() > 1:
+                r_edad.append(spearmanr(g["Receptores_distintos_anio"], g["Edad_Anos"])[0])
+                r_riq.append(spearmanr(g["Receptores_distintos_anio"], g["Riqueza"])[0])
+        f["lider_gini_social_dado"] = float(np.nanmean(gin)) if gin else np.nan
+        f["lider_parte_top10"] = float(np.nanmean(parte)) if parte else np.nan
+        f["lider_persistencia_top10"] = float(np.nanmean(jac)) if jac else np.nan
+        f["lider_persistencia_azar"] = float(np.nanmean(azar)) if azar else np.nan
+        f["lider_rho_edad"] = float(np.nanmean(r_edad)) if r_edad else np.nan
+        f["lider_rho_riqueza"] = float(np.nanmean(r_riq)) if r_riq else np.nan
+
+    # 4. Intervalo entre nacimientos del mismo progenitor (partos_dote: una fila por parto).
+    pa = _l21_csv(carpeta, "partos_dote", ["Padre", "Tick"])
+    f["partos_registrados"] = len(pa)
+    if len(pa) > 1:
+        iv = pa.sort_values("Tick").groupby("Padre")["Tick"].diff().dropna() / 365.0
+        f["intervalo_nac_mediana_anios"] = float(iv.median()) if len(iv) else np.nan
+        f["intervalo_nac_n"] = len(iv)
+
+    # 5. P40: de quién vienen los regalos a menores y el Social ganado, por relación.
+    rg = _l21_csv(carpeta, "regalos_menores", ["Donador_ID", "Receptor_ID", "Tipo", "Cantidad", "Es_amigo"])
+    if len(rg):
+        padre_de = _l21_parentesco(_pc_padres(carpeta))
+        rg["rel"] = [_l21_relacion(int(d), int(r), padre_de, bool(a))
+                     for d, r, a in zip(rg["Donador_ID"], rg["Receptor_ID"], rg["Es_amigo"])]
+        for letra, nombre in (("E", "energia"), ("S", "seguridad")):
+            sub = rg[rg["Tipo"].astype(str).str.startswith(letra)]
+            tot = sub["Cantidad"].sum()
+            for rel in RELACIONES_P40:
+                f[f"p40_{nombre}_{rel}"] = float(sub.loc[sub["rel"] == rel, "Cantidad"].sum() / tot) if tot > 0 else np.nan
+        tot = rg["Cantidad"].sum()
+        fam = rg.loc[rg["rel"].isin(["padre", "hermano", "otro_familiar"]), "Cantidad"].sum()
+        f["p40_parte_familia_regalos"] = float(fam / tot) if tot > 0 else np.nan
+    se = _l21_csv(carpeta, "social_estima_relacion")
+    if len(se):
+        for menor, etiqueta in ((1, "menor"), (0, "adulto")):
+            sub = se[se["Receptor_menor"] == menor]
+            tot = sub["Social_ganado"].sum()
+            for rel, g in sub.groupby("Relacion"):
+                f[f"p40_social_{etiqueta}_{rel}"] = float(g["Social_ganado"].sum() / tot) if tot > 0 else np.nan
+    return f
+
+
+def _l21_trabajo(c):
+    try:
+        return l21_corrida(c)
+    except Exception as e:
+        return dict(carpeta=os.path.basename(c), error=repr(e))
+
+
+def l21_lote(raiz, n_proc=None, limite=None, por_celda=None):
+    """Una fila por corrida del lote. `por_celda` = solo las primeras N corridas de cada escenario y edad
+    (para probar el código mientras el lote corre; esas corridas NO son una muestra al azar)."""
+    from multiprocessing import Pool
+    carpetas = []
+    for b, c in _ofat_carpetas_bloque(raiz).items():
+        if b != "D_reproducibilidad":
+            carpetas += [os.path.dirname(p) for p in glob.glob(os.path.join(glob.escape(c), "*", "resultado.json"))]
+    carpetas = sorted(carpetas)
+    if por_celda:
+        cuenta, elegidas = defaultdict(int), []
+        for c in carpetas:
+            celda = (os.path.basename(os.path.dirname(c)), os.path.basename(c).split("_semilla")[0])
+            if cuenta[celda] < por_celda:
+                cuenta[celda] += 1
+                elegidas.append(c)
+        carpetas = elegidas
+    carpetas = carpetas[:limite]
+    if n_proc == 1:
+        filas = [_l21_trabajo(c) for c in tqdm(carpetas, desc="lote 21")]
+    else:
+        with Pool(n_proc or max(1, (os.cpu_count() or 2) - 1)) as pool:
+            filas = list(tqdm(pool.imap_unordered(_l21_trabajo, carpetas, chunksize=4), total=len(carpetas), desc="lote 21"))
+    return pd.DataFrame(filas)
+
+
+def _l21_cliff(a, b):
+    """Delta de Cliff: probabilidad de que una corrida del escenario supere a una de la línea base, menos la
+    probabilidad contraria. Va de -1 a 1; 0 = sin diferencia."""
+    return float(((b[:, None] > a[None, :]).sum() - (b[:, None] < a[None, :]).sum()) / (len(a) * len(b)))
+
+
+def _l21_tamano(d):
+    d = abs(d)   # umbrales de Romano y colaboradores (2006)
+    return "insignificante" if d < 0.147 else "pequeño" if d < 0.33 else "mediano" if d < 0.474 else "grande"
+
+
+def _l21_pares(d, esc, base, var):
+    pares = []
+    for edad in sorted(d["edad"].dropna().unique()):
+        a = pd.to_numeric(d[(d.escenario == base) & (d.edad == edad)][var], errors="coerce").dropna().to_numpy(float)
+        b = pd.to_numeric(d[(d.escenario == esc) & (d.edad == edad)][var], errors="coerce").dropna().to_numpy(float)
+        if len(a) >= 5 and len(b) >= 5:
+            pares.append((a, b))
+    return pares
+
+
+def _l21_resumen_pares(pares):
+    w = [len(a) + len(b) for a, b in pares]
+    return (np.average([b.mean() - a.mean() for a, b in pares], weights=w),
+            np.average([_l21_cliff(a, b) for a, b in pares], weights=w),
+            np.average([a.mean() for a, b in pares], weights=w))
+
+
+def l21_efectos(df, variables=VARIABLES_EFECTO, n_boot=1000, semilla=20261129):
+    """Tamaño de efecto de cada escenario contra su línea base (E1, o E17 para E28 y E29), juntando las tres
+    edades iniciales: cada edad se compara solo con su misma edad y luego se promedia. Intervalo de 95 % por
+    remuestreo (bootstrap) dentro de cada edad. Ordenado de mayor a menor efecto en cada variable."""
+    d = df[(df["bloque"] != "E_largas") & (~df["carpeta"].astype(str).str.contains("_repro"))]
+    rng = np.random.default_rng(semilla)
+    filas = []
+    escs = sorted(set(d["escenario"].dropna()) - {"E1"}, key=lambda e: int(str(e)[1:]))
+    for esc in escs:
+        base = BASE_ALTERNA_OFAT.get(esc, "E1")
+        for var in variables:
+            if var not in d.columns:
+                continue
+            pares = _l21_pares(d, esc, base, var)
+            if not pares:
+                continue
+            dif, cl, mb = _l21_resumen_pares(pares)
+            boots = np.array([_l21_resumen_pares([(rng.choice(a, len(a)), rng.choice(b, len(b))) for a, b in pares])[:2]
+                              for _ in range(n_boot)])
+            lo, hi = np.nanpercentile(boots, [2.5, 97.5], axis=0)
+            pid, ptxt = PREGUNTAS_P21_P30.get(esc, (esc, ""))
+            filas.append(dict(escenario=esc, pregunta_id=pid, pregunta=ptxt, linea_base=base, variable=var,
+                              n_base=sum(len(a) for a, _ in pares), n_escenario=sum(len(b) for _, b in pares),
+                              media_base=mb, diferencia_media=dif, dif_ic95_inf=lo[0], dif_ic95_sup=hi[0],
+                              diferencia_pct=100 * dif / mb if mb else np.nan,
+                              cliff=cl, cliff_ic95_inf=lo[1], cliff_ic95_sup=hi[1], tamano=_l21_tamano(cl),
+                              ic_cruza_cero=bool(lo[1] <= 0 <= hi[1])))
+    t = pd.DataFrame(filas)
+    if len(t):
+        t = t.assign(_o=t["cliff"].abs()).sort_values(["variable", "_o"], ascending=[True, False]).drop(columns="_o")
+    return t
+
+
+def l21_canales(df21, n_boot=1000):
+    """Por qué vía cambia la muerte en cada escenario. D = riesgo - protección y P(muerte) = 1/(1+e^-D):
+    subir un término de protección BAJA la muerte; subir el riesgo la SUBE. `efecto_en_D` ya trae el signo
+    (positivo = más muerte). El canal principal es el término con mayor efecto. Falta el término de contactos
+    con amigos, que el simulador no guarda (ver encabezado de la sección)."""
+    t = l21_efectos(df21, [f"term_{n}" for n in TERMINOS_MUERTE], n_boot)
+    if not len(t):
+        return t, t
+    t["termino"] = t["variable"].str.replace("term_", "", regex=False)
+    t["efecto_en_D"] = np.where(t["termino"] == "riesgo", t["diferencia_media"], -t["diferencia_media"])
+    filas = []
+    for esc, g in t.groupby("escenario"):
+        g = g.assign(_a=g["efecto_en_D"].abs()).sort_values("_a", ascending=False)
+        filas.append(dict(escenario=esc, pregunta_id=g["pregunta_id"].iloc[0], linea_base=g["linea_base"].iloc[0],
+                          suma_efecto_en_D=float(g["efecto_en_D"].sum()),
+                          canal_principal=g["termino"].iloc[0], efecto_canal_principal=float(g["efecto_en_D"].iloc[0]),
+                          segundo_canal=g["termino"].iloc[1] if len(g) > 1 else "",
+                          efecto_segundo_canal=float(g["efecto_en_D"].iloc[1]) if len(g) > 1 else np.nan))
+    r = pd.DataFrame(filas)
+    r = r.assign(_a=r["suma_efecto_en_D"].abs()).sort_values("_a", ascending=False).drop(columns="_a")
+    return t.drop(columns="variable"), r
+
+
+def _l21_supervivencia(g):
+    m = {b: g[f"muertes_{b}"].sum() / g[f"anios_persona_{b}"].sum() if g[f"anios_persona_{b}"].sum() > 0 else np.nan
+         for b, _, _ in BANDAS_EDAD}
+    s015 = np.exp(-(m["0_1"] * 1 + m["1_5"] * 4 + m["5_12"] * 7 + m["12_18"] * 3))
+    s1545 = np.exp(-(m["12_18"] * 3 + m["18_30"] * 12 + m["30_45"] * 15))
+    return s015, s1545
+
+
+def l21_validacion(df21, escenarios=("E1",), n_boot=1000, semilla=20261129):
+    """Compara el modelo con patrones reales que NO se usaron para ajustarlo. La supervivencia sale de las tasas
+    de muerte por franja de edad (muertes / años-persona), no de las edades al morir, porque en 10 años casi
+    nadie nacido en la corrida llega a viejo. Los 60 días sin comer NO están aquí: se usaron para calibrar."""
+    rng = np.random.default_rng(semilla)
+    filas = []
+    for esc in escenarios:
+        for largas in (False, True):
+            g = df21[(df21["escenario"] == esc) & ((df21["bloque"] == "E_largas") == largas)]
+            if not len(g) or "anios_persona_0_1" not in g:
+                continue
+            horizonte = "20,000 días" if largas else "3,650 días"
+            s = _l21_supervivencia(g)
+            bs = np.array([_l21_supervivencia(g.iloc[rng.integers(0, len(g), len(g))]) for _ in range(n_boot)])
+            lo, hi = np.nanpercentile(bs, [2.5, 97.5], axis=0)
+            for i, clave in enumerate(("sobrevivir_0_15", "sobrevivir_15_45")):
+                ref, rmin, rmax, fuente = REFERENCIAS_VALIDACION[clave]
+                filas.append(dict(escenario=esc, horizonte=horizonte, n_corridas=len(g), patron=clave,
+                                  modelo=s[i], ic95_inf=lo[i], ic95_sup=hi[i], referencia=ref,
+                                  referencia_min=rmin, referencia_max=rmax, fuente=fuente))
+            for clave in ("amigos_adultos_mediana", "intervalo_nac_mediana_anios"):
+                if clave not in g:
+                    continue
+                v = pd.to_numeric(g[clave], errors="coerce").dropna()
+                if not len(v):
+                    continue
+                bm = [np.median(rng.choice(v.to_numpy(), len(v))) for _ in range(n_boot)]
+                ref, rmin, rmax, fuente = REFERENCIAS_VALIDACION[clave]
+                filas.append(dict(escenario=esc, horizonte=horizonte, n_corridas=len(v), patron=clave,
+                                  modelo=float(v.median()), ic95_inf=float(np.percentile(bm, 2.5)),
+                                  ic95_sup=float(np.percentile(bm, 97.5)), referencia=ref,
+                                  referencia_min=rmin, referencia_max=rmax, fuente=fuente))
+    t = pd.DataFrame(filas)
+    if len(t):
+        # ¿El intervalo del modelo toca el rango real? (sí = compatible; no = el modelo queda fuera de la zona real)
+        t["compatible_con_rango_real"] = (t["ic95_sup"] >= t["referencia_min"]) & (t["ic95_inf"] <= t["referencia_max"])
+        t["veces_la_referencia"] = t["modelo"] / t["referencia"]
+    return t
+
+
+def l21_p40(df21):
+    """P40: ¿hacia quién se dirige el vínculo emergente a lo largo de la vida (padre, hermanos, otros familiares,
+    amigos o extraños) y cambia eso la supervivencia de los menores? Reparto promedio por escenario y, dentro de
+    cada escenario, correlación de Spearman entre corridas de la parte de regalos que da la familia y la
+    mortalidad de menores. Es asociación, no causa."""
+    d = df21[df21["bloque"] != "E_largas"]
+    cols = [c for c in d.columns if c.startswith("p40_")]
+    reparto = d.groupby("escenario")[cols].mean().reset_index()
+    filas = []
+    for esc, g in d.groupby("escenario"):
+        x = g[["p40_parte_familia_regalos", "mortalidad_menores_por_mil"]].apply(pd.to_numeric, errors="coerce").dropna()
+        if len(x) >= 10 and x.iloc[:, 0].nunique() > 1:
+            rho, p = spearmanr(x.iloc[:, 0], x.iloc[:, 1])
+            filas.append(dict(escenario=esc, n=len(x), rho_familia_vs_mortalidad_menores=rho, p_crudo=p))
+    asoc = pd.DataFrame(filas)
+    if len(asoc):
+        asoc["p_holm"] = _p39_holm(asoc["p_crudo"].to_numpy())
+    return reparto, asoc
+
+
+def l21_liderazgos(df21):
+    """Liderazgos: si unas pocas personas dan Social a muchas y siguen siendo las mismas año con año.
+    `persistencia_top10` contra `persistencia_azar` (lo que coincidiría el 10 % de arriba si se eligiera al azar):
+    muy por encima del azar sugiere liderazgos estables."""
+    d = df21[df21["bloque"] != "E_largas"]
+    cols = [c for c in d.columns if c.startswith("lider_")]
+    t = d.groupby("escenario")[cols].mean().reset_index()
+    if "lider_persistencia_top10" in t:
+        t["persistencia_veces_el_azar"] = t["lider_persistencia_top10"] / t["lider_persistencia_azar"]
+    return t
+
+
+def l21_reporte(raiz, df_ofat=None, n_proc=None, por_celda=None, n_boot=1000, salida=None):
+    """Corre todos los análisis del lote 21 y escribe tablas y una lectura en lenguaje llano."""
+    salida = salida or os.path.join(raiz, "_posproceso", "lote21_efectos_canales_validacion")
+    if os.path.isdir(salida):
+        shutil.rmtree(salida)   # las salidas nuevas reemplazan a las viejas (petición del usuario, 19 nov)
+    os.makedirs(salida, exist_ok=True)
+    df21 = l21_lote(raiz, n_proc=n_proc, por_celda=por_celda)
+    errores = df21[df21["error"].notna()] if "error" in df21 else df21.iloc[0:0]
+    df21.to_csv(os.path.join(salida, "por_corrida.csv"), index=False, encoding="utf-8-sig")
+    if df_ofat is None:
+        df_ofat = ofat_consolidar(raiz)
+    if por_celda:
+        df_ofat = df_ofat[df_ofat["carpeta"].isin(df21["carpeta"])]
+    ef = l21_efectos(df_ofat, n_boot=n_boot)
+    ef.to_csv(os.path.join(salida, "1_tamanos_de_efecto.csv"), index=False, encoding="utf-8-sig")
+    terminos, canales = l21_canales(df21, n_boot=n_boot)
+    terminos.to_csv(os.path.join(salida, "2a_canales_por_termino.csv"), index=False, encoding="utf-8-sig")
+    canales.to_csv(os.path.join(salida, "2b_canal_principal_por_escenario.csv"), index=False, encoding="utf-8-sig")
+    val = l21_validacion(df21, n_boot=n_boot)
+    val.to_csv(os.path.join(salida, "3_validacion_patrones.csv"), index=False, encoding="utf-8-sig")
+    reparto, asoc = l21_p40(df21)
+    reparto.to_csv(os.path.join(salida, "4a_P40_reparto_por_relacion.csv"), index=False, encoding="utf-8-sig")
+    asoc.to_csv(os.path.join(salida, "4b_P40_familia_vs_mortalidad_menores.csv"), index=False, encoding="utf-8-sig")
+    lid = l21_liderazgos(df21)
+    lid.to_csv(os.path.join(salida, "5_liderazgos.csv"), index=False, encoding="utf-8-sig")
+
+    with open(os.path.join(salida, "LEEME_lectura.txt"), "w", encoding="utf-8") as f:
+        f.write("ANÁLISIS DEL LOTE 21 (generado " + datetime.now().strftime("%Y-%m-%d %H:%M") + ")\n")
+        f.write(f"Corridas leídas: {len(df21)}; con error de lectura: {len(errores)}.\n")
+        if por_celda:
+            f.write(f"PRUEBA: solo {por_celda} corridas por escenario y edad, las primeras en terminar. NO son una "
+                    "muestra al azar y no sirven para conclusiones.\n")
+        f.write("\n1_tamanos_de_efecto.csv: cuánto cambia cada resultado contra la línea base (E1; E17 para E28 y E29).\n"
+                "  diferencia_media y su intervalo de 95 % (dif_ic95_inf/sup). cliff: de -1 a 1, la probabilidad de que una\n"
+                "  corrida del escenario salga más alta que una de la base, menos la contraria. tamano: insignificante,\n"
+                "  pequeño, mediano o grande (umbrales de Romano y colaboradores, 2006). Ordenado de mayor a menor efecto.\n"
+                "2a/2b_canales: cuánto cambia cada término de la fórmula de muerte. efecto_en_D positivo = más muerte.\n"
+                "  El canal principal es el término que más cambia. Falta el término 'contactos con amigos', que el\n"
+                "  simulador no guarda. Los términos comparan a cada quien con medianas de la población (parte fija desde\n"
+                "  el inicio y parte del momento), así que un cambio que afecta a todos por igual se ve atenuado.\n"
+                "3_validacion: supervivencia 0-15 y 15-45 calculada con tasas por edad, mediana de amigos de los adultos e\n"
+                "  intervalo entre nacimientos, contra rangos de referencia ESCRITOS DE MEMORIA (verificar antes de citar).\n"
+                "  compatible_con_rango_real: si el intervalo del modelo toca ese rango. veces_la_referencia: modelo / valor central.\n"
+                "  E7 no usa la fórmula de muerte (solo muere quien se queda sin Energía): su fila de canales no se interpreta.\n"
+                "  Los 60 días sin comer no aparecen: se usaron para calibrar y no pueden validar.\n"
+                "4a/4b_P40: de quién reciben los menores Energía y Seguridad regaladas (padre, hermano, otro familiar,\n"
+                "  amigo, extraño) y de quién ganan Social menores y adultos; correlación entre la parte que da la familia y\n"
+                "  la mortalidad de menores dentro de cada escenario (asociación, no causa; Holm por ser varias pruebas).\n"
+                "5_liderazgos: concentración de quién da Social (Gini y parte del 10 % que más da) y si los que llegan a\n"
+                "  más personas son los mismos año con año (persistencia contra el azar).\n"
+                "No medibles en este lote (no se guardan): días de ahorro para el parto y Seguridad gastada en tecnología.\n")
+    print(f"   Lote 21: {len(df21)} corridas, {len(errores)} con error. Salidas en {salida}")
+    return dict(por_corrida=df21, efectos=ef, terminos=terminos, canales=canales, validacion=val,
+                p40_reparto=reparto, p40_asociacion=asoc, liderazgos=lid)
 
 
 def _pd_revisar(carpeta):
@@ -5426,7 +5858,8 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
         cwd_original = os.getcwd()
         mapa = _ofat_carpetas_bloque(raiz)
         for b in ["A_principal", "B_OFAT_f", "C_OFAT_extraccion", "F_OFAT_hacinamiento", "E_largas",
-                  "G_OFAT_fundadores", "H_OFAT_nacidos"]:
+                  "G_OFAT_fundadores", "H_OFAT_nacidos", "I_OFAT_interruptores", "J_OFAT_recursos_consumo",
+                  "K_OFAT_extraccion_hacinamiento", "L_OFAT_herencia_umbrales", "M_OFAT_amistad", "N_OFAT_vecindad"]:
             carpeta = os.path.abspath(mapa.get(b, os.path.join(raiz, b)))
             if not os.path.isdir(carpeta) or not glob.glob(os.path.join(carpeta, "*", "resultado.json")):
                 continue
@@ -5458,11 +5891,21 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
             print(f"   {len(comp)} comparaciones. Significativas tras Holm: {int((comp['sig_0.05'] == 'SI').sum())}")
             for (pid, ptxt), n in resumen_sig.items():
                 print(f"   {pid} ({ptxt[:90]}...): {n} variables/edades con diferencia significativa")
+        # 20261129: E28 y E29 (renovables a la mitad y al doble, sin tecnología) contra E17 (tecnología apagada).
+        alt = [e for e in ("E28", "E29") if e in escenarios]
+        if alt and "E17" in escenarios:
+            c17 = ofat_comparar_vs_base(df, alt, edades, baseline="E17")
+            c17.to_csv(os.path.join(out, "P52_P53_E28_E29_vs_E17.csv"), index=False, encoding="utf-8-sig")
+            print(f"   E28 y E29 contra E17: {len(c17)} comparaciones, significativas tras Holm: "
+                  f"{int((c17['sig_0.05'] == 'SI').sum()) if len(c17) else 0}")
 
     print("6. P6, P11, P17 y P20 corregidas ...")
     pc_lote(raiz)
     print("7. Muertes adultas ...")
     ma_lote(raiz)
+    if len(df):
+        print("8. Lote 21: tamaños de efecto, canales de la fórmula de muerte, validación, P40 y liderazgos ...")
+        l21_reporte(raiz, df_ofat=df)
 
     print("Listo. Salidas en", out)
 

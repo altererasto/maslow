@@ -1773,3 +1773,23 @@ En la base, las amistades perdidas por olvido bajan de 178 y 163 a 28 y 36, y el
 - Tesis: reproducción sexual agregada a Líneas de Investigación Futuras. Antes, commit aparte de los cambios pendientes de main.tex y referencias.bib (c6778b8).
 
 **Revisión final (comprobado):** los 36 escenarios corren un año sin error y cada uno registra la vecindad y la medida de amistad que le tocan. E1 a 10 años (semillas 91 y 92): población final 29 y 26, nacimientos 51 y 53, muertes por hambre 1 y 2. E37: 23 y 27; E38: 38 y 47. Reproducción con pareja (semilla 91): von Neumann 2 nacimientos, Moore de alcance 2, 11. E3 y E5 (recursos concentrados) quedan en 8 y 9 personas al año; con el código anterior al rediseño de hoy, E3 quedaba en 10 (comportamiento previo, no introducido hoy). Sin restos de `.parent` fuera de la creación de agentes; el resto de las distancias fijas de 1.5 son de parches (extracción), no entre personas.
+
+### 20261129 (1) — Analytics del lote 21: tamaños de efecto, canales, validación, P40 y liderazgos
+
+**Comentarios del usuario (textuales):**
+- "Considera tus propuestas de la respuesta previa"
+- "Sí a todo"
+
+**Analytics (`programas/20261027_maslow_analytics_integrado.py`), sección nueva "LOTE 21" y paso 8 de `main_ofat`:**
+- Preguntas de E33 a E38 (P57 a P62). E23 (P48) quitado de las preguntas; P48 no se reutiliza.
+- E28 y E29 contra E17 con Mann-Whitney y Holm (`P52_P53_E28_E29_vs_E17.csv`). Diagnóstico ligero extendido a los bloques I a N.
+- `l21_efectos`: tamaño de efecto de cada escenario contra su línea base (diferencia de medias y delta de Cliff, intervalo de 95 % por remuestreo dentro de cada edad), ordenado de mayor a menor.
+- `l21_canales`: cambio de cada término de la fórmula de muerte; canal principal por escenario.
+- `l21_validacion`: supervivencia 0-15 y 15-45 con tasas por franja de edad, mediana de amigos de adultos e intervalo entre nacimientos, contra rangos de referencia escritos de memoria (por verificar).
+- `l21_p40`: P40, de quién vienen los regalos a menores (padre, hermano, otro familiar, amigo, extraño) y el Social ganado por relación; correlación con la mortalidad de menores dentro de cada escenario, con Holm.
+- `l21_liderazgos`: Gini de Social dado, parte del 10 % que más da y persistencia del 10 % que llega a más personas contra el azar.
+- Salidas en `<lote>/_posproceso/lote21_efectos_canales_validacion/` con un `LEEME_lectura.txt`.
+
+**Límites (comprobados en el código y en resultado.json):** los días de ahorro para el parto y la Seguridad gastada en tecnología no se guardan en las corridas. La fórmula de muerte suma 7 términos de protección y `terminos_formula` guarda 6: falta "contactos con amigos".
+
+**Prueba (126 corridas, las 6 primeras en terminar de cada escenario y edad; NO es muestra al azar):** sin errores. Hallazgo que no depende de la muestra: en E1 la supervivencia de 0 a 15 años es de 0.3 % a 10 años y 5 % en las corridas largas, contra 40-70 % en cazadores-recolectores. En una corrida de E1 revisada a mano, la tasa anual de muerte es de 0.47 en menores de un año, 0.41 de 5 a 12 años y 0.18 de 18 a 30. El intervalo entre nacimientos es de 1.5 a 2 años, contra 3 a 4. La mediana de amigos de adultos (unos 10) cae entre las capas de Dunbar de 5 y 15.
