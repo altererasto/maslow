@@ -1793,3 +1793,13 @@ En la base, las amistades perdidas por olvido bajan de 178 y 163 a 28 y 36, y el
 **Límites (comprobados en el código y en resultado.json):** los días de ahorro para el parto y la Seguridad gastada en tecnología no se guardan en las corridas. La fórmula de muerte suma 7 términos de protección y `terminos_formula` guarda 6: falta "contactos con amigos".
 
 **Prueba (126 corridas, las 6 primeras en terminar de cada escenario y edad; NO es muestra al azar):** sin errores. Hallazgo que no depende de la muestra: en E1 la supervivencia de 0 a 15 años es de 0.3 % a 10 años y 5 % en las corridas largas, contra 40-70 % en cazadores-recolectores. En una corrida de E1 revisada a mano, la tasa anual de muerte es de 0.47 en menores de un año, 0.41 de 5 a 12 años y 0.18 de 18 a 30. El intervalo entre nacimientos es de 1.5 a 2 años, contra 3 a 4. La mediana de amigos de adultos (unos 10) cae entre las capas de Dunbar de 5 y 15.
+
+### 20261129 (2) — Por qué casi ningún niño llega a los 15 años
+
+**Comentario del usuario (textual):** "Adelante con 2 y 5" (2 = investigar la mortalidad de menores solo con datos; 5 = commit del Analytics, hecho en 42bdc33).
+
+**Leído en el código:** P(muerte) = 1 / (1 + e^-D), con D = riesgo − protección. Se sortea cada 7 días con P/52, así que P funciona como probabilidad anual de morir. La fórmula no tiene un término de nivel base: una persona exactamente igual a su referencia (D = 0) tiene P = 0.5, unas 4 de cada 10 muertes al año. En la línea base las referencias son bandas de edad suavizadas, que mezclan la mediana de la edad con la de toda la población.
+
+**Medido (45 corridas de E1, del año 2 al 10):** P promedio de quienes están en edad fértil 0.12 y de los demás (casi todos menores) 0.41. Coincide con las tasas observadas de muerte de menores (0.41 a 0.47 por año). Medianas por edad en las fotos anuales: los menores de 12 años tienen Seguridad de 1 a 3 (adultos de 18 a 30: 17), Social de 35 a 125 (adultos: 411) y 1 a 3 amigos (adultos: 7).
+
+**Lectura:** la causa principal es de escala (falta un nivel base de mortalidad), no un error de programación. La desventaja de los niños en Seguridad, Social y amigos la agrava en la medida en que las bandas suavizadas los comparan con toda la población (deducido, no medido término por término). El lote 20, con el código anterior, da lo mismo. El código del lote no se cambia.
