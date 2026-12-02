@@ -1803,3 +1803,525 @@ En la base, las amistades perdidas por olvido bajan de 178 y 163 a 28 y 36, y el
 **Medido (45 corridas de E1, del año 2 al 10):** P promedio de quienes están en edad fértil 0.12 y de los demás (casi todos menores) 0.41. Coincide con las tasas observadas de muerte de menores (0.41 a 0.47 por año). Medianas por edad en las fotos anuales: los menores de 12 años tienen Seguridad de 1 a 3 (adultos de 18 a 30: 17), Social de 35 a 125 (adultos: 411) y 1 a 3 amigos (adultos: 7).
 
 **Lectura:** la causa principal es de escala (falta un nivel base de mortalidad), no un error de programación. La desventaja de los niños en Seguridad, Social y amigos la agrava en la medida en que las bandas suavizadas los comparan con toda la población (deducido, no medido término por término). El lote 20, con el código anterior, da lo mismo. El código del lote no se cambia.
+
+### 20261129 (3) — La mortalidad de menores ya existía antes y no se había medido así; corrección de la causa
+
+**Comentario del usuario (textual):** "Explícame más de la mortalidad infantil. No recuerdo que tuvieramos reportado ese problema"
+
+**Medido por cohorte (cada nacido seguido desde su parto; solo nacidos con el tiempo completo observado), E1 edad 12:**
+
+| Fuente | Consumo | Mueren antes de 1 año | Antes de 5 | Antes de 15 | Población final |
+|---|---|---|---|---|---|
+| Piloto 09, bandas_suavizadas (26 nov) | 0.05 | 5 a 10 % | 9 a 16 % | 20 a 25 % | 815 a 2,263 |
+| Piloto 14, código nuevo (27 nov) | 0.05 | 23 % | 65 % | 76 % | 68 y 78 |
+| Piloto 14, código anterior | 0.18 | 58 a 60 % | 85 a 96 % | 89 a 98 % | 1 y 32 |
+| Lote 21, largas (20,000 días, 10 corridas) | 0.18 | 38 a 50 % | 70 a 79 % | 85 a 92 % | 15 a 35 |
+| Lote 21, principal (10 años, 135 corridas) | 0.18 | 39 a 47 % | 69 a 84 % | (no observable) | 17 a 24 de unos 94 |
+
+**Corrección de la entrada (2):** la falta de nivel base en la fórmula existía también en el piloto 09, donde 1 de cada 4 nacidos moría antes de los 15. No es la causa del cambio: fija qué tan alto puede llegar el riesgo cuando los niños quedan por debajo de su referencia. Lo que los empujó ahí fueron los cambios del 26-27 nov (los cuatro cambios de la línea base y otros) y el consumo 0.18 proporcional, sin poder separar cada uno porque cambiaron varios a la vez. La supervivencia a 15 años en las largas del lote 21 es de 8 a 15 % por cohorte (la cifra de 5 % salía de tasas por franja).
+
+**Por qué no se vio:** el 26 nov (2) la mortalidad infantil se juzgó "crítica" para ponderado_suavizadas (51-57 % antes del año) y bandas_suavizadas pasó con 6.5-11 %. Los pilotos 11 a 17 se evaluaron por población, nacimientos, hambre y extinción, no por supervivencia de menores. El "piloto 14 sobrevive" del 27 nov (3) ocultaba que 3 de cada 4 nacidos morían antes de los 15.
+
+Análisis hecho en un guion del scratchpad (`cohorte.py`), pendiente de pasar al Analytics.
+
+### 20261129 (4) — Lote 21 en pausa
+
+**Comentario del usuario (textual):** "Pausa el lote"
+
+Detenido el lanzador (`OFAT_lanzador_1547.py --lanzar --raiz resultados_simulacion/21_OFAT_lote_nuevo --trabajadores 8 --largas 2`) con todos sus procesos. Comprobado: 1,797 de 4,890 corridas con `resultado.json`; 9 carpetas a medias (G_OFAT_fundadores, E13 edad 12, semillas 1131213 a 1131221), que el lanzador aparta solo al reanudar. No se borró nada. Motivo: la mortalidad de menores de la línea base (entrada (3)); se reanuda con el mismo comando si la línea base no cambia.
+
+### 20261129 (5) — Consumo diario según la edad (propuesta, sin cambios en el código)
+
+**Comentario del usuario (textual):** "Me parece que el consumo energético diario fijo e independiente de la edad es incorrecto. Las calorías que consume un agente deben estar en función de su edad y su actividad física (está última ya está incluida en el consumo por caminar, por ejemplo)."
+
+**Leído en el código (`20261015_MaslowSimulacion_optimizado.py`):** todo agente nace con `metabolismo = disminucion` (0.18), sin importar la edad. `_run_contadores` cobra ese metabolismo cada día en Energía y, en proporción 0.8/0.6/0.4, en Seguridad, Social y Estima. Con `MOVIMIENTO_CRECE=True`, cada casilla caminada cuesta también el metabolismo (`_paso`). Con `METABOLISMO_CRECE=True`, crece ×(1+NeedsGrowthFactor) en cada cruce de umbral. Un recién nacido gasta lo mismo que un adulto.
+
+**Medido (E1, lote 21, principal y largas):** las muertes por falta de Energía son 1.4 % de las de 0-1 año, 7.7 % de 1-5 y 14.2 % de 5-12. El resto son por la probabilidad de muerte (fórmula). Un consumo por edad no quitaría muertes de hambre que casi no hay. Actuaría a través de los términos de la fórmula.
+
+**Propuesta:** consumo = metabolismo individual × factor de edad, con el factor tomado del metabolismo basal por edad (Schofield 1985; FAO/WHO/UNU 2004) y no del gasto total, porque la actividad ya se cobra al caminar. Valores pendientes de verificar.
+
+### 20261129 (6) — Factor de edad verificado en FAO/WHO/UNU 2004
+
+**Comentario del usuario (textual):** "Verifica los datos de la tabla que muestras y gráfica los datos verificados. Muestrame esa gráfica"
+
+**Verificado en la fuente** (FAO/WHO/UNU 2004, *Human energy requirements*, fao.org/3/y5686e): ecuaciones de Schofield 1985 (Tabla 5.2, kcal/día = a × peso + b, por sexo y franja <3, 3-10, 10-18, 18-30, 30-60, ≥60) y pesos medianos por mes (Tabla 3.2) y por año de 1 a 18 (Tablas 4.2 y 4.3). Control: el metabolismo basal calculado coincide con el publicado en las Tablas 4.2 y 4.3 con diferencia máxima de 1 kcal.
+
+**Factor (metabolismo basal ÷ adulto de 18-30 del mismo sexo, promedio de los dos sexos):** 0.15 al primer mes, 0.29 a los 6 meses, 0.42 a 1.5 años, 0.60 a 5.5, 0.80 a 10.5, 0.99 a 14.5, 1.09 a 17.5, 1.00 de 18 a 30, 0.97 de 30 a 60, 0.85 desde 60. Supuesto: el adulto pesa lo de los 17-18 años. Los valores de memoria de la entrada (5) eran cercanos, pero los de 14 años y de las mujeres eran bajos. Gráfica y cálculo en el scratchpad (`bmr_edad/`).
+
+### 20261129 (7) — Mortalidad de menores: referencias verificadas, comparación de niños con adultos, suavizado y tesis
+
+**Comentarios del usuario (textuales):**
+- Sobre el consumo de 0.18: "esto nos metió en un brete, si usamos un punto medio entre el valor anterior de disminución y este?"
+- Sobre la gráfica del metabolismo basal: "Esperaba ver una curva de distribución normal, pero no importa, podemos usarla para fraccionar el consumo metabólico de energía,"
+- Sobre aplicar el factor a los cuatro satisfactores: "A los cuatro."
+- Sobre las fuentes FAO/Schofield: "esto va a la tesis y sus referencias"
+- Sobre los saltos de la gráfica: "pero, si hay ecuaciones, podemos usarlas para encontrar la distribución de consumo de energía, es así?"
+- Sobre el piloto 09: "esto es más razonable, ¿verdad? Qué cambios hicimos"
+- Sobre el 40 % de cazadores-recolectores: "verifica el dato y regístralo en la tesis junto con sus referencias"
+- "explícame "nivel base en la fórmula de muerte""
+- Sobre pausar el lote: "Quizá estamos aplicando valores o comparaciones de menores con adultos"
+- Sobre el costo de caminar: "De acuerdo"
+- Sobre suavizar: "a mí se me ocurre usar una regresión polinomial (por ejemplo) para evitar los saltos, ¿qué propones?"
+- Sobre el promedio de sexos: "De acuerdo"
+- Sobre las críticas a Schofield: "En realidad lo que nos interesa es la proporción, no los valroes absolutos"
+- "Suspendamos el esquema anterior de respuesta y abordemos únicamente el asunto de la mortalidad infantil, hasta resolverlo."
+
+**Referencias verificadas en el texto de los artículos:**
+- Gurven y Kaplan (2007, PDR 33(2): 321-365), p. 326 y Tabla 2: llega a los 15 años el 57 % en cazadores-recolectores (Hadza 0.57, Ache 0.66, Hiwi 0.53, !Kung 0.59, Agta 0.45), 64 % en forrajeros-horticultores y 67 % en aculturados. De quienes llegan a 15, el 64 % llega a 45. La memoria anterior (40 % muere antes de 15) era cercana: 43 %.
+- Volk y Atkinson (2013, EHB 34(3): 182-192), p. 183 y Tabla 1: mortalidad infantil media 26.8 % (DE 6.9, N = 15), antes de los 15 años 48.8 % (DE 5.8, N = 17), definida como probabilidad acumulada de morir antes de los 15. Históricas (N = 43): 26.9 % y 46.2 %.
+- Schofield (1985), Hum Nutr Clin Nutr 39 Suppl 1: 5-41, PMID 4044297 (PubMed).
+
+**Comparación de menores con el resto (comprobado en el código y medido):** en `bandas_suavizadas`, la referencia de cada franja de edad es peso × mediana de la franja + (1 − peso) × mediana de toda la población, con peso = n/(n+10) × 365/(365 + ancho de la franja en días). Pesos medianos medidos (del año 2 en adelante): lote 21 E1 a 10 años, 0-1 año 0.115, 1-5 0.067, 5-12 0.029; largas 0.143, 0.086, 0.049; piloto 09, 0.344, 0.177, 0.114. En el lote 21 la vara de un niño es del 86 al 97 % la mediana de toda la población. En el piloto 09 la población era de unas 370 personas con 70 % de menores de 12, así que la mediana de toda la población era casi la de un niño. En el lote 21 la población es de 25 a 37 con 48 a 52 % de menores. La hipótesis del usuario se sostiene en el código y en los datos. Que sea la causa principal es deducido, no probado.
+
+**Suavizado (scratchpad `bmr_edad/suavizado.py`):** regresión polinomial de grado 4 se aleja hasta 0.087 de los datos (a los 2 años 0.39 contra 0.46, a los 30 años 1.08 contra 0.99). Grado 8 oscila sin control (valores de −6 a 155). Interpolación monótona por tramos (PCHIP) pasa por todos los puntos verificados, no inventa picos y no tiene parámetro que elegir. Propuesta: PCHIP.
+
+**Tesis:** `main.tex`, párrafo nuevo "Consumo según la edad" tras la calibración del metabolismo (con comentario de pendiente: falta programarlo y elegir el suavizado) y subsección nueva "Referencia humana para la mortalidad de menores" en la Estrategia de Validación Demográfica. `referencias.bib`: Gurven2007, Volk2013, FAO2004, Schofield1985.
+
+**Analytics:** `REFERENCIAS_VALIDACION` con los rangos verificados: supervivencia 0-15 de 0.57 (0.45-0.66) y 15-45 de 0.64 (0.55-0.70). Compila.
+
+### 20261129 (8) — Piloto 22: comparar a cada persona solo con su propia franja de edad
+
+**Comentarios del usuario (textuales):**
+- "Entonces, la fórmula actual de D da probabilidades altísimas!"
+- "Que pasa si comparamos solo con la franja etaria propia? Creo que ya habíamos discutido esto antes"
+
+**Antecedentes (este changelog):** sí se discutió. 20260804-05: franja pura con fundadores, revertida por muestra chica (franja 5-12 con 3 fundadores) y porque "reintroduce la edad por la puerta de atrás" (objeción del usuario sobre la mortalidad emergente y el ajuste a Gompertz). 20260817 (6/6): `bandas_comoda` (franja pura, elige la referencia más fácil de superar) quedó como línea base. 20261126 (3): el usuario eligió `bandas_suavizadas` como "la más justificable". El modo `bandas_comoda` existe en el código como E26, así que no hizo falta programar nada.
+
+**Piloto 22** (`resultados_simulacion/22_piloto_franja_propia/`): código congelado del lote 21, E26 (`COETANEIDAD_MODO="bandas_comoda"`), edad 12, 3,650 días, las mismas 12 semillas que E1 edad 12 del lote 21 (1011201-1011212), cada una en su propio proceso.
+
+**Resultado (medido):**
+
+| | Base E1 (lote 21, 19 corridas) | Franja propia (12 corridas) | Referencia real |
+|---|---|---|---|
+| Nacidos muertos antes de 1 año (cohorte) | 47 % | 24 % | 27 % |
+| Nacidos muertos antes de 5 años (cohorte) | 85 % | 58 % | ~35-40 % (estimado, no verificado) |
+| Muerte anual 1-5 años | 32 % | 17 % | |
+| Muerte anual 5-12 años | 28 % | 20 % | ~1 % hacia los 10 años (Gurven y Kaplan, p. 330) |
+| Muerte anual 12-18 años | 29 % | 21 % | |
+| Muerte anual 18-30 años | 13 % | 10 % | ~1-2 % (de memoria, no verificado) |
+| Población final (mediana) | 22 | 44.5 | |
+
+Población final mayor con franja propia en 12 de 12 pares. Tasas anuales = muertes ÷ años-persona vividos en la franja, sin el primer año.
+
+**Lectura:** comparar con la propia franja corrige la muerte del primer año (queda en lo real), pero de 1 a 30 años las tasas siguen 10 a 20 veces arriba de lo real. Lo que queda es la escala de la fórmula: quien está justo en su vara tiene P=0.5, unas 39 % al año. Son dos problemas distintos: con quién se compara (franja) y el nivel de la fórmula (sin nivel base). Limitaciones: 10 años, solo edad 12, 12 semillas, franja pura con poblaciones de 30-50 personas (muestras chicas por franja).
+
+### 20261129 (9) — Discusión: justificación del nivel base y peso de la franja propia
+
+**Comentarios del usuario (textuales):**
+- "De qué forma justificamos que se incluya un nivel base? No estoy convencido."
+- "Pienso que quiza debamos afinar la ponderación para darle mayor peso a la franja etaria propia aún cuando haya pocos elementos en ella, ¿que tal un (1-fracción_de_poblacion_de_las_franjas_no_propias)? Discutamos solo esto"
+
+**Respuesta (solo discusión, sin cambios de código):** (1 − fracción de la población en las otras franjas) = fracción de la población en la franja propia (n/N). Con poblaciones de 25-45 personas da pesos de 0.1 a 0.2 para cada franja de menores: algo más que hoy para 1-12 años (porque quita el castigo por ancho de franja), casi igual para 0-1, y la vara sigue siendo 80-90 % adulta. Propuestas en discusión: encoger hacia las franjas vecinas en vez de hacia toda la población, y el nivel base como término sin edad (no reintroduce la edad). Pendiente la decisión del usuario.
+
+### 20261129 (10) — Modo `bandas_vecinas` y piloto 23: franjas chicas completadas con edades cercanas
+
+**Comentario del usuario (textual):** "Prueba llenar las franjas chicas con agentes de edad cercana"
+
+**Simulador (`programas/20261015_MaslowSimulacion_optimizado.py`, sin commit):** modo nuevo `COETANEIDAD_MODO="bandas_vecinas"` (combinación "comoda", tipo de franja 'vecina'). Función `_grupos_con_franjas_vecinas`: si la franja propia tiene menos de `N_MIN_FRANJA_VECINAS` personas (= `K_MUESTRA_SUAVIZADO` = 10, sin constante nueva), se le suman franjas vecinas completas, la de centro de edad más cercano primero (empate: la más joven), hasta llegar a 10. Las medianas se calculan sobre el grupo juntado (no es mezcla de medianas). Aplica a las tres referencias (fundadores, población viva, generación de los padres). La línea base no cambia (sigue `bandas_suavizadas`).
+
+**Equivalencia comprobada:** E1 (`bandas_suavizadas`) y E26 (`bandas_comoda`), semilla 1011201, 730 días: `datos_simulacion`, `muertes` y `censo_final` idénticos byte a byte entre el código congelado del lote 21 y el código nuevo.
+
+**Piloto 23** (`resultados_simulacion/23_piloto_franjas_vecinas/`): E1 con `bandas_vecinas`, edad 12, 3,650 días, semillas 1011201-1011212 (las mismas del lote 21 y del piloto 22), cada una en su propio proceso.
+
+**Resultado (medido, mismas 12 semillas en los tres modos):**
+
+| | Base (suavizada) | Franja propia (piloto 22) | Franjas vecinas (piloto 23) | Real |
+|---|---|---|---|---|
+| Nacidos muertos antes de 1 año | 49 % | 24 % | 32 % | 27 % (Volk y Atkinson) |
+| Nacidos muertos antes de 5 años | 87 % | 58 % | 64 % | |
+| Muerte anual 1-5 | 34 % | 17 % | 18 % | |
+| Muerte anual 5-12 | 31 % | 20 % | 22 % | ~1 % hacia los 10 (Gurven y Kaplan) |
+| Muerte anual 12-18 | 28 % | 21 % | 23 % | |
+| Muerte anual 18-30 | 13 % | 10 % | 12 % | |
+| Población final, mediana (mín-máx) | 21.5 (13-32) | 44.5 (31-51) | 40.5 (29-53) | |
+
+Vecinas > base en 12 de 12 semillas; vecinas > franja propia en 2 de 12.
+
+**Lectura:** completar con edades cercanas conserva casi toda la mejora de la franja propia, con varas de al menos 10 personas. Después del primer año las tasas siguen 10 a 20 veces arriba de lo real en los tres modos: eso no lo arregla ninguna vara, es la escala de la fórmula. Limitación del modo: si hay menos de 10 menores en total, la vara de un bebé incluye la franja adulta vecina completa (18-30).
+
+### 20261130 (1) — Por qué la mortalidad de 1 a 30 años sigue alta con cualquier vara
+
+**Comentario del usuario (textual), sobre "de 1 a 30 años las tasas siguen 10 a 20 veces por encima de lo real... el problema está en la escala de la fórmula": "A qué se debe?"**
+
+**Leído en el código (`_calcular_probabilidad_muerte_logistica_semilla`):** D = riesgo − (suma de 7 términos de protección); cada término es log(propio/vara) con épsilon 1e-6 y piso 1e-3 (log = −6.9); P = 1/(1+e^−D); cada 7 días se sortea P/52 (modo "directa"), así que P funciona como tasa anual. Tres causas de escala:
+1. Punto cero: quien está igual a su vara tiene D = 0, P = 0.5, unas 39 % al año. Herencia del diseño original por cuantiles (`_calcular_probabilidad_muerte_netlogo`: "MAPEA A PROBABILIDAD [0,1] usando cuantiles"), en el que la posición mediana valía 0.5. Una medida relativa se lee como probabilidad absoluta.
+2. Sin tope por abajo salvo el piso: tener un satisfactor en cero da un término de −6.9, o sea +6.9 en D, P ≈ 1, unas 63 % al año por sí solo.
+3. Los siete términos pesan 1 cada uno; nada los ancla a una escala real.
+
+**Medido (piloto 23, 12 corridas, fotos anuales del año 2 en adelante):** porcentaje con Seguridad < 0.05: 0-1 año 49 %, 1-5 44 %, 5-12 41 %, 12-18 11 %, 18-30 11 %, 30-45 7 %. Mediana de Seguridad: 0.44, 1.66, 1.87, 16.4, 16.8, 18.1. En promedio, 17.7 % de los agentes tienen el término de Seguridad en el piso en cada evaluación (`terminos_formula`). P de muerte promedio de la población (año 2 en adelante): 0.18.
+
+**Consecuencia:** el nivel base (−4.6) no resolvería a los menores con Seguridad en cero: D seguiría en +2.3, P = 0.91, unas 60 % al año. Por qué los menores se quedan sin Seguridad (consumo sin factor de edad, regalos insuficientes) es inferido, no medido.
+
+### 20261130 (2) — Restar el 50 %, consumo proporcional y por qué los menores se quedan sin Seguridad
+
+**Comentarios del usuario (textuales):**
+- Sobre el punto cero en 50 %: "y si solo le restamos ese 50% de probabilidad?" (dos veces).
+- Sobre "hoy un bebé gasta Seguridad al mismo ritmo que un adulto": "Según recuerdo, el resto de los satisfactores debía consumirse en la misma proporción en que se consume la energía, usando las tablas de consumo energético, ¿fue así?"
+- Sobre la sospecha de por qué los niños se quedan sin Seguridad: "Verifica esto en el código y avísame"
+
+**Restar 0.5 a la probabilidad (respuesta, sin cambios):** P' = max(0, P − 0.5) deja en cero a todos los que están en su vara o por encima (D ≤ 0) y topa la muerte en 0.5 (unas 39 % al año). Sin término de edad, los adultos por encima de su vara solo morirían de hambre. Un menor con Seguridad en el piso (D ≥ +6.9) quedaría en P' ≈ 0.5, unas 39 % al año. No se recomienda.
+
+**Consumo proporcional (leído en el código):** sí. `_run_contadores`: Energía −m, Seguridad −0.08·10·m, Social −0.06·10·m, Estima −0.04·10·m (proporción 5:4:3:2 respecto de m, decisión del 26 nov). Las tablas por edad (Schofield/FAO) se aprobaron el 29 nov y NO están programadas: m empieza en 0.18 para todos y crece con los cruces de umbral. Medido (piloto 23): metabolismo mediano 0.181 de 1 a 12 años y 0.183 de 18 a 30.
+
+**Salidas de Seguridad encendidas en la base (leído):** consumo diario; hacinamiento (`DENSIDAD_PENALIZA_SATISFACTORES=True`, hasta 2 × el consumo diario); usar tecnología al extraer renovables cuesta T − 1 de Seguridad (`_T_usable`, 27 nov), y quien tiene menos paga toda la que tiene; regalos que da. Caminar NO gasta Seguridad (`COSTO_MOVIMIENTO_VECTORIAL=False`). Entradas de un menor: parches no renovables (sin pagar en la era 0; desde la era 1 pagando con su energía sobrante), regalos al buscar Seguridad (tope: vínculo × 10, excedente del donador, lo que le falta para su umbral de 16 o más), regalos en encuentros de Social y Estima, dote al nacer. Los menores solo pueden ir con personas por Seguridad desde que el nivel medio de parches llega a 1 (días 170-200 en el piloto 23). La necesidad se atiende en orden Energía → Seguridad.
+
+**Balance anual medido (piloto 23, por agente entre fotos anuales, del año 2 en adelante):**
+
+| Edad | Entra de parches | Entra de regalos | Consumo diario | Otras salidas (tecnología, hacinamiento, regalos dados) |
+|---|---|---|---|---|
+| 1-5 | 45.7 | 18.2 | 52.8 | 11.2 |
+| 5-12 | 45.4 | 18.0 | 53.0 | 11.3 |
+| 12-18 | 118.1 | 3.7 | 53.2 | 67.4 |
+| 18-30 | 125.8 | 2.2 | 53.4 | 74.3 |
+
+**Lectura:** el menor gasta todo lo que recibe: entradas ~64 al año contra salidas ~64. Su Seguridad oscila cerca de cero y por eso 41-49 % está en cero en cada foto. La sospecha ("gastan como adultos y los regalos no alcanzan") queda confirmada en lo primero (mismo consumo que un adulto) y matizada en lo segundo: los regalos cubren un tercio del consumo; lo que no alcanza es la suma. Inferido, no medido: con el factor de edad (0.3 a 0.8) el consumo de un menor bajaría a 16-42 al año y le sobraría Seguridad, si sus entradas no bajan también (la extracción de parches está topada por lo que necesita).
+
+### 20261130 (3) — Factor de edad del consumo programado (`FACTOR_EDAD_CONSUMO`) y piloto 24
+
+**Comentario del usuario (textual):** "Sí, adelante" (a programar el factor de edad y probarlo con las mismas 12 semillas, con franjas vecinas).
+
+**Simulador (sin commit):** interruptor `FACTOR_EDAD_CONSUMO` (por omisión False; la línea base no cambia). Función `factor_edad_consumo(edad_dias)`: interpolación monótona por tramos (PCHIP, scipy) sobre 33 puntos verificados (Schofield 1985 y FAO/WHO/UNU 2004, promedio de sexos; adultos en 24, 45 y 70 años y el valor de 60+ repetido a los 100), tabla de un valor por día de 0 a 100 años; antes de 2 semanas y después de 100 años, el valor del extremo. Multiplica: el consumo diario de los cuatro satisfactores (`_run_contadores`), el costo del paso (`_paso`) y el tope de la penalización por hacinamiento (definido como "el consumo diario que paga"). Valores: 0 años 0.155, 1 año 0.349, 5 años 0.59, 10 años 0.781, 15 años 1.017, 18 años 1.088, 24 años 1.0, 45 años 0.974, 70 o más 0.846. Registrado en `parametros_simulacion`.
+
+**Equivalencia comprobada:** con el interruptor apagado, E1 (`bandas_suavizadas`) y E1 con `bandas_vecinas`, semilla 1011201, 730 días: `datos_simulacion`, `muertes`, `censo_final` y `agentes_foto` idénticos byte a byte al código del piloto 23.
+
+**Piloto 24** (`resultados_simulacion/24_piloto_factor_edad/`): E1, `bandas_vecinas` + `FACTOR_EDAD_CONSUMO=True`, edad 12, 3,650 días, semillas 1011201-1011212.
+
+**Resultado (medido, mismas 12 semillas):**
+
+| | Base | Franja propia | Franjas vecinas | Vecinas + edad | Real |
+|---|---|---|---|---|---|
+| Nacidos muertos antes de 1 año | 49 % | 24 % | 32 % | 23 % | 27 % |
+| Nacidos muertos antes de 5 años | 87 % | 58 % | 64 % | 39 % | |
+| Muerte anual 1-5 | 34 % | 17 % | 18 % | 7 % | |
+| Muerte anual 5-12 | 31 % | 20 % | 22 % | 16 % | ~1 % hacia los 10 |
+| Muerte anual 12-18 | 28 % | 21 % | 23 % | 23 % | |
+| Muerte anual 18-30 | 13 % | 10 % | 12 % | 15 % | |
+| Población final, mediana | 21.5 | 44.5 | 40.5 | 43 | |
+| Nacidos en 10 años (12 corridas) | | 583 obs. | 591 obs. | 481 obs. | |
+
+Vecinas + edad > base en 12 de 12; > vecinas en 7 de 12.
+
+Menores con Seguridad < 0.05 (fotos anuales, año 2 en adelante), vecinas → vecinas + edad: 0-1 año 49 → 7 %, 1-5 44 → 12 %, 5-12 41 → 29 %. Mediana de Seguridad: 0.4 → 15.7, 1.7 → 14.9, 1.9 → 8.6. Muertes por hambre: menores 6.6 → 2.8 % de sus muertes, mayores de 12 15.6 → 16.0 %.
+
+**Lectura:** el factor de edad resuelve la falta de Seguridad de los más chicos y lleva la muerte antes del año a lo real. Quedan altas las tasas de 5 a 30 años (16-23 % al año contra ~1-2 % real): ahí el factor es 0.6 a 1.09 y el problema vuelve a ser la escala de la fórmula. Nacen menos (481 contra 591 en las mismas semillas); no se investigó por qué.
+
+### 20261201 (1) — Nueva línea base: franjas vecinas + factor de edad; preocupación por un parámetro de escala
+
+**Comentarios del usuario (textuales):**
+- Sobre "Volvemos a la escala de la fórmula": "me preocupa que la escala implique meter un parámetro arbitrario adicional no fundamentado"
+- "¿Adoptamos franjas vecinas más factor de edad como línea base? sí"
+
+**Cambio (sin commit):** `DEFAULT_PARAMS["COETANEIDAD_MODO"] = "bandas_vecinas"` (antes `"bandas_suavizadas"`) y `DEFAULT_PARAMS["FACTOR_EDAD_CONSUMO"] = True` en el simulador; mismo cambio en `BASE` de `programas/utilidades_ofat/OFAT_lanzador_1547.py`. `bandas_suavizadas` y el factor apagado siguen disponibles si se piden.
+
+**Verificado:** E1 con la base nueva (código actual, sin parámetros extra) da archivos idénticos byte a byte (`datos_simulacion`, `muertes`, `censo_final`, `agentes_foto`; semilla 1011201, 730 días) a la configuración del piloto 24 con su código congelado.
+
+**Consecuencias:**
+- El lote 21 (pausado, 1,797 de 4,890) ya no se puede reanudar: el lanzador se detiene si el simulador vigente no es el congelado en la carpeta del lote (comprobación de `ejecutar()`). Sus corridas quedan como registro de la base anterior.
+- La tesis todavía describe `bandas_suavizadas` y el consumo igual para todas las edades: pendiente de actualizar (sin aprobación aún).
+
+**Sobre el parámetro de escala (respuesta, sin cambios):** la fórmula ya tiene valores de escala elegidos sin fundamento: el nivel base implícito 0 (D = 0 da P = 0.5), los pesos implícitos 1 de los siete términos, el piso 1e-3 (−6.9) y el épsilon 1e-6. Antes de discutir un parámetro nuevo, se propone medir qué parte de las muertes de 5 a 30 años viene de tener un satisfactor en el piso (estimación gruesa, no medida: con 15-16 % de jóvenes con Seguridad en cero a ~63 % anual, eso solo explicaría unos 10 puntos de las tasas de 15-23 %).
+
+### 20261201 (2) — Medición: qué parte de las muertes de 5 a 30 años viene de un término en el piso; tesis actualizada
+
+**Comentarios del usuario (textuales):**
+- Sobre "Ninguno de esos cuatro valores tiene fundamento empírico...": "Asegúrate que se declaren en la tesis (cuando tengamos lado a lado el día a día del agente, con los procedimientos en el código y las ecuaciones)"
+- Sobre "Aun así, prefiero no llegar a eso si se puede evitar.": "Coincido."
+- Sobre "Si se confirma, el problema principal vuelve a ser conducta...": "De acuerdo"
+- Sobre "La tesis sigue describiendo la base anterior...": "Aprobado"
+- "¿Mido qué parte de las muertes de 5 a 30 años viene de tener un satisfactor en cero? sí"
+
+**Instrumentación (simulador, sin commit, no cambia la simulación):** `perfil_muerte` agrega al final D, P y los 8 términos de la última evaluación semanal, más `Terminos_En_Piso`. Archivo nuevo `exposicion_piso` (cada evaluación semanal por franja de edad, con y sin algún término en log(0.001) = −6.9, y la suma de P de cada grupo). Analytics: `pm_piso_muerte()`, opción `--piso-muerte CARPETA`.
+
+**Piloto 25** (`resultados_simulacion/25_piloto_piso_muerte/`): base nueva por omisión, E1, edad 12, 3,650 días, semillas 1011201-1011212. **Verificado:** las 12 corridas dan los 28 archivos idénticos byte a byte al piloto 24 y las 12 columnas viejas de `perfil_muerte` iguales.
+
+**Resultado (medido; tasas por año-agente; entre paréntesis la probabilidad anual equivalente):**
+
+| Franja | Tiempo con algún término en el piso | Tasa con piso | Tasa sin piso | Tasa total | Muertes de más por el piso (% de todas) | Tasa total sin ese exceso |
+|---|---|---|---|---|---|---|
+| 0-1 | 4.7 % | 0.80 | 0.27 | 0.30 (26 %) | 8 % | 0.27 (24 %) |
+| 1-5 | 9.8 % | 0.51 | 0.07 | 0.12 (11 %) | 37 % | 0.07 (7 %) |
+| 5-12 | 20.5 % | 0.62 | 0.10 | 0.21 (19 %) | 50 % | 0.10 (10 %) |
+| 12-18 | 20.8 % | 0.94 | 0.13 | 0.36 (30 %) | 46 % | 0.19 (18 %) |
+| 18-30 | 17.2 % | 0.83 | 0.08 | 0.26 (23 %) | 50 % | 0.13 (12 %) |
+| **5-30** | **19.5 %** | **0.76** | **0.10** | **0.26 (23 %)** | **49 %** | **0.13 (13 %)** |
+
+- El término en el piso es casi siempre Seguridad (15.5 % del tiempo de 5 a 30 años) y a veces Social (6 %). Energía nunca llega al piso de la fórmula: quien se queda sin Energía muere por agotamiento (125 de 1,224 muertes, aparte del sorteo).
+- Semilla por semilla, la parte de las muertes de 5-30 debida al piso va de 39 % a 62 %: se repite en las 12.
+- Control: la P media calculada (0.70 con piso, 0.10 sin piso) coincide con la tasa observada (0.76 y 0.10), así que el sorteo hace lo que la fórmula dice.
+- Al morir sin piso, D vale en promedio 0.06 (P ≈ 0.5): mueren agentes que están cerca de su vara, no agentes en mala situación.
+
+**Lectura:** el piso explica la mitad de las muertes de 5 a 30 años, sobre todo por Seguridad en cero, y eso es conducta (por qué se quedan sin Seguridad), no escala. Pero aun quitando ese exceso, la tasa queda en 10-19 % al año contra ~1-2 % real. Esa otra mitad sí viene de la escala: quien está igual a su vara tiene P = 0.5 (≈ 39 % al año). **Límite:** comparar con piso contra sin piso no aísla el efecto del piso; quien tiene la Seguridad en cero también está peor en Social (término medio −2.4 contra −0.7).
+
+**Tesis (aprobado):** el párrafo "Consumo según la edad" ya describe lo programado (PCHIP, pico de 1.09 a los 17.5 años, franjas adultas por su centro, también la pérdida por hacinamiento, activo desde el 1 dic, las 2,087 corridas sin él); se quitó el comentario PENDIENTE. Sección de coetaneidad: párrafo "Franjas completadas con edades vecinas" con la comparación de los pilotos 22-24 y fila nueva `bandas_vecinas` en la tabla de modos; en la descripción de la fórmula, frase de la base nueva. Se mantiene que los resultados del lote de 2,087 son con `bandas_comoda`.
+
+**Pendiente pedido por el usuario:** declarar en la tesis el nivel base 0, los pesos 1, el piso 1e-3 y el épsilon cuando se haga el lado a lado día-código-ecuaciones.
+
+### 20261201 (3) — Valores 0.05 corregidos en la tesis; por qué los de 5 a 30 años se quedan sin Seguridad
+
+**Comentarios del usuario (textuales):**
+- Sobre "el párrafo del metabolismo todavía dice que el consumo diario de Energía es 0.05...": "Corrige"
+- "¿Investigo por qué los de 5 a 30 años se quedan sin Seguridad? sí"
+
+**Tesis:** todos los valores con δm = 0.05 pasan a 0.18 (leído en el código: `disminucion` 0.18, `ESCALA_CONSUMO_PIRAMIDE` 10): metabolismo (ΔE −0.18, Seguridad −0.144, Social −0.108, Estima −0.072, de un adulto; los demás por el factor de edad), costo por casilla al moverse sin destino (el metabolismo del agente por su factor de edad), gasto fijo por extracción y por recepción (0.18), desgaste de Estima por día (0.072, bono 0.072·d), capacidad de carga teórica (m=0.18, d_s=0.144: unas 278 personas, igual que `N_estrella_teorica` del programa; antes unas 1,000) y d_s en la tabla de símbolos.
+
+**Instrumentación (simulador, sin commit, no cambia la simulación):** cada salida de Seguridad se suma por canal (`Agent._anotar_salida_seg`: consumo, hacinamiento, tecnología, parto, regalo, movimiento) y se cuentan los días que el agente empieza con Seguridad < 0.05; columnas nuevas al final de `agentes_foto`. Analytics: `sg_salidas_seguridad()`, opción `--salidas-seguridad`.
+
+**Piloto 26** (`resultados_simulacion/26_piloto_salidas_seguridad/`): mismas 12 semillas. **Verificado:** todos los archivos idénticos al piloto 25 y las 28 columnas viejas de la foto iguales.
+
+**Resultado (medido, promedio por agente-año; "en cero" = 30 días o más del año con Seguridad en cero):**
+
+| 12 a 30 años | En cero | Sin cero |
+|---|---|---|
+| Días del año en cero | 25-27 % | 1-2 % |
+| Seguridad que entra (casi toda extraída de parches) | 108-110 | 142-153 |
+| Sale por consumo diario | 40 | 52-54 |
+| Sale por hacinamiento | 42-44 | 51-54 |
+| Sale por tecnología | 8-10 | 13-17 |
+| Sale en regalos | 15 | 24-27 |
+| Sale en partos | 1-1.5 | 2 |
+| Energía extraída | 247-284 | 317-371 |
+| Energía recibida de otros | 32-33 | 19 |
+
+- Las cuentas cuadran para los mayores de 12 (entra − sale = cambio de Seguridad, diferencia < 0.5). Para los menores faltan 13-25 unidades al año de entrada: algunos regalos de Seguridad a menores no se suman en `security_recibida` (fallo del contador, no de la simulación).
+- El hacinamiento quita tanta Seguridad como el consumo diario (≈ 37 % de todo lo que sale, en todas las edades).
+- En promedio 70.5 % de los agentes está sobre el umbral de hacinamiento, con solo ~40 agentes en 900 celdas. El umbral es la media más una desviación estándar de la densidad de TODAS las celdas, casi todas vacías, y los agentes se juntan donde están los recursos.
+- Quien se queda en cero no pierde más: consigue menos (−25 % de Seguridad extraída, −22 % de Energía extraída) y recibe más Energía regalada.
+- Leído en el código, sin medir su peso: quien tiene Seguridad en cero no puede usar su tecnología (`_T_usable` = min(T, 1 + Seguridad)), así que extrae menos Energía por unidad y tiene menos para comprar Seguridad. Es una trampa que se refuerza sola.
+
+**Lectura:** el balance de Seguridad de toda la población está casi en cero (saldo anual ≈ 0) porque el hacinamiento duplica el costo de vivir, y ese hacinamiento lo paga la mayoría aunque el mundo esté casi vacío. Con ese margen, quien consigue un poco menos cae a cero. Estimación, sin medir: sin el hacinamiento, el grupo en cero tendría unas 43 unidades más al año, más que lo que consume en los días que pasa en cero.
+
+### 20261201 (4) — Hacinamiento según Sphere, en la misma celda; contador de regalos a menores; piloto sin hacinamiento
+
+**Comentarios del usuario (textuales):**
+1. "Previa revisión del sphere handbook, afina el mecanismo y las penalizaciones por hacinamiento. Quizá deban aplicar exclusivamente a quienes se encuentran exactamente en el mismo parche."
+2. "Corrige el fallo del registro"
+3. "Corre el piloto que propones"
+
+**Sphere Handbook 2018 (leído en el PDF del manual):** norma 2 de alojamiento y asentamiento (p. 249-251): 45 m² por persona en asentamientos tipo campamento, incluidos caminos, servicios y parcelas, o 30 m² si los servicios están fuera. Norma 3, espacio vital (p. 254-255): mínimo 3.5 m² de espacio vital por persona sin cocina ni baño, 4.5-5.5 m² en clima frío o urbano. El manual dice que el hacinamiento aumenta el riesgo de brotes de enfermedad y que el espacio reducido trae riesgos de protección y menos seguridad y privacidad. No da una relación cuantitativa entre el espacio que falta y el daño. Pide adaptar el mínimo al contexto. La tesis citaba estas cifras como "tomadas de fuentes secundarias"; quedan verificadas.
+
+**1. Contador (sin cambiar la simulación):** los regalos de Seguridad a menores (`_intercambio` con vecino menor de 12 y `_recibir_regalo_security`) se suman en un contador aparte, `security_regalo_menor`, con su columna al final de `agentes_foto`. No se tocó `security_recibida` porque define el Rol (truck) de los reportes. **Verificado:** corrida de 730 días idéntica a la del código anterior (29 archivos y las 35 columnas viejas de la foto).
+
+**2. Hacinamiento nuevo (`DENSIDAD_MODO`):** "relativo" = el de antes. "mismo_parche" = cuentan solo los agentes vivos de la misma celda. Con `AREA_CELDA_M2` = 4 m² por celda (el supuesto que ya estaba escrito en el código y en la tesis), cada uno tiene 4/n m². El exceso x es la fracción del mínimo de Sphere que le falta, max(0, 1 − (4/n)/3.5): 1 agente = 0, 2 = 0.43, 3 = 0.62, 4 = 0.71, y tiende a 1. Las penalizaciones (x·2·consumo diario de Seguridad y Social) y el frenado no cambian; se separaron en `_aplicar_penalizaciones_densidad` para que los dos modos usen la misma. Registro nuevo `hacinamiento_parche` (porcentaje de agentes que comparten celda, agentes por celda ocupada, máximo en una celda). Analytics: `hc_comparar_hacinamiento()`, opción `--comparar-hacinamiento`.
+
+**Pilotos** (mismas 12 semillas, E1, edad 12, 3,650 días): 26 = base (hacinamiento relativo), 27 = el hacinamiento no quita Seguridad ni Social (`DENSIDAD_PENALIZA_SATISFACTORES=False`, el frenado sigue), 28 = Sphere en la misma celda. Comparación en `resultados_simulacion/_comparacion_hacinamiento_26_28/`.
+
+| Medido | Base | Sin quitar | Sphere |
+|---|---|---|---|
+| Muerte anual 5-30 años | 23 % | 17 % | 17.5 % |
+| Muerte anual 5-12 | 19 % | 11 % | 10 % |
+| Muerte anual 12-18 | 30 % | 21 % | 23 % |
+| Muerte anual 18-30 | 23 % | 22 % | 23 % |
+| Muerte anual 1-5 | 11 % | 7 % | 7 % |
+| Muerte anual 0-1 | 26 % | 28 % | 26 % |
+| Tiempo de 5-30 con algún término en el piso | 19.5 % | 8.8 % | 14.7 % |
+| Seguridad que quita el hacinamiento, 18-30 (por año) | 49 | 0 | 17 |
+| Población final (media; mín-máx) | 43 (33-52) | 55 (45-65) | 51 (43-58) |
+| Nacimientos (media) | 45 | 46 | 43.5 |
+
+- La muerte de 5 a 30 años baja en las 12 semillas en los dos pilotos.
+- Con Sphere (piloto 28, del año 1 en adelante, registros cada 10 días): en promedio 33 % de los agentes comparte celda (15 a 51 % entre los percentiles 10 y 90), 1.28 agentes por celda ocupada, y hasta 26 en una sola celda (la mediana del máximo es 4): se amontonan en las celdas con recursos.
+- De 18 a 30 años la muerte casi no cambia: baja la parte del piso, pero sube la muerte por falta de Energía (0.05 → 0.085-0.11 por año-agente). No se investigó por qué; la población es más grande.
+- La muerte sin ningún término en el piso sigue en 7-9 % al año: esa es la parte de la escala de la fórmula (P = 0.5 en la vara), que el hacinamiento no toca. Además la fórmula compara contra medianas: si todos tienen más Seguridad, la vara sube también, y solo se gana al salir del piso.
+
+**Decisión:** `DENSIDAD_MODO = "mismo_parche"` queda como línea base (simulador y `BASE` del lanzador), por pedido del usuario de afinar el mecanismo. "relativo" sigue disponible. **Verificado:** con la base nueva por omisión, una corrida de 730 días es idéntica (31 archivos) a la misma corrida con el código del piloto 28 y `DENSIDAD_MODO="mismo_parche"`.
+
+**Supuesto sin fundamento que queda a la vista:** los 4 m² por celda. Lo que de verdad decide es "una persona por celda": cualquier área entre 3.5 y 7 m² da hacinamiento desde 2 agentes en la celda; el área solo cambia qué tan fuerte es. El multiplicador 2 de la penalización también es heredado (diseño de dic 2025), y Sphere no da una cifra para él.
+
+**Tesis:** pendiente de aprobación (sección "Estándares Sphere y ONU-Hábitat" y "Penalizaciones por hacinamiento" describen el umbral relativo).
+
+### 20261201 (5) — Celda de una persona, sin multiplicador 2, causa principal de muerte, más muertes por falta de Energía
+
+**Comentarios del usuario (textuales):**
+- "los avisos de "siguen en marcha" y similares no me agregan valor. Omitelos en lo sucesivo."
+- "estoy dudando que asignar los 4m cuadrados por celda sea correcto. Hay antecedentes en la literatura o referencias?"
+- "se eliminó el umbral de hacinamiento, correcto?"
+- "no entiendo que intentas mostrar en la tabla de "medido", necesito unidades y contexto en los encabezados"
+- "el descuento por hacinamiento debiera (y otros mecanismos similares que aumenten o disminuyan el rendimiento de la celda) debieran ser considerados en la evaluación de destino que hace el agente?"
+- "investiga por qué hay más muertes por falta de energía."
+- "en el Analytics y en la tesis debemos evaluar la principal causa de muerte"
+- "quitemos el multiplicador 2 por falta de fundamento"
+- "a qué te refieres con "piso" en este contexto?"
+- "actualiza la tesis según lo anterior"
+
+**Celda:** no se encontró ninguna fuente para 4 m² por celda. En los autómatas celulares de peatones la celda es el espacio de una persona (Burstedde et al. 2001, 40×40 cm a la densidad máxima). Se adopta la misma convención con el mínimo de Sphere: `AREA_CELDA_M2` = 3.5, una persona por celda, x = 1 − 1/n. Consecuencia (no calibrada): la cuadrícula equivale a ~3,150 m² (~70 personas con la norma de 45 m²/persona).
+
+**Multiplicador:** `DENSIDAD_PENALIZACION_MULT` = 1.0 (antes 2.0): el hacinamiento resta x × consumo diario de Seguridad y de Social.
+
+**Evaluación del destino (leído en el código, `_evaluar_destino`/conveniencia = beneficio ÷ energía total):** no incluye el hacinamiento ni la extracción cooperativa (que multiplica lo extraído por el número de agentes que extraen del mismo parche el mismo día). Los dos mecanismos cambian el rendimiento de la celda en sentidos opuestos y el agente no anticipa ninguno. Pendiente de decisión del usuario.
+
+**Más muertes por falta de Energía (pilotos 26-28, medido):** las muertes por falta de Energía pasaron de 125 (base) a 271 (sin quitar) y 240 (Sphere) en 12 corridas. No vienen de partos (0 % con parto en los 90 días previos). Los que mueren así tienen la Seguridad en cero casi siempre y tecnología baja (T ≈ 1.05-1.1 contra un promedio de 1.3-1.5). Al quitar el drenaje de Seguridad por hacinamiento, los agentes extraen menos Seguridad de los parches no renovables (134 → 72-89 por año de 18 a 30), y como la tecnología avanza al agotar esos parches, avanza más lento: nivel promedio de los parches al año 10 de 29 → 19.5-23.6, T medio 1.76 → 1.39-1.45. Con menos tecnología cada unidad de renovable rinde menos: Energía por agente y día de 0.54 → 0.39-0.49. La población es mayor (41 → 51 en promedio). Los parches renovables no se agotan (99.7 % con más de 1 unidad), así que lo que falta no es oferta sino rendimiento y recolección; no se investigó por qué un agente cerca de morir de hambre no extrae más de renovables que sí tienen recurso. Riesgos en competencia: quien antes moría en el sorteo con la Seguridad en cero ahora vive lo suficiente para morir de hambre.
+
+**Causa principal de muerte (Analytics `cm_causa_muerte`, opción `--causa-muerte`):** cada muerte se clasifica en falta de Energía, edad extrema, fórmula con un satisfactor en cero (qué satisfactor), o fórmula sin nada en cero (el término que más subió la probabilidad). Hallazgo nuevo (pilotos 26 y 28, medido): de 72 % a 77 % de las muertes antes del año son de bebés sin ningún satisfactor en cero cuyo término más negativo es "contactos con amigos": un bebé no tiene contactos con amigos y se le compara con niños mayores (su franja se completa con las vecinas). Es un problema de la fórmula, no de conducta.
+
+**Piloto 29** (`resultados_simulacion/29_piloto_base_sphere_sin_mult/`): base nueva por omisión (franjas vecinas + factor de edad + hacinamiento de Sphere en la misma celda, celda de 3.5 m², sin multiplicador), mismas 12 semillas. Comparación en `resultados_simulacion/_comparacion_hacinamiento_26_29/`.
+
+| Muerte anual (probabilidad equivalente, todas las causas) | Base anterior (piloto 26) | Sphere, 4 m², mult 2 (piloto 28) | Base nueva (piloto 29) |
+|---|---|---|---|
+| 0-1 años | 26 % | 26 % | 29 % |
+| 1-5 | 11 % | 7 % | 7 % |
+| 5-12 | 19 % | 10 % | 10 % |
+| 12-18 | 30 % | 23 % | 23 % |
+| 18-30 | 23 % | 23 % | 22 % |
+| Seguridad que quita el hacinamiento, 18-30 (unidades/año por agente) | 49 | 17 | 10 |
+| Población final, media de 12 corridas (empiezan con 100) | 43 | 51 | 53 |
+
+Causa principal (piloto 29, % de las muertes de la franja): falta de Energía 0/2/11/34/39 % (0-1/1-5/5-12/12-18/18-30); fórmula con un satisfactor en cero 5/19/40/36/32 %; fórmula sin nada en cero por contactos con amigos 82/21/14/6/4 %; fórmula sin nada en cero por otro término 13/58/35/25/25 %. En total: falta de Energía 23 %, Seguridad en cero 21 %, contactos con amigos 19 %.
+
+**Tesis (aprobado por el usuario: "actualiza la tesis según lo anterior"):** sección Sphere reescrita con las cifras verificadas y páginas (250, 254, 255), "Una persona por celda" (Burstedde 2001, nueva en referencias.bib) y "Versión anterior" (umbral relativo, 70.5 % sobre el umbral). Penalizaciones: Ecuación de x = 1 − 1/n, sin umbral aparte, sin multiplicador (se dice que se quitó), forma lineal como supuesto, y que el agente no anticipa el hacinamiento al elegir destino. Ciclo diario, efectos de densidad: actualizado. Fórmula de muerte: qué es el piso y su efecto (P ≈ 0.999, ~63 %/año), ε sin fundamento. Nueva subsección "Causa principal de muerte" con la tabla del piloto 29 y el problema de los bebés.
+
+### 20261201 (6) — Anticipación del destino, vara de la franja propia con supresión, desigualdad tecnológica, mortalidad adulta de referencia
+
+**Comentarios del usuario (textuales):**
+- Sobre "¿Hago que el agente tome en cuenta el hacinamiento y la extracción cooperativa al elegir a dónde ir?": "sí, ¿hay en el código otro factor o mecanismo que deba ser considerado en la evaluación de destinos para extracción/intercambio de satisfactores?"
+- Sobre la celda de 3.5 m²: "La aplicación de una celda una persona es incorrecta, porque simultáneamente estamos usando la celda como espacio para extraer recursos, lo que implicaría un área mucho mayor si fuera el espacio necesario para alimentar a muchas personas. Me parece que debemos encontrar una referencia que sea equivalente a nuestro diseño o bien, plantear un tamaño distinto de la celda. ¿Qué piensas?"
+- Sobre "en poblaciones humanas de cazadores-recolectores muere cerca de 1-2 % al año a esas edades": "ASegurete de añadir este texto y su referencia a la tesis"
+- Sobre "Hoy no se consideran...": "Ya respondí"
+- Sobre "Los que mueren de hambre tienen una tecnología más baja que el promedio": "Necesitamos un gini y un cv para el nivel tecnológico"
+- Sobre "Sorteo sin nada en cero: pocos contactos con amigos 82 21": "ESte está raro, no?"
+- Sobre el hallazgo de los bebés: "sabes? quizá debieramos regresar a la vara individual y si no hay suficientes elementos para calcular esa vara, debieramos suprimir ese factor de las ecuaciones, ¿qué piensas?"
+- "¿Hago que el agente anticipe el hacinamiento y la extracción cooperativa al elegir destino? ya respondí"
+
+**Mortalidad adulta de referencia (verificado en el PDF de Gurven y Kaplan 2007):** p. 330, la tasa de muerte baja a 0.01 hacia los 10 años y se duplica a ~0.02 hacia los 40; p. 348, ~1 % anual estable desde la madurez hasta ~40 años, después Gompertz. Añadido a la tesis (subsección "Referencia humana para la mortalidad de menores", que ahora cubre también adultos jóvenes). El "1-2 %" que estaba marcado como no verificado en el changelog queda verificado.
+
+**Celda (respuesta, sin cambio de código):** el antecedente equivalente a nuestro diseño es Sugarscape (Epstein y Axtell 1996, de donde viene el modelo): cada celda es a la vez fuente de recurso y lugar de a lo más un agente (regla de movimiento M: solo se consideran celdas desocupadas). Ahí la celda no tiene metros cuadrados. Propuesta: tratar "una persona por celda" como esa regla abstracta de Sugarscape (allá prohibición, aquí castigo), y usar Sphere solo para justificar que el hacinamiento daña la seguridad y la salud, sin darle metros a la celda. La fórmula x = 1 − 1/n no cambia. Pendiente de la respuesta del usuario antes de reescribir la tesis.
+
+**Corrección de un análisis anterior (20261201 (5)):** "los que mueren de hambre tienen una tecnología más baja que el promedio (1.05-1.1 contra 1.3-1.5)" estaba mal: comparaba su última foto, casi siempre del año 1-2, con el promedio de toda la corrida. Contra el promedio del mismo día su T es igual (1.046 contra 1.045 en la base nueva). Además, el T casi no varía entre agentes vivos: Gini 0.000-0.006 y CV 0.001-0.013 por año (Analytics `tg_desigualdad_tecnologia`, opción `--desigualdad-tecnologia`, pilotos 26 y 29). El nivel tecnológico entero tiene Gini 0.10-0.13 el primer año y < 0.03 desde el segundo. La tecnología se iguala rápido (herencia, regalos, comercio).
+
+**Muertes por falta de Energía, por año de la corrida (medido):** base anterior 64, 34, 7, 2, 7, 1, 5, 2, 3; base nueva 49, 96, 23, 12, 10, 8, 17, 3, 15, 23. El exceso está sobre todo en el segundo año, cuando la tecnología todavía es casi igual en las dos versiones (T ≈ 1.03-1.19). La cadena "menos Seguridad extraída → tecnología más lenta → menos Energía" explica a lo más la parte de los años siguientes. La causa del exceso del segundo año no está identificada.
+
+**Otros mecanismos que cambian lo que rinde un destino y que el agente no anticipa (leído en el código):** encuentros sociales al extraer del mismo parche el mismo día (`_encuentros_extraccion`: dan Social), el frenado por hacinamiento (sube el costo del viaje), que otros agentes agoten el parche antes de que llegue, y la adopción de tecnología de otros (regalo y comercio). Ya incluidos: costo τ de cada parche, tecnología que puede pagar y su costo en Seguridad, gasto fijo de recepción, costo del viaje, recargo de oportunidad, vínculos con el vendedor.
+
+**Código (sin commit):**
+- `DESTINO_ANTICIPA_CELDA` (False por omisión), `Agent._anticipar_celda`: con los n agentes que hay hoy en la celda de destino, suma el bono cooperativo esperado (n veces su extracción base, hasta lo que quede en el parche; solo parches de Energía o Seguridad) y resta lo que le quitaría un día de hacinamiento (x·consumo de Seguridad o de Social; si busca Energía, ambas pasadas a Energía con los pesos 0.08·κ y 0.06·κ que ya usa el costo de la tecnología).
+- `COETANEIDAD_MODO="bandas_propias_suprime"`: cada referencia usa solo la franja propia, sin completar ni caer a la mediana plana; una referencia con menos de 10 personas en la franja no cuenta; sin ninguna, el término vale 0.
+- **Verificado:** con todo apagado, una corrida de 730 días es idéntica a la del código del piloto 29 (31 archivos; solo cambia la lista de parámetros, que tiene uno nuevo).
+
+**Pilotos 30-32** (mismas 12 semillas, base del 1 dic: `resultados_simulacion/30_piloto_destino_anticipa/`, `31_piloto_vara_franja_propia/`, `32_piloto_anticipa_y_vara_propia/`; comparación en `_comparacion_29_32/`; se lanzaron juntos con `resultados_simulacion/lanzar_30_32.py`). Ninguno da error.
+
+| Probabilidad anual de morir (todas las causas) | Base (29) | Anticipa destino (30) | Vara propia con supresión (31) | Ambos (32) |
+|---|---|---|---|---|
+| 0-1 años | 29 % | 22 % | 39 % | 35 % |
+| 1-5 | 7 % | 9 % | 14 % | 17 % |
+| 5-12 | 10 % | 15 % | 11 % | 17 % |
+| 12-18 | 23 % | 23 % | 23 % | 22 % |
+| 18-30 | 22 % | 19 % | 22 % | 20 % |
+| Población final (media de 12; empiezan con 100) | 53 | 62 | 44 | 50 |
+| Nacimientos (media) | 45 | 55 | 48 | 60 |
+
+- Anticipar: bajan las muertes de bebés y de 18-30 y sube la población, pero empeoran los niños de 1 a 12 (días con Seguridad en cero de 5-12: 12 → 25 %). Los adultos consiguen más Seguridad (81 → 107 al año de 18-30); a los niños les llega menos. No se investigó por qué.
+- Vara propia con supresión: el 96.5 % de las muertes de bebés ocurre con D = 0 y P = 0.5, porque su franja casi nunca tiene 10 personas y se suprimen todos los términos. Suprimir un término no es neutral en esta fórmula: equivale a ponerlo igual a su vara, y con todos en la vara la muerte es ~39 % al año (1 − e^−0.5). Lo mismo con 30-45 años (92 %, pocas personas).
+- Analytics: categoría nueva "todos los términos en 0 (D = 0, P = 0.5)" en `cm_causa_muerte` (antes esos casos se rotulaban por error "debajo de la vara en Energía"). En el piloto 29 no hay ninguno, así que la tabla de la tesis no cambia.
+
+**Ninguno de los dos cambios queda en la línea base** hasta que el usuario decida. La tesis solo recibió la mortalidad adulta de referencia.
+
+### 20261201 (7) — Celda como regla de Sugarscape, se quita la vara con supresión, hambre del segundo año, punto cero
+
+**Comentarios del usuario (textuales):**
+1. "Probemos con tu propuesta basada en sugarscape, considera el impacto en la tesis y en analytica."
+2. "Según recuerdo, para encontrar el satisfactor, el agente enlista qué agentes/parches en el mundo tienen el satisfactor que necesita, para los n más cercanos evalúa detalladamente la relación costo beneficio. ¿Es así? De ser así, el agente debiera anticipar y considerar en esa evaluación el total de factores que aplique a la relación costo beneficio (que mencionaste, encuentros sociales, frenado por hacinamiento, el rendimiento por tecnología -si se agota el parche no porque sucede en el futuro-). Me extraña que anticipar (yo le llamo, evaluar costo beneficio) aumente sus probabilidades de morir, esperaría que fuera al contrario porque puede prever el el total de satisfactores y obtener el mejor rendimiento."
+3. "Revisemos primero el asunto del punto cero. Me gusta que haya una subsección de referencias humanas, quizá debieran ir esas referencias en la tabla de la tesis que tiene lado a lado el día del agente, los procedimientos del código, las ecuaciones que intervienen. Investiguemos las concentración de muertes por hambre en el segundo año. Quitemos la vara con supresión de factores. Razonando, me parece que los menores de 12 años, por biología y psicología, únicamente debieran tener evaluación por energía y seguridad, pues social y estima sin factores que surgen con la personalidad formada. Corrígeme y revisa referencias. Explícame didácticamente el asunto del piso, no me queda claro como funciona con los logaritmos, por eso antes propuse que "restaramos .5 o 50% a la probabilidad". Necesito entenderlo para decidir"
+
+**Celda (código, tesis y Analytics):** `DENSIDAD_MODO="mismo_parche"` ahora calcula x = 1 − 1/n directamente (regla de Sugarscape, Epstein y Axtell 1996: un agente por celda; allá prohibido compartir, aquí se paga). Se quitaron `AREA_CELDA_M2` y la constante de 3.5 m² del simulador y del lanzador. Nota: 1 − (3.5/n)/3.5 y 1 − 1/n difieren en el último decimal para n = 3 y 6, así que las corridas nuevas ya no son idénticas byte a byte a las del piloto 29 aunque la regla sea la misma. Tesis: el párrafo "Una persona por celda" pasa a "Un agente por celda" (Sugarscape; Sphere solo justifica el daño; la regla de 3.5 m² se descartó por mezclar escalas); la ecuación de x queda x = 1 − 1/n. Analytics: sin cambios de cálculo (solo un texto de ayuda).
+
+**Vara con supresión:** quitada del código (`bandas_propias_suprime`, `_refs_franja_propia` y sus ramas). Los pilotos 31 y 32 se conservan como registro.
+
+**Evaluación de destino (leído en el código, `_seleccionar_mejor_destino`):** etapa 1, TODOS los candidatos que el agente ve (parches y agentes con el satisfactor, dentro de su visión) se califican con beneficio ÷ costo; etapa 2, solo los 3 mejores de la etapa 1 (`RUTAS_A_EVALUAR`; los mejores calificados, no los más cercanos) se evalúan en detalle con lo que hay en el trayecto, todo en equivalentes de Energía.
+
+**Por qué anticipar empeoró a los niños (piloto 30 contra 29, medido):** más agentes comparten celda (32.5 → 44.3 %), y la Seguridad que se va en tecnología se dispara: 1-5 años 3.3 → 10.1, 5-12 años 3.6 → 8.9, 18-30 años 6.3 → 27.1 unidades por año. Deducido: el bono cooperativo atrae a varios al mismo parche renovable; cada extracción cobra (T − 1) de Seguridad sin importar cuánto se extraiga, y en un parche compartido se extrae más veces. El agente no anticipa ese costo repetido ni que los demás también se mueven. Lo que es mejor para cada uno no tiene por qué serlo para todos.
+
+**Muertes por falta de Energía en el segundo año (medido, pilotos 26 y 29):** las de los años 0 a 2 son 100 % fundadores, de mediana 18 años, sin familia viva. Fundadores muertos por año (base anterior / base nueva): año 0, 491 / 407; año 1, 240 / 253; año 2, 99 / 84. En el año 1 el total casi no cambia, pero en la base nueva 96 son por hambre y 157 por la fórmula, contra 34 y 206 antes. Son riesgos en competencia dentro de la cohorte fundadora: quien antes moría en el sorteo ahora vive lo suficiente para agotar su Energía inicial. Además, un tercio o más de los fundadores muere en el primer año en las dos versiones: es un problema de arranque, no de la base nueva.
+
+**Menores sin Social ni Estima (referencias):** Spitz (1945, hospitalismo): bebés en instituciones con comida, higiene y atención médica adecuadas, pero sin cuidado afectivo, tenían más infecciones y más muertes que los criados en familia (verificado solo en fuentes secundarias). El apego al cuidador es una necesidad desde el nacimiento (Bowlby; no verificado en esta sesión). La autoestima global aparece en la niñez media (Harter; Orth et al. 2021 reporta un descenso de las autoevaluaciones de ~5 a 8 años). Propuesta: para menores de 12, conservar Energía, Seguridad y la parte de Social que viene de la familia; quitar Estima, amigos y contactos con amigos. Pendiente de la decisión del usuario, y depende del punto cero (quitar un término no es neutral).
+
+**Registro nuevo (simulador):** `distribucion_D` (una vez al año): cuántas evaluaciones semanales de muerte cayeron en cada intervalo de D de 0.25, por franja. Analytics: `pz_punto_cero`, opción `--punto-cero`.
+
+**Piloto 33** (`resultados_simulacion/33_piloto_base_sugarscape/`, base con la regla de Sugarscape, sin la vara con supresión, con `distribucion_D`): mismas 12 semillas. **Verificado:** nacimientos, muertes, perfil de cada muerte y población idénticos al piloto 29 en las 12 corridas; 60 de 360 archivos difieren solo en los últimos decimales (el redondeo de 1 − 1/n contra 1 − (3.5/n)/3.5).
+
+**Punto cero (medido con todas las evaluaciones semanales del piloto 33; cálculo estático, `pz_punto_cero`):**
+
+| Franja | D mediana | Evaluaciones con D > 0 | Muerte anual por la fórmula, actual | Restando 0.5 a P | Nivel base de 1 % (P = 0.01 en D = 0) |
+|---|---|---|---|---|---|
+| 0-1 | −1.6 | 27 % | 27 % | 7.9 % | 3.7 % |
+| 1-5 | −5.9 | 6 % | 7.5 % | 1.0 % | 0.3 % |
+| 5-12 | −6.4 | 7 % | 8.8 % | 1.5 % | 0.6 % |
+| 12-18 | −5.9 | 17 % | 16 % | 5.0 % | 5.7 % |
+| 18-30 | −6.6 | 14 % | 14 % | 4.1 % | 4.3 % |
+
+- Corrección de lo dicho antes: el agente típico NO está en P = 0.5. La mediana de D es de −6 en casi todas las edades (P ≈ 0.002). La mortalidad la produce la minoría con D > 0 (6 a 27 % de las evaluaciones), donde P pasa de 0.5 y llega a ~1 en el piso.
+- "Restar 0.5" no agrega ningún parámetro (0.5 es el punto medio de la logística): quien está en su vara o mejor no muere por la fórmula; el máximo es P = 0.5 (~39 %/año) en el piso. El nivel base de 1 % sí agrega uno (ln 99), calibrado con Gurven y Kaplan.
+- Límite: es un cálculo con las mismas trayectorias; con otra fórmula los agentes vivirían otras. No incluye las muertes por falta de Energía (de 12 a 30 años, ~9 % al año).
+
+### 20261201 (8) — Arranque, costo de tecnología en celdas compartidas, fórmula de menores, restar 0.5
+
+**Comentarios del usuario (textuales):**
+- Sobre "+6.9 (un satisfactor en cero)": "El valor de D puede ser 6.9 con solo un satisfactor en cero? Responde brevemente"
+- Sobre "Es un problema de arranque de la simulación.": "investiguemos para corregirlo."
+- Sobre la fórmula de menores: "Adelante"
+- Sobre por qué anticipar empeoró a los niños: "No me queda claro, primero, porqué aumenta la seguridad que se va en tecnología si hay varios agentes en la misma celda extrayendo y segundo, porqué eso hace que "les vaya peor" y aumenten sus probabilidades de morir"
+- Sobre "¿Pruebo en un piloto la idea de restarle 0.5...?": "Sí, ¿cómo justificaríamos esa resta? Yo pensé que es el punto medio de la curva de probabilidad y que, de no restarlo, el agente estaría cada día teniendo una probabilidad de morir de al menos 50%, y su vida no es un "volado" diario"
+- Sobre Spitz y Bowlby: "esto va en la tesis como justificación de la formula modificada y en las referencias"
+
+**Arranque (medido, piloto 33):** 407 de 1,200 fundadores mueren el primer año, repartidos en todo el año (54 el primer mes, 24-45 los siguientes). Los fundadores de 0 a 12 años mueren con D ≈ 0 y P ≈ 0.5, con Seguridad de 23-28 y Energía de 26-33: no les falta nada. Al empezar, todos los fundadores tienen casi los mismos satisfactores, así que la mediana de la semilla es casi su propio valor y todos los términos valen ~0 (promedios de los términos en el día 1: −0.004 a −0.006, ya visto en `terminos_formula` del piloto 24). Con la logística actual eso es P = 0.5, ~39 % al año para todos. El problema de arranque es el punto cero de la fórmula aplicado a una población homogénea. "Restar 0.5" lo corregiría de raíz (D = 0 → P = 0); se prueba en el piloto 35.
+
+**Costo de tecnología en celdas compartidas (piloto 30 contra 29, medido):** con la anticipación hubo el doble de extracciones cooperativas (17,499 contra 8,866) y la tecnología avanzó mucho más rápido: el factor T de los niños de 5 a 12 años promedió 2.12 contra 1.26. Cada extracción de un renovable cobra T − 1 de Seguridad (1.12 contra 0.26 por extracción); los niños extrajeron menos veces (~8 contra ~14 al año, estimado) pero pagaron más. Leído en el código (`_T_usable`): quien no tiene esa Seguridad usa T = 1 + su Seguridad y paga toda la que tiene, así que una extracción lo deja en cero. Con la Seguridad en cero entra el piso de la fórmula (P ≈ 1). Deducido: la extracción cooperativa en los no renovables los agota más rápido, sube su nivel y con él la tecnología de todos.
+
+**Código (sin commit):**
+- `FORMULA_MENORES_BASICA = True` (por omisión y en el lanzador): menores de 12 sin términos de Estima, amigos ni contactos con amigos.
+- `MUERTE_PUNTO_CERO = "logistica"` (por omisión) o `"restar_mitad"`: P = max(0, logística − 0.5).
+- **Verificado:** con las dos opciones apagadas, 730 días idénticos al código del piloto 33 (32 archivos; solo cambia la lista de parámetros).
+
+**Tesis:** párrafo nuevo "La fórmula para los menores de 12 años" (Spitz 1945, Bowlby 1969, Harter 2012; los tres nuevos en referencias.bib). Spitz verificado solo en fuentes secundarias; Bowlby y Harter, datos bibliográficos de memoria, sin verificar en esta sesión.
+
+**Pilotos 34-36** (mismas 12 semillas; base = piloto 33; comparación en `resultados_simulacion/_comparacion_33_36/`): 34 = fórmula básica de menores; 36 = restar 0.5 sin la fórmula de menores; 35 = las dos. Sin errores.
+
+| Probabilidad anual de morir, todas las causas | Base (33) | Menores (34) | Restar 0.5 (36) | Ambas (35) | Referencia humana |
+|---|---|---|---|---|---|
+| 0-1 años | 29 % | 19 % | 6 % | 2 % | ~27 % |
+| 1-5 | 7 % | 17 % | 1.3 % | 4 % | — |
+| 5-12 | 10 % | 26 % | 4 % | 9 % | ~1 % |
+| 12-18 | 23 % | 26 % | 17 % | 16 % | ~1 % |
+| 18-30 | 22 % | 22 % | 21 % | 18 % | ~1 % |
+| Población final (media de 12; empiezan con 100) | 53 | 39 | 79 | 74 | |
+| Fundadores muertos el primer año (de 1,200) | 407 | 488 | 197 | 195 | |
+
+Con restar 0.5 (piloto 36), muertes por año-agente según la causa: por la fórmula sin nada en cero, 0.006-0.017 de 1 a 30 años (0.057 de 0 a 1); por la fórmula con un satisfactor en cero, 0.005-0.045; por falta de Energía, 0.13 de 12 a 18 y 0.19 de 18 a 30.
+
+**Lectura:**
+- Restar 0.5 lleva la muerte "por estar debajo de la vara" a ~1 % anual, como la referencia humana, sin parámetros nuevos, y reduce a la mitad las muertes de fundadores del primer año (el problema de arranque). Lo que queda alto de 12 a 30 años es la falta de Energía (13-19 % anual) y, menos, la Seguridad en cero.
+- La fórmula básica de menores EMPEORA a los niños de 1 a 12 años en las dos versiones. Medido: entre los niños de 1 a 12 que murieron en la base, el término de Estima valía en promedio +1.65 (protector). Quitarlo los deja sin esa protección. Es otra vez que un término en 0 no es neutral. Sigue activa por omisión (aprobada por el usuario) hasta que decida.
+
+### 20261202 (1) — Motor de probabilidades: punto cero, división entre 52, vara compuesta (discusión, sin código)
+
+**Comentarios del usuario (textuales), primera ronda:**
+- "Los agentes que tienen sus niveles justo en la vara de medición, tienen como resultado una razón = 1, por tanto, el ln(1) es cero, entonces D=0. La logística convierte en probabilidad de p=0.5 el valor de D=0. Si esa probabilidad fuera usada en cada sorteo, implicaría un 50% de probabilidad de morir, pero dado que se divide entre 52 (en su momento, arbitrariamente elegí el 52 para suavizarla y, si no recuerdo mal, porque el sorteo es semanal, quizá debamos eliminar esa división) la probabilidad acumulada de morir, acumulada anualmente, resulta ser de 39.3%, muestrame la forma en que llegas a ese valor de 39.3%"
+- "Lo que necesito es que el mapeo de D a la logística tenga valores tales que, cuando D=0, la probabilidad esté por debajo de p=0.5, pues los agentes con D=0 están relativamente protegidos y por tanto no debieran tener probabilidad de 0.5.  De ahí mi propuesta restar 0.5, pero sigue siendo arbitraria. La logística debiera desplazarse a la derecha (justificada numéricamente) de modo que un D=0 no implique una probabilidad de 0.5. Creo que eso implicaría "rankear" de algún modo a los agentes para conocer quienes están en los valores extremos de D para que sean los límites superior e inferior de la logística, aunque ya probamos algo similar en algún momento y eso garantizaría que uno de los extremos muera, debiendo ser que únicamente aumenten su probabilidad de muerte. Discutamos este punto, que es el núcleo de la simulación (motor de muerte) junto con el de la reproducción."
+- "Con "los hijos/riesgo" te refieres a que esos factores no se están considerando en este ejercicio? Porqué?"
+
+**Respuesta (resumen):** 39.5 % exacto = 1 − (1 − 0.5/52)^52 (el 39.3 % era la aproximación 1 − e^−0.5). Leído en el código: modo "directa", sorteo cada 7 días con P/52, sin acumular. Ranking descartado (mortalidad relativa: el último siempre tendría la P máxima; es el mapeo por cuantiles que sustituyó FIX-AE). Propuesta: P = σ(b·D − c) con c anclado a un dato humano (Gurven y Kaplan 2007, ~1 % anual adulto) y b calibrada. Contrafactual estático con las D del piloto 33 (archivo `33_piloto_base_sugarscape/_posproceso/punto_cero_mortalidad_formula.csv`): base 1 % da 3.7 % (0-1 años), 0.3 % (1-5), 0.6 % (5-12), 5.7 % (12-18), 4.3 % (18-30) de muerte anual por la fórmula. El término de hijos (riesgo) sí está en el modelo; solo se fijó en 0 en la gráfica.
+
+**Comentarios del usuario (textuales), segunda ronda:**
+- Sobre "el /52 no es arbitrario y no conviene quitarlo": "Discutamos esto. Yo añadí intencionalmente el 52 para disminuir el tamaño de la probabilidad. El propio cálculo de p resulta de la evaluación _instantánea_ de la situación del agente y por tanto, de su probabilidad de morir en ese momento. ¿Tienes alguna justificación documentada en contrario, para mantener la división por 52?"
+- Sobre la conversión exacta: "Considerando lo que mencioné antes sobre dividir por 52, con más razón necesitamos el desplazamiento justificado de la curva logística"
+- Sobre "P = σ(b·D − c)": "es una ecuación desarrollada ex profeso para este caso? o está documentada en alguna referencia? De estar documentada, debe añadirse a la tesis junto con su referencia. Explícame brevísimamente el contexto de uso de la ecuación y el resto de las variables que incluye."
+- Sobre "la mortalidad de la categoría de referencia": "entonces, debieramos tener otro valor de c para la categoría de menores y de adultos mayores, ¿es así?"
+- Sobre "b es la pendiente": "entonces, la ecuación es lineal? si su valor actual es uno, la pendiente es 45grados, correcto? expresa la ecuación en forma de ecuación de una recta o de la curva que corresponda"
+- Sobre calibrar b y c con Gurven y Kaplan: "Creo que en alguna parte ya generamos una curva de kaplan-meyer para algo, ¿recuerdas? Explicame brevísiamente la curva de mortalidad de Gurven y Kaplan."
+- Ídem: "si la curva de kaplan meyer que actualmente usamos (si no me equivoco) es un insumo para el simulador, ¿debiera ser sustituído por esta curva? Si la curva de kaplan meyer es un resultado ex post del simulador o del analytics como mecanismo de comprobación de algo, debiera cambiarse por esta curva?"
+- Sobre "2 números ajustados a unos 6 puntos de edad": "No entendí, inclúyelo en tu explicación brevísima que solicité antes"
+- Sobre "contrafactual estático": "No comprendo qué signfica esto"
+- Sobre "sin hambre ni otras causas": "no me preocupa el asunto del hambre u otras causas, son resultado de la naturaleza y del modelo"
+- Ídem: "Posiblemente, el hambre y otras causas puedan contribuir al ajuste a la curva"
+- Sobre asignar el 1 % al agente en su vara (D = 0): "De acuerdo"
+- Ídem: "dado que estamos cambiando nuevamente el motor de probabilidades, podríamos probar la comparativa con todas las varas disponibles de forma compuesta (comparativa que me parece más saludable y menos arbitraria que la "comoda")"
+- Sobre la simetría reproducción = 1 − muerte: "Probemos qué resultado arroja la reproducción manteniendo su simetría con la de muerte. Según el resultado, probamos un nivel base para la reproducción o no."
+- Sobre el riesgo de circularidad: "De acuerdo, lo comenté en un punto anterior. Me parece que estabamos usando como forma de validación indirecta el grado de ajuste a un modelo de Gompertz. Revisemos qué otros mecanismos de validación directa o indirecta pueden aplicarse rápidamente al modelo (aparte del uso de referencias como los lobos en no sé que isla)"
+- Sobre "su vara es la más alta de las tres medianas": "pues quizá debamos usar las tres varas juntas, para todos los factores, en ésta nueva prueba"
+- Cierre: "Son varias propuestas las que estamos abordando, realicemos las pruebas aplicando una a la vez para tener evidencia de su efecto. Delinea el plan de acción para el ajuste del motor de probabilidades, indícame qué necesitas de mí para resolverlo en la siguiente ronda y para que al terminarla, puedas correr todas las pruebas necesarias. Recuerda mantener registro (y comitearlo de ser el caso) de la discusión hasta el momento"
+
+**Respuesta (resumen):**
+- División entre 52: el usuario tiene razón en lo esencial. Una probabilidad solo tiene sentido referida a un intervalo de tiempo; la logística no lo trae. El modelo documentado es el de riesgo en tiempo discreto (Allison 1982; Singer y Willett 2003): logit h = α + Σβ·X, donde h es la probabilidad del evento en UN periodo (aquí, la semana del sorteo). Con c calibrado para la semana, el /52 sobra: queda absorbido en c (≈ ln 52 de diferencia para P chicas). Sin calibrar c, quitar el /52 mata a casi todos.
+- La ecuación P = σ(b·D − c) es la regresión logística / modelo de riesgo en tiempo discreto con una sola pendiente común; c es el intercepto (log-momios del periodo para la categoría de referencia). En forma de recta: ln(P/(1−P)) = b·D − c; en probabilidades es una S. Para 1 % anual con sorteo semanal: h = 1 − 0.99^(1/52) = 0.000193, c = ln((1 − h)/h) ≈ 8.55.
+- c por edad: técnicamente posible (edad como covariable), pero impondría la curva de edad en lugar de dejarla emerger (misma razón por la que se quitó la edad de la fórmula). Recomendación: un solo c.
+- Kaplan-Meier: está en el simulador como motor alternativo de muerte (SISTEMA 3, dic 2025, solo si MuerteProb = False); hoy está apagado. No se sustituye por Gurven como insumo (impondría la mortalidad). En el Analytics la validación ex post es el ajuste a Gompertz; se propone añadir la comparación con la curva Siler de Gurven y Kaplan (h(x) = a1·e^(−b1·x) + a2 + a3·e^(b3·x), Tabla 2, p. 327), que cubre también la infancia.
+- Vara compuesta: existen los modos "producto" (suma de los 3 logaritmos, triplica la escala de D) y "promedio" (media de los 3, misma escala); ninguno combinado con franjas vecinas. Se propone "promedio_vecinas".
+- Plan de pruebas una a una: ver respuesta del 2 dic 2026; pendiente de decisiones del usuario.
