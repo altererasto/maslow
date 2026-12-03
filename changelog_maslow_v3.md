@@ -2497,3 +2497,19 @@ Lectura:
 - Edad al primer hijo 13.5-14 contra 19.7: el modelo permite reproducirse desde los 12 años; no hay subfecundidad adolescente.
 
 **Ronda 2 (pilotos 45-48):** REPRO_C recalculado por contrafactual estático para cada pendiente (misma fecundidad que 44 × 2.85/1.81). (b, nivel base, REPRO_C): 45 = (1, 1 %, −14.4); 46 = (0.5, 4 %, −9.5); 47 = (0.6, 4 %, −10.4); 48 = (0.75, 2 %, −11.8). Elegidas con el contrafactual de la muerte sobre el piloto 44 (mejor puntaje con b = 0.5 y 4 %).
+
+**Ronda 2, resultados medidos (8 semillas, desde el día 365; carpeta `_validacion_ronda2`):**
+
+| Medida | 45 (b=1, 1 %) | 46 (b=0.5, 4 %) | 47 (b=0.6, 4 %) | 48 (b=0.75, 2 %) | Referencia |
+|---|---|---|---|---|---|
+| Puntaje contra Siler | 1.32 | 1.62 | 1.59 | 1.52 | 0 |
+| Supervivencia a 15 años | 0.67 | 0.56 | 0.47 | 0.63 | 0.55-0.60 |
+| Muerte anual 0-1 / 5-12 | 5.6 / 1.8 % | 3.6 / 1.7 % | 6.6 / 3.0 % | 7.2 / 1.3 % | 23 / 1.3 % |
+| Muerte anual 12-18 / 18-30 | 5.9 / 7.3 % | 11.3 / 9.8 % | 12.1 / 9.7 % | 8.8 / 7.8 % | 1.3 / 1.4 % |
+| Fecundidad total por agente | 3.4 | 4.4 | 4.0 | 3.9 | 2.85 |
+| Crecimiento anual | −2.6 % | −3.7 % | −4.5 % | −2.7 % | ~1 % |
+| Edad media al primer hijo | 15.3 | 16.9 | 17.0 | 16.0 | 19.7 |
+
+Lectura: el contrafactual estático se equivocó (como se advirtió): bajar la pendiente aumentó el hambre de 12 a 45 años y empeoró el ajuste. Se queda b = 1 y el nivel base de 1 % de Gurven y Kaplan: así la fórmula de muerte no tiene parámetros calibrados (b = 1 es el peso que ya tenían todos los términos y c sale de un dato publicado), y solo REPRO_C se calibra. REPRO_C siguiente = −14.4 + ln(2.85/3.45) = −14.6.
+
+**Ronda 3 (piloto 49):** la configuración elegida a 30 años (10,950 días, 8 semillas), para medir la mortalidad de los adultos NACIDOS en la simulación, que en 10 años no existen.
