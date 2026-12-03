@@ -6169,7 +6169,8 @@ def hc_comparar_hacinamiento(carpetas, salida):
     print(w.to_string())
     return d, p
 
-
+
+
 # 20261202 (petición del usuario: "consideremos usar esos mecanismos, tanto en el analytics como en la tesis"):
 # validación demográfica contra referencias humanas de cazadores-recolectores.
 #  - Curva de mortalidad por edad: modelo de Siler, h(x) = a1*e^(-b1*x) + a2 + a3*e^(b3*x), parámetros del promedio de
@@ -6182,6 +6183,10 @@ def hc_comparar_hacinamiento(carpetas, salida):
 # (intervalo, edades al primer hijo), el crecimiento de la población y la robustez entre semillas.
 VD_SILER_HG = dict(a1=0.422, b1=1.131, a2=0.013, a3=1.47e-4, b3=0.086)
 VD_KAPLAN2000 = dict(l15=0.60, edad_primer_hijo=19.7, edad_ultimo_hijo=39.0, intervalo_meses=41.3)
+# 20261202 (noche): Gurven y Kaplan (2007), p. 347: promedio de forrajeros TFR = 5.7 hijos por mujer, l15 = 0.55,
+# crecimiento observado ~1 % anual. Cada agente se reproduce solo y representa a una persona: por persona nacen la mitad
+# de hijos que por mujer, así que la fecundidad total esperada POR AGENTE es 5.7 / 2 = 2.85.
+VD_GURVEN2007 = dict(tfr_mujer=5.7, tfr_agente=2.85, l15=0.55, crecimiento=0.01)
 VD_BORDES = [0, 1, 5, 12, 18, 30, 45, 65, 100]
 VD_FRANJAS = ['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus']
 
@@ -6208,10 +6213,10 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
        cero a largo plazo; Gurven y Kaplan discuten el supuesto de población estacionaria).
     5. Robustez entre semillas: coeficiente de variación de la población final."""
     os.makedirs(salida, exist_ok=True)
-    filas_m, filas_r = [], []
+    filas_m, filas_r, filas_t = [], [], []
     ref = {fr: vd_siler_prob_anual(VD_BORDES[i], VD_BORDES[i + 1]) for i, fr in enumerate(VD_FRANJAS)}
     for nombre, c in carpetas.items():
-        expo, muertes, nac, pob = [], [], [], []
+        expo, muertes, muertes_f, nac, pob, perf = [], [], [], [], [], []
         for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
             d = os.path.dirname(rj)
             sem = json.load(open(rj, encoding='utf-8'))['semilla']
@@ -6229,6 +6234,13 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
             m = m[m['Tick'] >= desde_dia]
             m['franja'] = pd.cut(m['Edad_Anos'], VD_BORDES, right=False, labels=VD_FRANJAS).astype(str)
             muertes.append(m.groupby('franja').size().rename(sem))
+            # 20261202 (noche, petición del usuario: separar la fórmula del hambre): muertes por el sorteo de la fórmula
+            muertes_f.append(m[m['Causa'].astype(str).str.startswith('probabilidad')].groupby('franja').size().rename(sem))
+            fp = glob.glob(os.path.join(d, 'perfil_muerte_S*.csv'))
+            if fp:
+                pm = pd.read_csv(fp[0]); pm = pm[(pm['Tick'] >= desde_dia) & pm['Causa'].astype(str).str.startswith('probabilidad')]
+                pm['franja'] = pd.cut(pm['Edad_Anos'], VD_BORDES, right=False, labels=VD_FRANJAS).astype(str)
+                perf.append(pm)
             fn = glob.glob(os.path.join(d, 'nacimientos_S*.csv'))
             if fn:
                 n = pd.read_csv(fn[0]); n['semilla'] = sem
@@ -6242,13 +6254,27 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                                                  Hijos_Previos=np.nan, semilla=sem)))
         E = pd.concat(expo, axis=1).fillna(0)
         M = pd.concat(muertes, axis=1).reindex(VD_FRANJAS).fillna(0)
-        anios = E.sum(axis=1); dm = M.sum(axis=1)
+        MF = pd.concat(muertes_f, axis=1).reindex(VD_FRANJAS).fillna(0) if muertes_f else M * 0
+        anios = E.sum(axis=1); dm = M.sum(axis=1); dmf = MF.sum(axis=1)
         q_sem = 1 - np.exp(-(M / E.replace(0, np.nan)))
         for fr in VD_FRANJAS:
             tasa = dm[fr] / anios[fr] if anios[fr] > 0 else np.nan
             filas_m.append(dict(piloto=nombre, franja=fr, anios_agente=anios[fr], muertes=dm[fr], tasa_anual=tasa,
                                 prob_anual=1 - np.exp(-tasa) if tasa == tasa else np.nan,
-                                prob_anual_de_semilla_a_semilla=q_sem.loc[fr].std(), ref_siler=ref[fr]))
+                                prob_anual_de_semilla_a_semilla=q_sem.loc[fr].std(), ref_siler=ref[fr],
+                                prob_anual_formula=1 - np.exp(-dmf[fr] / anios[fr]) if anios[fr] > 0 else np.nan,
+                                prob_anual_otras=1 - np.exp(-(dm[fr] - dmf[fr]) / anios[fr]) if anios[fr] > 0 else np.nan))
+        # 20261202 (noche, petición del usuario: "cuál(es) fue(ron) los factores de mayor impacto en el sorteo de
+        # muerte"): mediana de cada término de la fórmula al morir por el sorteo, y qué términos estaban en el piso.
+        if perf:
+            PM = pd.concat(perf)
+            cols = [k for k in PM.columns if k.startswith('Term_')] + ['D', 'P_Muerte']
+            tm = PM.groupby('franja')[cols].median().reindex(VD_FRANJAS)
+            tm['muertes_formula'] = PM.groupby('franja').size().reindex(VD_FRANJAS)
+            tm['pct_con_security_en_piso'] = PM.assign(x=PM['Terminos_En_Piso'].fillna('').astype(str).str.contains('security')).groupby('franja')['x'].mean().reindex(VD_FRANJAS) * 100
+            tm['pct_sin_piso'] = PM.assign(x=PM['Terminos_En_Piso'].fillna('').astype(str) == '').groupby('franja')['x'].mean().reindex(VD_FRANJAS) * 100
+            tm.insert(0, 'piloto', nombre)
+            filas_t.append(tm.reset_index())
         t = pd.DataFrame([f for f in filas_m if f['piloto'] == nombre]).set_index('franja')
         ok = t[(t['anios_agente'] >= anios_min) & (t['prob_anual'] > 0)]
         puntaje = float(np.sqrt(np.mean((np.log(ok['prob_anual']) - np.log(ok['ref_siler'])) ** 2))) if len(ok) else np.nan
@@ -6257,10 +6283,11 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
         l15 = float(np.exp(-(tasas['0_1'] * 1 + tasas['1_5'] * 4 + tasas['5_12'] * 7 + tasas['12_18'] * 3)))
         P = pd.DataFrame(pob)
         fila = dict(piloto=nombre, semillas=len(P), puntaje_ajuste_siler=puntaje, franjas_en_puntaje=len(ok),
-                    supervivencia_15=l15, ref_supervivencia_15=VD_KAPLAN2000['l15'],
+                    supervivencia_15=l15, ref_supervivencia_15=VD_KAPLAN2000['l15'], ref_supervivencia_15_gurven=VD_GURVEN2007['l15'],
                     poblacion_final_media=P['poblacion_final'].mean(),
                     cv_poblacion_final=P['poblacion_final'].std() / P['poblacion_final'].mean() if P['poblacion_final'].mean() else np.nan,
-                    crecimiento_anual_medio=P['crecimiento_anual'].mean(), semillas_extintas=int((P['poblacion_final'] == 0).sum()))
+                    crecimiento_anual_medio=P['crecimiento_anual'].mean(), ref_crecimiento=VD_GURVEN2007['crecimiento'],
+                    semillas_extintas=int((P['poblacion_final'] == 0).sum()))
         if nac:
             N = pd.concat(nac).sort_values(['semilla', 'Padre', 'Tick'])
             N['intervalo_meses'] = N.groupby(['semilla', 'Padre'])['Tick'].diff() / (365 / 12)
@@ -6272,15 +6299,28 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                         edad_primer_hijo_media=prim['edad_padre'].mean(), ref_edad_primer_hijo=VD_KAPLAN2000['edad_primer_hijo'],
                         edad_al_parir_p95=N['edad_padre'].quantile(0.95), ref_edad_ultimo_hijo=VD_KAPLAN2000['edad_ultimo_hijo'],
                         nacimientos_por_anio_agente_12_65=len(N[N['Tick'] >= desde_dia]) / fert if fert else np.nan)
+            # 20261202 (noche): fecundidad total por agente = suma de las tasas por edad del progenitor x ancho de franja
+            # (12-18: 6 años, 18-30: 12, 30-45: 15, 45-55: 10), desde el día `desde_dia`. Meta: 5.7 / 2 = 2.85.
+            Nd = N[(N['Tick'] >= desde_dia) & N['edad_padre'].notna()]
+            if len(Nd):
+                fb = pd.cut(Nd['edad_padre'], VD_BORDES, right=False, labels=VD_FRANJAS).astype(str).value_counts()
+                tfr = sum(fb.get(fr, 0) / E.loc[fr].sum() * w for fr, w in (('12_18', 6), ('18_30', 12), ('30_45', 15), ('45_65', 10))
+                          if E.loc[fr].sum() > 0)
+                fila.update(fecundidad_total_por_agente=tfr, ref_fecundidad_total_por_agente=VD_GURVEN2007['tfr_agente'])
         filas_r.append(fila)
     dm = pd.DataFrame(filas_m); dr = pd.DataFrame(filas_r)
     dm.to_csv(os.path.join(salida, 'validacion_mortalidad_por_franja.csv'), index=False, encoding='utf-8-sig')
     dr.to_csv(os.path.join(salida, 'validacion_resumen.csv'), index=False, encoding='utf-8-sig')
+    if filas_t:
+        dt = pd.concat(filas_t); dt.to_csv(os.path.join(salida, 'validacion_terminos_muerte_formula.csv'), index=False, encoding='utf-8-sig')
     pd.set_option('display.width', 260, 'display.max_columns', 40)
     x = dm.pivot(index='franja', columns='piloto', values='prob_anual')[list(carpetas)].reindex(VD_FRANJAS)
     x['Siler_HG'] = [ref[f] for f in VD_FRANJAS]
     print(f'\nProbabilidad anual de morir, todas las causas, desde el día {desde_dia}:')
     print(x.round(4).to_string())
+    for col, tit in (('prob_anual_formula', 'solo por el sorteo de la fórmula'), ('prob_anual_otras', 'por otras causas (falta de Energía)')):
+        y = dm.pivot(index='franja', columns='piloto', values=col)[list(carpetas)].reindex(VD_FRANJAS)
+        print(f'\nProbabilidad anual de morir {tit}:'); print(y.round(4).to_string())
     print('\nAños-agente por franja:')
     print(dm.pivot(index='franja', columns='piloto', values='anios_agente')[list(carpetas)].reindex(VD_FRANJAS).round(0).to_string())
     print('\nResumen:'); print(dr.set_index('piloto').T.to_string())

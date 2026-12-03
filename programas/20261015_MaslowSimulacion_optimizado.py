@@ -1162,6 +1162,16 @@ DEFAULT_PARAMS = {
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
+    # 20261202 (noche, autorización del usuario para calibrar los motores): ordenada al origen de la recta de
+    # reproducción en el modo "calibrada", dada directamente: logit P_repro_semana = b*(protección - riesgo) + REPRO_C.
+    # None = se deriva de REPRO_BASE_ANUAL (o simétrica). Se calibra para que la fecundidad por agente sea la mitad de la
+    # tasa global de fecundidad de los cazadores-recolectores (5.7 hijos por mujer, Gurven y Kaplan 2007, p. 347): cada
+    # agente se reproduce solo, así que representa a una persona, y por persona nace la mitad de hijos que por mujer.
+    "REPRO_C": None,
+    # 20261202 (noche): gestación. Días mínimos entre dos partos del mismo agente (embarazo humano ~268-280 días;
+    # Jukic et al. 2013). Mientras corre, el agente no entra al sorteo de reproducción. 0 = sin gestación (como antes).
+    # No modela la concepción: el parto ocurre al ganar el sorteo, y el siguiente no puede llegar antes de este plazo.
+    "GESTACION_DIAS": 273,
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
     # ======================================================================
@@ -3190,7 +3200,7 @@ def _acumular_exposicion_piso(model, agente, p_anual):
     # 20261201 (punto cero): reparto de D en intervalos de 0.25, para calcular después, con las mismas evaluaciones,
     # qué mortalidad darían otras formas de pasar de D a P. Solo cuenta.
     _D = getattr(agente, '_term_muerte_riesgo', 0.0) - sum(getattr(agente, f'_term_muerte_{t}', 0.0) for t in _TERMINOS_MUERTE)
-    _b = int(min(40, max(-40, _D // 0.25)))
+    _b = int(min(160, max(-160, _D // 0.25)))   # 20261202 (noche): ±40 en vez de ±10; con ±10 se amontonaban en el borde
     h = model.__dict__.setdefault('_hist_D', {}).setdefault(franja, {})
     h[_b] = h.get(_b, 0) + 1
     fila['N_Eval'] += 1
@@ -5572,7 +5582,7 @@ class TurtleAgent(Agent):
             # Simétrica con la muerte: logit P_repro = b*(protección - riesgo) + c_repro + dilución, semanal.
             # Con nivel base propio (REPRO_BASE_ANUAL > 0) la probabilidad ya está anclada por agente en edad fértil, así
             # que la corrección por dilución (pensada para promedios sobre toda la población) contaría dos veces: no se suma.
-            _dil = 0.0 if self.model.repro_base_anual > 0 else correccion_dilucion_edad
+            _dil = 0.0 if self.model._repro_base_propia else correccion_dilucion_edad
             _x = self.model.muerte_pendiente_b * (proteccion - riesgo) + self.model.repro_c + _dil
             P_repro = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
         else:
@@ -5994,6 +6004,11 @@ class TurtleAgent(Agent):
         # DEFAULT, espejo exacto del de muerte. Los otros tres se conservan
         # intactos, solo dejan de ser el default.
         _modo_repro = getattr(self.model, 'hazard_disparo_modo', 'directa')
+        # 20261202 (noche): gestación. Quien parió hace menos de GESTACION_DIAS no entra al sorteo (no gasta números al
+        # azar: con GESTACION_DIAS = 0 todo queda igual que antes).
+        _g = getattr(self.model, 'gestacion_dias', 0)
+        if _g > 0 and self.last_reproduction_tick > 0 and current_tick - self.last_reproduction_tick < _g:
+            return
         if _modo_repro == 'directa':
             # 20260811: dividido entre 52, sin acumular — ver nota gemela en
             # muerte. Funcionalmente igual a 'semanal', conservado aparte
@@ -10124,12 +10139,17 @@ class MaslowModel(Model):
         self.repro_base_anual = float(kwargs.get("REPRO_BASE_ANUAL", DEFAULT_PARAMS["REPRO_BASE_ANUAL"]))
         _h = 1.0 - (1.0 - self.muerte_base_anual) ** (1.0 / 52.0)
         self.muerte_c = log((1.0 - _h) / _h)
-        if self.repro_base_anual > 0:
+        _rc = kwargs.get("REPRO_C", DEFAULT_PARAMS["REPRO_C"])
+        self._repro_base_propia = (_rc is not None) or self.repro_base_anual > 0   # 20261202: sin corrección por dilución
+        if _rc is not None:
+            self.repro_c = float(_rc)
+        elif self.repro_base_anual > 0:
             _hr = 1.0 - (1.0 - self.repro_base_anual) ** (1.0 / 52.0)
             self.repro_c = -log((1.0 - _hr) / _hr)   # logit de la probabilidad semanal de reproducirse con D = 0
         else:
             self.repro_c = self.muerte_c               # simétrica: P_repro(D) = 1 - P_muerte(D)
         self._divisor_semanal = 1.0 if self.muerte_punto_cero == 'calibrada' else 52.0
+        self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
         self.densidad_penaliza_satisfactores = bool(kwargs.get("DENSIDAD_PENALIZA_SATISFACTORES", DEFAULT_PARAMS["DENSIDAD_PENALIZA_SATISFACTORES"]))
         self.densidad_penalizacion_mult = float(kwargs.get("DENSIDAD_PENALIZACION_MULT", DEFAULT_PARAMS["DENSIDAD_PENALIZACION_MULT"]))
@@ -14391,6 +14411,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("MUERTE_PENDIENTE_B", getattr(model, 'muerte_pendiente_b', 1.0), "Modo calibrada: pendiente b de la recta logit P = b*D - c")
     _reg_param("MUERTE_C", round(getattr(model, 'muerte_c', 0.0), 4), "Modo calibrada: c calculado de MUERTE_BASE_ANUAL (log-momios semanales)")
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
+    _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
+    _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
     _reg_param("DESTINO_ANTICIPA_CELDA", getattr(model, 'destino_anticipa_celda', False), "Al elegir destino el agente anticipa la extraccion cooperativa y el hacinamiento segun cuantos agentes hay hoy en esa celda")
     _reg_param("DENSIDAD_PENALIZA_SATISFACTORES", getattr(model, 'densidad_penaliza_satisfactores', True), "La penalizacion por hacinamiento resta de Security y Social (antes se escribia en un diccionario que solo leen los reportes)")
     _reg_param("DENSIDAD_UMBRAL_DINAMICO", getattr(model, 'densidad_umbral_dinamico', True), "Umbral de hacinamiento = media + 1 desviacion estandar de la densidad local de todos los parches (en vez del fijo density_threshold)")

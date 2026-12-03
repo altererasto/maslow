@@ -2450,3 +2450,21 @@ Lectura: en 38 la fórmula sola queda del mismo orden que Siler (2.4 % contra 1.
 **Decisiones tomadas por Claude bajo esa autorización (justificación):**
 - Un solo c para todas las edades: la forma por edad de la curva debe emerger del modelo para que Siler siga sirviendo de validación (Grimm et al. 2005: un patrón usado para calibrar no valida).
 - Juicio por todas las causas (fórmula + hambre) contra Siler; la separación por causa solo diagnostica (criterio ya expresado por el usuario: "Posiblemente, el hambre y otras causas puedan contribuir al ajuste a la curva").
+
+### 20261202 (5) — Noche: hallazgos, cambios al simulador y ronda 1 de calibración
+
+**Medido (perfil_muerte, pilotos 38 y 41, muertes por el sorteo desde el día 365):** casi todas las muertes por la fórmula ocurren con la Seguridad en cero. En el 38, 193 de 211 bebés (0-1) y 22 de 24 agentes de 12-30 murieron con el término de Seguridad en el piso (log(0.001) = −6.91; −20.7 con todas las varas). La fórmula funciona en la práctica como un detector de "Seguridad en cero".
+
+**Medido (41, todas las varas):** los bebés que mueren tienen los términos de Social (−3.1), Estima (−4.3) y contactos con amigos (−4.8) muy negativos, contra ~0 en el 38. Con todas las varas el bebé se compara también con varas que vienen de adultos (fundadores y generación de los padres); el modo de la línea base ("comoda") se quedaba con la vara más benévola y lo esquivaba. Decisión (bajo la autorización): la vara se queda en "bandas_vecinas"; la vara con todas las varas se descarta por medición (93 % de mortalidad infantil) y porque compara a los bebés con adultos, lo que contradice el criterio de coetaneidad (compararse con los de su edad) aplicado hasta ahora.
+
+**Meta de fecundidad (Gurven y Kaplan 2007, p. 347, verificado en el PDF):** forrajeros, TFR = 5.7 hijos por mujer, supervivencia a 15 = 0.55, crecimiento observado ~1 % anual. Cada agente se reproduce solo y representa a una persona: la meta por agente es 5.7 / 2 = 2.85 hijos (fecundidad total por agente). El intervalo de 41.3 meses de Kaplan et al. (2000) es por mujer: por agente equivale a ~83 meses. Medido: pilotos 38 y 40 dan 47 y 74 hijos por agente (16-26 veces la meta).
+
+**Simulador:**
+- `GESTACION_DIAS = 273` (por omisión, nuevo): nadie pare dos veces en menos de 273 días (embarazo humano ~268-280 días, Jukic et al. 2013). No modela la concepción.
+- `REPRO_C` (None por omisión): ordenada al origen de la recta de reproducción dada directamente; sin corrección por dilución.
+- `distribucion_D` registra ahora de −40 a +40 (antes ±10: se amontonaban en el borde).
+- Verificado: con GESTACION_DIAS = 0, 33 de 36 archivos idénticos en 730 días; difieren solo distribucion_D (intervalo más ancho), parametros_simulacion y resultado.json.
+
+**Analytics (`--validacion-demografica`):** probabilidad de morir separada en fórmula y otras causas; fecundidad total por agente (meta 2.85); crecimiento (meta 0.01); términos de la fórmula al morir por franja (`validacion_terminos_muerte_formula.csv`).
+
+**Ronda 1 (pilotos 42-44, 8 semillas, 3,650 días):** muerte calibrada (b = 1, 1 % anual en D = 0), fórmula de menores apagada, bandas_vecinas, gestación 273 días, REPRO_C = −9, −12 y −15. Por qué esos valores: corrigiendo el piloto 40 por la razón de momios sale −9; con la distribución de D del piloto 33 sale −15 (con agentes que saturan, la corrección por momios se queda corta).
