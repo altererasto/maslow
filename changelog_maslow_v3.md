@@ -2438,3 +2438,15 @@ Lectura: con todas las varas y b = 1/3, el recién nacido queda muy por debajo d
 | 18-30 | 9.3 | 9.7 | 2.4 | 38.1 | 7.9 | 29.1 | 15.3 | 10.5 | 1.4 |
 
 Lectura: en 38 la fórmula sola queda del mismo orden que Siler (2.4 % contra 1.4 % de 18 a 30 años); el exceso enorme (40 % total) es hambre. Por eso "se mezcla": la tabla de validación mide todas las causas, y el hambre depende de cuántos hijos hay que pagar. Además, con riesgos competitivos la tasa por fórmula está subestimada (quien muere de hambre ya no puede morir por la fórmula).
+
+### 20261202 (4) — Autorización para la noche: calibrar los motores de probabilidad
+
+**Comentario del usuario (textual), 2 dic 2026:** "Me voy a dormir. Guarda lo que tenemos hasta el momento. Tienes autorizado haber todo aquello que simultáneamente cumpla las siguientes condiciones: a) lo que consideres necesario, b) que esté justificado en referencias serias, c) que sean congruente con el modelo, d) que sea congruente con los criterios aplicados hasta ahora. Lo anterior para alcanzar el objetivo de que los motores de probabilidad den resultados razonables y congruentes con el modelo programado. Dudas? Una última ronda"
+
+**Respuestas del usuario a las tres preguntas (alcance, un solo c o uno por edad, juicio por todas las causas o solo fórmula), textuales:**
+1. "Revisa toda la información disponible y modifica todo lo que necesites tocar, incluyendo los valores por omisión que usan las corridas oficiales. TODO LO QUE NECESITES REVISAR Y TODO LO QUE NECESITES TOCAR."
+2. y 3. "Considera la respuesta 1 y \" Tienes autorizado haber todo aquello que simultáneamente cumpla las siguientes condiciones: a) lo que consideres necesario, b) que esté justificado en referencias serias, c) que sean congruente con el modelo, d) que sea congruente con los criterios aplicados hasta ahora. Lo anterior para alcanzar el objetivo de que los motores de probabilidad den resultados razonables congrventes con el modelo programado.\""
+
+**Decisiones tomadas por Claude bajo esa autorización (justificación):**
+- Un solo c para todas las edades: la forma por edad de la curva debe emerger del modelo para que Siler siga sirviendo de validación (Grimm et al. 2005: un patrón usado para calibrar no valida).
+- Juicio por todas las causas (fórmula + hambre) contra Siler; la separación por causa solo diagnostica (criterio ya expresado por el usuario: "Posiblemente, el hambre y otras causas puedan contribuir al ajuste a la curva").
