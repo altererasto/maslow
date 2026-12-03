@@ -2384,3 +2384,17 @@ Con restar 0.5 (piloto 36), muertes por año-agente según la causa: por la fór
 **Tesis, Apéndice "Glosario de Técnicas Analíticas":** entradas nuevas: riesgo en tiempo discreto (regresión logística por periodo), conversión entre tasa y probabilidad, modelo de Siler, tabla de vida del periodo, riesgos competitivos, contrafactual estático, modelado orientado a patrones y calibración. Corregida la entrada "Hazard acumulado" (el hazard es una tasa, no una probabilidad). Gini y CV mencionan ahora la tecnología. referencias.bib: Allison1982, SingerWillett2003, Hosmer2013, Siler1979, Kaplan2000 (verificado en el PDF, Tabla 1, p. 158), Grimm2005, Putter2007 (los demás, datos de memoria sin verificar). Tesis sin compilar.
 
 **Piloto 40 (medido con 10 de 12 semillas; el 41 sigue corriendo):** el nivel base propio de la reproducción NO frenó los nacimientos: intervalo mediano 1.2 meses, 3,489 nacimientos, crecimiento +8 % anual; muertes de 12 a 30 años: 341 por falta de Energía, 103 por la fórmula. Causa (medida en `distribucion_D`): el agente fértil típico NO está en D = 0 sino en D ≈ −6 a −7 (piloto 33) o hasta ≈ −10 (piloto 38). Con b = 1, cada punto de D por debajo de cero multiplica los momios de reproducirse por e (2.7): con D = −7 el 25 % anual de la vara se vuelve ~70 % SEMANAL. Anclar en D = 0 funciona para la muerte (el típico casi no muere por la fórmula) pero no para la reproducción, porque ahí el típico es justo quien más se reproduce. Hallazgo lateral: no hay gestación (leído en el código). Decisión pendiente del usuario: cómo anclar la reproducción.
+
+**Pilotos 40 (12 semillas completas) y 41 (medido, 2 dic 2026; salida en `resultados_simulacion/_validacion_33_41`):**
+
+| Medida (desde el día 365, 12 semillas) | 33 base | 38 calibrada | 40 calibrada + repro propia | 41 = 40 + todas las varas, b = 1/3 | Referencia |
+|---|---|---|---|---|---|
+| Prob. anual de morir 0-1 años | 29 % | 7.7 % | 6.1 % | 93 % | 23 % (Siler) |
+| Prob. anual de morir 18-30 años | 18 % | 40 % | 35 % | 24 % | 1.4 % (Siler) |
+| Supervivencia a 15 años | 0.21 | 0.14 | 0.09 | 0.006 | 0.60 (Kaplan et al. 2000) |
+| Nacimientos (12 corridas) | 530 | 3,920 | 4,391 | 7,873 | |
+| Intervalo entre nacimientos, mediana (meses) | 25 | 1.4 | 1.2 | 0.7 | 41.3 |
+| Población final media (empiezan con 100) | 53 | 206 | 216 | 91 | |
+
+Muertes por causa desde el día 365 (12 corridas): en 41 la fórmula mata 5,933 bebés de menos de un año (en 40: 242) y el hambre casi desaparece en 1-12 años (117 contra 1,673 en 40). De 12 a 30 años: 41 tiene 166 por hambre y 305 por la fórmula (40: 345 y 103).
+Lectura: con todas las varas y b = 1/3, el recién nacido queda muy por debajo de alguna vara y muere por la fórmula casi de inmediato. Deducido, sin verificar cuál vara lo causa (probable: la vara de vecinas, que compara al bebé con agentes de su vecindad). La reproducción sigue desbocada en todas las variantes calibradas. Sigue pendiente la decisión del usuario sobre cómo anclar la reproducción.
