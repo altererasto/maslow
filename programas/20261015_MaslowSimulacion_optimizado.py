@@ -1120,9 +1120,48 @@ DEFAULT_PARAMS = {
     # 20261015 (petición del usuario): la penalización por hacinamiento SÍ se aplica a Security y Social (ver encabezado).
     # MULT = máximo de la penalización diaria, en veces el consumo diario del satisfactor (2.0 = proporción del diseño de dic 2025).
     "DENSIDAD_PENALIZA_SATISFACTORES": True,
-    "DENSIDAD_PENALIZACION_MULT": 2.0,
+    "DENSIDAD_PENALIZACION_MULT": 1.0,  # 1 dic 2026 (usuario: "quitemos el multiplicador 2 por falta de fundamento"); antes 2.0
     # 20261015 (2/2): umbral de hacinamiento relativo = media + 1 desviación estándar de la densidad local de todos los parches.
     "DENSIDAD_UMBRAL_DINAMICO": True,
+    # 20261201 (petición del usuario, "previa revisión del Sphere Handbook ... Quizá deban aplicar exclusivamente a quienes se
+    # encuentran exactamente en el mismo parche"). Cómo se decide el hacinamiento:
+    #   "relativo"     = como hasta hoy: densidad en un radio de 3 celdas contra media + 1 DE de todas las celdas.
+    #   "mismo_parche" = regla de Sugarscape (Epstein y Axtell 1996): cada celda es a la vez fuente de recurso y lugar de UN
+    #                    agente; allá no se puede entrar a una celda ocupada, aquí se puede pero se paga. La celda no tiene
+    #                    metros cuadrados (1 dic 2026, decisión del usuario: darle 3.5 m² era incoherente con que la misma
+    #                    celda alimenta a varias personas). Cuentan solo los agentes vivos de la misma celda (n) y a cada uno le
+    #                    falta la fracción x = 1 - 1/n de "su" lugar: 1 -> 0, 2 -> 0.5, 3 -> 0.67, 4 -> 0.75. Sphere (2018,
+    #                    p. 255) se usa solo para justificar que el hacinamiento daña la seguridad y la salud, no para el número.
+    #                    Historia: 1 dic, 4 m² por celda con x = max(0, 1 - (4/n)/3.5); luego 3.5 m² (= 1 - 1/n salvo redondeo).
+    #   Las penalizaciones (Seguridad y Social, x·MULT·consumo diario) y el frenado son los mismos en los dos modos.
+    "DENSIDAD_MODO": "mismo_parche",  # 1 dic 2026 (petición del usuario, pilotos 27-28): línea base; antes "relativo"
+    # 20261201 (petición del usuario: el descuento por hacinamiento y la extracción cooperativa "debieran ser considerados
+    # en la evaluación de destino"): con True, al evaluar un destino el agente cuenta cuántos agentes hay HOY en esa celda
+    # (lo único que puede ver) y anticipa (a) el bono de la extracción cooperativa si es un parche de Energía o Seguridad
+    # y (b) lo que el hacinamiento le quitaría en un día. Ver Agent._anticipar_celda.
+    "DESTINO_ANTICIPA_CELDA": False,
+    # 20261201 (decisión del usuario, "Adelante"): en la fórmula de muerte, los menores de 12 años solo se evalúan por
+    # Energía, Seguridad, Social y familiares vivos; los términos de Estima, amigos y contactos con amigos valen 0 para
+    # ellos. Fundamento: el apego y el cuidado afectivo importan desde el nacimiento (Spitz 1945; Bowlby 1969), pero la
+    # valoración global de uno mismo aparece en la niñez media (Harter 2012) y un bebé no puede tener amigos.
+    "FORMULA_MENORES_BASICA": True,
+    # 20261201 (petición del usuario, piloto): cómo pasa D a la probabilidad de muerte.
+    #   "logistica"    = P = 1/(1+e^-D), como hasta hoy (D = 0, el agente en todas sus varas, da P = 0.5).
+    #   "restar_mitad" = P = max(0, 1/(1+e^-D) - 0.5): quien está en su vara o mejor no muere por la fórmula; el riesgo
+    #                    crece al quedar por debajo, hasta P = 0.5 (~39 %/año). No agrega parámetros: 0.5 es el punto
+    #                    medio de la logística.
+    #   "calibrada"    = 20261202 (decisión del usuario): modelo de riesgo en tiempo discreto (regresión logística sobre
+    #                    el intervalo del sorteo; Allison 1982; Singer y Willett 2003). P_semana = 1/(1+e^-(b*D - c)),
+    #                    SIN dividir entre 52: es semanal porque el sorteo es semanal. c se calcula de MUERTE_BASE_ANUAL:
+    #                    la probabilidad anual de morir del agente justo en todas sus varas (D = 0). Con 0.01 (Gurven y
+    #                    Kaplan 2007, mortalidad adulta de cazadores-recolectores ~1 %/año), c = ln((1-h)/h) con
+    #                    h = 1-(1-0.01)^(1/52), c = 8.55. b = MUERTE_PENDIENTE_B. La reproducción usa la misma recta con
+    #                    el signo invertido (P_repro_semana = 1 - P_muerte_semana, más la corrección por dilución), salvo
+    #                    que REPRO_BASE_ANUAL > 0, que le da su propio nivel base.
+    "MUERTE_PUNTO_CERO": "logistica",
+    "MUERTE_BASE_ANUAL": 0.01,
+    "MUERTE_PENDIENTE_B": 1.0,
+    "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
     # ======================================================================
@@ -1147,6 +1186,7 @@ DEFAULT_PARAMS = {
     "FIX_Y_PROTECCION_ACTIVA": False,      # False = Tanda 1 (apagada). True = línea base previa.
     # 20261128 (decisión del usuario: "Caminar no debe consumir social ni estima ni seguridad, solo energía. El consumo
     # metabólico sí disminuye los cuatro satisfactores"): False. La ruta se evalúa entonces solo con la Energía del paso.
+    "FACTOR_EDAD_CONSUMO": True,  # 20261201 línea base (decisión del usuario: "sí"); 20261130: True = consumo de los 4 satisfactores y paso según la edad (Schofield/FAO 2004)
     "COSTO_MOVIMIENTO_VECTORIAL": False,   # True = Tanda 1 (vectorial). False = solo Energy.
     # 20261128 (decisión del usuario: "El radio amerita su propio OFAT!" y después "Usemos las vecinas de moore, de con
     # Newman y el que le siga en alcance en vez de los radios"): vecindad dentro de la cual dos personas intercambian
@@ -1376,7 +1416,7 @@ DEFAULT_PARAMS = {
     # "contactos con amigos" es la única excepción, igual en los 8 modos:
     # nunca usa semilla (fundadores sin historial de contactos en tick 0,
     # ver 20260815-16) -- siempre 2 referencias, nunca 3.
-    "COETANEIDAD_MODO": "bandas_suavizadas",  # 20261127: igual que la línea base del lote (revisión de congruencia)
+    "COETANEIDAD_MODO": "bandas_vecinas",  # 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -2846,7 +2886,84 @@ _COETANEIDAD_MODOS = {
     # las tres referencias pesa según cuántas personas tiene detrás su grupo completo (fundadores, población viva,
     # generación de los padres), no un tercio cada una.
     'ponderado_suavizadas': ('ponderado', 'suave'),
+    # 20261129 (petición del usuario: "Prueba llenar las franjas chicas con agentes de edad cercana"): como
+    # bandas_comoda, pero si la franja propia tiene menos de N_MIN_FRANJA_VECINAS personas se le suman las
+    # franjas vecinas (la de centro más cercano primero) hasta llegar a ese número. La vara de un bebé se
+    # completa con niños, no con toda la población. Ver _grupos_con_franjas_vecinas.
+    'bandas_vecinas':     ('comoda', 'vecina'),
+    # 20261202 (petición del usuario: "en lugar de tener una razón de energía para sumar a D, tendríamos tantas razones
+    # de energía como varas haya disponibles"): todas las varas a la vez (semilla, población actual, generación de los
+    # padres), con las franjas de edad completadas con vecinas. Cada factor aporta un log(razón) por vara (3, o 2 en
+    # contactos con amigos). D crece ~3 veces respecto a "comoda"; la escala la absorbe la pendiente b calibrada.
+    'producto_vecinas':   ('producto', 'vecina'),
+    # 20261201: el modo "bandas_propias_suprime" (franja propia; factor suprimido si hay menos de 10 personas) se probó
+    # (piloto 31) y se QUITÓ por decisión del usuario: con todos los términos suprimidos D = 0 y P = 0.5 (~39 %/año).
 }
+
+# 20261129: mínimo de personas para que una franja sea vara por sí sola en el modo "bandas_vecinas". Se reusa
+# K_MUESTRA_SUAVIZADO (10, elegido por criterio en agosto) para no introducir una constante nueva.
+N_MIN_FRANJA_VECINAS = K_MUESTRA_SUAVIZADO
+
+
+def _grupos_con_franjas_vecinas(agentes, n_min=None):
+    """20261129 (modo "bandas_vecinas"): para cada franja de _FRANJAS_EDAD_DIAS devuelve la lista de agentes
+    que forman su vara: los de la franja y, si son menos de n_min, los de las franjas vecinas, agregadas una
+    por una empezando por la de centro de edad más cercano (empate: la más joven), hasta llegar a n_min o
+    agotar las franjas. Las franjas propias vacías también reciben vara (tomada de las vecinas), así un agente
+    cuya franja no tuvo fundadores se compara con los de edad cercana y no con toda la semilla. Si en total
+    hay menos de n_min agentes, la vara es el grupo completo (igual que la mediana plana)."""
+    if n_min is None:
+        n_min = N_MIN_FRANJA_VECINAS
+    nombres = [nombre for nombre, _, _ in _FRANJAS_EDAD_DIAS]
+    centros = [(lo + min(hi, TECHO_EDAD_DIAS_SUAVIZADO)) / 2 for _, lo, hi in _FRANJAS_EDAD_DIAS]
+    por_franja = [[a for a in agentes if lo <= a.age < hi] for _, lo, hi in _FRANJAS_EDAD_DIAS]
+    resultado = {}
+    for i, nombre in enumerate(nombres):
+        grupo = list(por_franja[i])
+        izq, der = i - 1, i + 1
+        while len(grupo) < n_min and (izq >= 0 or der < len(nombres)):
+            d_izq = centros[i] - centros[izq] if izq >= 0 else float('inf')
+            d_der = centros[der] - centros[i] if der < len(nombres) else float('inf')
+            if d_izq <= d_der:
+                grupo.extend(por_franja[izq]); izq -= 1
+            else:
+                grupo.extend(por_franja[der]); der += 1
+        if grupo:
+            resultado[nombre] = grupo
+    return resultado
+
+
+# ======================================================================
+# 20261130 (decisiones del usuario del 29 nov: factor de edad "A los cuatro", el caminar también, promedio de sexos,
+# "lo que nos interesa es la proporción"; 30 nov: "Sí, adelante"). FACTOR DE EDAD DEL CONSUMO: el metabolismo de cada
+# agente se multiplica por (metabolismo basal a su edad) ÷ (metabolismo basal de un adulto de 18 a 30 años).
+# Fuente: ecuaciones de Schofield (1985) y pesos medianos por edad de FAO/WHO/UNU (2004, Human energy requirements,
+# Tablas 3.2, 4.2, 4.3 y 5.2); promedio de hombres y mujeres. Control: el metabolismo basal calculado coincide con el
+# publicado en las Tablas 4.2 y 4.3 con diferencia máxima de 1 kcal. Adultos: peso fijo igual al de los 17-18 años
+# (67.8 kg hombres, 56.7 kg mujeres); cada franja adulta de Schofield se representa por su centro (24, 45 y 70 años) y
+# el valor de 60+ se repite a los 100. Entre puntos: interpolación monótona por tramos (PCHIP), que pasa exactamente
+# por cada punto sin inventar picos ni parámetros. Antes del primer punto (2 semanas) y después de 100 años, el valor
+# del extremo. Pares (edad en años, factor):
+_FACTOR_EDAD_PUNTOS = [
+    (0.0417, 0.1546), (0.1250, 0.1879), (0.2083, 0.2164), (0.2917, 0.2408), (0.3750, 0.2614), (0.4583, 0.2787),
+    (0.5417, 0.2930), (0.6250, 0.3056), (0.7083, 0.3165), (0.7917, 0.3259), (0.8750, 0.3351), (0.9583, 0.3443),
+    (1.5, 0.4165), (2.5, 0.4996), (3.5, 0.5500), (4.5, 0.5762), (5.5, 0.6033), (6.5, 0.6318), (7.5, 0.6677),
+    (8.5, 0.7109), (9.5, 0.7606), (10.5, 0.8000), (11.5, 0.8444), (12.5, 0.8924), (13.5, 0.9435), (14.5, 0.9936),
+    (15.5, 1.0377), (16.5, 1.0700), (17.5, 1.0891), (24.0, 1.0), (45.0, 0.9742), (70.0, 0.8455), (100.0, 0.8455),
+]
+_FACTOR_EDAD_TABLA = None  # una entrada por día de edad, de 0 a 100 años; se calcula la primera vez que se usa
+
+
+def factor_edad_consumo(edad_dias):
+    """20261130: factor de edad del consumo (ver _FACTOR_EDAD_PUNTOS) para una edad en días."""
+    global _FACTOR_EDAD_TABLA
+    if _FACTOR_EDAD_TABLA is None:
+        from scipy.interpolate import PchipInterpolator
+        xs = np.array([p[0] for p in _FACTOR_EDAD_PUNTOS]); ys = np.array([p[1] for p in _FACTOR_EDAD_PUNTOS])
+        dias = np.arange(0, 100 * 365 + 1)
+        _FACTOR_EDAD_TABLA = PchipInterpolator(xs, ys)(np.clip(dias / 365.0, xs[0], xs[-1])).tolist()
+    i = int(edad_dias)
+    return _FACTOR_EDAD_TABLA[min(max(i, 0), len(_FACTOR_EDAD_TABLA) - 1)]
 
 def registrar_exposicion_edad_acumulativo(model, sim_id):
     """Una fila por tick: población viva en cada franja de edad (para exposición/tasas)."""
@@ -3020,14 +3137,95 @@ def registrar_trayecto_acumulativo(model, sim_id, fila_str):
 def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
     """Una fila POR MUERTE: satisfactores, hijos, amigos y familiares exactos al morir."""
     archivo = f"perfil_muerte_S{sim_id:04d}_{model.sim_start_time}.csv"
+    # 20261201 (petición del usuario: medir qué parte de las muertes de 5 a 30
+    # años viene de tener un satisfactor en el piso de la fórmula). Se agregan
+    # AL FINAL, sin mover las columnas de antes: D, P y cada término de la
+    # última evaluación semanal, y cuáles términos estaban en el piso.
+    # Solo lectura de valores ya calculados; no cambia el sorteo.
     _enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Causa,"
-            "Energy,Security,Social,Esteem,Num_Hijos,Num_Amigos,Num_Familiares_Vivos")
+            "Energy,Security,Social,Esteem,Num_Hijos,Num_Amigos,Num_Familiares_Vivos,"
+            "D,P_Muerte," + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,Terminos_En_Piso")
     edad_anos = (agente.age - 1) / 365.0  # edad al INICIO del tick, igual criterio que registrar_muerte_acumulativo
+    _terms = [getattr(agente, f'_term_muerte_{n}', float('nan')) for n in _TERMINOS_MUERTE]
+    _riesgo = getattr(agente, '_term_muerte_riesgo', float('nan'))
+    _D = _riesgo - sum(_terms)
     fila = (f"{sim_id},{model.schedule.steps},{agente.unique_id},{edad_anos:.6f},{causa},"
             f"{agente.recursos:.4f},{agente.satisfactores['Security']:.4f},"
             f"{agente.satisfactores['Social']:.4f},{agente.satisfactores['Esteem']:.4f},"
-            f"{len(agente.children)},{len(agente.amigos)},{agente._contar_familia_viva()}")
+            f"{len(agente.children)},{len(agente.amigos)},{agente._contar_familia_viva()},"
+            f"{_D:.4f},{getattr(agente, 'probabilidad_muerte_actual', float('nan')):.6f},"
+            + ",".join(f"{t:.4f}" for t in _terms) + f",{_riesgo:.4f},"
+            + "+".join(_terminos_en_piso(agente)))
     _buf_fila(model, archivo, _enc, fila)
+
+
+# 20261201: los 7 términos de protección de la fórmula de muerte, en el orden
+# en que _calcular_probabilidad_muerte_logistica_semilla los guarda en el agente.
+# 20261201: canales por los que un agente pierde Seguridad (ver Agent._anotar_salida_seg)
+_CANALES_SALIDA_SEG = ('consumo', 'hacinamiento', 'tecnologia', 'parto', 'regalo', 'movimiento')
+_TERMINOS_MUERTE = ('energy', 'security', 'social', 'esteem', 'familia', 'amistad', 'contactos_amigos')
+_LOG_PISO_MUERTE = log(1e-3)  # mismo PISO_LOG de la fórmula
+
+
+def _terminos_en_piso(agente):
+    """Términos de protección que quedaron exactamente en el piso log(0.001) = -6.9."""
+    return [n for n in _TERMINOS_MUERTE
+            if getattr(agente, f'_term_muerte_{n}', 0.0) <= _LOG_PISO_MUERTE + 1e-9]
+
+
+def _acumular_exposicion_piso(model, agente, p_anual):
+    """20261201: cuenta cada evaluación semanal de muerte por franja de edad,
+    separando a quien tiene algún término en el piso de quien no. Con esto se
+    calcula la tasa de muerte de cada grupo (muertes / evaluaciones). Solo
+    cuenta; no usa números al azar ni cambia nada del agente."""
+    acum = model.__dict__.setdefault('_expo_piso_semana', {})
+    edad = agente.age - 1
+    franja = next((nom for nom, lo, hi in _FRANJAS_EDAD_DIAS if lo <= edad < hi), None)
+    if franja is None:
+        return
+    fila = acum.setdefault(franja, {'N_Eval': 0, 'N_Sin_Piso': 0, 'N_Con_Piso': 0,
+                                    'SumP_Sin_Piso': 0.0, 'SumP_Con_Piso': 0.0,
+                                    **{f'N_Piso_{n}': 0 for n in _TERMINOS_MUERTE}})
+    pisos = _terminos_en_piso(agente)
+    # 20261201 (punto cero): reparto de D en intervalos de 0.25, para calcular después, con las mismas evaluaciones,
+    # qué mortalidad darían otras formas de pasar de D a P. Solo cuenta.
+    _D = getattr(agente, '_term_muerte_riesgo', 0.0) - sum(getattr(agente, f'_term_muerte_{t}', 0.0) for t in _TERMINOS_MUERTE)
+    _b = int(min(40, max(-40, _D // 0.25)))
+    h = model.__dict__.setdefault('_hist_D', {}).setdefault(franja, {})
+    h[_b] = h.get(_b, 0) + 1
+    fila['N_Eval'] += 1
+    if pisos:
+        fila['N_Con_Piso'] += 1
+        fila['SumP_Con_Piso'] += p_anual
+        for n in pisos:
+            fila[f'N_Piso_{n}'] += 1
+    else:
+        fila['N_Sin_Piso'] += 1
+        fila['SumP_Sin_Piso'] += p_anual
+
+
+def registrar_exposicion_piso_acumulativo(model, sim_id):
+    """20261201: vuelca lo acumulado por _acumular_exposicion_piso (una fila por
+    franja de edad en cada día con evaluación semanal) y lo vacía."""
+    hist = getattr(model, '_hist_D', None)
+    if hist and model.schedule.steps % 365 == 0:  # 20261201: reparto de D, volcado una vez al año
+        arch_h = f"distribucion_D_S{sim_id:04d}_{model.sim_start_time}.csv"
+        for franja, h in hist.items():
+            for b, n_b in sorted(h.items()):
+                _buf_fila(model, arch_h, "Simulacion_ID,Tick,Franja,D_desde,N_eval", f"{sim_id},{model.schedule.steps},{franja},{b * 0.25:.2f},{n_b}")
+        hist.clear()
+    acum = getattr(model, '_expo_piso_semana', None)
+    if not acum:
+        return
+    archivo = f"exposicion_piso_S{sim_id:04d}_{model.sim_start_time}.csv"
+    columnas = ['N_Eval', 'N_Sin_Piso', 'N_Con_Piso', 'SumP_Sin_Piso', 'SumP_Con_Piso'] + \
+               [f'N_Piso_{n}' for n in _TERMINOS_MUERTE]
+    _enc = "Simulacion_ID,Tick,Franja," + ",".join(columnas)
+    for franja, fila in acum.items():
+        _buf_fila(model, archivo, _enc,
+                  f"{sim_id},{model.schedule.steps},{franja}," +
+                  ",".join(f"{fila[c]:.6f}" if c.startswith('SumP') else str(fila[c]) for c in columnas))
+    acum.clear()
 
 
 def registrar_exposicion_edad_hijos_acumulativo(model, sim_id):
@@ -4355,7 +4553,11 @@ class TurtleAgent(Agent):
         si la franja propia se quedó sin fundadores, ya resuelto en
         `_crear_referencia_fija`, no se duplica ese respaldo aquí).
         """
-        por_franja = cohortes.get('semilla_satisfactores_por_franja', {}) if cohortes else {}
+        # 20261129: en "bandas_vecinas" la franja de fundadores se completa con las vecinas (ver _grupos_con_franjas_vecinas).
+        _clave = ('semilla_satisfactores_por_franja_vecinas'
+                  if _COETANEIDAD_MODOS.get(self.model.coetaneidad_modo, ('comoda', None))[1] == 'vecina'
+                  else 'semilla_satisfactores_por_franja')
+        por_franja = cohortes.get(_clave, {}) if cohortes else {}
         banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
         return por_franja.get(banda_propia, semilla_completa)
 
@@ -4912,7 +5114,7 @@ class TurtleAgent(Agent):
         # una sola razón. El resto de esta función no cambia.
         _modo = self.model.coetaneidad_modo
         _tipo_banda = _COETANEIDAD_MODOS.get(_modo, ('comoda', None))[1]
-        if _tipo_banda == 'dura':
+        if _tipo_banda in ('dura', 'vecina'):  # 20261129: 'vecina' usa las mismas consultas; las medianas ya vienen completadas con franjas vecinas
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
@@ -4948,6 +5150,12 @@ class TurtleAgent(Agent):
         # que congelar ni que bandear).
         self._term_muerte_contactos_amigos = self._termino_coetaneidad(num_contactos_amigos, 'mediana_contactos_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte, incluir_semilla=False)
 
+        # 20261201 (FORMULA_MENORES_BASICA): a un menor de 12 años no se le evalúa por Estima, amigos ni contactos con amigos
+        if getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365:
+            self._term_muerte_esteem = 0.0
+            self._term_muerte_amistad = 0.0
+            self._term_muerte_contactos_amigos = 0.0
+
         if self.model.MaxCrias > 0:
             crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
             self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
@@ -4971,7 +5179,14 @@ class TurtleAgent(Agent):
         riesgo = self._term_muerte_riesgo
 
         D = riesgo - proteccion
-        P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
+        if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'calibrada':  # 20261202, ver DEFAULT_PARAMS
+            # P ya es SEMANAL (el sorteo es semanal); el sorteo no divide entre 52 en este modo.
+            _x = self.model.muerte_pendiente_b * D - self.model.muerte_c
+            P_muerte = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
+        else:
+            P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
+        if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'restar_mitad':  # 20261201, ver DEFAULT_PARAMS
+            P_muerte = max(0.0, P_muerte - 0.5)
 
         self.probabilidad_muerte_actual = P_muerte
         self.probabilidad_muerte = P_muerte
@@ -5255,7 +5470,7 @@ class TurtleAgent(Agent):
         # (default) el comportamiento no cambia.
         _modo = self.model.coetaneidad_modo
         _tipo_banda = _COETANEIDAD_MODOS.get(_modo, ('comoda', None))[1]
-        if _tipo_banda == 'dura':
+        if _tipo_banda in ('dura', 'vecina'):  # 20261129: ver la fórmula de muerte
             ref_semilla = self._referencia_semilla_por_edad(semilla, cohortes)
             ref_actual = self._referencia_actual_por_edad()
             ref_cohorte = self._referencia_cohorte_anterior_por_edad(semilla)
@@ -5353,7 +5568,15 @@ class TurtleAgent(Agent):
             correccion_dilucion_edad = 0.0
 
         D = proteccion - riesgo + correccion_dilucion_edad
-        P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
+        if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'calibrada':  # 20261202, ver DEFAULT_PARAMS
+            # Simétrica con la muerte: logit P_repro = b*(protección - riesgo) + c_repro + dilución, semanal.
+            # Con nivel base propio (REPRO_BASE_ANUAL > 0) la probabilidad ya está anclada por agente en edad fértil, así
+            # que la corrección por dilución (pensada para promedios sobre toda la población) contaría dos veces: no se suma.
+            _dil = 0.0 if self.model.repro_base_anual > 0 else correccion_dilucion_edad
+            _x = self.model.muerte_pendiente_b * (proteccion - riesgo) + self.model.repro_c + _dil
+            P_repro = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
+        else:
+            P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
 
         self.probabilidad_reproduccion_actual = P_repro
         self.probabilidad_reproduccion = P_repro
@@ -5642,7 +5865,7 @@ class TurtleAgent(Agent):
 
                 # 🆕 CORRECCIÓN CRÍTICA: DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL
                 # probabilidad_mapeada ya está en [0,1] gracias al mapeo por cuantiles
-                probabilidad_semanal = probabilidad_mapeada / 52.0
+                probabilidad_semanal = probabilidad_mapeada / self.model._divisor_semanal  # 20261202: 1 en "calibrada"
 
                 # 🆕 ACUMULAR HAZARD SOLO CADA 7 TICKS (no cada tick)
                 self.riesgo_acumulado_muerte += probabilidad_semanal
@@ -5650,6 +5873,10 @@ class TurtleAgent(Agent):
                 # 20260731 FIX-AC modo "semanal": guardar la probabilidad FRESCA de
                 # esta evaluación (no el acumulado) para el sorteo de riesgo constante.
                 self._prob_semanal_muerte_actual = probabilidad_semanal
+
+                # 20261201: exposición con/sin término en el piso (solo cuenta).
+                if getattr(self.model, 'fix_ae_mortalidad_logistica', False):
+                    _acumular_exposicion_piso(self.model, self, probabilidad_mapeada)
 
         # 🆕 MODIFICACIÓN: EVALUAR MUERTE SOLO CADA 7 TICKS
         # 🚨 CORRECCIÓN: Usar current_tick % 7 == 0 en lugar de (current_tick + 1) % 7 == 0
@@ -5748,7 +5975,7 @@ class TurtleAgent(Agent):
             probabilidad_mapeada = self._calcular_probabilidad_reproduccion_netlogo()
 
             # 🆕 DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL
-            probabilidad_semanal = probabilidad_mapeada / 52.0
+            probabilidad_semanal = probabilidad_mapeada / self.model._divisor_semanal  # 20261202: 1 en "calibrada"
 
             # 🆕 ACUMULAR HAZARD
             self.presion_acumulada_reproduccion += probabilidad_semanal
@@ -5905,6 +6132,14 @@ class TurtleAgent(Agent):
                                       new_agent.satisfactores["Social"] >= new_agent.umbral_social_personal)
         new_agent._estado_estima = new_agent.satisfactores["Esteem"] >= new_agent.umbral_estima_personal
 
+        # 20261202 (validación demográfica: intervalo entre nacimientos y fecundidad por edad): un renglón por
+        # nacimiento con la edad del progenitor y cuántos hijos tenía antes. Solo registro, no cambia nada.
+        _buf_fila(self.model, f"nacimientos_S{self.model.sim_id_actual:04d}_{self.model.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Padre,Edad_Padre_Dias,Hijos_Previos,Ultimo_Parto_Tick,Pareja,Hijo",
+                  f"{self.model.sim_id_actual},{self.model.schedule.steps},{self.unique_id},{int(self.age)},"
+                  f"{len(self.children)},{getattr(self, 'last_reproduction_tick', '')},"
+                  f"{partner.unique_id if partner else ''},{new_agent.unique_id}")
+
         # Actualizar relaciones
         self.children.append(new_agent)
         registrar_relacion_acumulativo(self.model, self.unique_id, new_agent.unique_id, "padre",
@@ -5953,9 +6188,13 @@ class TurtleAgent(Agent):
 
         # 2. Security: DESCUENTO progresivo
         if dote_s is None:
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - costo_energia)
+            self._anotar_salida_seg('parto', _seg_antes)
         else:
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] -= dote_s
+            self._anotar_salida_seg('parto', _seg_antes)
             _buf_fila(self.model, f"partos_dote_S{self.model.sim_id_actual:04d}_{self.model.sim_start_time}.csv",
                       "Simulacion_ID,Tick,Padre,Orden,E_antes,Dote_E,E_despues,S_antes,Dote_S,S_despues,Hijo,Umbral_E",
                       f"{self.model.sim_id_actual},{self.model.schedule.steps},{self.unique_id},{nuevas_crias},{antes_e:.6g},{dote_e:.6g},"
@@ -6134,7 +6373,9 @@ class TurtleAgent(Agent):
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
+                _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self._anotar_salida_seg('movimiento', _seg_antes)
                 self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
                 self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
         else:
@@ -6153,7 +6394,9 @@ class TurtleAgent(Agent):
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
+                _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self._anotar_salida_seg('movimiento', _seg_antes)
                 self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
                 self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
 
@@ -6214,7 +6457,9 @@ class TurtleAgent(Agent):
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
+                _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self._anotar_salida_seg('movimiento', _seg_antes)
                 self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
                 self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
 
@@ -6308,6 +6553,8 @@ class TurtleAgent(Agent):
 
         # 🚨 CORRECCIÓN: Se elimina la variable 'ajuste_velocidad' y se usa el costo base.
         disminucion_ajustada = disminucion
+        if getattr(self.model, 'factor_edad_consumo', False):  # 20261130: consumo de los cuatro según la edad
+            disminucion_ajustada = disminucion * factor_edad_consumo(self.age)
 
         self.age += 1
 
@@ -6319,7 +6566,11 @@ class TurtleAgent(Agent):
         #                                      self.model.sim_id_actual)
 
         _esc = getattr(self.model, 'escala_consumo_piramide', 1.0)
+        _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
         self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * _esc * disminucion_ajustada))
+        self._anotar_salida_seg('consumo', _seg_antes)
+        if _seg_antes < 0.05:  # 20261201: días que empezó con la Seguridad prácticamente en cero
+            self._dias_seg_cero = getattr(self, '_dias_seg_cero', 0) + 1
         self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * _esc * disminucion_ajustada))
         self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * _esc * disminucion_ajustada))
 
@@ -6519,8 +6770,12 @@ class TurtleAgent(Agent):
             _superavit_security = max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal)
             _security_regalada = min(max_mov, _superavit_security, _deficit_security)
             if _security_regalada > 0:
+                _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _security_regalada)
+                self._anotar_salida_seg('regalo', _seg_antes)
                 vecino.satisfactores["Security"] = vecino.satisfactores["Security"] + _security_regalada
+                # 20261201: contador aparte (no security_recibida, que decide el Rol de los reportes) para cuadrar entradas
+                vecino.security_regalo_menor = getattr(vecino, 'security_regalo_menor', 0.0) + _security_regalada
                 vecino._pagar_gasto_recepcion()  # 20261005: el receptor paga el gasto fijo
                 vecino._adquirir_tecnologia_de(self, "regalo")  # 20261010
                 self._bonificar_donador_por_menor(self, vecino, _security_regalada, factor, "S_interact")
@@ -6870,7 +7125,9 @@ class TurtleAgent(Agent):
             self._bonificar_donador_por_menor(self, receptor, dar_e, factor, "E_regalo")
             receptor._mem_registrar(self, True)
         if dar_s > 0:
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - dar_s)
+            self._anotar_salida_seg('regalo', _seg_antes)
             receptor.satisfactores["Security"] += dar_s
             receptor.security_recibida += dar_s
             self._bonificar_donador_por_menor(self, receptor, dar_s, factor, "S_regalo")
@@ -6938,8 +7195,11 @@ class TurtleAgent(Agent):
         regalada = min(factor * self.model.energiaminima, donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if regalada > 0:
+            _seg_antes = donador.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             donador.satisfactores["Security"] = max(0.0, donador.satisfactores["Security"] - regalada)
+            donador._anotar_salida_seg('regalo', _seg_antes)
             self.satisfactores["Security"] += regalada
+            self.security_regalo_menor = getattr(self, 'security_regalo_menor', 0.0) + regalada  # 20261201: ver arriba
             self._pagar_gasto_recepcion()
             self._adquirir_tecnologia_de(donador, "regalo")  # 20261010
             self._bonificar_donador_por_menor(donador, self, regalada, factor, "S_busca")
@@ -7012,7 +7272,10 @@ class TurtleAgent(Agent):
 
     def _paso(self):
         """20261011: costo en energía de moverse una casilla: el metabolismo del agente (crece con los cruces de umbral)."""
-        return self.metabolismo if getattr(self.model, 'movimiento_crece', False) else self.model.disminucion
+        paso = self.metabolismo if getattr(self.model, 'movimiento_crece', False) else self.model.disminucion
+        if getattr(self.model, 'factor_edad_consumo', False):  # 20261130: caminar también según la edad
+            paso *= factor_edad_consumo(self.age)
+        return paso
 
     def _costo_oportunidad(self, incluir_fee=True):
         """
@@ -7162,11 +7425,15 @@ class TurtleAgent(Agent):
         costo = n * self.model.energiaminima
         if dote_e is None:
             self.recursos = max(0.0, self.recursos - costo)
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - costo)
+            self._anotar_salida_seg('parto', _seg_antes)
         else:
             antes_e, antes_s = self.recursos, self.satisfactores["Security"]
             self.recursos -= dote_e
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] -= dote_s
+            self._anotar_salida_seg('parto', _seg_antes)
             self._ahorro_parto = False
             _buf_fila(self.model, f"partos_dote_S{self.model.sim_id_actual:04d}_{self.model.sim_start_time}.csv",
                       "Simulacion_ID,Tick,Padre,Orden,E_antes,Dote_E,E_despues,S_antes,Dote_S,S_despues,Hijo,Umbral_E",
@@ -7196,6 +7463,14 @@ class TurtleAgent(Agent):
         # 32-34 de unos 300 sorteos ganados terminaron en parto. Con la meta alcanzada la necesidad no es Energía
         # (quien llama compara recursos < meta); si baja de la meta, vuelve a juntar.
         return meta
+
+    def _anotar_salida_seg(self, canal, antes):
+        """20261201 (petición del usuario: por qué los de 5 a 30 años se quedan sin Seguridad). Suma, por canal, la
+        Seguridad que el agente perdió de verdad (después del tope en cero). Solo registra; no usa azar."""
+        d = antes - self.satisfactores["Security"]
+        if d > 0:
+            s = self.__dict__.setdefault('_seg_salidas', {})
+            s[canal] = s.get(canal, 0.0) + d
 
     def _T_usable(self):
         """
@@ -7809,6 +8084,10 @@ class TurtleAgent(Agent):
                 beneficio = 0
             # ======================================================================
 
+        # 20261201: anticipación de lo que la celda de destino suma o quita por los agentes que ya están ahí
+        if getattr(self.model, 'destino_anticipa_celda', False) and beneficio not in (float('inf'), -float('inf')):
+            beneficio = self._anticipar_celda(destino, tipo_destino, tipo_satisfactor, beneficio)
+
         # Calcular conveniencia (beneficio / costo)
         if _total_energia is not None:
             # 20261011: unidades por energía total gastada; el factor mínimo desempata por distancia, sin azar
@@ -7820,6 +8099,59 @@ class TurtleAgent(Agent):
 
         self._ult_beneficio_eval = beneficio   # 20261127: beneficio absoluto para la etapa 2 (punto 3 del Listado)
         return conveniencia
+
+    def _anticipar_celda(self, destino, tipo_destino, tipo_satisfactor, beneficio):
+        """
+        20261201 (DESTINO_ANTICIPA_CELDA). El agente ve cuántos agentes vivos hay HOY en la celda de destino (n, sin
+        contarse) y ajusta el beneficio esperado con los dos mecanismos que dependen de eso:
+        (a) Extracción cooperativa (si está activa), solo en parches de Energía o Seguridad sin "paquete": cada uno de
+            esos n que extraiga hoy le daría una vez más su extracción base, sin costo, hasta lo que quede en el
+            parche (misma regla que _liquidar_extraccion_cooperativa). Se supone que los n extraen.
+        (b) Hacinamiento (si quita satisfactores): con n+1 en la celda, x = 1 - 1/(n+1) y un día ahí le quita
+            x·MULT veces su consumo diario de Seguridad y de Social. Se descuenta en las unidades de lo que busca:
+            Seguridad si busca Seguridad, Social si busca Social; si busca Energía, ambas pérdidas pasadas a Energía
+            con los mismos pesos de la pirámide que ya usa el costo de la tecnología (0.08·κ y 0.06·κ).
+        Solo lee; no usa azar.
+        """
+        m = self.model
+        pos = destino[1] if tipo_destino == "parche" else (destino[1].pos if isinstance(destino, tuple) else destino.pos)
+        if pos is None:
+            return beneficio
+        n = sum(1 for a in m.grid.get_cell_list_contents([pos]) if a is not self and getattr(a, 'is_alive', False))
+        if n <= 0:
+            return beneficio
+        esc = getattr(m, 'escala_consumo_piramide', 1.0)
+        # (a) extracción cooperativa
+        if (tipo_destino == "parche" and getattr(m, 'extraccion_cooperativa', False) and tipo_satisfactor in ("Energy", "Security")
+                and destino[3] == 0 and beneficio > 0):
+            recurso = destino[2]
+            if tipo_satisfactor == "Energy":
+                _t = self._T_usable()
+                base = self._unidades_renovable_necesarias(recurso - m._piso_renovable)
+                sobra = max(0.0, recurso - m._piso_renovable - base)
+                beneficio += min(n * base, sobra) * _t
+            else:
+                base = beneficio  # unidades de Seguridad que extraería él solo
+                beneficio += float(int(min(n * base, max(0.0, recurso - base)) + 1e-9))
+        # (b) hacinamiento
+        if getattr(m, 'densidad_penaliza_satisfactores', False):
+            if getattr(m, 'densidad_modo', 'relativo') == 'mismo_parche':
+                x = 1.0 - 1.0 / (n + 1)
+            else:
+                x = 0.0  # el modo relativo depende de la densidad en un radio, no de la celda: no se anticipa
+            if x > 0:
+                _m = self.metabolismo if getattr(m, 'metabolismo_crece', False) else m.disminucion
+                if getattr(m, 'factor_edad_consumo', False):
+                    _m *= factor_edad_consumo(self.age)
+                k = x * m.densidad_penalizacion_mult
+                p_seg, p_soc = k * 0.08 * esc * _m, k * 0.06 * esc * _m
+                if tipo_satisfactor == "Security":
+                    beneficio -= p_seg
+                elif tipo_satisfactor == "Social":
+                    beneficio -= p_soc
+                elif tipo_satisfactor == "Energy":
+                    beneficio -= p_seg * 0.08 * esc + p_soc * 0.06 * esc
+        return beneficio
 
     def _celdas_trayecto_completo(self, origen, destino):
         """
@@ -8100,7 +8432,9 @@ class TurtleAgent(Agent):
                 return False
             _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
             if _T > 1.0:
+                _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
+                self._anotar_salida_seg('tecnologia', _seg_antes)
                 self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
             self._t_ultimo = _T
             self.recursos += consumo * _T
@@ -9438,6 +9772,19 @@ class TurtleAgent(Agent):
         # Calcular densidad actual
         self.densidad_local = self._calcular_densidad_local()
 
+        # 20261201: modo Sphere -- solo cuentan los agentes de la misma celda (ver DEFAULT_PARAMS["DENSIDAD_MODO"])
+        if getattr(self.model, 'densidad_modo', 'relativo') == 'mismo_parche':
+            n_celda = sum(1 for a in self.model.grid.get_cell_list_contents([self.pos]) if getattr(a, 'is_alive', False))
+            self._n_mismo_parche = n_celda
+            exceso_densidad = 1.0 - 1.0 / max(1, n_celda)  # regla de Sugarscape: un lugar por celda
+            if exceso_densidad <= 0.0:
+                self.penalizacion_densidad_security = 0.0
+                self.penalizacion_densidad_social = 0.0
+                self.factor_velocidad_densidad = 1.0
+                return
+            self._aplicar_penalizaciones_densidad(exceso_densidad)
+            return
+
         # 20261015 (2/2): umbral vigente = relativo (media + 1 DE de todos los parches) o el fijo
         _umbral = self.density_threshold
         if getattr(self.model, 'densidad_umbral_dinamico', False) and self.model._umbral_densidad_dinamico is not None:
@@ -9456,7 +9803,11 @@ class TurtleAgent(Agent):
 
         # Limitar exceso a 1.0 (100% sobre el umbral) para evitar penalizaciones extremas
         exceso_densidad = min(exceso_densidad, 1.0)
+        self._aplicar_penalizaciones_densidad(exceso_densidad)
 
+    def _aplicar_penalizaciones_densidad(self, exceso_densidad):
+        """20261201: separado de _aplicar_efectos_densidad (sin cambiar nada) para que los dos modos de hacinamiento
+        apliquen exactamente las mismas penalizaciones y el mismo frenado a partir del exceso x (0 a 1)."""
         # 1. Penalización en Security (estrés psicológico)
         # Penalización lineal desde 0 hasta DENSITY_PENALTY_SECURITY_MAX
         self.penalizacion_densidad_security = exceso_densidad * self.density_penalty_security_max
@@ -9478,11 +9829,15 @@ class TurtleAgent(Agent):
         # relativo (0 a 1) la pérdida extra es lineal. Los reportes (`necesidades`, penalizacion_densidad_*) quedan como estaban.
         if getattr(self.model, 'densidad_penaliza_satisfactores', False):
             _m = self.metabolismo if getattr(self.model, 'metabolismo_crece', False) else self.model.disminucion
+            if getattr(self.model, 'factor_edad_consumo', False):  # 20261130: el tope es "el consumo diario que paga", ya con la edad
+                _m *= factor_edad_consumo(self.age)
             _esc = getattr(self.model, 'escala_consumo_piramide', 1.0)
             _k = exceso_densidad * self.model.densidad_penalizacion_mult
             _ps = _k * 0.08 * _esc * _m
             _pc = _k * 0.06 * _esc * _m
+            _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _ps)
+            self._anotar_salida_seg('hacinamiento', _seg_antes)
             self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - _pc)
 
         # 3. Reducción de velocidad (evitación comportamental)
@@ -9760,6 +10115,22 @@ class MaslowModel(Model):
         self.mercado_recargo = bool(kwargs.get("MERCADO_RECARGO", DEFAULT_PARAMS["MERCADO_RECARGO"]))
         self.renovable_por_unidad = bool(kwargs.get("RENOVABLE_POR_UNIDAD", DEFAULT_PARAMS["RENOVABLE_POR_UNIDAD"]))
         self.destino_renovable_extraible = bool(kwargs.get("DESTINO_RENOVABLE_EXTRAIBLE", DEFAULT_PARAMS["DESTINO_RENOVABLE_EXTRAIBLE"]))
+        self.densidad_modo = str(kwargs.get("DENSIDAD_MODO", DEFAULT_PARAMS["DENSIDAD_MODO"]))  # 20261201
+        self.formula_menores_basica = bool(kwargs.get("FORMULA_MENORES_BASICA", DEFAULT_PARAMS["FORMULA_MENORES_BASICA"]))  # 20261201
+        self.muerte_punto_cero = str(kwargs.get("MUERTE_PUNTO_CERO", DEFAULT_PARAMS["MUERTE_PUNTO_CERO"]))  # 20261201
+        # 20261202: modo "calibrada" (ver DEFAULT_PARAMS). c sale de la probabilidad anual en D = 0 con sorteo semanal.
+        self.muerte_base_anual = float(kwargs.get("MUERTE_BASE_ANUAL", DEFAULT_PARAMS["MUERTE_BASE_ANUAL"]))
+        self.muerte_pendiente_b = float(kwargs.get("MUERTE_PENDIENTE_B", DEFAULT_PARAMS["MUERTE_PENDIENTE_B"]))
+        self.repro_base_anual = float(kwargs.get("REPRO_BASE_ANUAL", DEFAULT_PARAMS["REPRO_BASE_ANUAL"]))
+        _h = 1.0 - (1.0 - self.muerte_base_anual) ** (1.0 / 52.0)
+        self.muerte_c = log((1.0 - _h) / _h)
+        if self.repro_base_anual > 0:
+            _hr = 1.0 - (1.0 - self.repro_base_anual) ** (1.0 / 52.0)
+            self.repro_c = -log((1.0 - _hr) / _hr)   # logit de la probabilidad semanal de reproducirse con D = 0
+        else:
+            self.repro_c = self.muerte_c               # simétrica: P_repro(D) = 1 - P_muerte(D)
+        self._divisor_semanal = 1.0 if self.muerte_punto_cero == 'calibrada' else 52.0
+        self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
         self.densidad_penaliza_satisfactores = bool(kwargs.get("DENSIDAD_PENALIZA_SATISFACTORES", DEFAULT_PARAMS["DENSIDAD_PENALIZA_SATISFACTORES"]))
         self.densidad_penalizacion_mult = float(kwargs.get("DENSIDAD_PENALIZACION_MULT", DEFAULT_PARAMS["DENSIDAD_PENALIZACION_MULT"]))
         self.densidad_umbral_dinamico = bool(kwargs.get("DENSIDAD_UMBRAL_DINAMICO", DEFAULT_PARAMS["DENSIDAD_UMBRAL_DINAMICO"]))
@@ -9784,6 +10155,7 @@ class MaslowModel(Model):
         # 20260730: interruptores del diseño 2x2 (FIX-Y x costo de movimiento). Ver DEFAULT_PARAMS.
         self.fix_y_proteccion_activa = kwargs.get("FIX_Y_PROTECCION_ACTIVA", False)
         self.costo_movimiento_vectorial = kwargs.get("COSTO_MOVIMIENTO_VECTORIAL", DEFAULT_PARAMS["COSTO_MOVIMIENTO_VECTORIAL"])
+        self.factor_edad_consumo = bool(kwargs.get("FACTOR_EDAD_CONSUMO", DEFAULT_PARAMS["FACTOR_EDAD_CONSUMO"]))  # 20261130
         self.vecindad_intercambio = kwargs.get("VECINDAD_INTERCAMBIO", DEFAULT_PARAMS["VECINDAD_INTERCAMBIO"])
         assert self.vecindad_intercambio in ("moore", "von_neumann", "moore2"), self.vecindad_intercambio
         self.hazard_disparo_modo = kwargs.get("HAZARD_DISPARO_MODO", DEFAULT_PARAMS["HAZARD_DISPARO_MODO"])
@@ -10620,6 +10992,13 @@ class MaslowModel(Model):
         sobre = sum(1 for a in vivos if a.densidad_local > umbral) if n else 0
         dens_ag = (sum(a.densidad_local for a in vivos) / n) if n else 0.0
         sim_id = getattr(self, 'sim_id_actual', 1)
+        if getattr(self, 'densidad_modo', 'relativo') == 'mismo_parche':
+            # 20261201: registro propio del modo Sphere (el de abajo describe el umbral relativo)
+            ns = [getattr(a, '_n_mismo_parche', 1) for a in vivos]
+            _buf_fila(self, f"hacinamiento_parche_S{sim_id:04d}_{self.sim_start_time}.csv",
+                      "Simulacion_ID,Tick,N,Pct_agentes_compartiendo_celda,Agentes_por_celda_ocupada,Max_en_una_celda",
+                      f"{sim_id},{tick},{n},{(100.0 * sum(1 for k in ns if k >= 2) / n) if n else 0.0:.4f},"
+                      f"{(n / len({a.pos for a in vivos})) if n else 0.0:.4f},{max(ns) if ns else 0}")
         arch = f"densidad_umbral_S{sim_id:04d}_{self.sim_start_time}.csv"
         _buf_fila(self, arch, "Simulacion_ID,Tick,N,Dens_media_parches,Dens_sd_parches,Umbral,Dens_media_agentes,Pct_agentes_sobre_umbral",
                   f"{sim_id},{tick},{n},{self._densidad_media_sd[0]:.6g},{self._densidad_media_sd[1]:.6g},{umbral:.6g},"
@@ -10803,7 +11182,9 @@ class MaslowModel(Model):
         self._actualizar_formas_agentes()
         enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Nivel_tec,Factor_tec,Metabolismo,Energia,Seguridad,Social,Estima,Cruces_umbral,Rol,Riqueza,N_amigos,N_contactos,N_contactos_distintos,Familiares_vivos,Hijos,"
                    "Energia_recibida,Energia_extraida,Seguridad_recibida,Seguridad_extraida,Densidad_local,Velocidad,"
-                   "Social_dado_anio,Estima_dada_anio,Receptores_distintos_anio")
+                   "Social_dado_anio,Estima_dada_anio,Receptores_distintos_anio,"
+                   # 20261201: salidas de Seguridad acumuladas por canal y días con Seguridad en cero (desde que nació)
+                   + ",".join(f"Seg_sale_{c}" for c in _CANALES_SALIDA_SEG) + ",Dias_seg_cero,Seguridad_regalo_menor")
         for a in self.get_agentes_vivos():
             _buf_fila(self, arch, enc,
                       f"{sim_id},{tick},{a.unique_id},{a.age / 365.0:.3f},{a.nivel_tec},{a.tec_factor:.6g},{a.metabolismo:.6g},"
@@ -10811,7 +11192,9 @@ class MaslowModel(Model):
                       f"{a.satisfactores['Esteem']:.6g},{a.n_cruces_umbral},{a.shape},{a.recursos + a.satisfactores['Security']:.6g},{len(a.amigos)},"
                       f"{len(a.contactos)},{len(set(a.contactos))},{a._contar_familia_viva()},{len(a.children)},{a.energy_recibida:.6g},{a.energy_extraida:.6g},"
                       f"{a.security_recibida:.6g},{a.security_extraida:.6g},{a.densidad_local:.6g},{a._report_velocidad_ajustada():.6g},"
-                      f"{getattr(a, '_ss_social_dado', 0.0):.6g},{getattr(a, '_ss_estima_dada', 0.0):.6g},{len(getattr(a, '_ss_receptores', ()))}")
+                      f"{getattr(a, '_ss_social_dado', 0.0):.6g},{getattr(a, '_ss_estima_dada', 0.0):.6g},{len(getattr(a, '_ss_receptores', ()))},"
+                      + ",".join(f"{getattr(a, '_seg_salidas', {}).get(c, 0.0):.6g}" for c in _CANALES_SALIDA_SEG)
+                      + f",{getattr(a, '_dias_seg_cero', 0)},{getattr(a, 'security_regalo_menor', 0.0):.6g}")
             a._ss_social_dado, a._ss_estima_dada, a._ss_receptores = 0.0, 0.0, set()
         # 20261126: Social y Estima ganadas en encuentros, por relación entre quien gana y quien la provoca (del año)
         arch2 = f"social_estima_relacion_S{sim_id:04d}_{self.sim_start_time}.csv"
@@ -11114,9 +11497,13 @@ class MaslowModel(Model):
         por_generacion = {}
         for a in vivos:
             por_generacion.setdefault(getattr(a, 'generacion', 0), []).append(a)
+        _vecina = _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', None))[1] == 'vecina'  # 20261129
         for gen, grupo_gen in por_generacion.items():
             por_franja = {}
-            for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
+            if _vecina:
+                for nombre_franja, grupo_franja in _grupos_con_franjas_vecinas(grupo_gen).items():
+                    por_franja[nombre_franja] = self._medianas_de_grupo(grupo_franja)
+            for nombre_franja, lo, hi in ([] if _vecina else _FRANJAS_EDAD_DIAS):
                 grupo_franja = [a for a in grupo_gen if lo <= a.age < hi]
                 if grupo_franja:
                     por_franja[nombre_franja] = self._medianas_de_grupo(grupo_franja)
@@ -11134,6 +11521,10 @@ class MaslowModel(Model):
         """
         vivos = self.get_agentes_vivos()
         self.medianas_actual_por_franja = {}
+        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', None))[1] == 'vecina':  # 20261129
+            for nombre_franja, grupo in _grupos_con_franjas_vecinas(vivos).items():
+                self.medianas_actual_por_franja[nombre_franja] = self._medianas_de_grupo(grupo)
+            return
         for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
             grupo = [a for a in vivos if lo <= a.age < hi]
             if grupo:
@@ -12793,7 +13184,7 @@ class MaslowModel(Model):
         # actual × franja) solo se calculan cuando COETANEIDAD_MODO las va
         # a usar -- cruzar por franja es más trabajo y no vale la pena en
         # corridas que se quedan en "comoda"/"producto_plano".
-        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', None))[1] in ('dura', 'suave'):
+        if _COETANEIDAD_MODOS.get(self.coetaneidad_modo, ('comoda', None))[1] in ('dura', 'suave', 'vecina'):
             self._actualizar_medianas_por_generacion_y_franja()
             self._actualizar_medianas_actual_por_franja()
 
@@ -12906,6 +13297,8 @@ class MaslowModel(Model):
         registrar_perfil_vivos_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
         # 20260804 (tarea 1): exposición partida por con/sin hijos, cada tick.
         registrar_exposicion_edad_hijos_acumulativo(self, getattr(self, 'sim_id_actual', 1))
+        # 20261201: evaluaciones de muerte con/sin término en el piso, por franja.
+        registrar_exposicion_piso_acumulativo(self, getattr(self, 'sim_id_actual', 1))
 
         # 20260716 FIX-M4: recalcular el umbral de amistad ANTES del registro
         # de contactos, para que las amistades del tick se evalúen contra el
@@ -13326,6 +13719,21 @@ class MaslowModel(Model):
             # Si el grupo está vacío, deliberadamente NO se agrega entrada para
             # esta franja — el respaldo (mediana de toda la semilla) se resuelve
             # en el punto de consulta, no aquí, para que quede explícito.
+        # 20261129 (modo "bandas_vecinas"): mismas medianas, pero cada franja de fundadores completada con las
+        # franjas vecinas hasta N_MIN_FRANJA_VECINAS personas. Solo la usa ese modo.
+        semilla_satisfactores_por_franja_vecinas = {
+            nombre_franja: {
+                'mediana_energy': float(np.median([a.recursos for a in grupo])),
+                'mediana_security': float(np.median([a.satisfactores["Security"] for a in grupo])),
+                'mediana_social': float(np.median([a.satisfactores["Social"] for a in grupo])),
+                'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
+                'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
+                'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
+                'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+                'n': len(grupo),
+            }
+            for nombre_franja, grupo in _grupos_con_franjas_vecinas(agentes_iniciales or []).items()
+        }
         # 20260804 (2/2): NOTA — semilla_satisfactores_por_franja queda calculada
         # pero YA NO SE USA en _calcular_probabilidad_muerte_logistica_semilla.
         # Se probó (semilla 20260730, 20,000 ticks) y confirmó el riesgo que ya
@@ -13392,6 +13800,7 @@ class MaslowModel(Model):
             # 20260804: comparación por cohorte de edad (franjas fijas) — ya
             # NO se usa, ver nota arriba. Se conserva solo para comparar/revertir.
             'semilla_satisfactores_por_franja': semilla_satisfactores_por_franja,
+            'semilla_satisfactores_por_franja_vecinas': semilla_satisfactores_por_franja_vecinas,  # 20261129
             # 20260804: comparación por cohorte PONDERADA por cercanía de edad
             # — esta es la que sí se usa. Ver bloque de arriba.
             'semilla_individual': semilla_individual,
@@ -13975,9 +14384,17 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ELECCION_COSTO_TOTAL", getattr(model, 'eleccion_costo_total', True), "Para Security el agente elige por unidades por energia total gastada")
     _reg_param("MERCADO_RECARGO", getattr(model, 'mercado_recargo', True), "Recargo de demanda mu = 1 + victorias/evaluaciones y costo de oportunidad del vendedor y del comprador")
     _reg_param("DESTINO_RENOVABLE_EXTRAIBLE", getattr(model, 'destino_renovable_extraible', True), "Un parche renovable es destino valido solo si tiene al menos 1 unidad entera por encima del piso (stock >= 2); False = stock > 0 (comportamiento anterior)")
+    _reg_param("DENSIDAD_MODO", getattr(model, 'densidad_modo', 'relativo'), "Hacinamiento: relativo (radio 3 contra media + 1 DE de las celdas) o mismo_parche (regla de Sugarscape: un agente por celda; x = 1 - 1/n)")
+    _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
+    _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")
+    _reg_param("MUERTE_BASE_ANUAL", getattr(model, 'muerte_base_anual', 0.01), "Modo calibrada: probabilidad anual de morir con D = 0 (define c)")
+    _reg_param("MUERTE_PENDIENTE_B", getattr(model, 'muerte_pendiente_b', 1.0), "Modo calibrada: pendiente b de la recta logit P = b*D - c")
+    _reg_param("MUERTE_C", round(getattr(model, 'muerte_c', 0.0), 4), "Modo calibrada: c calculado de MUERTE_BASE_ANUAL (log-momios semanales)")
+    _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
+    _reg_param("DESTINO_ANTICIPA_CELDA", getattr(model, 'destino_anticipa_celda', False), "Al elegir destino el agente anticipa la extraccion cooperativa y el hacinamiento segun cuantos agentes hay hoy en esa celda")
     _reg_param("DENSIDAD_PENALIZA_SATISFACTORES", getattr(model, 'densidad_penaliza_satisfactores', True), "La penalizacion por hacinamiento resta de Security y Social (antes se escribia en un diccionario que solo leen los reportes)")
     _reg_param("DENSIDAD_UMBRAL_DINAMICO", getattr(model, 'densidad_umbral_dinamico', True), "Umbral de hacinamiento = media + 1 desviacion estandar de la densidad local de todos los parches (en vez del fijo density_threshold)")
-    _reg_param("DENSIDAD_PENALIZACION_MULT", getattr(model, 'densidad_penalizacion_mult', 2.0), "Penalizacion maxima diaria por hacinamiento, en veces el consumo diario de Security y de Social del agente")
+    _reg_param("DENSIDAD_PENALIZACION_MULT", getattr(model, 'densidad_penalizacion_mult', 1.0), "Penalizacion maxima diaria por hacinamiento, en veces el consumo diario de Security y de Social del agente")
     _reg_param("RENOVABLE_POR_UNIDAD", getattr(model, 'renovable_por_unidad', True), "Renovables: se extraen solo las unidades necesarias para cubrir el deficit de energia (hasta energiaminima)")
     _reg_param("MERCADO_COSTO_LOCAL", getattr(model, 'mercado_costo_local', True), "Piso del precio de venta de seguridad = costo marginal de producir q unidades (las mas baratas del sistema); techo = lo que le cuesta al comprador extraerlas el mismo desde donde esta")
     _reg_param("RENOVABLES_FACTOR", getattr(model, 'renovables_factor', 1.0), "Multiplica el total inicial de renovables y la reposicion maxima g (r0 = 4g/K no cambia)")
@@ -13993,6 +14410,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     # ser anteriores a esta sesión — no es un gap exclusivo de los
     # interruptores nuevos.
     _reg_param("FIX_Y_PROTECCION_ACTIVA",   getattr(model, 'fix_y_proteccion_activa', False),    "FIX-Y: protección de muerte activa (True) o apagada (False, default Tanda 1)")
+    _reg_param("FACTOR_EDAD_CONSUMO", getattr(model, 'factor_edad_consumo', False), "Consumo diario de los 4 satisfactores y costo del paso multiplicados por el factor de edad (Schofield 1985, FAO/WHO/UNU 2004)")
     _reg_param("COSTO_MOVIMIENTO_VECTORIAL", getattr(model, 'costo_movimiento_vectorial', False), "Costo de movimiento sobre Security/Social/Esteem además de Energy (Tanda 1)")
     _reg_param("VECINDAD_INTERCAMBIO", getattr(model, 'vecindad_intercambio', 'moore'), "Vecindad para intercambiar con otra persona, contar como juntas y ser pareja: moore (8) / von_neumann (4) / moore2 (24)")
     _reg_param("HAZARD_DISPARO_MODO",       getattr(model, 'hazard_disparo_modo', 'directa'), "FIX-AC: disparo de muerte/reproducción — directa/determinista/acumulado/semanal")

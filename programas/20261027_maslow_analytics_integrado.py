@@ -5059,8 +5059,12 @@ VARIABLES_EFECTO = ("poblacion_final", "nacimientos_totales", "muertes_totales",
 # Valores de referencia: (central, mínimo, máximo, fuente). ESCRITOS DE MEMORIA: verificarlos en los artículos
 # antes de citarlos en la tesis. El rango es aproximado y sirve para saber si el modelo cae "en la zona" real.
 REFERENCIAS_VALIDACION = {
-    "sobrevivir_0_15": (0.57, 0.40, 0.70, "Gurven y Kaplan (2007): fracción que llega a los 15 años en cazadores-recolectores"),
-    "sobrevivir_15_45": (0.64, 0.50, 0.80, "Gurven y Kaplan (2007): de quienes llegan a 15, fracción que llega a 45"),
+    # 29 nov 2026: verificado en Gurven y Kaplan (2007), Tabla 2, p. 327: l15 de los cinco grupos de
+    # cazadores-recolectores (Hadza 0.57, Ache 0.66, Hiwi 0.53, !Kung 0.59, Agta 0.45; promedio 0.57) y l45/l15
+    # (0.70, 0.65, 0.55, 0.66, 0.58; promedio del texto, p. 326: 0.64). Volk y Atkinson (2013, Tabla 1):
+    # muerte antes de los 15 años 48.8 % (DE 5.8), o sea supervivencia de 0.51.
+    "sobrevivir_0_15": (0.57, 0.45, 0.66, "Gurven y Kaplan (2007, Tabla 2): fracción que llega a los 15 años en cinco grupos de cazadores-recolectores"),
+    "sobrevivir_15_45": (0.64, 0.55, 0.70, "Gurven y Kaplan (2007, Tabla 2): de quienes llegan a 15, fracción que llega a 45"),
     "amigos_adultos_mediana": (5, 5, 15, "Dunbar: capa de apoyo de unas 5 personas y de simpatía de unas 15"),
     "intervalo_nac_mediana_anios": (3.5, 3.0, 4.0, "Intervalo típico entre nacimientos en cazadores-recolectores"),
 }
@@ -5805,6 +5809,484 @@ def pc_piloto_coetaneidad(raiz_piloto, raiz_previo, salida=None):
     print(s.round(0).to_string())
 
 
+PM_FRANJAS = ['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus']
+PM_TERMINOS = ['energy', 'security', 'social', 'esteem', 'familia', 'amistad', 'contactos_amigos']
+
+
+def pm_piso_muerte(raiz_piloto, salida=None):
+    """Piloto 25 (1 dic 2026, petición del usuario): ¿qué parte de las muertes de 5 a 30 años viene de tener un
+    término de protección en el piso de la fórmula de muerte, log(0.001) = -6.9?
+
+    Usa dos archivos nuevos del simulador: exposicion_piso (cada evaluación semanal de muerte, por franja de edad,
+    con y sin algún término en el piso) y las columnas nuevas de perfil_muerte (D, P y cada término al morir).
+    Cada evaluación semanal equivale a 7 días de exposición, así que la tasa anual de cada grupo es
+    muertes / (evaluaciones x 7 / 365). Las muertes por agotamiento de Energía se cuentan aparte, porque no pasan
+    por el sorteo. Límite: comparar a quien tiene un término en el piso con quien no lo tiene no aísla el efecto
+    del piso, porque quien está en el piso puede estar peor en otras cosas también."""
+    salida = salida or os.path.join(raiz_piloto, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+    sorteo = 'probabilidad de muerte (evaluación directa)'
+    corte = pd.cut  # franja de edad de cada muerte, con los mismos límites del simulador
+    bordes = [0, 1, 5, 12, 18, 30, 45, 65, np.inf]
+
+    expos, muertes = [], []
+    for rj in sorted(glob.glob(os.path.join(raiz_piloto, '*', 'resultado.json'))):
+        c = os.path.dirname(rj)
+        sem = json.load(open(rj, encoding='utf-8'))['semilla']
+        e = pd.read_csv(glob.glob(os.path.join(c, 'exposicion_piso_S*.csv'))[0])
+        expos.append(e.drop(columns=['Simulacion_ID', 'Tick']).groupby('Franja').sum().reset_index().assign(semilla=sem))
+        m = pd.read_csv(glob.glob(os.path.join(c, 'perfil_muerte_S*.csv'))[0], keep_default_na=False)
+        m['Franja'] = corte(m['Edad_Anos'], bordes, right=False, labels=PM_FRANJAS).astype(str)
+        m['semilla'] = sem
+        muertes.append(m)
+    e, m = pd.concat(expos), pd.concat(muertes)
+    m['sorteo'] = m['Causa'] == sorteo
+    m['con_piso'] = m['sorteo'] & (m['Terminos_En_Piso'] != '')
+    m['sin_piso'] = m['sorteo'] & (m['Terminos_En_Piso'] == '')
+    m['otra_causa'] = ~m['sorteo']
+    print(f"Corridas: {m['semilla'].nunique()} | muertes: {len(m)} | por sorteo: {int(m['sorteo'].sum())}")
+    print('Causas:', m['Causa'].value_counts().to_dict())
+
+    def tabla(grupos_e, grupos_m, etiqueta):
+        E = e.assign(g=e['Franja'].map(grupos_e)).dropna(subset=['g']).groupby('g').sum(numeric_only=True)
+        M = m.assign(g=m['Franja'].map(grupos_m)).dropna(subset=['g']).groupby('g')[['sorteo', 'con_piso', 'sin_piso', 'otra_causa']].sum()
+        t = E.join(M, how='left').fillna(0)
+        anios = lambda n: n * 7 / 365
+        t['anios_agente'] = anios(t['N_Eval'])
+        t['pct_tiempo_con_piso'] = 100 * t['N_Con_Piso'] / t['N_Eval']
+        t['tasa_total'] = (t['sorteo'] + t['otra_causa']) / t['anios_agente']
+        t['tasa_sorteo'] = t['sorteo'] / t['anios_agente']
+        t['tasa_con_piso'] = t['con_piso'] / anios(t['N_Con_Piso'])
+        t['tasa_sin_piso'] = t['sin_piso'] / anios(t['N_Sin_Piso'])
+        t['tasa_otra_causa'] = t['otra_causa'] / t['anios_agente']
+        # lo que el sorteo debía dar según las P calculadas (control: debe parecerse a la tasa observada)
+        t['P_media_con_piso'] = t['SumP_Con_Piso'] / t['N_Con_Piso']
+        t['P_media_sin_piso'] = t['SumP_Sin_Piso'] / t['N_Sin_Piso']
+        t['pct_muertes_sorteo_con_piso'] = 100 * t['con_piso'] / t['sorteo']
+        # muertes de más: las que no habrían ocurrido si quien está en el piso muriera a la tasa de quien no lo está
+        t['muertes_de_mas_por_piso'] = t['con_piso'] - t['tasa_sin_piso'] * anios(t['N_Con_Piso'])
+        t['pct_de_todas_las_muertes'] = 100 * t['muertes_de_mas_por_piso'] / (t['sorteo'] + t['otra_causa'])
+        t['tasa_total_sin_exceso'] = t['tasa_total'] - t['muertes_de_mas_por_piso'] / t['anios_agente']
+        for n in PM_TERMINOS:
+            t[f'pct_tiempo_piso_{n}'] = 100 * t[f'N_Piso_{n}'] / t['N_Eval']
+        t = t.reset_index().rename(columns={'g': etiqueta})
+        return t
+
+    por_franja = tabla({f: f for f in PM_FRANJAS}, {f: f for f in PM_FRANJAS}, 'franja')
+    junto = {'5_12': '5_30', '12_18': '5_30', '18_30': '5_30'}
+    agregado = tabla(junto, junto, 'franja')
+    t = pd.concat([por_franja, agregado], ignore_index=True)
+    esc(t, 'piso_por_franja.csv')
+
+    # semilla por semilla, solo 5 a 30 años: ¿el resultado se repite en cada corrida o lo cargan unas pocas?
+    filas = []
+    for sem in sorted(m['semilla'].unique()):
+        e0, m0 = e, m
+        e, m = e0[e0['semilla'] == sem], m0[m0['semilla'] == sem]
+        x = tabla(junto, junto, 'franja').assign(semilla=sem)
+        e, m = e0, m0
+        filas.append(x)
+    ps = pd.concat(filas, ignore_index=True)
+    esc(ps, 'piso_5_30_por_semilla.csv')
+
+    # qué términos están en el piso al morir, y cuánto pesa cada término en D, para 5 a 30 años
+    m530 = m[m['sorteo'] & m['Franja'].isin(junto)]
+    cuales = m530['Terminos_En_Piso'].replace('', '(ninguno)').value_counts().rename_axis('terminos_en_piso').reset_index(name='muertes')
+    esc(cuales, 'piso_5_30_combinaciones.csv')
+    medias = m530.groupby('con_piso')[['D', 'P_Muerte'] + [f'Term_{n}' for n in PM_TERMINOS] + ['Term_riesgo']].mean().T
+    medias.columns = ['sin_piso' if not c else 'con_piso' for c in medias.columns]
+    esc(medias.reset_index().rename(columns={'index': 'columna'}), 'piso_5_30_terminos_medios_al_morir.csv')
+
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    col = ['franja', 'anios_agente', 'pct_tiempo_con_piso', 'tasa_total', 'tasa_otra_causa', 'tasa_con_piso', 'tasa_sin_piso',
+           'P_media_con_piso', 'P_media_sin_piso', 'pct_muertes_sorteo_con_piso', 'pct_de_todas_las_muertes', 'tasa_total_sin_exceso']
+    print(t[col].round(3).to_string(index=False))
+    print(t[['franja'] + [f'pct_tiempo_piso_{n}' for n in PM_TERMINOS]].round(1).to_string(index=False))
+    print(ps[['semilla', 'pct_tiempo_con_piso', 'tasa_total', 'tasa_con_piso', 'tasa_sin_piso', 'pct_de_todas_las_muertes', 'tasa_total_sin_exceso']].round(3).to_string(index=False))
+    print(cuales.to_string(index=False))
+    print(medias.round(2).to_string())
+    return t
+
+
+SG_CANALES = ['consumo', 'hacinamiento', 'tecnologia', 'parto', 'regalo', 'movimiento']
+
+
+def sg_salidas_seguridad(raiz_piloto, salida=None):
+    """Piloto 26 (1 dic 2026, petición del usuario): ¿por qué los agentes de 5 a 30 años se quedan sin Seguridad?
+
+    Usa la foto anual (agentes_foto): las columnas acumuladas desde el nacimiento se restan contra la foto del año
+    anterior del mismo agente, para tener lo que entró (extraída de parches, recibida de otros agentes) y lo que salió
+    por cada canal (consumo diario, hacinamiento, tecnología, parto, regalos dados) en ese año, y cuántos días del año
+    empezó con la Seguridad en cero. Solo agentes con foto el año anterior (año completo observado)."""
+    salida = salida or os.path.join(raiz_piloto, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    esc = lambda d, n: d.to_csv(os.path.join(salida, n), index=False, encoding='utf-8-sig')
+    acum = ['Seguridad_extraida', 'Seguridad_recibida', 'Seguridad_regalo_menor', 'Energia_extraida', 'Energia_recibida', 'Dias_seg_cero'] + \
+           [f'Seg_sale_{c}' for c in SG_CANALES]
+    F = []
+    for rj in sorted(glob.glob(os.path.join(raiz_piloto, '*', 'resultado.json'))):
+        c = os.path.dirname(rj)
+        sem = json.load(open(rj, encoding='utf-8'))['semilla']
+        f = pd.read_csv(glob.glob(os.path.join(c, 'agentes_foto_S*.csv'))[0]).sort_values(['Agente_ID', 'Tick'])
+        if 'Seguridad_regalo_menor' not in f:  # piloto 26: antes de corregir el contador de regalos a menores
+            f['Seguridad_regalo_menor'] = 0.0
+        g = f.groupby('Agente_ID')
+        f['tick_prev'] = g['Tick'].shift(1)
+        f['seg_prev'] = g['Seguridad'].shift(1)
+        for k in acum:
+            f[k + '_anio'] = f[k] - g[k].shift(1)
+        F.append(f.assign(semilla=sem))
+    f = pd.concat(F)
+    f = f[f['tick_prev'].notna() & ((f['Tick'] - f['tick_prev']) == 365)].copy()
+    f['edad_medio_anio'] = f['Edad_Anos'] - 0.5
+    f['franja'] = pd.cut(f['edad_medio_anio'], [0, 1, 5, 12, 18, 30, 45, 200], right=False,
+                         labels=['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_mas']).astype(str)
+    f['pct_dias_cero'] = 100 * f['Dias_seg_cero_anio'] / 365
+    f['grupo'] = np.where(f['Dias_seg_cero_anio'] >= 30, 'con_cero_30d_o_mas', 'sin_cero')
+    f['entra'] = f['Seguridad_extraida_anio'] + f['Seguridad_recibida_anio'] + f['Seguridad_regalo_menor_anio']
+    f['sale'] = f[[f'Seg_sale_{c}_anio' for c in SG_CANALES]].sum(axis=1)
+    f['saldo'] = f['Seguridad'] - f['seg_prev']
+    f['cuadre'] = f['entra'] - f['sale'] - f['saldo']  # debe ser ~0 si están registradas todas las vías
+    esc(f, 'seguridad_agente_anio.csv')
+
+    cols = ['entra', 'Seguridad_extraida_anio', 'Seguridad_recibida_anio', 'Seguridad_regalo_menor_anio', 'sale'] + [f'Seg_sale_{c}_anio' for c in SG_CANALES] + \
+           ['saldo', 'cuadre', 'Energia_extraida_anio', 'Energia_recibida_anio', 'Energia', 'Factor_tec', 'Densidad_local', 'Hijos']
+    t = f.groupby(['franja', 'grupo'])[cols].mean()
+    t.insert(0, 'agente_anios', f.groupby(['franja', 'grupo']).size())
+    t.insert(1, 'pct_dias_cero_medio', f.groupby(['franja', 'grupo'])['pct_dias_cero'].mean())
+    t = t.reset_index()
+    esc(t, 'seguridad_flujos_por_franja.csv')
+    # parte de cada canal en lo que sale, por franja
+    p = f.groupby('franja')[[f'Seg_sale_{c}_anio' for c in SG_CANALES]].sum()
+    p = (100 * p.div(p.sum(axis=1), axis=0)).reset_index()
+    esc(p, 'seguridad_salidas_pct_por_canal.csv')
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    orden = ['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_mas']
+    t['o'] = t['franja'].map({k: i for i, k in enumerate(orden)})
+    print(t.sort_values(['o', 'grupo']).drop(columns='o').round(1).T.to_string())
+    print(p.round(1).to_string(index=False))
+    print('Cuadre |entra - sale - saldo| medio:', round(f['cuadre'].abs().mean(), 3), '| máximo:', round(f['cuadre'].abs().max(), 3))
+    # qué tanto de la población paga hacinamiento: el umbral es media + 1 DE de la densidad de TODAS las celdas
+    d = pd.concat(pd.read_csv(x) for x in glob.glob(os.path.join(raiz_piloto, '*', 'densidad_umbral_S*.csv')))
+    d['anio'] = d['Tick'] // 365
+    dd = d.groupby('anio')[['N', 'Dens_media_parches', 'Umbral', 'Dens_media_agentes', 'Pct_agentes_sobre_umbral']].mean().reset_index()
+    esc(dd, 'hacinamiento_por_anio.csv')
+    print(dd.round(3).to_string(index=False))
+    print('Agentes sobre el umbral de hacinamiento, promedio de todos los registros:', round(d['Pct_agentes_sobre_umbral'].mean(), 1), '%')
+    return f
+
+
+CM_NOMBRES_TERMINO = {'energy': 'Energía', 'security': 'Seguridad', 'social': 'Social', 'esteem': 'Estima', 'familia': 'familiares vivos',
+                      'amistad': 'amigos', 'contactos_amigos': 'contactos con amigos'}
+
+
+def _cm_clasificar(r):
+    """Causa principal de UNA muerte (fila de perfil_muerte con las columnas del 1 dic 2026)."""
+    if r['Causa'] == 'falta de energía':
+        return 'Falta de Energía'
+    if 'ruleta' in str(r['Causa']):
+        return 'Edad extrema (100 años o más)'
+    piso = [x for x in str(r['Terminos_En_Piso']).split('+') if x]
+    if 'security' in piso and 'social' in piso:
+        return 'Fórmula: Seguridad y Social en cero'
+    if piso:
+        return 'Fórmula: ' + ' y '.join(CM_NOMBRES_TERMINO.get(x, x) for x in piso) + ' en cero'
+    # sin satisfactor en cero: el término que más empuja D hacia arriba (el más negativo de la protección, o el riesgo)
+    terms = {n: r.get(f'Term_{n}', np.nan) for n in CM_NOMBRES_TERMINO}
+    if all(pd.notna(v) and abs(v) < 1e-9 for v in terms.values()) and abs(r.get('Term_riesgo', 0.0) or 0.0) < 1e-9:
+        # 20261201: todos los términos en 0 (suprimidos por falta de datos, o el agente exactamente en cada vara): D = 0, P = 0.5
+        return 'Fórmula, nada en cero: todos los términos en 0 (D = 0, P = 0.5)'
+    peor = min(terms, key=lambda n: terms[n] if pd.notna(terms[n]) else np.inf)
+    if pd.notna(r.get('Term_riesgo')) and r['Term_riesgo'] > -terms[peor]:
+        return 'Fórmula, nada en cero: por hijos (riesgo)'
+    return f'Fórmula, nada en cero: debajo de la vara en {CM_NOMBRES_TERMINO[peor]}'
+
+
+def cm_causa_muerte(raiz, salida=None):
+    """1 dic 2026 (petición del usuario: "en el Analytics y en la tesis debemos evaluar la principal causa de muerte").
+
+    Clasifica cada muerte de cada corrida de `raiz` (una carpeta por corrida, con perfil_muerte del 1 dic 2026 o
+    posterior) en UNA causa principal:
+      - Falta de Energía: la Energía llegó a cero (muerte mecánica, fuera del sorteo).
+      - Edad extrema: el sorteo fijo de los 100 años o más.
+      - Fórmula con un satisfactor en cero: murió en el sorteo semanal con al menos un término de protección en el
+        piso log(0.001) = -6.9, es decir, con ese satisfactor en cero o casi (menos de una milésima de su vara).
+      - Fórmula, nada en cero: murió en el sorteo sin ningún satisfactor en cero; se nombra el término más negativo,
+        el que más subió su probabilidad (o el riesgo por hijos, si pesó más).
+    Tasa = muertes / años-agente vividos en la franja (exposicion_edad, una fila por día). Por franja de edad y total."""
+    salida = salida or os.path.join(raiz, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    M, anios = [], {}
+    for rj in sorted(glob.glob(os.path.join(raiz, '*', 'resultado.json'))):
+        c = os.path.dirname(rj)
+        m = pd.read_csv(glob.glob(os.path.join(c, 'perfil_muerte_S*.csv'))[0], keep_default_na=False)
+        if 'Terminos_En_Piso' not in m:
+            raise ValueError(f'{c}: perfil_muerte sin las columnas de la fórmula (código anterior al 1 dic 2026)')
+        M.append(m)
+        e = pd.read_csv(glob.glob(os.path.join(c, 'exposicion_edad_S*.csv'))[0])
+        for col in [k for k in e.columns if k.startswith('Pob_')]:
+            anios[col[4:]] = anios.get(col[4:], 0.0) + e[col].sum() / 365.0
+    m = pd.concat(M)
+    for k in ['D', 'Term_riesgo'] + [f'Term_{n}' for n in CM_NOMBRES_TERMINO]:
+        m[k] = pd.to_numeric(m[k], errors='coerce')
+    m['causa_principal'] = m.apply(_cm_clasificar, axis=1)
+    m['franja'] = pd.cut(m['Edad_Anos'], [0, 1, 5, 12, 18, 30, 45, 65, np.inf], right=False,
+                         labels=['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus']).astype(str)
+    t = m.groupby(['franja', 'causa_principal']).size().rename('muertes').reset_index()
+    tot = m.groupby('franja').size()
+    t['pct_de_las_muertes_de_la_franja'] = 100 * t['muertes'] / t['franja'].map(tot)
+    t['anios_agente_franja'] = t['franja'].map(anios)
+    t['tasa_por_anio_agente'] = t['muertes'] / t['anios_agente_franja']
+    g = m.groupby('causa_principal').size().rename('muertes').reset_index()
+    g['pct_de_todas'] = 100 * g['muertes'] / len(m)
+    g = g.sort_values('muertes', ascending=False)
+    t.to_csv(os.path.join(salida, 'causa_muerte_por_franja.csv'), index=False, encoding='utf-8-sig')
+    g.to_csv(os.path.join(salida, 'causa_muerte_total.csv'), index=False, encoding='utf-8-sig')
+    m[['Tick', 'Agente_ID', 'Edad_Anos', 'franja', 'Causa', 'causa_principal', 'D', 'P_Muerte', 'Terminos_En_Piso']].to_csv(
+        os.path.join(salida, 'causa_muerte_por_muerte.csv'), index=False, encoding='utf-8-sig')
+    pd.set_option('display.width', 260, 'display.max_columns', 40, 'display.max_colwidth', 70)
+    print(f'Corridas: {len(M)} | muertes: {len(m)}')
+    print(g.round(1).to_string(index=False))
+    orden = ['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus']
+    pv = t.pivot(index='causa_principal', columns='franja', values='pct_de_las_muertes_de_la_franja')
+    pv = pv[[o for o in orden if o in pv.columns]].fillna(0)
+    print('\n% de las muertes de cada franja:'); print(pv.round(1).to_string())
+    pt = t.pivot(index='causa_principal', columns='franja', values='tasa_por_anio_agente')
+    pt = pt[[o for o in orden if o in pt.columns]].fillna(0)
+    print('\nMuertes por año-agente vivido en la franja:'); print(pt.round(3).to_string())
+    print('\nCausa principal por franja:', {f: pv[f].idxmax() for f in pv.columns})
+    return t, g
+
+
+def pz_punto_cero(raiz, salida=None):
+    """1 dic 2026 (petición del usuario: "Revisemos primero el asunto del punto cero"). Con el reparto de D de TODAS las
+    evaluaciones semanales de muerte (archivo distribucion_D, intervalos de 0.25, por franja de edad), calcula qué
+    mortalidad anual por la fórmula darían distintas maneras de pasar de D a P, con las MISMAS evaluaciones:
+      actual:          P = 1/(1+e^-D)            (D = 0 da P = 0.5)
+      restar_0.5:      P = max(0, 1/(1+e^-D) - 0.5)   (propuesta del usuario: quien está en su vara no muere por la fórmula)
+      base_1pct:       P = 1/(1+e^-(D - ln 99))  (D = 0 da P = 0.01, el ~1 %/año de Gurven y Kaplan 2007, p. 348)
+    P es una tasa anual (el sorteo semanal usa P/52); la probabilidad anual es 1 - e^-P. LÍMITE: es un cálculo estático:
+    si la fórmula cambiara, los agentes vivirían otras trayectorias (otros D), así que esto da el orden de magnitud del
+    efecto directo, no el resultado de una corrida. No incluye las muertes por falta de Energía."""
+    salida = salida or os.path.join(raiz, '_posproceso')
+    os.makedirs(salida, exist_ok=True)
+    d = pd.concat(pd.read_csv(x) for x in glob.glob(os.path.join(raiz, '*', 'distribucion_D_S*.csv')))
+    d = d.groupby(['Franja', 'D_desde'])['N_eval'].sum().reset_index()
+    d['D'] = d['D_desde'] + 0.125
+    sig = lambda z: 1.0 / (1.0 + np.exp(-z))
+    formas = {'actual': lambda D: sig(D), 'restar_0.5': lambda D: np.maximum(0.0, sig(D) - 0.5),
+              'base_1pct': lambda D: sig(D - np.log(99.0))}
+    filas = []
+    for fr, g in d.groupby('Franja'):
+        n = g['N_eval'].sum()
+        fila = dict(franja=fr, evaluaciones=int(n), anios_agente=n * 7 / 365, D_mediana=float(np.repeat(g['D'], g['N_eval']).median()),
+                    pct_D_mayor_0=100 * g.loc[g['D'] > 0, 'N_eval'].sum() / n)
+        for nom, f in formas.items():
+            tasa = float((f(g['D'].values) * g['N_eval'].values).sum() / n)
+            fila[f'prob_anual_{nom}'] = 1 - np.exp(-tasa)
+        filas.append(fila)
+    t = pd.DataFrame(filas)
+    orden = {k: i for i, k in enumerate(['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus'])}
+    t = t.sort_values('franja', key=lambda s: s.map(orden))
+    t.to_csv(os.path.join(salida, 'punto_cero_mortalidad_formula.csv'), index=False, encoding='utf-8-sig')
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    print(t.round(3).to_string(index=False))
+    ej = pd.DataFrame({'D': [-6.9, -2, -1, 0, 1, 2, 6.9]})
+    for nom, f in formas.items():
+        ej[nom] = f(ej['D'].values)
+    print('\nP según D (tasa anual):'); print(ej.round(4).to_string(index=False))
+    return t
+
+
+def tg_desigualdad_tecnologia(carpetas, salida):
+    """1 dic 2026 (petición del usuario: "Necesitamos un gini y un cv para el nivel tecnológico"). Con la foto anual de
+    cada agente vivo (agentes_foto), calcula por corrida y por año el Gini y el coeficiente de variación (desviación
+    estándar / media) de dos medidas: el factor tecnológico T (lo que rinde cada unidad de Energía extraída de un
+    renovable) y el nivel tecnológico (entero, cuántas veces ha subido). Luego promedia entre corridas, por piloto."""
+    os.makedirs(salida, exist_ok=True)
+    filas = []
+    for nombre, raiz in carpetas.items():
+        for rj in sorted(glob.glob(os.path.join(raiz, '*', 'resultado.json'))):
+            sem = json.load(open(rj, encoding='utf-8'))['semilla']
+            f = pd.read_csv(glob.glob(os.path.join(os.path.dirname(rj), 'agentes_foto_S*.csv'))[0])
+            for tick, g in f.groupby('Tick'):
+                fila = dict(piloto=nombre, semilla=sem, anio=int(tick // 365), n=len(g))
+                for col, et in (('Factor_tec', 'T'), ('Nivel_tec', 'nivel')):
+                    x = g[col].astype(float)
+                    fila[f'{et}_media'] = x.mean()
+                    fila[f'{et}_gini'] = _l21_gini(x)
+                    fila[f'{et}_cv'] = x.std(ddof=0) / x.mean() if x.mean() > 0 else np.nan
+                filas.append(fila)
+    d = pd.DataFrame(filas)
+    d.to_csv(os.path.join(salida, 'desigualdad_tecnologia_por_corrida_anio.csv'), index=False, encoding='utf-8-sig')
+    r = d.groupby(['piloto', 'anio'])[['n', 'T_media', 'T_gini', 'T_cv', 'nivel_media', 'nivel_gini', 'nivel_cv']].mean().reset_index()
+    r.to_csv(os.path.join(salida, 'desigualdad_tecnologia_por_anio.csv'), index=False, encoding='utf-8-sig')
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    for col in ['T_media', 'T_gini', 'T_cv', 'nivel_gini', 'nivel_cv']:
+        print(f'\n{col} (promedio de las corridas, por año):')
+        print(r.pivot(index='anio', columns='piloto', values=col)[list(carpetas)].round(3).to_string())
+    return d
+
+
+def hc_comparar_hacinamiento(carpetas, salida):
+    """Pilotos 26-28 (1 dic 2026): compara la base (hacinamiento relativo), el diagnóstico sin quitar Seguridad ni Social
+    por hacinamiento y el hacinamiento en la misma celda (Sphere, luego regla de Sugarscape); sirve para cualquier lista de pilotos. Mismas 12 semillas en cada uno. Por piloto: tasa anual
+    de muerte por franja (todas las causas, por año-agente), tiempo con algún término de muerte en el piso, Seguridad que
+    sale por hacinamiento, población final y nacimientos. Semilla por semilla para la población final."""
+    import contextlib, io
+    os.makedirs(salida, exist_ok=True)
+    filas, pob = [], []
+    for nombre, c in carpetas.items():
+        with contextlib.redirect_stdout(io.StringIO()):
+            t = pm_piso_muerte(c)
+            f = sg_salidas_seguridad(c)
+        for _, r in t.iterrows():
+            filas.append(dict(piloto=nombre, franja=r['franja'], tasa_total=r['tasa_total'], prob_anual=1 - np.exp(-r['tasa_total']),
+                              pct_tiempo_con_piso=r['pct_tiempo_con_piso'], pct_tiempo_piso_security=r['pct_tiempo_piso_security'],
+                              pct_tiempo_piso_social=r['pct_tiempo_piso_social']))
+        sal = f.groupby('franja')[['Seg_sale_hacinamiento_anio', 'sale', 'entra', 'pct_dias_cero']].mean()
+        for fr, r in sal.iterrows():
+            filas.append(dict(piloto=nombre, franja=fr, seg_sale_hacinamiento=r['Seg_sale_hacinamiento_anio'], seg_sale_total=r['sale'],
+                              seg_entra=r['entra'], pct_dias_seg_cero=r['pct_dias_cero']))
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            j = json.load(open(rj, encoding='utf-8'))
+            pob.append(dict(piloto=nombre, semilla=j['semilla'], poblacion_final=j.get('poblacion_final'),
+                            nacimientos=j.get('nacimientos_totales'), muertes=j.get('muertes_totales')))
+    d = pd.DataFrame(filas).groupby(['piloto', 'franja']).first().reset_index()
+    p = pd.DataFrame(pob)
+    d.to_csv(os.path.join(salida, 'comparacion_por_franja.csv'), index=False, encoding='utf-8-sig')
+    p.to_csv(os.path.join(salida, 'comparacion_poblacion_por_semilla.csv'), index=False, encoding='utf-8-sig')
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    orden = list(carpetas)
+    for col in ['prob_anual', 'pct_tiempo_con_piso', 'pct_dias_seg_cero', 'seg_sale_hacinamiento', 'seg_entra', 'seg_sale_total']:
+        x = d.pivot(index='franja', columns='piloto', values=col)[orden]
+        x = x.reindex([k for k in ['0_1', '1_5', '5_12', '12_18', '18_30', '5_30', '30_45', '45_mas', '45_65'] if k in x.index])
+        print(f'\n{col}:'); print(x.round(3).to_string())
+    print('\nPoblación final y nacimientos (media, mín-máx):')
+    print(p.groupby('piloto')[['poblacion_final', 'nacimientos', 'muertes']].agg(['mean', 'min', 'max']).reindex(orden).round(1).to_string())
+    w = p.pivot(index='semilla', columns='piloto', values='poblacion_final')[orden]
+    print(w.to_string())
+    return d, p
+
+
+# 20261202 (petición del usuario: "consideremos usar esos mecanismos, tanto en el analytics como en la tesis"):
+# validación demográfica contra referencias humanas de cazadores-recolectores.
+#  - Curva de mortalidad por edad: modelo de Siler, h(x) = a1*e^(-b1*x) + a2 + a3*e^(b3*x), parámetros del promedio de
+#    cazadores-recolectores de Gurven y Kaplan (2007), Tabla 2, p. 327 (Hadza, Ache, Hiwi, !Kung, Agta).
+#  - Fecundidad: Kaplan, Hill, Lancaster y Hurtado (2000), Tabla 1, p. 158, media de forrajeras (Ache, Hadza, Hiwi,
+#    !Kung): supervivencia a 15 años 0.60, edad media al primer hijo 19.7, al último 39.0, intervalo entre nacimientos
+#    41.3 meses (tras un hijo que sobrevive).
+# OJO metodológico: si la curva de Siler se usa para calibrar la fórmula de muerte, la mortalidad por edad y la
+# supervivencia a 15 años dejan de ser validación (salen de la misma curva). Las independientes son la fecundidad
+# (intervalo, edades al primer hijo), el crecimiento de la población y la robustez entre semillas.
+VD_SILER_HG = dict(a1=0.422, b1=1.131, a2=0.013, a3=1.47e-4, b3=0.086)
+VD_KAPLAN2000 = dict(l15=0.60, edad_primer_hijo=19.7, edad_ultimo_hijo=39.0, intervalo_meses=41.3)
+VD_BORDES = [0, 1, 5, 12, 18, 30, 45, 65, 100]
+VD_FRANJAS = ['0_1', '1_5', '5_12', '12_18', '18_30', '30_45', '45_65', '65_plus']
+
+
+def vd_siler_prob_anual(desde, hasta, par=VD_SILER_HG):
+    """Probabilidad anual media de morir en una franja según Siler: 1 - exp(-riesgo medio), con el riesgo integrado."""
+    a1, b1, a2, a3, b3 = (par[k] for k in ('a1', 'b1', 'a2', 'a3', 'b3'))
+    H = lambda x: a1 / b1 * (1 - np.exp(-b1 * x)) + a2 * x + a3 / b3 * (np.exp(b3 * x) - 1)
+    return 1 - np.exp(-(H(hasta) - H(desde)) / (hasta - desde))
+
+
+def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
+    """Tablero de validación (2 dic 2026). Por piloto (12 semillas):
+    1. Probabilidad anual de morir por franja, TODAS las causas, desde el día `desde_dia` (el primer año se excluye por
+       el arranque: los fundadores empiezan todos iguales) contra Siler (Gurven y Kaplan 2007). Puntaje de ajuste:
+       raíz del promedio de (ln q_modelo - ln q_ref)^2 en las franjas con al menos `anios_min` años-agente; 0 = idéntico,
+       0.69 = en promedio el doble o la mitad.
+    2. Supervivencia a 15 años de la tabla de vida del periodo (producto de las franjas), contra 0.60 (Kaplan 2000).
+    3. Fecundidad (requiere nacimientos_S*.csv, código del 2 dic 2026): intervalo entre nacimientos de un mismo
+       progenitor (meses), edad al primer hijo, nacimientos por año-agente de 12 a 55 años. Ojo: en el modelo cada
+       agente pare solo (o con pareja, pero un solo progenitor gesta), así que la fecundidad por agente se compara
+       con la de una mujer solo en el intervalo y las edades, no en el número de hijos.
+    4. Crecimiento anual de la población, r = ln(N_final / N_dia desde_dia) / años (cazadores-recolectores: cercano a
+       cero a largo plazo; Gurven y Kaplan discuten el supuesto de población estacionaria).
+    5. Robustez entre semillas: coeficiente de variación de la población final."""
+    os.makedirs(salida, exist_ok=True)
+    filas_m, filas_r = [], []
+    ref = {fr: vd_siler_prob_anual(VD_BORDES[i], VD_BORDES[i + 1]) for i, fr in enumerate(VD_FRANJAS)}
+    for nombre, c in carpetas.items():
+        expo, muertes, nac, pob = [], [], [], []
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj)
+            sem = json.load(open(rj, encoding='utf-8'))['semilla']
+            e = pd.read_csv(glob.glob(os.path.join(d, 'exposicion_edad_S*.csv'))[0])
+            e = e[e['Tick'] >= desde_dia]
+            ex = (e[[f'Pob_{f}' for f in VD_FRANJAS]].sum() / 365).rename(lambda k: k[4:])
+            expo.append(ex.rename(sem))
+            tot = e[[f'Pob_{f}' for f in VD_FRANJAS]].sum(axis=1)
+            if len(tot) > 1 and tot.iloc[0] > 0 and tot.iloc[-1] > 0:
+                r = np.log(tot.iloc[-1] / tot.iloc[0]) / ((e['Tick'].iloc[-1] - e['Tick'].iloc[0]) / 365)
+            else:
+                r = np.nan
+            pob.append(dict(semilla=sem, poblacion_final=tot.iloc[-1] if len(tot) else 0, crecimiento_anual=r))
+            m = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])
+            m = m[m['Tick'] >= desde_dia]
+            m['franja'] = pd.cut(m['Edad_Anos'], VD_BORDES, right=False, labels=VD_FRANJAS).astype(str)
+            muertes.append(m.groupby('franja').size().rename(sem))
+            fn = glob.glob(os.path.join(d, 'nacimientos_S*.csv'))
+            if fn:
+                n = pd.read_csv(fn[0]); n['semilla'] = sem
+                nac.append(n)
+            else:  # pilotos anteriores al 2 dic 2026: solo intervalos, desde el registro de relaciones (sin edad del progenitor)
+                rel = glob.glob(os.path.join(d, 'relaciones_S*.csv'))
+                if rel:
+                    r_ = pd.read_csv(rel[0])
+                    r_ = r_[(r_['tipo'] == 'padre') & (r_['tick'] > 0)]
+                    nac.append(pd.DataFrame(dict(Tick=r_['tick'], Padre=r_['source'], Edad_Padre_Dias=np.nan,
+                                                 Hijos_Previos=np.nan, semilla=sem)))
+        E = pd.concat(expo, axis=1).fillna(0)
+        M = pd.concat(muertes, axis=1).reindex(VD_FRANJAS).fillna(0)
+        anios = E.sum(axis=1); dm = M.sum(axis=1)
+        q_sem = 1 - np.exp(-(M / E.replace(0, np.nan)))
+        for fr in VD_FRANJAS:
+            tasa = dm[fr] / anios[fr] if anios[fr] > 0 else np.nan
+            filas_m.append(dict(piloto=nombre, franja=fr, anios_agente=anios[fr], muertes=dm[fr], tasa_anual=tasa,
+                                prob_anual=1 - np.exp(-tasa) if tasa == tasa else np.nan,
+                                prob_anual_de_semilla_a_semilla=q_sem.loc[fr].std(), ref_siler=ref[fr]))
+        t = pd.DataFrame([f for f in filas_m if f['piloto'] == nombre]).set_index('franja')
+        ok = t[(t['anios_agente'] >= anios_min) & (t['prob_anual'] > 0)]
+        puntaje = float(np.sqrt(np.mean((np.log(ok['prob_anual']) - np.log(ok['ref_siler'])) ** 2))) if len(ok) else np.nan
+        # supervivencia a 15: 0-1, 1-5, 5-12 completas y 3 de los 6 años de 12-18
+        tasas = t['tasa_anual'].fillna(0)
+        l15 = float(np.exp(-(tasas['0_1'] * 1 + tasas['1_5'] * 4 + tasas['5_12'] * 7 + tasas['12_18'] * 3)))
+        P = pd.DataFrame(pob)
+        fila = dict(piloto=nombre, semillas=len(P), puntaje_ajuste_siler=puntaje, franjas_en_puntaje=len(ok),
+                    supervivencia_15=l15, ref_supervivencia_15=VD_KAPLAN2000['l15'],
+                    poblacion_final_media=P['poblacion_final'].mean(),
+                    cv_poblacion_final=P['poblacion_final'].std() / P['poblacion_final'].mean() if P['poblacion_final'].mean() else np.nan,
+                    crecimiento_anual_medio=P['crecimiento_anual'].mean(), semillas_extintas=int((P['poblacion_final'] == 0).sum()))
+        if nac:
+            N = pd.concat(nac).sort_values(['semilla', 'Padre', 'Tick'])
+            N['intervalo_meses'] = N.groupby(['semilla', 'Padre'])['Tick'].diff() / (365 / 12)
+            N['edad_padre'] = N['Edad_Padre_Dias'] / 365
+            prim = N[N['Hijos_Previos'] == 0]
+            fert = E.loc[['12_18', '18_30', '30_45', '45_65']].sum(axis=1).sum()  # años-agente de 12 a 65 (aprox. 12-55)
+            fila.update(nacimientos=len(N), intervalo_mediana_meses=N['intervalo_meses'].median(),
+                        intervalo_media_meses=N['intervalo_meses'].mean(), ref_intervalo_meses=VD_KAPLAN2000['intervalo_meses'],
+                        edad_primer_hijo_media=prim['edad_padre'].mean(), ref_edad_primer_hijo=VD_KAPLAN2000['edad_primer_hijo'],
+                        edad_al_parir_p95=N['edad_padre'].quantile(0.95), ref_edad_ultimo_hijo=VD_KAPLAN2000['edad_ultimo_hijo'],
+                        nacimientos_por_anio_agente_12_65=len(N[N['Tick'] >= desde_dia]) / fert if fert else np.nan)
+        filas_r.append(fila)
+    dm = pd.DataFrame(filas_m); dr = pd.DataFrame(filas_r)
+    dm.to_csv(os.path.join(salida, 'validacion_mortalidad_por_franja.csv'), index=False, encoding='utf-8-sig')
+    dr.to_csv(os.path.join(salida, 'validacion_resumen.csv'), index=False, encoding='utf-8-sig')
+    pd.set_option('display.width', 260, 'display.max_columns', 40)
+    x = dm.pivot(index='franja', columns='piloto', values='prob_anual')[list(carpetas)].reindex(VD_FRANJAS)
+    x['Siler_HG'] = [ref[f] for f in VD_FRANJAS]
+    print(f'\nProbabilidad anual de morir, todas las causas, desde el día {desde_dia}:')
+    print(x.round(4).to_string())
+    print('\nAños-agente por franja:')
+    print(dm.pivot(index='franja', columns='piloto', values='anios_agente')[list(carpetas)].reindex(VD_FRANJAS).round(0).to_string())
+    print('\nResumen:'); print(dr.set_index('piloto').T.to_string())
+    return dm, dr
+
+
 def main_ofat(raiz, parcial=False, sin_analizador=False):
     """Posproceso completo de un lote OFAT bajo `raiz`: verificación de integridad (usa
     OFAT_lanzador_1547.py --verificar), consolidación, reproducibilidad, diagnóstico ligero por
@@ -6266,6 +6748,25 @@ if __name__ == "__main__":
     parser.add_argument('--piloto-dote', type=str, default=None, dest='piloto_dote', metavar='CARPETA_PILOTO',
                         help='E16 (dote en el parto) y E12-E15 contra E1 con el código actual; requiere --raiz (el lote); '
                              'salidas en <CARPETA_PILOTO>/_posproceso/')
+    parser.add_argument('--piso-muerte', type=str, default=None, dest='piso_muerte', metavar='CARPETA_PILOTO',
+                        help='Piloto 25: parte de las muertes por edad que viene de tener un término de la fórmula de muerte '
+                             'en el piso; salidas en <CARPETA_PILOTO>/_posproceso/')
+    parser.add_argument('--causa-muerte', type=str, default=None, dest='causa_muerte', metavar='CARPETA',
+                        help='Causa principal de cada muerte (falta de Energía, satisfactor en cero, debajo de la vara) por franja de edad; '
+                             'salidas en <CARPETA>/_posproceso/')
+    parser.add_argument('--punto-cero', type=str, default=None, dest='punto_cero', metavar='CARPETA',
+                        help='Mortalidad anual por la fórmula con otras formas de pasar de D a P, con las mismas evaluaciones '
+                             '(requiere distribucion_D, código del 1 dic 2026 o posterior)')
+    parser.add_argument('--desigualdad-tecnologia', nargs='+', default=None, dest='desigualdad_tecnologia', metavar='NOMBRE=CARPETA',
+                        help='Gini y CV del factor y del nivel tecnológico por año (pares nombre=carpeta); requiere --salida')
+    parser.add_argument('--comparar-hacinamiento', nargs='+', default=None, dest='comparar_hacinamiento', metavar='NOMBRE=CARPETA',
+                        help='Pilotos 26-28: compara pilotos de hacinamiento (pares nombre=carpeta); requiere --salida')
+    parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
+                        help='Tablero de validación demográfica (Siler de Gurven y Kaplan 2007, fecundidad de Kaplan et al. 2000, crecimiento, '
+                             'robustez entre semillas); pares nombre=carpeta; requiere --salida')
+    parser.add_argument('--salidas-seguridad', type=str, default=None, dest='salidas_seguridad', metavar='CARPETA_PILOTO',
+                        help='Piloto 26: entradas y salidas de Seguridad por canal, por franja de edad y según días en cero; '
+                             'salidas en <CARPETA_PILOTO>/_posproceso/')
     parser.add_argument('--procesos', type=int, default=None, help='--homofilia: número de procesos (por omisión, núcleos - 1)')
     parser.add_argument('--permutaciones', type=int, default=P39_N_PERM, help='--homofilia: permutaciones del modelo nulo')
     parser.add_argument('--limite', type=int, default=None, help='--homofilia: procesar solo las primeras N corridas (prueba)')
@@ -6303,6 +6804,27 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.piloto_dote:
         pd_piloto_dote(args.raiz, args.piloto_dote, salida=args.salida)
+        sys.exit(0)
+    if args.piso_muerte:
+        pm_piso_muerte(args.piso_muerte, salida=args.salida)
+        sys.exit(0)
+    if args.causa_muerte:
+        cm_causa_muerte(args.causa_muerte, salida=args.salida)
+        sys.exit(0)
+    if args.punto_cero:
+        pz_punto_cero(args.punto_cero, salida=args.salida)
+        sys.exit(0)
+    if args.desigualdad_tecnologia:
+        tg_desigualdad_tecnologia(dict(x.split('=', 1) for x in args.desigualdad_tecnologia), salida=args.salida)
+        sys.exit(0)
+    if args.comparar_hacinamiento:
+        hc_comparar_hacinamiento(dict(x.split('=', 1) for x in args.comparar_hacinamiento), salida=args.salida)
+        sys.exit(0)
+    if args.validacion_demografica:
+        vd_validacion_demografica(dict(x.split('=', 1) for x in args.validacion_demografica), salida=args.salida)
+        sys.exit(0)
+    if args.salidas_seguridad:
+        sg_salidas_seguridad(args.salidas_seguridad, salida=args.salida)
         sys.exit(0)
 
     if args.corregidas:

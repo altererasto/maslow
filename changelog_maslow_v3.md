@@ -2325,3 +2325,62 @@ Con restar 0.5 (piloto 36), muertes por año-agente según la causa: por la fór
 - Kaplan-Meier: está en el simulador como motor alternativo de muerte (SISTEMA 3, dic 2025, solo si MuerteProb = False); hoy está apagado. No se sustituye por Gurven como insumo (impondría la mortalidad). En el Analytics la validación ex post es el ajuste a Gompertz; se propone añadir la comparación con la curva Siler de Gurven y Kaplan (h(x) = a1·e^(−b1·x) + a2 + a3·e^(b3·x), Tabla 2, p. 327), que cubre también la infancia.
 - Vara compuesta: existen los modos "producto" (suma de los 3 logaritmos, triplica la escala de D) y "promedio" (media de los 3, misma escala); ninguno combinado con franjas vecinas. Se propone "promedio_vecinas".
 - Plan de pruebas una a una: ver respuesta del 2 dic 2026; pendiente de decisiones del usuario.
+
+### 20261202 (2) — Plan del motor de probabilidades: vara con todas las varas, logística calibrada sin /52, validación demográfica; pilotos 37-39
+
+**Comentarios del usuario (textuales) que faltaban en la bitácora (1 dic 2026):**
+- "no veo respuestas a mis últimas preguntas y comentarios" (se reenvió la respuesta completa).
+- "Necesito que gráficamente me expliques el asunto del cálculo de D, luego el cálculo logarítmico y luego el calculo de logístico, necesito ver como se mueven las diferentes posibilidades de situación de los agentes entre una y otra gráfica" (se mostró un gráfico interactivo con cinco situaciones: agente típico, justo en su vara, Seguridad en cero, bebé sin contactos, un poco abajo en todo).
+
+**Comentarios del usuario (textuales), 2 dic 2026:**
+- Sobre "Promedio (media de las tres)...": "espero explicarme, con un ejemplo: en lugar de tener una razón de energía para sumar a D, tendríamos tantas razones de energía como varas haya disponibles. Todas esas razones para cada factor se consideran para el cálculo"
+- Sobre el registro: "Revisa si faltan comentarios y discusiones y añádelos a la bitácora"
+- Sobre quitar el /52: "estoy aceptando la calibración de c, por lo que el 52 se quita"
+- Sobre "P es la probabilidad del evento en el intervalo, aquí morir en la semana": "de acuerdo, solo puntualicemos que es semanal porque el sorteo es semanal, no por dividirlo entre 52"
+- Sobre "forrajeros": "qué es esto?"
+- Sobre los mecanismos de validación independientes: "consideremos usar esos mecanismos, tanto en el analytics como en la tesis, hay que adaptar lo necesario en el simulador para tener los datos suficientes"
+- "Adapta el plan considerando mis comentarios anteriores y ejecútalo, salvo que tengas alguna duda que yo deba responder o requieras información de mi parte"
+
+**Decisiones tomadas con las recomendaciones del 2 dic (el usuario pidió ejecutar sin más preguntas):** fórmula básica de menores apagada en estas pruebas (igual que el piloto 33); un solo c para todas las edades; c anclado al 1 % anual en D = 0; calibración contra la curva de Siler del promedio de cazadores-recolectores (Gurven y Kaplan 2007), todas las causas; referencia de fecundidad buscada y verificada (Kaplan et al. 2000).
+
+**Código (simulador):**
+- Modo de vara `producto_vecinas`: un log(razón) por cada vara disponible (semilla, población actual, generación de los padres; 2 en contactos con amigos) para los 8 términos, incluido el de hijos, con las franjas de edad completadas con vecinas.
+- `MUERTE_PUNTO_CERO = "calibrada"`: P_semana = 1/(1+e^−(b·D − c)), sin dividir entre 52 (semanal porque el sorteo es semanal). c = ln((1−h)/h), h = 1 − (1 − MUERTE_BASE_ANUAL)^(1/52); con 0.01, c = 8.5513. b = `MUERTE_PENDIENTE_B` (1). Reproducción simétrica: logit P_repro_semana = b·(protección − riesgo) + c + corrección por dilución, o con nivel base propio si `REPRO_BASE_ANUAL` > 0.
+- Registro nuevo `nacimientos_S*.csv` (tick, progenitor, edad del progenitor, hijos previos, último parto, pareja, hijo).
+- **Verificado:** con las opciones nuevas apagadas, 730 días idénticos al código anterior (33 de 33 archivos; solo cambia la lista de parámetros y aparece el registro de nacimientos).
+
+**Analytics:** `vd_validacion_demografica` (`--validacion-demografica nombre=carpeta ... --salida`): mortalidad anual por franja desde el día 365 contra Siler (h(x) = 0.422·e^−1.131x + 0.013 + 1.47e−4·e^0.086x, promedio de cazadores-recolectores, Gurven y Kaplan 2007, Tabla 2, p. 327; parámetros leídos en el PDF) con un puntaje de ajuste (raíz del promedio de (ln q_modelo − ln q_ref)²), supervivencia a 15 años (ref. 0.60), intervalo entre nacimientos (ref. 41.3 meses), edad al primer hijo (ref. 19.7) y al parir (ref. último hijo 39.0) de Kaplan, Hill, Lancaster y Hurtado (2000), Tabla 1, p. 158, crecimiento anual de la población y coeficiente de variación entre semillas. Las causas de muerte NO se usan: en Gurven y Kaplan (Tabla 5) más de la mitad son enfermedades, que el modelo no tiene.
+
+**Medido, pilotos 33 y 36 (12 semillas, desde el día 365):** puntaje de ajuste a Siler 1.68 (33) y 1.81 (36) (≈ 5-6 veces la referencia en promedio, por exceso de 12 a 30 años); supervivencia a 15 años 0.21 y 0.41 (ref. 0.60); intervalo entre nacimientos, mediana 25 y 24 meses (ref. 41.3); crecimiento anual −3.0 % y −1.2 %.
+
+**Pilotos 37-39** (lanzados el 2 dic; mismas 12 semillas, base = piloto 33): 37 = solo vara con todas las varas; 38 = solo logística calibrada (c = 8.55, b = 1, reproducción simétrica); 39 = los dos.
+
+**Resultados, pilotos 37-39 (medido; 12 semillas; desde el día 365; comparación en `resultados_simulacion/_validacion_33_39/`):**
+
+| Probabilidad anual de morir, todas las causas | Base (33) | Todas las varas (37) | Calibrada (38) | Las dos (39) | Siler, cazadores-recolectores |
+|---|---|---|---|---|---|
+| 0-1 años | 29 % | 58 % | 7.7 % | 100 % | 23 % |
+| 1-5 | 2.8 % | 24 % | 7.1 % | 20 % | 4.2 % |
+| 5-12 | 7.1 % | 10 % | 11 % | 29 % | 1.3 % |
+| 12-18 | 18 % | 19 % | 24 % | 18 % | 1.3 % |
+| 18-30 | 18 % | 18 % | 40 % | 10 % | 1.4 % |
+| Puntaje de ajuste a Siler (0 = igual) | 1.68 | 1.98 | 2.24 | 2.21 | |
+| Población final (media; empiezan con 100) | 53 | 24 | 206 | 14 | |
+| Nacimientos (12 corridas) | 530 | 491 | 3,920 | 7,517 | |
+| Intervalo entre nacimientos, mediana (meses) | 25 | 19 | 1.4 | 0.5 | 41.3 (Kaplan et al. 2000) |
+
+**Lectura:**
+- 37: con la logística sin desplazar, sumar tres logaritmos por factor triplica D y castiga más a quien está por debajo de sus varas: empeora todas las edades. No juzga la vara en sí: la escala cambió junto con ella.
+- 38: la fórmula calibrada casi deja de matar adultos (12-30 años: 24 muertes por la fórmula contra 204 en la base), pero la reproducción simétrica se dispara: un nacimiento cada 1.4 meses por progenitor. Los adultos mueren de hambre (356 muertes por falta de Energía contra 178 en la base) porque cada parto les cobra la dote de Energía y Seguridad. Con eso se cumple la condición que el usuario fijó: la reproducción necesita su propio nivel base.
+- 39: las dos cosas juntas son catastróficas (mueren todos los bebés): D triplicado con b = 1 y reproducción desbocada.
+- Hallazgo lateral (leído en el código): no hay gestación; un agente puede parir cada pocas semanas. El intervalo humano mínimo incluye ~9 meses de embarazo.
+
+**Paso siguiente decidido (según el plan, sin nueva consulta):** pilotos 40 y 41.
+- 40 = 38 con nivel base propio de la reproducción: 25 % anual con D = 0, deducido del intervalo de Kaplan et al. (2000): 12/41.3 = 0.29 nacimientos por año, 1 − e^−0.29 = 0.25. Con nivel base propio NO se suma la corrección por dilución (la probabilidad ya está anclada por agente en edad fértil; sumarla contaría dos veces).
+- 41 = 40 con todas las varas y b = 1/3, para comparar solo la vara a la misma escala de D.
+
+**Comentario del usuario (textual), 2 dic 2026, durante las corridas:** "Recuerdo que tenemos un apéndice o sección en la tesis en que se incluyen las metodologías y técnicas usadas, deben añadirse las de reciente inclusión"
+
+**Tesis, Apéndice "Glosario de Técnicas Analíticas":** entradas nuevas: riesgo en tiempo discreto (regresión logística por periodo), conversión entre tasa y probabilidad, modelo de Siler, tabla de vida del periodo, riesgos competitivos, contrafactual estático, modelado orientado a patrones y calibración. Corregida la entrada "Hazard acumulado" (el hazard es una tasa, no una probabilidad). Gini y CV mencionan ahora la tecnología. referencias.bib: Allison1982, SingerWillett2003, Hosmer2013, Siler1979, Kaplan2000 (verificado en el PDF, Tabla 1, p. 158), Grimm2005, Putter2007 (los demás, datos de memoria sin verificar). Tesis sin compilar.
+
+**Piloto 40 (medido con 10 de 12 semillas; el 41 sigue corriendo):** el nivel base propio de la reproducción NO frenó los nacimientos: intervalo mediano 1.2 meses, 3,489 nacimientos, crecimiento +8 % anual; muertes de 12 a 30 años: 341 por falta de Energía, 103 por la fórmula. Causa (medida en `distribucion_D`): el agente fértil típico NO está en D = 0 sino en D ≈ −6 a −7 (piloto 33) o hasta ≈ −10 (piloto 38). Con b = 1, cada punto de D por debajo de cero multiplica los momios de reproducirse por e (2.7): con D = −7 el 25 % anual de la vara se vuelve ~70 % SEMANAL. Anclar en D = 0 funciona para la muerte (el típico casi no muere por la fórmula) pero no para la reproducción, porque ahí el típico es justo quien más se reproduce. Hallazgo lateral: no hay gestación (leído en el código). Decisión pendiente del usuario: cómo anclar la reproducción.
