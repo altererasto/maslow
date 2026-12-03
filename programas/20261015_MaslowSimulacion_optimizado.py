@@ -1144,7 +1144,10 @@ DEFAULT_PARAMS = {
     # Energía, Seguridad, Social y familiares vivos; los términos de Estima, amigos y contactos con amigos valen 0 para
     # ellos. Fundamento: el apego y el cuidado afectivo importan desde el nacimiento (Spitz 1945; Bowlby 1969), pero la
     # valoración global de uno mismo aparece en la niñez media (Harter 2012) y un bebé no puede tener amigos.
-    "FORMULA_MENORES_BASICA": True,
+    # 20261203 (madrugada, autorización nocturna del usuario para calibrar los motores): False en la línea base. Medido:
+    # con la fórmula calibrada, quitar a los menores Estima, amigos y contactos les sube la mortalidad (pilotos 33 y 34),
+    # porque esos términos protegen a los niños que sí los tienen; las rondas de calibración 42-51 se hicieron con False.
+    "FORMULA_MENORES_BASICA": False,
     # 20261201 (petición del usuario, piloto): cómo pasa D a la probabilidad de muerte.
     #   "logistica"    = P = 1/(1+e^-D), como hasta hoy (D = 0, el agente en todas sus varas, da P = 0.5).
     #   "restar_mitad" = P = max(0, 1/(1+e^-D) - 0.5): quien está en su vara o mejor no muere por la fórmula; el riesgo
@@ -1158,7 +1161,8 @@ DEFAULT_PARAMS = {
     #                    h = 1-(1-0.01)^(1/52), c = 8.55. b = MUERTE_PENDIENTE_B. La reproducción usa la misma recta con
     #                    el signo invertido (P_repro_semana = 1 - P_muerte_semana, más la corrección por dilución), salvo
     #                    que REPRO_BASE_ANUAL > 0, que le da su propio nivel base.
-    "MUERTE_PUNTO_CERO": "logistica",
+    # 20261203 (madrugada): "calibrada" es la línea base (antes "logistica"). Rondas de calibración 42-51 en el changelog.
+    "MUERTE_PUNTO_CERO": "calibrada",
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -1167,11 +1171,20 @@ DEFAULT_PARAMS = {
     # None = se deriva de REPRO_BASE_ANUAL (o simétrica). Se calibra para que la fecundidad por agente sea la mitad de la
     # tasa global de fecundidad de los cazadores-recolectores (5.7 hijos por mujer, Gurven y Kaplan 2007, p. 347): cada
     # agente se reproduce solo, así que representa a una persona, y por persona nace la mitad de hijos que por mujer.
-    "REPRO_C": None,
+    # 20261203 (madrugada): -16.0, elegido en la ronda 4 (piloto 51, 30 años): mejor ajuste conjunto (Siler, supervivencia
+    # a 15 años 0.59, crecimiento 1.2 %, intervalo 44 meses, primer hijo a los 22 años). None = derivado (como antes).
+    "REPRO_C": -16.0,
     # 20261202 (noche): gestación. Días mínimos entre dos partos del mismo agente (embarazo humano ~268-280 días;
     # Jukic et al. 2013). Mientras corre, el agente no entra al sorteo de reproducción. 0 = sin gestación (como antes).
     # No modela la concepción: el parto ocurre al ganar el sorteo, y el siguiente no puede llegar antes de este plazo.
     "GESTACION_DIAS": 273,
+    # 20261203 (madrugada): infertilidad tras el parto (amenorrea de lactancia). Días que se suman a la gestación antes
+    # de que el agente vuelva al sorteo. Marco de Bongaarts (Rodríguez, notas de Princeton, 2017): intervalo entre
+    # nacimientos = i + 7.5 (espera a la concepción) + 2 (pérdidas) + 9 (gestación) meses = i + 18.5. Con el intervalo
+    # de los cazadores-recolectores, 41.3 meses (Gurven y Kaplan 2007), i = 22.8 meses = 694 días; Konner y Worthman
+    # (1980) miden entre 10 y 18 meses de amenorrea en madres que amamantan, alargados por la espera a la concepción.
+    # La espera y las pérdidas no se suman aquí: las produce el propio sorteo semanal. 0 = sin este plazo (como antes).
+    "INFECUNDIDAD_POSPARTO_DIAS": 694,   # 20261203: línea base (22.8 meses); 0 = sin este plazo
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
     # ======================================================================
@@ -6006,7 +6019,7 @@ class TurtleAgent(Agent):
         _modo_repro = getattr(self.model, 'hazard_disparo_modo', 'directa')
         # 20261202 (noche): gestación. Quien parió hace menos de GESTACION_DIAS no entra al sorteo (no gasta números al
         # azar: con GESTACION_DIAS = 0 todo queda igual que antes).
-        _g = getattr(self.model, 'gestacion_dias', 0)
+        _g = getattr(self.model, 'gestacion_dias', 0) + getattr(self.model, 'infecundidad_posparto_dias', 0)  # 20261203
         if _g > 0 and self.last_reproduction_tick > 0 and current_tick - self.last_reproduction_tick < _g:
             return
         if _modo_repro == 'directa':
@@ -10150,6 +10163,7 @@ class MaslowModel(Model):
             self.repro_c = self.muerte_c               # simétrica: P_repro(D) = 1 - P_muerte(D)
         self._divisor_semanal = 1.0 if self.muerte_punto_cero == 'calibrada' else 52.0
         self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
+        self.infecundidad_posparto_dias = int(kwargs.get("INFECUNDIDAD_POSPARTO_DIAS", DEFAULT_PARAMS["INFECUNDIDAD_POSPARTO_DIAS"]))  # 20261203
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
         self.densidad_penaliza_satisfactores = bool(kwargs.get("DENSIDAD_PENALIZA_SATISFACTORES", DEFAULT_PARAMS["DENSIDAD_PENALIZA_SATISFACTORES"]))
         self.densidad_penalizacion_mult = float(kwargs.get("DENSIDAD_PENALIZACION_MULT", DEFAULT_PARAMS["DENSIDAD_PENALIZACION_MULT"]))
@@ -14413,6 +14427,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
+    _reg_param("INFECUNDIDAD_POSPARTO_DIAS", getattr(model, 'infecundidad_posparto_dias', 0), "Dias de infertilidad por lactancia que se suman a la gestacion antes de volver al sorteo de reproduccion")
     _reg_param("DESTINO_ANTICIPA_CELDA", getattr(model, 'destino_anticipa_celda', False), "Al elegir destino el agente anticipa la extraccion cooperativa y el hacinamiento segun cuantos agentes hay hoy en esa celda")
     _reg_param("DENSIDAD_PENALIZA_SATISFACTORES", getattr(model, 'densidad_penaliza_satisfactores', True), "La penalizacion por hacinamiento resta de Security y Social (antes se escribia en un diccionario que solo leen los reportes)")
     _reg_param("DENSIDAD_UMBRAL_DINAMICO", getattr(model, 'densidad_umbral_dinamico', True), "Umbral de hacinamiento = media + 1 desviacion estandar de la densidad local de todos los parches (en vez del fijo density_threshold)")

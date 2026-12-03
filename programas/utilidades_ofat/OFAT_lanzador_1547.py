@@ -82,7 +82,8 @@ GB_MINIMOS = 10
 ARCHIVOS_MIN = 30              # archivos esperados por corrida
 
 BASE = dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False, REGLA_PARTO="dote", VELOCIDAD_EDAD_INICIO=33.5, VELOCIDAD_PISO=0.0, VINCULO_MODO="emergente",
-            COETANEIDAD_MODO="bandas_vecinas", FACTOR_EDAD_CONSUMO=True, MUERTE_SOLO_ENERGIA=False, DENSIDAD_MODO="mismo_parche", DENSIDAD_PENALIZACION_MULT=1.0, FORMULA_MENORES_BASICA=True,  # 1 dic 2026 (decisiones del usuario): franjas vecinas + factor de edad + hacinamiento en la misma celda (regla de Sugarscape, un agente por celda, sin multiplicador 2) + menores de 12 sin Estima, amigos ni contactos en la fórmula de muerte; antes "bandas_suavizadas" sin factor (lote 21)
+            COETANEIDAD_MODO="bandas_vecinas", FACTOR_EDAD_CONSUMO=True, MUERTE_SOLO_ENERGIA=False, DENSIDAD_MODO="mismo_parche", DENSIDAD_PENALIZACION_MULT=1.0, FORMULA_MENORES_BASICA=False,  # 3 dic 2026: False (calibración de los motores, ver DEFAULT_PARAMS del simulador)
+             # 1 dic 2026 (decisiones del usuario): franjas vecinas + factor de edad + hacinamiento en la misma celda (regla de Sugarscape, un agente por celda, sin multiplicador 2) + menores de 12 sin Estima, amigos ni contactos en la fórmula de muerte; antes "bandas_suavizadas" sin factor (lote 21)
             # 26 nov 2026 (decisión del usuario): consumo diario 0.18, calibrado con unos 60 días de supervivencia sin
             # alimento; Seguridad, Social y Estima bajan en la proporción de la pirámide 5:4:3:2 respecto de ese valor
             # ("En esa misma proporción debe disminuir por metabolismo los niveles de los satisfactores respecto del valor

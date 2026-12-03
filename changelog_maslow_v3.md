@@ -2513,3 +2513,65 @@ Lectura:
 Lectura: el contrafactual estático se equivocó (como se advirtió): bajar la pendiente aumentó el hambre de 12 a 45 años y empeoró el ajuste. Se queda b = 1 y el nivel base de 1 % de Gurven y Kaplan: así la fórmula de muerte no tiene parámetros calibrados (b = 1 es el peso que ya tenían todos los términos y c sale de un dato publicado), y solo REPRO_C se calibra. REPRO_C siguiente = −14.4 + ln(2.85/3.45) = −14.6.
 
 **Ronda 3 (piloto 49):** la configuración elegida a 30 años (10,950 días, 8 semillas), para medir la mortalidad de los adultos NACIDOS en la simulación, que en 10 años no existen.
+
+**Ronda 3, resultados medidos (piloto 49, 8 semillas, 30 años, desde el día 365; carpeta `_validacion_ronda3`):**
+
+| Medida | 49 | Referencia |
+|---|---|---|
+| Fecundidad total por agente | 13.9 | 2.85 |
+| Intervalo entre nacimientos, mediana (meses) | 12.7 | 41.3 por mujer |
+| Crecimiento anual | +2.4 % | ~1 % |
+| Población final media (CV entre semillas) | 190 (0.08) | |
+| Supervivencia a 15 años | 0.17 | 0.55-0.60 |
+| Muerte anual 5-12, solo nacidos | 21.6 % (casi todo hambre) | 1.3 % |
+| Muerte anual 12-18 / 18-30, solo nacidos | 1.0 / 3.2 % (496 y 187 años-agente) | 1.3 / 1.4 % |
+| Puntaje contra Siler (todos / solo nacidos) | 1.35 / 1.37 | 0 |
+
+Deriva medida año por año (nuevo `validacion_deriva_anual.csv`, función `vd_deriva_anual` del Analytics):
+
+| Año | Población | Prob. SEMANAL de reproducirse (fértiles) | Nacimientos por agente fértil y año | Seguridad media | Social media |
+|---|---|---|---|---|---|
+| 5 | 85 | 0.001 | 0.02 | 12.9 | 227 |
+| 10 | 70 | 0.017 | 0.15 | 13.4 | 400 |
+| 15 | 100 | 0.040 | 0.30 | 13.6 | 480 |
+| 20 | 165 | 0.242 | 0.68 | 7.6 | 626 |
+| 25 | 195 | 0.458 | 0.62 | 2.0 | 694 |
+
+Lectura:
+- REPRO_C calibrado en 10 años NO sirve a 30: la probabilidad de reproducirse sube sola con los años (de 0.1 % a 55 % semanal). El motor no es estacionario.
+- Leído en el código: con la vara "más cómoda" (la menor de tres referencias: semilla, población actual, cohorte anterior), los satisfactores que se acumulan (Social pasa de 23 a 800) se comparan contra la semilla del día 0, y los que se desploman (Seguridad baja a 0.85) se comparan contra una población actual igual de pobre. Las dos cosas suben D con el tiempo. Deducido: es la privación relativa del diseño (coetaneidad), no un error de programación.
+- Con la reproducción al tope biológico (un parto cada 12.7 meses, solo limitado por la gestación), la población crece hasta que el hambre de los niños la frena (21.6 % anual a los 5-12). Es regulación malthusiana por hambre infantil, no el patrón de los cazadores-recolectores.
+- El freno biológico que falta es la infertilidad de la lactancia. Verificado en las fuentes: marco de Bongaarts (Rodríguez, notas de demografía de Princeton, 2017): intervalo entre nacimientos = i + 7.5 (espera a la concepción) + 2 (pérdidas) + 9 (gestación) meses, con i (infecundidad posparto) entre 1.5 meses y dos años según la lactancia; Konner y Worthman (1980, Science 207): amenorrea de 10 a 18 meses en madres que amamantan, destete !Kung hacia los 3.5 años, intervalos de más de 3 años donde se desteta tarde. Con 41.3 meses (Gurven y Kaplan 2007): i = 41.3 − 18.5 = 22.8 meses = 694 días.
+
+**20261203 (madrugada) — nuevo parámetro INFECUNDIDAD_POSPARTO_DIAS** (simulador): días que se suman a GESTACION_DIAS antes de que el agente vuelva al sorteo de reproducción. Por omisión 0 mientras se prueba (con 0 todo queda igual que antes). La espera a la concepción y las pérdidas no se suman: las produce el sorteo semanal.
+
+**Ronda 4 (pilotos 50-51, 4 semillas cada uno, 30 años):** configuración de la ronda 3 + INFECUNDIDAD_POSPARTO_DIAS = 694. 50: REPRO_C = −14.6; 51: REPRO_C = −16.0.
+
+**Ronda 4, resultados medidos (4 semillas por piloto, 30 años, desde el día 365; carpeta `_validacion_ronda4`):**
+
+| Medida | 49 (sin infertilidad, −14.6) | 50 (694 días, −14.6) | 51 (694 días, −16.0) | Referencia |
+|---|---|---|---|---|
+| Puntaje contra Siler (todos / solo nacidos) | 1.35 / 1.37 | 1.24 / 1.23 | 0.97 / 1.00 | 0 |
+| Supervivencia a 15 años | 0.17 | 0.40 | 0.59 | 0.55-0.60 |
+| Muerte anual 5-12 / 18-30 | 16.8 / 5.3 % | 7.9 / 4.8 % | 4.4 / 3.8 % | 1.3 / 1.4 % |
+| Fecundidad total por agente | 13.9 | 7.1 | 4.24 | 2.85 |
+| Intervalo entre nacimientos, mediana (meses) | 12.7 | 38.2 | 44.1 | 41.3 por mujer |
+| Edad media al primer hijo | 16.7 | 16.4 | 22.1 | 19.7 |
+| Crecimiento anual | +2.4 % | +1.6 % | +1.2 % | ~1 % |
+| Población final (CV) | 190 (0.08) | 147 (0.09) | 132 (0.07) | |
+| Nacimientos en los primeros 10 años, por semilla | 16 | 13 | 4 | |
+
+Lectura:
+- 51 es el mejor ajuste conjunto. La infertilidad de la lactancia (valor de la literatura, no ajustado) acercó a la vez intervalo, primer hijo, supervivencia a 15 años y crecimiento, que no se usaron para calibrar.
+- La fecundidad total (4.24) sigue arriba de 2.85, pero esa cifra suma tasas por edad como si todos vivieran hasta los 55, y los adultos del modelo mueren 2-3 veces más que en Siler; el crecimiento (1.2 %) es la medida más fiel del balance. No se baja más REPRO_C.
+- La deriva persiste (probabilidad semanal de reproducirse 0.2 % en el año 10, 13-22 % en los años 20-25), pero frenada: el tope biológico de un parto cada ~32 meses impide la explosión.
+- En 10 años casi no hay nacimientos (4 por semilla): las corridas oficiales de 10 años miden sobre todo el arranque de los fundadores. La población al día 3,650 es casi igual en todas las configuraciones (72-78).
+
+**20261203 (madrugada) — valores por omisión cambiados (simulador y lanzador OFAT), con la autorización nocturna del usuario:**
+- `MUERTE_PUNTO_CERO`: "logistica" → "calibrada" (b = 1, MUERTE_BASE_ANUAL = 0.01, ya eran los valores por omisión).
+- `REPRO_C`: None → −16.0.
+- `INFECUNDIDAD_POSPARTO_DIAS`: 0 → 694 (nuevo). `GESTACION_DIAS` = 273 ya estaba.
+- `FORMULA_MENORES_BASICA`: True → False, en el simulador y en `BASE` del lanzador OFAT. Motivo medido: con la fórmula calibrada, quitar Estima, amigos y contactos a los menores les subía la mortalidad (pilotos 33 y 34); las rondas 42-51 se hicieron con False. El usuario había aprobado True el 1 dic: queda a su revisión.
+- Prueba de identidad (730 días, semilla 1011201): código anterior contra nuevo con INFECUNDIDAD = 0 → 32 de 33 archivos idénticos (solo cambia parametros_simulacion, que ahora registra el parámetro nuevo); configuración del piloto 51 explícita contra los nuevos valores por omisión sin nada extra → 33 de 33 idénticos.
+- Tesis: párrafo del motor calibrado con la infertilidad posterior al parto, el párrafo de menores de 12 actualizado, tabla nueva `tab:rondas_calibracion` en el tablero de validación; 13 filas de `tab:referencias_validacion` terminaban con una sola barra y se corrigieron. Compila: 179 páginas.
+- Bibliografía: KonnerWorthman1980 (verificado en el PDF), Rodriguez2017 (verificado), Bongaarts1978 (datos de memoria, sin verificar).
