@@ -2472,3 +2472,28 @@ Lectura: en 38 la fórmula sola queda del mismo orden que Siler (2.4 % contra 1.
 **Aclaración del usuario (textual), 2 dic 2026, noche:** "Creo que no me expliqué adecuadamente. Usa esto para optimizar el modelo en general: 1. Revisa toda la información disponible y modifica todo lo que necesites tocar, incluyendo los valores por omisión que usan las corridas oficiales. TODO LO QUE NECESITES REVISAR Y TODO LO QUE NECESITES TOCAR. 2. Considera la respuesta 1 y \" Tienes autorizado haber todo aquello que simultáneamente cumpla las siguientes condiciones: a) lo que consideres necesario, b) que esté justificado en referencias serias, c) que sean congruente con el modelo, d) que sea congruente con los criterios aplicados hasta ahora. Lo anterior para alcanzar el objetivo de que los motores de probabilidad den resultados razonables congrventes con el modelo programado.\" 3. (igual que 2)"
 
 Interpretación: el alcance no se limita a los motores de probabilidad (intercepto, pendiente, vara, gestación). Incluye cualquier regla del modelo (energía, dote, Seguridad, tecnología, valores por omisión) cuyo cambio cumpla las cuatro condiciones y ayude a que los motores den resultados razonables.
+
+**Ronda 1, resultados medidos (8 semillas, desde el día 365; muerte b = 1, 1 % anual en D = 0):**
+
+| Medida | 42 (REPRO_C = −9) | 43 (−12) | 44 (−15) | Referencia |
+|---|---|---|---|---|
+| Fecundidad total por agente | 26.3 | 17.8 | 1.8 | 2.85 |
+| Intervalo entre nacimientos, mediana (meses) | 10.6 | 12.0 | 20.5 | ~83 por agente |
+| Edad media al primer hijo | 14.1 | 13.8 | 13.5 | 19.7 |
+| Crecimiento anual | +11.7 % | +5.5 % | −3.3 % | ~1 % |
+| Población final media | 257 | 156 | 70 | |
+| Supervivencia a 15 años | 0.26 | 0.51 | 0.65 | 0.55-0.60 |
+| Muerte anual 0-1 (todas / fórmula) | 6.6 / 6.6 % | 4.5 / 4.5 % | 10.5 / 10.5 % | 23 % |
+| Muerte anual 5-12 | 11.3 % | 3.4 % | 1.4 % | 1.3 % |
+| Muerte anual 12-18 (todas / fórmula) | 9.7 / 7.3 % | 11.3 / 8.8 % | 6.3 / 4.9 % | 1.3 % |
+| Muerte anual 18-30 (todas / fórmula) | 7.4 / 4.1 % | 9.7 / 6.1 % | 6.2 / 5.7 % | 1.4 % |
+| Puntaje contra Siler | 1.47 | 1.69 | 1.31 | 0 |
+
+Lectura:
+- Con la reproducción cerca de la meta (44), el hambre de los niños desaparece (5-12 años: 1.4 %, igual que Siler) y la supervivencia a 15 años queda en el rango humano. Confirma que la sobrepoblación por reproducción desbocada causaba el hambre.
+- Medido: en corridas de 10 años con fundadores de 12 años, TODAS las muertes de 12 a 30 años son de fundadores (ningún nacido llega a 12). Esa franja mide un artefacto de arranque (fundadores sin familia), no a los adultos nacidos en la simulación. La validación adulta requiere corridas más largas.
+- Los de 12-30 que mueren por la fórmula tienen la Seguridad Y el Social en el piso (mediana de ambos términos −6.91, piloto 44). El piso ε = 10⁻³ (parámetro escondido) domina la mortalidad adulta.
+- Muertes infantiles por debajo de Siler (5-10 % contra 23 %): entre los cazadores-recolectores la mayoría de esas muertes son por enfermedad, que el modelo no tiene.
+- Edad al primer hijo 13.5-14 contra 19.7: el modelo permite reproducirse desde los 12 años; no hay subfecundidad adolescente.
+
+**Ronda 2 (pilotos 45-48):** REPRO_C recalculado por contrafactual estático para cada pendiente (misma fecundidad que 44 × 2.85/1.81). (b, nivel base, REPRO_C): 45 = (1, 1 %, −14.4); 46 = (0.5, 4 %, −9.5); 47 = (0.6, 4 %, −10.4); 48 = (0.75, 2 %, −11.8). Elegidas con el contrafactual de la muerte sobre el piloto 44 (mejor puntaje con b = 0.5 y 4 %).
