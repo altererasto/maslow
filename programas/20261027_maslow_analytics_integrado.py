@@ -6327,6 +6327,66 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     return dm, dr
 
 
+def vd_calibrar_motores(carpeta, salida, desde_dia=365, bs=(0.5, 0.75, 1.0, 1.5, 2.0),
+                        bases=(0.0025, 0.005, 0.01, 0.02, 0.04), anios_min=20):
+    """20261202 (noche, autorización del usuario para calibrar los motores de probabilidad). Con un piloto ya corrido en
+    el modo "calibrada" (logit P_semana = b*D - c):
+    1. MUERTE (contrafactual estático): con el reparto de D de todas las evaluaciones semanales (distribucion_D) y las
+       muertes medidas por otras causas (falta de Energía), calcula la probabilidad anual de morir por franja, con todas
+       las causas, para cada combinación de pendiente b y nivel base (probabilidad anual en D = 0, que define c), y su
+       puntaje contra Siler. Supone que los agentes no cambian de D al cambiar la regla, así que solo orienta el
+       siguiente piloto. Un solo c y una sola b para todas las edades: la forma por edad tiene que salir del modelo.
+    2. REPRODUCCIÓN (calibración iterativa): c_repro_nuevo = c_repro + ln(meta / medido), con la fecundidad total por
+       agente (meta 2.85 = 5.7 / 2, Gurven y Kaplan 2007). Es la corrección de los momios para probabilidades chicas."""
+    os.makedirs(salida, exist_ok=True)
+    dm, dr = vd_validacion_demografica({'piloto': carpeta}, salida, desde_dia=desde_dia, anios_min=anios_min)
+    dm = dm.set_index('franja')
+    d = pd.concat(pd.read_csv(x) for x in glob.glob(os.path.join(carpeta, '*', 'distribucion_D_S*.csv')))
+    d = d[d['Tick'] >= desde_dia].groupby(['Franja', 'D_desde'])['N_eval'].sum().reset_index()
+    d['D'] = d['D_desde'] + 0.125
+    ref = {fr: vd_siler_prob_anual(VD_BORDES[i], VD_BORDES[i + 1]) for i, fr in enumerate(VD_FRANJAS)}
+    filas = []
+    for b in bs:
+        for base in bases:
+            h = 1 - (1 - base) ** (1 / 52); c = np.log((1 - h) / h)
+            fila = dict(b=b, base_anual=base, c=c)
+            logs = []
+            for fr, g in d.groupby('Franja'):
+                if fr not in dm.index or dm.loc[fr, 'anios_agente'] < anios_min:
+                    continue
+                x = b * g['D'].values - c
+                p = 1 / (1 + np.exp(-np.clip(x, -700, 700)))
+                n = g['N_eval'].sum()
+                q_sem = float((np.log1p(-np.minimum(p, 1 - 1e-12)) * g['N_eval'].values).sum() / n)   # log de sobrevivir una semana, promedio
+                tasa_f = -q_sem * 52
+                tasa_o = -np.log(1 - dm.loc[fr, 'prob_anual_otras']) if dm.loc[fr, 'prob_anual_otras'] < 1 else np.inf
+                q = 1 - np.exp(-(tasa_f + tasa_o))
+                fila[f'q_{fr}'] = q
+                if q > 0:
+                    logs.append(np.log(q / ref[fr]))
+            fila['puntaje_siler'] = float(np.sqrt(np.mean(np.square(logs)))) if logs else np.nan
+            filas.append(fila)
+    t = pd.DataFrame(filas).sort_values('puntaje_siler')
+    t.to_csv(os.path.join(salida, 'calibracion_muerte_contrafactual.csv'), index=False, encoding='utf-8-sig')
+    print('\nMuerte, contrafactual estático (todas las causas; la falta de Energía se deja como se midió):')
+    print(t.head(10).round(4).to_string(index=False))
+    # reproducción
+    par = None
+    for pj in glob.glob(os.path.join(carpeta, '*', 'parametros_simulacion_S*.csv')):
+        for linea in open(pj, encoding='utf-8'):
+            partes = linea.split(',', 3)   # la descripción puede traer comas
+            if len(partes) >= 3 and partes[1] == 'REPRO_C':
+                par = float(partes[2]); break
+        if par is not None:
+            break
+    r = dr.iloc[0]
+    if par is not None and r.get('fecundidad_total_por_agente', 0) > 0:
+        nuevo = par + np.log(VD_GURVEN2007['tfr_agente'] / r['fecundidad_total_por_agente'])
+        print(f"\nReproducción: REPRO_C = {par:.3f}, fecundidad total por agente medida = {r['fecundidad_total_por_agente']:.3f}, "
+              f"meta = {VD_GURVEN2007['tfr_agente']}; siguiente REPRO_C sugerido = {nuevo:.3f}")
+    return t
+
+
 def main_ofat(raiz, parcial=False, sin_analizador=False):
     """Posproceso completo de un lote OFAT bajo `raiz`: verificación de integridad (usa
     OFAT_lanzador_1547.py --verificar), consolidación, reproducibilidad, diagnóstico ligero por
@@ -6801,6 +6861,8 @@ if __name__ == "__main__":
                         help='Gini y CV del factor y del nivel tecnológico por año (pares nombre=carpeta); requiere --salida')
     parser.add_argument('--comparar-hacinamiento', nargs='+', default=None, dest='comparar_hacinamiento', metavar='NOMBRE=CARPETA',
                         help='Pilotos 26-28: compara pilotos de hacinamiento (pares nombre=carpeta); requiere --salida')
+    parser.add_argument('--calibrar-motores', default=None, dest='calibrar_motores', metavar='CARPETA',
+                        help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
                         help='Tablero de validación demográfica (Siler de Gurven y Kaplan 2007, fecundidad de Kaplan et al. 2000, crecimiento, '
                              'robustez entre semillas); pares nombre=carpeta; requiere --salida')
@@ -6859,6 +6921,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.comparar_hacinamiento:
         hc_comparar_hacinamiento(dict(x.split('=', 1) for x in args.comparar_hacinamiento), salida=args.salida)
+        sys.exit(0)
+    if getattr(args, 'calibrar_motores', None):
+        vd_calibrar_motores(args.calibrar_motores, salida=args.salida)
         sys.exit(0)
     if args.validacion_demografica:
         vd_validacion_demografica(dict(x.split('=', 1) for x in args.validacion_demografica), salida=args.salida)

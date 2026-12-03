@@ -1399,19 +1399,54 @@ La Tabla~\ref{tab:causa_muerte} resume una prueba de la línea base del 1 de dic
 \label{tab:causa_muerte}
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Causa principal} & \textbf{0--1} & \textbf{1--5} & \textbf{5--12} & \textbf{12--18} & \textbf{18--30} \
+\textbf{Causa principal} & \textbf{0--1} & \textbf{1--5} & \textbf{5--12} & \textbf{12--18} & \textbf{18--30} \\
 \midrule
-Falta de Energía & 0 & 2 & 11 & 34 & 39 \
-Fórmula con un satisfactor en cero & 5 & 19 & 40 & 36 & 32 \
-Fórmula, nada en cero: pocos contactos con amigos & 82 & 21 & 14 & 6 & 4 \
-Fórmula, nada en cero: otro término & 13 & 58 & 35 & 25 & 25 \
+Falta de Energía & 0 & 2 & 11 & 34 & 39 \\
+Fórmula con un satisfactor en cero & 5 & 19 & 40 & 36 & 32 \\
+Fórmula, nada en cero: pocos contactos con amigos & 82 & 21 & 14 & 6 & 4 \\
+Fórmula, nada en cero: otro término & 13 & 58 & 35 & 25 & 25 \\
 \midrule
-Muertes por año-agente (todas las causas) & 0.35 & 0.07 & 0.11 & 0.27 & 0.25 \
+Muertes por año-agente (todas las causas) & 0.35 & 0.07 & 0.11 & 0.27 & 0.25 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Tres resultados. Primero, de 12 a 30 años la causa más frecuente es la falta de Energía (34 y 39\,\%), seguida de la fórmula con la Seguridad o el Social en cero. Segundo, de 5 a 12 años domina la fórmula con un satisfactor en cero, casi siempre la Seguridad. Tercero, el 82\,\% de las muertes antes del año son de bebés sin ningún satisfactor en cero, cuyo término más negativo es el de \emph{contactos con amigos}. Un bebé no puede tener contactos con amigos, y como su franja de edad tiene pocos agentes se completa con niños mayores que sí los tienen (\texttt{bandas\_vecinas}), de modo que su razón es casi siempre desfavorable. Es un efecto de la fórmula y no de la conducta, y queda como problema abierto. En todas las franjas, las tasas siguen muy por encima de la referencia humana (Sección~\ref{sec:referencia_mortalidad_menores}), en buena parte porque quien está igual a su mediana de referencia tiene $D = 0$ y $P = 0.5$, alrededor de 39\,\% de muerte al año.
+
+\subsection{Tablero de validación contra cazadores-recolectores}
+\label{sec:tablero_validacion}
+
+Desde el 2 de diciembre de 2026 el Analytics incluye un tablero de validación demográfica (\texttt{--validacion-demografica}) que compara cada configuración del simulador con poblaciones humanas que viven de cazar, pescar y recolectar, sin agricultura ni ganado. Estos grupos, que la antropología llama forrajeros o cazadores-recolectores, no comparten con el modelo el aislamiento absoluto, pero sí la escala pequeña, la dependencia directa del entorno y la ausencia de medicina moderna, y son la referencia humana más cercana con datos demográficos de buena calidad \cite{Gurven2007, Kaplan2000}. El tablero no sustituye al criterio de coherencia de orden de magnitud de la sección anterior, lo vuelve cuantitativo.
+
+Las referencias se resumen en la Tabla~\ref{tab:referencias_validacion}. La curva de mortalidad por edad es el modelo de Siler ajustado por Gurven y Kaplan al promedio de cinco grupos (Hadza, Ache, Hiwi, !Kung y Agta). La fecundidad, el intervalo entre nacimientos y las edades al primer y al último hijo vienen de Kaplan, Hill, Lancaster y Hurtado, y el crecimiento observado y la tasa global de fecundidad, de Gurven y Kaplan. Todas las técnicas se explican en el Apéndice~\ref{ap:tecnicas}.
+
+\begin{table}[htbp]
+\centering
+\caption{Referencias humanas del tablero de validación demográfica (promedio de cazadores-recolectores).}
+\label{tab:referencias_validacion}
+\begin{tabular}{p{6.2cm}p{2.6cm}p{4.2cm}}
+\toprule
+\textbf{Indicador} & \textbf{Valor} & \textbf{Fuente} \
+\midrule
+Probabilidad anual de morir, 0--1 años & 23\,\% & Siler, \cite[Tabla~2, p.~327]{Gurven2007} \
+Probabilidad anual de morir, 1--5 años & 4.2\,\% & ídem \
+Probabilidad anual de morir, 5--18 años & 1.3\,\% & ídem \
+Probabilidad anual de morir, 18--30 años & 1.4\,\% & ídem \
+Probabilidad anual de morir, 30--45 años & 1.7\,\% & ídem \
+Supervivencia hasta los 15 años & 0.55--0.60 & \cite[p.~347]{Gurven2007}, \cite[Tabla~1, p.~158]{Kaplan2000} \
+Tasa global de fecundidad (hijos por mujer) & 5.7 & \cite[p.~347]{Gurven2007} \
+Fecundidad total por agente (la mitad) & 2.85 & derivada \
+Intervalo entre nacimientos (meses, por mujer) & 41.3 & \cite[Tabla~1, p.~158]{Kaplan2000} \
+Edad media al primer hijo (años) & 19.7 & ídem \
+Edad media al último hijo (años) & 39.0 & ídem \
+Crecimiento anual de la población & cerca de 1\,\% & \cite[p.~347]{Gurven2007} \
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dos precisiones de método. Primera, en el modelo cada agente se reproduce solo y representa a una persona, no a una mujer, de modo que por agente nacen la mitad de los hijos que por mujer. Por eso la meta de fecundidad del agente es de 2.85 hijos y no de 5.7, y el intervalo de 41.3~meses, medido entre los partos de una mujer, equivale por agente a unos 83~meses. Segunda, un patrón que se usa para calibrar deja de servir como prueba de validez \cite{Grimm2005}. La fórmula de muerte tiene un solo intercepto y una sola pendiente para todas las edades, de modo que la forma de la curva por edad tiene que salir del modelo y su comparación con Siler sigue siendo una prueba. La fecundidad total por agente se usa para calibrar el intercepto de la reproducción, por lo que deja de ser validación. Quedan como validación independiente la edad al primer hijo, el crecimiento de la población, la supervivencia a los 15 años y la variación entre semillas.
+
+El tablero reporta, para cada configuración y desde el día 365 (el primer año se excluye porque todos los fundadores empiezan con casi los mismos satisfactores), la probabilidad anual de morir por franja de edad con todas las causas y separada en la fórmula y la falta de Energía, un puntaje de ajuste a Siler (la raíz del promedio de los cuadrados de $\ln(q_{\text{modelo}}/q_{\text{referencia}})$, que vale 0.69 cuando el modelo da en promedio el doble o la mitad), la supervivencia a los 15 años, la fecundidad total por agente, el intervalo entre nacimientos de un mismo agente, la edad al primer hijo, el crecimiento anual y el coeficiente de variación de la población final entre semillas. También reporta la mediana de cada término de la fórmula entre quienes murieron en el sorteo, para saber qué factor pesó más en esas muertes. Las causas de muerte no se comparan con las de los cazadores-recolectores, porque entre ellos las enfermedades causan más de la mitad de las muertes en todos los grupos salvo los Ache antes del contacto \cite{Gurven2007} y el modelo no tiene enfermedades.
 
 \section{Dilema Epistemológico en Modelos Adaptativos Endógenos}
 \label{sec:dilema_epistemologico}
@@ -1961,73 +1996,277 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 \chapter{Glosario de Técnicas Analíticas}
 \label{ap:tecnicas}
 
-Este apéndice describe brevemente cada técnica analítica utilizada en la tesis, orientado a lectores de disciplinas distintas a la estadística o la dinámica de sistemas.
+Este apéndice está pensado como guía de estudio. Cada técnica se presenta en el mismo orden: qué es, cómo se calcula (con cada símbolo explicado), un ejemplo con números, para qué se usa en esta tesis y por dónde empezar a estudiarla. Los ejemplos usan, cuando es posible, valores del propio simulador, de modo que el lector pueda reconocerlos al leer los resultados.
 
-\section*{Índice de Gini}
-Mide la desigualdad en la distribución de un recurso entre los miembros de una población \cite{WikiGini}. Varía de 0 (todos tienen exactamente lo mismo) a 1 (una sola persona tiene todo). Se calcula como el área entre la curva de Lorenz (distribución acumulada real) y la línea de perfecta igualdad. En este trabajo se aplica a los recursos materiales (energía + seguridad) de los agentes y, junto con el coeficiente de variación, al factor y al nivel tecnológico de los agentes vivos, año por año.
+% --------------------------------------------------------------------
+\section*{Probabilidad, momios y logaritmo de los momios}
+\textbf{Qué es.} La probabilidad $P$ de un evento es un número entre 0 y 1. Los momios (\textit{odds}) son la razón entre la probabilidad de que ocurra y la de que no ocurra, $P/(1-P)$, y van de 0 a infinito. El logaritmo de los momios, llamado \textit{logit}, va de menos infinito a más infinito, por lo que puede sumarse y restarse sin salirse de rango \cite{Hosmer2013}.
 
-\section*{Coeficiente de Variación (CV)}
-Mide la dispersión relativa de una variable: es la desviación estándar dividida entre la media, expresada como proporción o porcentaje \cite{WikiCV}. Permite comparar la variabilidad entre variables con distintas unidades o escalas. En este trabajo se usa para medir la desigualdad relacional (variabilidad de vínculos sociales y autoestima) y la estabilidad de los roles a lo largo del tiempo.
+\textbf{Cómo se calcula.} $\operatorname{logit}(P) = \ln\!\left(\frac{P}{1-P}\right)$, y de regreso $P = \frac{1}{1+e^{-x}}$, que es la curva logística. Cuando $x = 0$ la probabilidad vale 0.5, porque los dos momios son iguales.
 
-\section*{Correlación de Pearson ($r$)}
-Mide el grado de asociación lineal entre dos variables continuas \cite{WikiPearson}. Varía de $-1$ (relación inversa perfecta) a $+1$ (relación directa perfecta), con $0$ indicando ausencia de relación lineal. Asume que ambas variables siguen distribuciones aproximadamente normales. Se usa aquí para la relación entre recursos no-renovables y población (PI~15), y entre Gini material y CV relacional (PI~19).
+\textbf{Ejemplo.} Si $P = 0.2$, los momios son $0.2/0.8 = 0.25$ (uno a cuatro) y el logit es $\ln 0.25 = -1.39$. Sumar 1 al logit multiplica los momios por $e \approx 2.72$: el logit pasa a $-0.39$ y la probabilidad a 0.40.
 
-\section*{Correlación de Spearman ($\rho$)}
-Versión no paramétrica de la correlación de Pearson: en lugar de los valores originales, opera sobre los rangos (posición en el ordenamiento) \cite{WikiSpearman}. No asume distribución normal, por lo que es más robusta cuando los datos son asimétricos o contienen valores extremos. Se usa para relaciones entre variables emergentes del modelo (reproducción joven y longevidad, amistades y longevidad) donde no puede garantizarse la normalidad.
+\textbf{En esta tesis.} La fórmula de muerte y la de reproducción producen un logit (la suma de los logaritmos de las razones) que la curva logística convierte en probabilidad. Por eso cada unidad de $D$ multiplica los momios de morir por 2.72 cuando la pendiente vale 1.
 
-\section*{Prueba U de Mann-Whitney}
-Prueba no paramétrica para comparar dos grupos independientes \cite{WikiMannWhitney}. Evalúa si los valores de un grupo tienden a ser mayores que los del otro sin asumir distribución normal. Equivale a preguntar: si se escoge un elemento al azar de cada grupo, ¿con qué frecuencia el del grupo~A supera al del grupo~B? Se usa en la comparación formal entre escenarios (Nivel~A del diseño OFAT).
+\textbf{Para estudiar.} Hosmer, Lemeshow y Sturdivant \cite{Hosmer2013}, capítulo 1.
 
-\section*{Índice de Shannon ($H$)}
-Mide la diversidad o entropía de una distribución categórica: $H = -\sum p_k \log p_k$, donde $p_k$ es la proporción de la categoría $k$ \cite{WikiShannon}. Vale 0 cuando todos los individuos pertenecen a la misma categoría, y alcanza su máximo $\log(K)$ cuando las $K$ categorías están perfectamente equipartidas. En este trabajo se aplica a los cuatro roles de los agentes para cuantificar la diversidad funcional de la población.
-
-\section*{Transformada Rápida de Fourier (FFT)}
-Algoritmo que descompone una serie temporal en sus frecuencias componentes, identificando si la señal contiene oscilaciones periódicas y a qué período \cite{WikiFFT}. Análogo a separar un sonido complejo en sus notas individuales. En este trabajo se aplica a la serie temporal de población para detectar ciclos tipo Lotka-Volterra (PI~22), si la duración de la simulación es suficiente (mínimo 5\,000~ticks).
-
-\section*{Autocorrelación}
-Mide la correlación de una serie temporal consigo misma con un retardo $k$: qué tan parecido es el valor en el tick $t$ al valor en el tick $t-k$ \cite{WikiAutocorrelation}. Si la autocorrelación presenta picos regulares en ciertos retardos, indica periodicidad. Es el paso previo a la FFT en el análisis de PI~22.
-
-\section*{Modelo de Gompertz}
-Ecuación que describe la mortalidad humana como función exponencial del envejecimiento: $\mu(a) = K_0 e^{da}$ \cite{WikiGompertz, Gompertz1825}, donde $\mu(a)$ es la tasa de mortalidad a la edad $a$, $K_0$ es la tasa basal y $d$ es la velocidad de envejecimiento. Introduce la idea de que el riesgo de morir se multiplica con la edad. En este trabajo se usa para ajustar la distribución de edades de muerte observada en las simulaciones.
-
-\section*{Hazard Acumulado}
-En modelos de supervivencia, el \textit{hazard} es la intensidad con que un evento (muerte, reproducción) ocurre en el siguiente instante, dado que no ha ocurrido aún \cite{WikiHazard}. Es una tasa por unidad de tiempo y no una probabilidad, pues solo se vuelve probabilidad al referirla a un intervalo (ver la conversión entre tasa y probabilidad). El hazard acumulado suma estas probabilidades en el tiempo. Cuando alcanza 1.0 el evento ocurre. El simulador ofrece esta variante (modo \texttt{acumulado}), pero las 2\,087~corridas del lote definitivo usan el modo \texttt{directa} (Sección~\ref{sec:ciclo_diario}): la probabilidad semanal se sortea de forma independiente en cada período de 7~ticks, sin acumularse de una semana a la siguiente.
-
+% --------------------------------------------------------------------
 \section*{Riesgo en tiempo discreto (regresión logística por periodo)}
-Cuando un evento (morir, reproducirse) solo puede ocurrir en momentos fijos, como el sorteo semanal del simulador, la probabilidad de que ocurra en un periodo, dado que no ha ocurrido antes, se modela con una regresión logística \cite{Allison1982, SingerWillett2003, Hosmer2013}. Su forma es $\ln\!\left(\frac{P}{1-P}\right) = \alpha + \beta_1 X_1 + \beta_2 X_2 + \dots$, donde $P$ es la probabilidad del evento en el periodo, las $X$ son las características del individuo, cada $\beta$ dice cuánto pesa cada característica y $\alpha$, el intercepto, es el logaritmo de los momios de quien tiene todas las $X$ en cero. Del lado izquierdo la relación es una recta. Del lado de la probabilidad es una curva en forma de S. En este trabajo la probabilidad es semanal porque el sorteo es semanal, las $X$ son los logaritmos de las razones de la fórmula de muerte, todas con la misma pendiente $b$, y el intercepto ($-c$) se fija con un dato humano, la mortalidad anual de un adulto cazador-recolector, para que el agente que está justo en todas sus varas no tenga una probabilidad de 0.5.
+\textbf{Qué es.} Cuando un evento (morir, reproducirse) solo puede ocurrir en momentos fijos, como el sorteo semanal del simulador, se modela la probabilidad de que ocurra en cada periodo, dado que no ha ocurrido antes. Esa probabilidad condicional se llama riesgo en tiempo discreto, y la forma estándar de relacionarla con las características del individuo es una regresión logística aplicada periodo por periodo \cite{Allison1982, SingerWillett2003}.
 
+\textbf{Cómo se calcula.} $\ln\!\left(\frac{P_t}{1-P_t}\right) = \alpha + \beta_1 X_1 + \beta_2 X_2 + \dots$, donde $P_t$ es la probabilidad del evento en el periodo $t$, las $X$ son las características del individuo en ese periodo, cada $\beta$ dice cuánto cambia el logit por cada unidad de su característica y $\alpha$, el intercepto, es el logit de quien tiene todas las $X$ en cero. Del lado del logit la relación es una recta. Del lado de la probabilidad es una curva en forma de S.
+
+\textbf{Ejemplo.} En el modo calibrado del simulador, $\operatorname{logit}(P_{\text{semana}}) = b\,D - c$, con $b = 1$ y $c = 8.55$. Un agente con $D = 0$ (justo en todas sus varas) tiene $P_{\text{semana}} = 0.000193$, es decir, 1\,\% al año. Con $D = 2$ la probabilidad semanal sube a 0.0014 (7\,\% al año), con $D = 4$ a 0.010 (42\,\% al año) y con $D = 6.9$, que es lo que suma un satisfactor en cero, a 0.16 por semana, con lo que casi seguramente muere en el año. Con $D = -6$, valor típico de un agente bien abastecido, la probabilidad anual es de 0.0025\,\%.
+
+\textbf{En esta tesis.} La probabilidad es semanal porque el sorteo es semanal, no porque se divida entre 52. Las $X$ son los logaritmos de las razones de la fórmula de muerte, todos con la misma pendiente $b$. El intercepto $-c$ se fija con un dato humano, la mortalidad anual de un adulto cazador-recolector (cerca de 1\,\%, \cite{Gurven2007}), para que el agente que está justo en todas sus varas no tenga una probabilidad de 0.5. La reproducción usa la misma recta con el signo invertido y su propio intercepto.
+
+\textbf{Para estudiar.} Singer y Willett \cite{SingerWillett2003}, capítulos 10 a 12, y el artículo de Allison \cite{Allison1982}.
+
+% --------------------------------------------------------------------
+\section*{Hazard (tasa de riesgo) y hazard acumulado}
+\textbf{Qué es.} En análisis de supervivencia el \textit{hazard} es la intensidad con que ocurre un evento en el siguiente instante entre quienes aún no lo han tenido \cite{WikiHazard}. Es una tasa por unidad de tiempo y no una probabilidad: solo se vuelve probabilidad al referirla a un intervalo. El hazard acumulado es la suma (la integral) de esa tasa en el tiempo.
+
+\textbf{Cómo se calcula.} Si la tasa es $h(t)$, el hazard acumulado hasta $t$ es $H(t) = \int_0^t h(u)\,du$ y la probabilidad de seguir sin el evento es $S(t) = e^{-H(t)}$.
+
+\textbf{Ejemplo.} Una tasa constante de 0.01 por año da, en 10 años, $H = 0.1$ y una supervivencia de $e^{-0.1} = 0.905$.
+
+\textbf{En esta tesis.} El simulador conserva un modo \texttt{acumulado} que suma probabilidades semanales hasta llegar a 1, pero las corridas del lote definitivo y los pilotos usan el modo \texttt{directa} (Sección~\ref{sec:ciclo_diario}): la probabilidad semanal se sortea en cada periodo de 7~ticks, sin acumularse.
+
+\textbf{Para estudiar.} Singer y Willett \cite{SingerWillett2003}, capítulo 13.
+
+% --------------------------------------------------------------------
 \section*{Conversión entre tasa y probabilidad}
-Una probabilidad siempre se refiere a un intervalo de tiempo, mientras que una tasa (o \textit{hazard}) es una intensidad por unidad de tiempo. Si la tasa anual es $r$, la probabilidad de que el evento ocurra en el año es $1 - e^{-r}$. Si la probabilidad anual es $q$, la semanal es $1-(1-q)^{1/52}$. Con esta regla se traduce el 1\,\% anual de referencia al intercepto semanal de la fórmula de muerte y se pasan las tasas por año-agente del simulador a probabilidades anuales comparables con las tablas de vida.
+\textbf{Qué es.} Una probabilidad siempre se refiere a un intervalo de tiempo, mientras que una tasa es una intensidad por unidad de tiempo. Para comparar resultados medidos en distintos intervalos (semanas, años) hay que convertirlos con la misma regla.
 
+\textbf{Cómo se calcula.} Si la tasa anual es $r$, la probabilidad de que el evento ocurra en el año es $q = 1 - e^{-r}$. Si la probabilidad anual es $q$, la semanal es $h = 1-(1-q)^{1/52}$, y de regreso $q = 1-(1-h)^{52}$.
+
+\textbf{Ejemplo.} Con $q = 0.01$ anual, $h = 1-0.99^{1/52} = 0.000193$, y el intercepto de la fórmula de muerte es $c = \ln\frac{1-h}{h} = 8.55$. En sentido contrario, una probabilidad semanal de 0.5 da $1-(1-0.5)^{52} \approx 1$ al año. Con la división entre 52 de versiones anteriores, $P = 0.5$ daba $1-(1-0.5/52)^{52} = 0.395$, es decir, 39.5\,\% al año.
+
+\textbf{En esta tesis.} Con esta regla se obtiene el intercepto de la fórmula de muerte y se pasan las tasas por año-agente del simulador (muertes divididas entre años vividos) a probabilidades anuales comparables con las tablas de vida.
+
+\textbf{Para estudiar.} Preston, Heuveline y Guillot \cite{PrestonHeuveline2001}, capítulo 3.
+
+% --------------------------------------------------------------------
+\section*{Modelo de Gompertz}
+\textbf{Qué es.} Ecuación que describe la mortalidad adulta como una función exponencial de la edad \cite{Gompertz1825, WikiGompertz}. Introduce la idea de que el riesgo de morir se multiplica con los años.
+
+\textbf{Cómo se calcula.} $\mu(a) = K_0 e^{d a}$, donde $\mu(a)$ es la tasa de mortalidad a la edad $a$, $K_0$ la tasa basal y $d$ la velocidad de envejecimiento. El riesgo se duplica cada $\ln 2 / d$ años.
+
+\textbf{Ejemplo.} Con $d = 0.086$, el valor de cazadores-recolectores de Gurven y Kaplan \cite{Gurven2007}, el riesgo de morir por envejecimiento se duplica cada $0.693/0.086 \approx 8$ años.
+
+\textbf{En esta tesis.} Se usó para describir la distribución de edades de muerte de las simulaciones y forma el tercer término del modelo de Siler.
+
+\textbf{Para estudiar.} Preston, Heuveline y Guillot \cite{PrestonHeuveline2001}, capítulo 9.
+
+% --------------------------------------------------------------------
 \section*{Modelo de Siler}
-Describe la mortalidad humana a lo largo de toda la vida como la suma de tres riesgos que compiten entre sí \cite{Siler1979}: $h(x) = a_1 e^{-b_1 x} + a_2 + a_3 e^{b_3 x}$. El primer término es el riesgo infantil, alto al nacer y decreciente. El segundo es un riesgo de fondo, igual a cualquier edad. El tercero es el envejecimiento, que es el modelo de Gompertz. Gurven y Kaplan \cite{Gurven2007} lo ajustaron a las tablas de vida de varios grupos de cazadores-recolectores. En este trabajo se usan sus parámetros del promedio de cazadores-recolectores como curva de referencia para la mortalidad por edad que produce el simulador, con todas las causas de muerte.
+\textbf{Qué es.} Describe la mortalidad humana a lo largo de toda la vida como la suma de tres riesgos que compiten entre sí \cite{Siler1979}: uno infantil, alto al nacer y decreciente, uno de fondo, igual a cualquier edad, y uno de envejecimiento, que es el de Gompertz.
 
-\section*{Tabla de vida del periodo}
-A partir de las tasas de muerte por franja de edad observadas en un intervalo se calcula la proporción de una cohorte hipotética que sobreviviría hasta cierta edad si viviera toda su vida con esas tasas. En este trabajo se calcula la supervivencia hasta los 15 años y se compara con la de cazadores-recolectores \cite{Kaplan2000}.
+\textbf{Cómo se calcula.} $h(x) = a_1 e^{-b_1 x} + a_2 + a_3 e^{b_3 x}$, con $x$ la edad en años. Para el promedio de cazadores-recolectores (Hadza, Ache, Hiwi, !Kung y Agta), Gurven y Kaplan \cite{Gurven2007} reportan $a_1 = 0.422$, $b_1 = 1.131$, $a_2 = 0.013$, $a_3 = 0.000147$ y $b_3 = 0.086$ (Tabla~2, p.~327). La probabilidad media de morir en una franja de edad se obtiene integrando la tasa en la franja y convirtiéndola con la regla de la sección anterior.
 
+\textbf{Ejemplo.} La tasa vale 0.44 al nacer, 0.15 al año de edad, 0.014 a los 20 años y 0.039 a los 60. En probabilidades anuales por franja: 23\,\% de 0 a 1 año, 4.2\,\% de 1 a 5, 1.3\,\% de 5 a 18 y 1.4\,\% de 18 a 30. La supervivencia hasta los 15 años es de 0.56.
+
+\textbf{En esta tesis.} Es la curva de referencia para la mortalidad por edad del simulador, con todas las causas de muerte (la fórmula y la falta de Energía), en el tablero de validación demográfica.
+
+\textbf{Para estudiar.} Gurven y Kaplan \cite{Gurven2007}, secciones sobre la forma de la curva de mortalidad.
+
+% --------------------------------------------------------------------
+\section*{Tabla de vida del periodo y supervivencia a los 15 años}
+\textbf{Qué es.} A partir de las tasas de muerte por franja de edad observadas en un intervalo de tiempo se calcula qué proporción de una cohorte hipotética sobreviviría hasta cierta edad si viviera toda su vida con esas tasas \cite{PrestonHeuveline2001}.
+
+\textbf{Cómo se calcula.} Para cada franja, la tasa es $m = $ muertes $/$ años-agente vividos en ella. La supervivencia hasta los 15 años es $l_{15} = \exp\!\left(-\sum m_k \, n_k\right)$, con $n_k$ los años de cada franja que caen antes de los 15.
+
+\textbf{Ejemplo.} Con tasas de 0.35 de 0 a 1 año, 0.03 de 1 a 5, 0.07 de 5 a 12 y 0.2 de 12 a 18 (tres de cuyos seis años caen antes de los 15), $l_{15} = e^{-(0.35 + 0.12 + 0.49 + 0.6)} = 0.21$. El promedio de cazadores-recolectores es de 0.55 a 0.60 \cite{Gurven2007, Kaplan2000}.
+
+\textbf{En esta tesis.} Resume en un número la mortalidad de la niñez y permite compararla con otras poblaciones.
+
+\textbf{Para estudiar.} Preston, Heuveline y Guillot \cite{PrestonHeuveline2001}, capítulo 3.
+
+% --------------------------------------------------------------------
+\section*{Tasa global de fecundidad y fecundidad por agente}
+\textbf{Qué es.} La tasa global de fecundidad (TGF o TFR) es el número de hijos que tendría una mujer al final de su vida reproductiva si en cada edad tuviera los hijos que tienen hoy las mujeres de esa edad \cite{PrestonHeuveline2001}.
+
+\textbf{Cómo se calcula.} $\text{TGF} = \sum_k f_k \, n_k$, donde $f_k$ son los nacimientos por año-mujer en la franja de edad $k$ y $n_k$ el ancho de la franja en años.
+
+\textbf{Ejemplo.} El promedio de cazadores-recolectores es de 5.7 hijos por mujer \cite{Gurven2007}. En el simulador cada agente se reproduce solo y representa a una persona, no a una mujer, así que la meta por agente es la mitad: 2.85 hijos. El intervalo de 41.3~meses entre nacimientos de las forrajeras \cite{Kaplan2000} equivale, por agente, a unos 83~meses.
+
+\textbf{En esta tesis.} La fecundidad total por agente se usa para calibrar el intercepto de la fórmula de reproducción, mientras que la edad al primer hijo, el crecimiento de la población y la variación entre semillas quedan como validación.
+
+\textbf{Para estudiar.} Preston, Heuveline y Guillot \cite{PrestonHeuveline2001}, capítulo 5.
+
+% --------------------------------------------------------------------
+\section*{Tasa de crecimiento de la población}
+\textbf{Qué es.} El ritmo al que una población crece o decrece, expresado como tasa anual continua.
+
+\textbf{Cómo se calcula.} $r = \ln(N_{\text{final}}/N_{\text{inicial}})/t$, con $t$ en años. Una población con $r = 0.01$ se duplica en $\ln 2 / 0.01 \approx 69$ años.
+
+\textbf{Ejemplo.} Si una población pasa de 100 a 110 agentes en 9 años, $r = \ln 1.1 / 9 = 0.0106$. Los cazadores-recolectores observados crecen en promedio cerca de 1\,\% anual, con grupos entre cero y valores mayores \cite{Gurven2007}.
+
+\textbf{En esta tesis.} Se usa como validación: si la mortalidad y la fecundidad están bien calibradas por separado, su combinación debe dar un crecimiento plausible sin haberlo ajustado.
+
+\textbf{Para estudiar.} Preston, Heuveline y Guillot \cite{PrestonHeuveline2001}, capítulo 1.
+
+% --------------------------------------------------------------------
 \section*{Riesgos competitivos}
-Cuando una persona puede morir por varias causas, la muerte por una causa impide observar la muerte por las demás \cite{Putter2007}. Por eso, si una causa se reduce, otra puede crecer sin que su riesgo haya cambiado. En este trabajo se usa para interpretar, por ejemplo, que al reducir las muertes por la fórmula aumenten las muertes por falta de Energía.
+\textbf{Qué es.} Cuando una persona puede morir por varias causas, la muerte por una impide observar la muerte por las demás \cite{Putter2007}. Por eso, si una causa se reduce, otra puede crecer sin que su riesgo haya cambiado.
 
+\textbf{Cómo se calcula.} La tasa total es la suma de las tasas por causa, $m = m_1 + m_2$, y la probabilidad de morir por la causa 1 en el intervalo depende también de $m_2$, porque quien muere antes por la causa 2 ya no está expuesto a la 1.
+
+\textbf{Ejemplo.} En el piloto 38, de 18 a 30 años, la fórmula dio una probabilidad anual de 2.4\,\% y la falta de Energía de 38\,\%. Si la falta de Energía bajara, quienes hoy mueren por ella quedarían expuestos a la fórmula, y las muertes por la fórmula subirían aunque la fórmula no cambiara.
+
+\textbf{En esta tesis.} Se usa para interpretar los cambios entre pilotos y para advertir que la tasa por una sola causa subestima su riesgo cuando la otra causa es grande.
+
+\textbf{Para estudiar.} Putter, Fiocco y Geskus \cite{Putter2007}.
+
+% --------------------------------------------------------------------
 \section*{Contrafactual estático}
-Es recalcular un resultado con otra regla sobre los mismos datos registrados, sin volver a correr la simulación. Responde a la pregunta de qué habría pasado si, pero supone que los agentes no reaccionan a la regla nueva. Sirve como orientación previa a un piloto, no como resultado.
+\textbf{Qué es.} Recalcular un resultado con otra regla sobre los mismos datos registrados, sin volver a correr la simulación. Responde a la pregunta de qué habría pasado si, pero supone que los agentes no reaccionan a la regla nueva.
 
+\textbf{Ejemplo.} Con las evaluaciones semanales de $D$ del piloto 33 se calculó qué mortalidad daría un nivel base de 1\,\% anual: 3.7\,\% de 0 a 1 año y 4.3\,\% de 18 a 30. Al correr la simulación con esa regla, los agentes vivieron otras trayectorias y los números cambiaron.
+
+\textbf{En esta tesis.} Sirve como orientación previa a un piloto y como primer valor en la calibración iterativa, no como resultado.
+
+% --------------------------------------------------------------------
+\section*{Calibración iterativa}
+\textbf{Qué es.} Ajustar un parámetro corriendo el modelo, midiendo el resultado y corrigiendo el parámetro según la distancia a la meta, hasta que la distancia sea pequeña. Es necesaria cuando el parámetro cambia el comportamiento de los agentes y, con él, el propio resultado.
+
+\textbf{Cómo se calcula.} Para un intercepto de una regresión logística con probabilidades pequeñas, la corrección aproximada es $c_{\text{nuevo}} = c_{\text{anterior}} + \ln(\text{meta}/\text{medido})$, porque sumar al logit multiplica los momios. Como la población responde, se corre de nuevo y se repite.
+
+\textbf{Ejemplo.} Si con un intercepto de $-12$ la fecundidad medida es de 5.7 hijos por agente y la meta es de 2.85, el siguiente intento es $-12 + \ln 0.5 = -12.7$.
+
+\textbf{En esta tesis.} Se usa para el intercepto de la reproducción y para la escala de la fórmula de muerte.
+
+\textbf{Para estudiar.} Railsback y Grimm \cite{RailsbackGrimm2012}, capítulo sobre calibración.
+
+% --------------------------------------------------------------------
 \section*{Modelado orientado a patrones y calibración}
-Un modelo basado en agentes se valida mejor cuando reproduce a la vez varios patrones observados en la realidad, y no uno solo \cite{Grimm2005}. Si un patrón se usa para calibrar parámetros, deja de servir como prueba de validez. En este trabajo la curva de mortalidad por edad (modelo de Siler) se usa para calibrar la escala de la fórmula de muerte, mientras que el intervalo entre nacimientos, la edad al primer hijo \cite{Kaplan2000}, el crecimiento de la población y la variación entre semillas se reservan como validación independiente. El ajuste se resume con la raíz del promedio de los cuadrados de $\ln(q_{\text{modelo}}/q_{\text{referencia}})$ en cada franja de edad, que vale 0 cuando coinciden y 0.69 cuando el modelo da, en promedio, el doble o la mitad.
+\textbf{Qué es.} Un modelo basado en agentes se valida mejor cuando reproduce a la vez varios patrones observados en la realidad, y no uno solo \cite{Grimm2005}. Si un patrón se usa para calibrar parámetros, deja de servir como prueba de validez, porque el modelo lo reproduce por construcción.
 
+\textbf{Cómo se calcula.} El ajuste a una curva se resume con la raíz del promedio de los cuadrados de $\ln(q_{\text{modelo}}/q_{\text{referencia}})$ en cada franja de edad. Vale 0 cuando coinciden y 0.69 cuando el modelo da, en promedio, el doble o la mitad.
+
+\textbf{Ejemplo.} Si en tres franjas el modelo da 2, 1 y 0.5 veces la referencia, los logaritmos son 0.69, 0 y $-0.69$, y el puntaje es $\sqrt{(0.48+0+0.48)/3} = 0.57$.
+
+\textbf{En esta tesis.} Con un solo intercepto y una sola pendiente para la fórmula de muerte, la forma de la curva por edad tiene que salir del modelo, de modo que la comparación con Siler sigue siendo una prueba. La fecundidad total se usa para calibrar la reproducción, mientras que la edad al primer hijo, el crecimiento de la población y la variación entre semillas se reservan como validación independiente.
+
+\textbf{Para estudiar.} Grimm et al. \cite{Grimm2005} y Railsback y Grimm \cite{RailsbackGrimm2012}.
+
+% --------------------------------------------------------------------
 \section*{Curva de Kaplan-Meier}
-Estimador no paramétrico de la función de supervivencia \cite{WikiKaplanMeier}: calcula la probabilidad de sobrevivir más allá de cada punto de tiempo observado, incluyendo casos censurados (individuos que no han muerto al final del período de observación). Produce una curva escalonada que permite comparar la longevidad entre grupos sin asumir ninguna distribución subyacente.
+\textbf{Qué es.} Estimador de la función de supervivencia que no supone ninguna forma para la curva \cite{KaplanMeier1958, WikiKaplanMeier}. Incluye a los individuos censurados, es decir, los que siguen vivos al terminar la observación.
 
-\section*{Diseño OFAT (\textit{One Factor At a Time})}
-Estrategia experimental en la que solo se varía un factor en cada condición experimental, manteniendo todos los demás constantes \cite{WikiOFAT}. Permite aislar el efecto de cada factor individualmente. Su limitación es que no captura interacciones entre factores. En este trabajo se aplica para comparar, cada uno contra la línea base E1, los efectos individuales de: robo de energía entre agentes (KillSwitch), concentración espacial de recursos, concentración de agentes, ambas combinadas, coetaneidad cómoda, eliminar la muerte aleatoria y por vejez, la tasa de crecimiento de las necesidades con la edad, el modo de extracción de renovables, la penalización por hacinamiento, y la dotación inicial de recursos de fundadores y de agentes nacidos durante la corrida, en los quince escenarios (E1--E15, Sección~\ref{sec:escenarios}), cada uno con tres edades promedio iniciales. El tipo de normalización \textbf{no} se incluyó en este cruce (H6, Sección~\ref{sec:discusion}): todas las corridas usan normalización por percentiles.
+\textbf{Cómo se calcula.} $\hat{S}(t) = \prod_{t_i \le t} \left(1 - \frac{d_i}{n_i}\right)$, donde $t_i$ son los momentos en que hubo muertes, $d_i$ las muertes en ese momento y $n_i$ los que seguían en riesgo justo antes.
 
-\section*{Modelo Basado en Agentes (MBA / ABM)}
-Paradigma de modelado computacional en el que el sistema se representa como una colección de agentes autónomos que siguen reglas locales simples \cite{WikiABM}. El comportamiento global (emergente) no está programado explícitamente: surge de las interacciones entre agentes y entre agentes y su entorno. Es especialmente adecuado para modelar sistemas sociales donde la heterogeneidad individual y las interacciones locales son fundamentales.
+\textbf{Ejemplo.} De 10 agentes, 2 mueren al año 1 (quedan 8 en riesgo), uno sale de la observación vivo al año 2 y uno muere al año 3, con 7 en riesgo. $\hat{S}(1) = 1 - 2/10 = 0.8$ y $\hat{S}(3) = 0.8 \times (1 - 1/7) = 0.69$.
 
-\section*{Sistema Complejo Adaptativo (SCA)}
-Sistema compuesto por múltiples agentes que interactúan, se adaptan a su entorno y entre sí, y producen patrones colectivos que no pueden predecirse sumando el comportamiento individual de sus partes \cite{WikiSCA}. Características centrales: emergencia, autoorganización, no linealidad y sensibilidad a condiciones iniciales. La jerarquía de Maslow operacionalizada como MBA es un ejemplo de SCA.
+\textbf{En esta tesis.} Se usó en versiones anteriores del simulador para la esperanza de vida dinámica y en el análisis de longevidad por grupos.
 
+\textbf{Para estudiar.} El artículo original \cite{KaplanMeier1958} y Singer y Willett \cite{SingerWillett2003}, capítulo 13.
+
+% --------------------------------------------------------------------
+\section*{Índice de Gini}
+\textbf{Qué es.} Mide la desigualdad en la distribución de un recurso entre los miembros de una población \cite{WikiGini}. Varía de 0 (todos tienen exactamente lo mismo) a 1 (una sola persona tiene todo). Geométricamente es el área entre la curva de Lorenz (la proporción acumulada del recurso contra la proporción acumulada de la población, ordenada de menor a mayor) y la línea de perfecta igualdad, dividida entre el área total bajo esa línea.
+
+\textbf{Cómo se calcula.} $G = \frac{\sum_i \sum_j |x_i - x_j|}{2 n^2 \bar{x}}$, donde $x_i$ es lo que tiene el agente $i$, $n$ el número de agentes y $\bar{x}$ el promedio.
+
+\textbf{Ejemplo.} Cuatro agentes con 1, 1, 1 y 9 unidades: la suma de diferencias absolutas entre todos los pares ordenados es 48, el promedio es 3 y $G = 48/(2 \cdot 16 \cdot 3) = 0.5$.
+
+\textbf{En esta tesis.} Se aplica a los recursos materiales (Energía más Seguridad) y, junto con el coeficiente de variación, al factor y al nivel tecnológico de los agentes vivos, año por año.
+
+\textbf{Para estudiar.} Cualquier texto de economía del bienestar, empezando por la entrada citada.
+
+% --------------------------------------------------------------------
+\section*{Coeficiente de Variación (CV)}
+\textbf{Qué es.} Mide la dispersión relativa de una variable \cite{WikiCV}. Permite comparar la variabilidad entre variables con distintas unidades o escalas.
+
+\textbf{Cómo se calcula.} $CV = s/\bar{x}$, la desviación estándar entre la media.
+
+\textbf{Ejemplo.} Con 1, 1, 1 y 9 la media es 3, la desviación estándar 3.46 y el CV 1.15. Con 2, 3, 3 y 4 la media también es 3 pero el CV es 0.24.
+
+\textbf{En esta tesis.} Mide la desigualdad relacional (vínculos sociales y autoestima), la estabilidad de los roles y, en la validación demográfica, la variación de la población final entre semillas.
+
+% --------------------------------------------------------------------
+\section*{Correlación de Pearson ($r$)}
+\textbf{Qué es.} Mide el grado de asociación lineal entre dos variables continuas \cite{WikiPearson}. Varía de $-1$ (relación inversa perfecta) a $+1$ (relación directa perfecta), con 0 indicando ausencia de relación lineal.
+
+\textbf{Cómo se calcula.} $r = \frac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2}\sqrt{\sum (y_i-\bar{y})^2}}$.
+
+\textbf{Ejemplo.} Con $x = 1, 2, 3$ y $y = 2, 4, 7$, $r = 0.99$. Un $r$ alto no prueba causalidad: ambas variables pueden depender de una tercera.
+
+\textbf{En esta tesis.} Relación entre recursos no renovables y población (PI~15) y entre Gini material y CV relacional (PI~19).
+
+% --------------------------------------------------------------------
+\section*{Correlación de Spearman ($\rho$)}
+\textbf{Qué es.} Versión de la correlación de Pearson calculada sobre los rangos (la posición en el ordenamiento) y no sobre los valores \cite{WikiSpearman}. No supone distribución normal y es poco sensible a valores extremos.
+
+\textbf{Cómo se calcula.} Se sustituye cada valor por su rango y se aplica la fórmula de Pearson a los rangos.
+
+\textbf{Ejemplo.} Con $x = 1, 2, 3$ y $y = 2, 4, 100$, Pearson da 0.87 por el valor extremo, mientras que Spearman da 1, porque el orden coincide por completo.
+
+\textbf{En esta tesis.} Relaciones entre variables emergentes del modelo (reproducción joven y longevidad, amistades y longevidad).
+
+% --------------------------------------------------------------------
+\section*{Prueba U de Mann-Whitney}
+\textbf{Qué es.} Prueba para comparar dos grupos independientes sin suponer distribución normal \cite{MannWhitney1947, WikiMannWhitney}. Equivale a preguntar con qué frecuencia un elemento al azar del grupo~A supera a uno al azar del grupo~B.
+
+\textbf{Cómo se calcula.} Se ordenan juntos los dos grupos, se suman los rangos del grupo~A ($R_A$) y $U = R_A - n_A(n_A+1)/2$. La proporción $U/(n_A n_B)$ es la probabilidad de superioridad, que vale 0.5 cuando no hay diferencia.
+
+\textbf{Ejemplo.} A $= \{3, 5\}$ y B $= \{1, 2, 4\}$: los rangos de A son 3 y 5, $R_A = 8$, $U = 8 - 3 = 5$ y $5/6 = 0.83$. De cada seis pares, en cinco gana A.
+
+\textbf{En esta tesis.} Comparación formal entre escenarios del diseño OFAT, con corrección de Holm por comparaciones múltiples.
+
+% --------------------------------------------------------------------
+\section*{Índice de Shannon ($H$)}
+\textbf{Qué es.} Mide la diversidad de una distribución en categorías \cite{Shannon1948, WikiShannon}.
+
+\textbf{Cómo se calcula.} $H = -\sum_k p_k \ln p_k$, con $p_k$ la proporción de la categoría $k$. Vale 0 cuando todos están en la misma categoría y $\ln K$ cuando las $K$ categorías tienen la misma proporción.
+
+\textbf{Ejemplo.} Con cuatro roles en proporciones iguales, $H = \ln 4 = 1.39$. Con proporciones 0.7, 0.1, 0.1 y 0.1, $H = 0.94$.
+
+\textbf{En esta tesis.} Diversidad de los cuatro roles de los agentes.
+
+% --------------------------------------------------------------------
+\section*{Autocorrelación}
+\textbf{Qué es.} La correlación de una serie temporal consigo misma desplazada $k$ periodos \cite{WikiAutocorrelation}. Picos regulares en ciertos desplazamientos indican periodicidad.
+
+\textbf{Cómo se calcula.} $\rho_k = \frac{\sum_t (x_t - \bar{x})(x_{t-k} - \bar{x})}{\sum_t (x_t - \bar{x})^2}$.
+
+\textbf{En esta tesis.} Paso previo a la transformada de Fourier en el análisis de ciclos de población (PI~22).
+
+% --------------------------------------------------------------------
+\section*{Transformada Rápida de Fourier (FFT)}
+\textbf{Qué es.} Algoritmo que descompone una serie temporal en sus frecuencias componentes \cite{WikiFFT}, de modo análogo a separar un sonido complejo en sus notas.
+
+\textbf{Cómo se calcula.} La transformada discreta es $X_f = \sum_{t=0}^{N-1} x_t\, e^{-2\pi i f t / N}$. La magnitud $|X_f|$ indica cuánto pesa la oscilación de periodo $N/f$.
+
+\textbf{En esta tesis.} Detección de ciclos de tipo Lotka-Volterra en la población (PI~22), cuando la duración de la simulación lo permite (al menos 5\,000~ticks).
+
+% --------------------------------------------------------------------
 \section*{Dinámica Lotka-Volterra}
-Sistema de ecuaciones diferenciales que describe la dinámica conjunta de dos poblaciones en relación de depredación \cite{WikiLotkaVolterra}: cuando la presa abunda el depredador crece. Cuando el depredador es abundante la presa escasea. El colapso de la presa hace escasear al depredador, permitiendo que la presa se recupere. Produce oscilaciones cíclicas desfasadas. En este trabajo, el equivalente son los recursos renovables (presa) y la población de agentes (depredador).
+\textbf{Qué es.} Sistema de ecuaciones que describe la dinámica conjunta de una presa y su depredador \cite{WikiLotkaVolterra}. Produce oscilaciones desfasadas: cuando la presa abunda el depredador crece, y al escasear la presa el depredador decae, lo que permite a la presa recuperarse.
+
+\textbf{Cómo se calcula.} $\frac{dx}{dt} = \alpha x - \beta x y$ y $\frac{dy}{dt} = \delta x y - \gamma y$, con $x$ la presa, $y$ el depredador, $\alpha$ el crecimiento de la presa, $\beta$ la tasa de captura, $\delta$ la conversión de presa en depredador y $\gamma$ la mortalidad del depredador.
+
+\textbf{En esta tesis.} El equivalente son los recursos renovables (presa) y la población de agentes (depredador).
+
+% --------------------------------------------------------------------
+\section*{Diseño OFAT (\textit{One Factor At a Time})}
+\textbf{Qué es.} Estrategia experimental en la que solo se varía un factor en cada condición, manteniendo los demás constantes \cite{WikiOFAT}. Permite aislar el efecto de cada factor, aunque no captura interacciones entre factores.
+
+\textbf{En esta tesis.} Se compara cada escenario contra la línea base E1: robo de energía entre agentes (KillSwitch), concentración espacial de recursos, concentración de agentes, ambas combinadas, coetaneidad cómoda, eliminar la muerte aleatoria y por vejez, la tasa de crecimiento de las necesidades con la edad, el modo de extracción de renovables, la penalización por hacinamiento y la dotación inicial de fundadores y de nacidos, en los quince escenarios (E1--E15, Sección~\ref{sec:escenarios}), cada uno con tres edades promedio iniciales. El tipo de normalización \textbf{no} se incluyó en este cruce (H6, Sección~\ref{sec:discusion}): todas las corridas usan normalización por percentiles.
+
+\textbf{Para estudiar.} Montgomery \cite{Montgomery2017}, capítulos sobre diseños factoriales, para entender qué se pierde al no cruzar factores.
+
+% --------------------------------------------------------------------
+\section*{Modelo Basado en Agentes (MBA / ABM)}
+\textbf{Qué es.} Paradigma de modelado en el que el sistema se representa como una colección de agentes autónomos que siguen reglas locales \cite{WikiABM}. El comportamiento global no está programado explícitamente: surge de las interacciones entre agentes y con su entorno.
+
+\textbf{Para estudiar.} Railsback y Grimm \cite{RailsbackGrimm2012} y Wilensky y Rand \cite{WilenskyRand2015}.
+
+% --------------------------------------------------------------------
+\section*{Sistema Complejo Adaptativo (SCA)}
+\textbf{Qué es.} Sistema compuesto por múltiples agentes que interactúan, se adaptan a su entorno y entre sí, y producen patrones colectivos que no pueden predecirse sumando el comportamiento de sus partes \cite{WikiSCA}. Sus rasgos centrales son la emergencia, la autoorganización, la no linealidad y la sensibilidad a las condiciones iniciales. La jerarquía de Maslow operacionalizada como MBA es un ejemplo de SCA.
+
+\textbf{Para estudiar.} Holland y Miller \cite{HollandMiller1991}.
 
 % ====================
 % APÉNDICE B: CONTROL DE CAMBIOS
