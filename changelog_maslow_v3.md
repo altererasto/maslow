@@ -2398,3 +2398,43 @@ Con restar 0.5 (piloto 36), muertes por año-agente según la causa: por la fór
 
 Muertes por causa desde el día 365 (12 corridas): en 41 la fórmula mata 5,933 bebés de menos de un año (en 40: 242) y el hambre casi desaparece en 1-12 años (117 contra 1,673 en 40). De 12 a 30 años: 41 tiene 166 por hambre y 305 por la fórmula (40: 345 y 103).
 Lectura: con todas las varas y b = 1/3, el recién nacido queda muy por debajo de alguna vara y muere por la fórmula casi de inmediato. Deducido, sin verificar cuál vara lo causa (probable: la vara de vecinas, que compara al bebé con agentes de su vecindad). La reproducción sigue desbocada en todas las variantes calibradas. Sigue pendiente la decisión del usuario sobre cómo anclar la reproducción.
+
+### 20261202 (3) — Comentarios del usuario a los pilotos 37-41 y respuestas (sin código)
+
+**Comentarios del usuario (textuales), 2 dic 2026:**
+- (sobre "Gestación de 9 meses y nivel base calibrado") "pero sí tenemos un periodo de nueve meses programado, revisalo y confirma."
+- (sobre "Hoy el modelo no tiene embarazo") "recuerdo que metimos un periodo relacionado con la reproducción"
+- (sobre "producto_vecinas") "pero no es un producto"
+- (sobre "El término de hijos va incluido") "todos los terminos de las ecuaciones originales pero con sus respectivas varas, correcto?"
+- (sobre usar "cazadores-recolectores") "no, no, está bien, solo quería aclararlo"
+- (sobre el tablero de validación demográfica) "quiero esas tablas y contextos en la tesis"
+- (sobre "las causas de muerte no sirven para comparar") "Entiendo, pero podemos determinar cuál(es) fue(ron) los factores de mayor impacto en el sorteo de muerte, además de si resultó de falta de energía"
+- (sobre el Glosario de Técnicas Analíticas) "este glosario debe tener la profundidad y detalle suficientes para servirme como guía de estudio"
+- (sobre "mueren de hambre por pagar la dote") "Con killswitch activado?"
+- (sobre "La logística calibrada (38) sí funciona para la muerte") "Pero veo que las probabilidades de muerte que resultan de ella son mucho mayores a la de forrajeros"
+- (sobre "anclar en D = 0") "a qué te refieres con \"anclar\"?"
+- (sobre el nivel base propio que no frenó los nacimientos) "Me parece que debemos primero ajustar la curva/ecuación de probabilidad de muerte y luego hacerlo con la de reproducción, ¿eso se puede o deben ser ajustes simultáneos?"
+- (sobre la verificación de identidad del código) "continua haciendo las pruebas de este tipo en los pilotos subsecuentes, pero en lo sucesivo infórmame únicamente cuando _no_ de exactamente lo mismo que antes"
+- (sobre la tabla 0-1 y 18-30 años) "yo veo estos valores extremadamente diferentes respecto a los de forrajeros y tengo la impresión de que no lo percibes así"
+- (sobre la sospecha de la vara de vecinas) "¿se puede apagar vecinas solo para probar qué sucede con todas las varas?"
+- (sobre "su efecto se mezcla con la reproducción desbocada") "no me queda claro porqué dices que se mezcla, porque estamos midiendo la probablidad de muerte resultante del motor de probabilidades respecto de forrajeros"
+- "responde primero"
+
+**Verificado en el código:**
+- Gestación: el simulador en Python NO tiene espera entre partos. Las únicas compuertas son la edad (12-55 años) y el sorteo semanal (`_check_reproduction_hazard_acumulado`, `_ejecutar_reproduccion`). La memoria del usuario es correcta para versiones anteriores: la historia del archivo registra "gestación de 9 meses" en la versión NetLogo del 5 may 2025, y la fórmula de reproducción tuvo un factor "cooldown reproductivo" que se quitó el 10 feb 2026 por "no estar en la especificación". Medido: intervalos medianos de 0.7 a 1.4 meses en 38-41, imposibles con gestación.
+- KillSwitch: apagado (False) en todos los pilotos (parametros_simulacion de 33, 40 y 41). Las muertes por hambre no vienen del robo total.
+- "producto": cada vara aporta su propio log(razón) y se suman. La suma de logaritmos es el logaritmo del producto de las razones, de ahí el nombre que el código usa desde ago 2026. Es lo que el usuario describió.
+- Términos con todas las varas: Energía, Seguridad, Social, Estima, familiares, amigos, contactos con amigos (2 varas) e hijos (3 varas porque MaxCrias = 0).
+- CORRECCIÓN: en "producto_vecinas", "vecinas" son las FRANJAS DE EDAD vecinas que completan una franja con poca gente, no los vecinos del mapa. La sospecha anterior ("compara al bebé con los agentes de su vecindad") estaba mal planteada.
+
+**Medido: probabilidad anual de morir por causa (%, desde el día 365, 12 semillas; tasas sobre los años-agente de cada franja):**
+
+| Franja | 33 fórmula | 33 hambre | 38 fórmula | 38 hambre | 40 fórmula | 40 hambre | 41 fórmula | 41 hambre | Siler (todas las causas) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0-1 | 29.3 | 0 | 7.7 | 0 | 6.1 | 0 | 93.2 | 0 | 23.3 |
+| 1-5 | 2.7 | 0.2 | 1.7 | 5.5 | 2.1 | 9.2 | 17.7 | 0.8 | 4.2 |
+| 5-12 | 5.8 | 1.4 | 1.1 | 9.6 | 1.3 | 13.4 | 8.8 | 2.8 | 1.3 |
+| 12-18 | 11.0 | 8.0 | 2.0 | 22.2 | 6.8 | 18.1 | 17.0 | 8.0 | 1.3 |
+| 18-30 | 9.3 | 9.7 | 2.4 | 38.1 | 7.9 | 29.1 | 15.3 | 10.5 | 1.4 |
+
+Lectura: en 38 la fórmula sola queda del mismo orden que Siler (2.4 % contra 1.4 % de 18 a 30 años); el exceso enorme (40 % total) es hambre. Por eso "se mezcla": la tabla de validación mide todas las causas, y el hambre depende de cuántos hijos hay que pagar. Además, con riesgos competitivos la tasa por fórmula está subestimada (quien muere de hambre ya no puede morir por la fórmula).
