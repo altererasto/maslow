@@ -2661,3 +2661,24 @@ Lectura:
 - Ninguna configuración con promedio supera todavía a la más cómoda (51) en los indicadores demográficos.
 
 **Ronda 7 (lanzada; 4 semillas, 30 años; promedio, memoria viva, histórica + FORMULA_MENORES_BASICA = True; REPRO_C = −8, −10, −12; pilotos 61-63).** Motivo: los términos que hunden al recién nacido con el promedio (Estima, amigos, contactos) son justo los que la fórmula básica de menores quita. Con la vara más cómoda quitarlos subía la mortalidad (pilotos 33-34), porque ahí protegían. Con el promedio el efecto puede ser el contrario. El usuario había aprobado esa fórmula el 1 dic.
+
+**Ronda 7, resultados medidos (4 semillas, 30 años, desde el día 365; carpeta `resultados_simulacion/_validacion_ronda7`):**
+
+| Medida | Más cómoda (51) | Promedio −8 (58) | + menores básica −8 (61) | −10 (62) | −12 (63) | Referencia |
+|---|---|---|---|---|---|---|
+| Puntaje contra Siler | 0.97 | 1.25 | 1.52 | 1.37 | 1.08 | 0 |
+| Supervivencia a 15 años | 0.59 | 0.10 | 0.10 | 0.19 | 0.20 | 0.55-0.60 |
+| Muerte en el primer año | 9 % | 56 % | 22 % | 13 % | 18 % | 23 % |
+| Muerte anual 1-5 años | 1.2 % | 9.9 % | 4.9 % | 4.8 % | 3.7 % | 4.2 % |
+| Muerte anual 5-12 años | 4.4 % | 11.4 % | 19.9 % | 14.5 % | 14.4 % | 1.3 % |
+| Muerte anual 18-30 años | 3.8 % | 5.0 % | 5.4 % | 6.2 % | 3.0 % | 1.4 % |
+| Nacimientos (4 semillas) | 546 | 952 | 658 | 308 | 154 | |
+| Intervalo, mediana (meses) | 44 | 37 | 35 | 41 | 45 | 41.3 |
+| Edad media al primer hijo | 22.1 | 14.6 | 16.3 | 19.0 | 20.4 | 19.7 |
+| Crecimiento anual | +1.2 % | −1.5 % | −0.8 % | −1.5 % | −1.9 % | ~1 % |
+
+Lectura:
+- La fórmula básica de menores resuelve la muerte de bebés con el promedio: de 56 % a 13-22 %, cerca de Siler (23 %). De 1 a 5 años también queda cerca (3.7-4.9 % contra 4.2 %).
+- El problema se mueve a los 5-12 años: 14-20 % anual contra 1.3 %. Medido en 63: de 135 niños de 5 a 12 años que mueren, 134 mueren por la fórmula y 83 % tienen la Seguridad en cero, con Energía mediana de 21 (no tienen hambre). En la más cómoda (51) los niños de esa edad también tienen la Seguridad en cero (95 %), pero mueren de hambre (82 de 93) y la fórmula casi no los toca.
+- Deducido: la Seguridad en cero, con su término en el piso (log 0.001 = −6.91), es el principal asesino de niños en todas las variantes. Es el problema del piso ε ya anotado. No depende de qué vara se use.
+- Con el promedio la población baja en todas las variantes (−0.8 a −1.9 % anual). Ninguna supera aún a la más cómoda en el conjunto de indicadores. La línea base no cambia.
