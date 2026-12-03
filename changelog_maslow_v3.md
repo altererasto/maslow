@@ -2575,3 +2575,37 @@ Lectura:
 - Prueba de identidad (730 días, semilla 1011201): código anterior contra nuevo con INFECUNDIDAD = 0 → 32 de 33 archivos idénticos (solo cambia parametros_simulacion, que ahora registra el parámetro nuevo); configuración del piloto 51 explícita contra los nuevos valores por omisión sin nada extra → 33 de 33 idénticos.
 - Tesis: párrafo del motor calibrado con la infertilidad posterior al parto, el párrafo de menores de 12 actualizado, tabla nueva `tab:rondas_calibracion` en el tablero de validación; 13 filas de `tab:referencias_validacion` terminaban con una sola barra y se corrigieron. Compila: 179 páginas.
 - Bibliografía: KonnerWorthman1980 (verificado en el PDF), Rodriguez2017 (verificado), Bongaarts1978 (datos de memoria, sin verificar).
+
+### 20261203 (2) — Las tres formas de combinar las varas: ronda 5
+
+**Comentarios del usuario (textuales), 3 dic 2026:**
+- "Explícame brevemente y en lenguaje ciudadano los cambios aplicados."
+- "habíamos acordado que se usarán simultáneamente las tres varas, qué pasó?" (Respuesta: el modo `producto_vecinas` se programó el 2 dic y se probó en los pilotos 37 y 41, pero nunca fue la línea base; la noche del 2 al 3 dic Claude lo descartó con el piloto 41, que se corrió con el motor sin calibrar, y no lo dijo con claridad en el resumen. Esa prueba no basta para descartarlo.)
+- "Tiene sentido medir con las tres varas simultáneamente?" (Respuesta: sí, promediadas. La suma cuenta varias veces la misma desventaja porque la población actual y la generación de los padres son casi la misma gente. La más cómoda escoge siempre la comparación favorable y es fuente de la deriva.)
+- "Prueba las tres opciones (suma, promedio y la más cómoda) y veamos sus resultados. Recuérdame cuáles son las tres varas. Me parece que el peso de los fundadores debiera disminuir al avanzar el tiempo, tanto en la suma como en el promedio. Qué piensas?"
+
+**Código (simulador):**
+- Modo nuevo `COETANEIDAD_MODO="promedio_vecinas"`: las tres varas, cada una con un tercio (media de los log(razón)), con franjas completadas con vecinas. Faltaba para comparar las tres combinaciones con el mismo tipo de franja.
+- Parámetro nuevo `PESO_FUNDADORES` ("fijo" por omisión, "memoria_viva"). Con "memoria_viva", en suma y promedio la vara de los fundadores pesa la fracción de fundadores (generación 0) entre los vivos de ese día: 1 el día 0, 0 cuando ya no queda ninguno. Las otras dos varas pesan 1. Suma: Σ w·log. Promedio: Σ w·log / Σ w. Sin constante nueva. No afecta a "comoda".
+- Prueba de identidad (730 días, semilla 1011201): código anterior contra nuevo, con la línea base y con `producto_vecinas`: solo cambia `parametros_simulacion` (registra el parámetro nuevo).
+
+**Ronda 5 (pilotos 52-55, 4 semillas, 30 años; resto igual al piloto 51; la más cómoda es el piloto 51):** 52 suma, 53 promedio, 54 suma con memoria viva, 55 promedio con memoria viva. REPRO_C = −16 y b = 1 en todos: se compara la vara a motor fijo, sin recalibrar.
+
+**Ronda 5, resultados medidos (4 semillas, 30 años, desde el día 365; carpeta `resultados_simulacion/_validacion_ronda5`):**
+
+| Medida | Más cómoda (51) | Suma (52) | Promedio (53) | Suma + memoria viva (54) | Promedio + memoria viva (55) | Referencia |
+|---|---|---|---|---|---|---|
+| Nacimientos (4 semillas, 30 años) | 546 | 661 | 3 | 653 | 3 | |
+| Muerte en el primer año | 9 % | 100 % | 100 % (3 bebés) | 100 % | 100 % (3 bebés) | 23 % (Siler) |
+| Supervivencia a 15 años | 0.59 | 0 | 0 | 0 | 0 | 0.55-0.60 |
+| Muerte anual 5-12 años | 4.4 % | 14.3 % | 6.1 % | 14.3 % | 6.1 % | 1.3 % |
+| Muerte anual 18-30 años | 3.8 % | 1.5 % | 1.4 % | 1.6 % | 1.4 % | 1.4 % |
+| Muerte anual 30-45 años | 3.4 % | 0.3 % | 2.4 % | 0.5 % | 2.4 % | 1.7 % |
+| Población final (empiezan 100) | 132 | 30 | 39 | 29 | 39 | |
+| Crecimiento anual | +1.2 % | −2.1 % | −2.7 % | −2.1 % | −2.7 % | ~1 % |
+
+Lectura:
+- Suma: todos los recién nacidos mueren por la fórmula (D mediano de los bebés que mueren ≈ 26, probabilidad semanal 1). Los términos de Estima (−7.7), contactos con amigos (−6.0) y Social (−4.6) son los más negativos: el bebé queda muy por debajo de alguna vara. Queda descartada, ahora con el motor calibrado.
+- Promedio: los adultos de 18 a 30 años mueren al ritmo de Siler (1.38 % contra 1.41 %), el mejor ajuste adulto medido hasta hoy. Pero casi no hay nacimientos (3 en 120 años-semilla): REPRO_C = −16 se calibró con la vara más cómoda, que infla la protección del agente al compararlo con la vara más fácil (y con la deriva). Con el promedio el agente típico queda cerca de D = 0 y −16 deja la reproducción en casi cero. Los 3 bebés murieron (D ≈ 8.7, probabilidad semanal 0.54).
+- Memoria viva: no se pudo probar. La vara de fundadores solo pierde peso si sobreviven agentes nuevos; en suma mueren todos los bebés y en promedio casi no nacen, así que los vivos siguen siendo casi solo fundadores y el peso queda cerca de 1. En promedio los resultados son idénticos; en suma, diferencias mínimas.
+- Deducido, sin verificar: cuando los bebés son pocos, su franja se completa con niños mayores (que ya tienen Estima, contactos y Social), y todas las varas menos la más cómoda los comparan con ellos.

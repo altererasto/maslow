@@ -1184,6 +1184,12 @@ DEFAULT_PARAMS = {
     # de los cazadores-recolectores, 41.3 meses (Gurven y Kaplan 2007), i = 22.8 meses = 694 días; Konner y Worthman
     # (1980) miden entre 10 y 18 meses de amenorrea en madres que amamantan, alargados por la espera a la concepción.
     # La espera y las pérdidas no se suman aquí: las produce el propio sorteo semanal. 0 = sin este plazo (como antes).
+    # 20261203 (petición del usuario: "el peso de los fundadores debiera disminuir al avanzar el tiempo, tanto en la suma
+    # como en el promedio"): peso de la vara de los fundadores (semilla) en los modos que usan todas las varas
+    # ("producto_*", "promedio_*"). "fijo" = pesa igual que las otras dos (como hasta hoy). "memoria_viva" = pesa la
+    # fracción de la población viva que son fundadores: 1 el día 0, baja conforme mueren y nacen otros, 0 cuando ya no
+    # queda ninguno. Sin constante nueva. No afecta a "comoda" (ahí la vara se escoge, no se pondera).
+    "PESO_FUNDADORES": "fijo",
     "INFECUNDIDAD_POSPARTO_DIAS": 694,   # 20261203: línea base (22.8 meses); 0 = sin este plazo
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
@@ -2919,6 +2925,10 @@ _COETANEIDAD_MODOS = {
     # padres), con las franjas de edad completadas con vecinas. Cada factor aporta un log(razón) por vara (3, o 2 en
     # contactos con amigos). D crece ~3 veces respecto a "comoda"; la escala la absorbe la pendiente b calibrada.
     'producto_vecinas':   ('producto', 'vecina'),
+    # 20261203 (petición del usuario: "Prueba las tres opciones (suma, promedio y la más cómoda)"): las tres varas a la
+    # vez, cada una con un tercio (media de los log(razón)), con franjas completadas con vecinas. Misma escala de D que
+    # "comoda". Celda que faltaba para comparar las tres combinaciones con el mismo tipo de franja.
+    'promedio_vecinas':   ('promedio', 'vecina'),
     # 20261201: el modo "bandas_propias_suprime" (franja propia; factor suprimido si hay menos de 10 personas) se probó
     # (piloto 31) y se QUITÓ por decisión del usuario: con todos los términos suprimidos D = 0 y P = 0.5 (~39 %/año).
 }
@@ -4753,6 +4763,16 @@ class TurtleAgent(Agent):
             if w <= 0:
                 return sum(logs) / len(logs)
             return sum(p * x for p, x in zip(pesos, logs)) / w
+
+        if combinacion in ('producto', 'promedio') and incluir_semilla and                 getattr(self.model, 'peso_fundadores_modo', 'fijo') != 'fijo':
+            # 20261203 PESO_FUNDADORES="memoria_viva": la vara de los fundadores (índice 0) pesa la fracción de
+            # fundadores entre los vivos; las otras dos pesan 1. Suma: Σ w·log. Promedio: Σ w·log / Σ w.
+            w_s = getattr(self.model, 'peso_vara_fundadores', 1.0)
+            ws = [w_s] + [1.0] * (len(referencias) - 1)
+            total = sum(w * log(max(PISO_LOG, (valor_propio + epsilon) / (ref + epsilon))) for w, ref in zip(ws, referencias))
+            if combinacion == 'promedio':
+                total /= sum(ws)
+            return total
 
         if combinacion in ('producto', 'promedio'):
             total = 0.0
@@ -10201,6 +10221,8 @@ class MaslowModel(Model):
         self.fix_af_reproduccion_logistica = kwargs.get("FIX_AF_REPRODUCCION_LOGISTICA", DEFAULT_PARAMS["FIX_AF_REPRODUCCION_LOGISTICA"])
         # 20260817: modo de coetaneidad (comoda/bandas_comoda/producto_plano/producto_bandas) -- ver DEFAULT_PARAMS.
         self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "bandas_comoda"))
+        self.peso_fundadores_modo = kwargs.get("PESO_FUNDADORES", DEFAULT_PARAMS["PESO_FUNDADORES"])  # 20261203
+        self.peso_vara_fundadores = 1.0
         # 20260817 (3/3): diagnóstico opcional de "vara ganadora" en modo
         # comoda/bandas_comoda -- ver _termino_coetaneidad. Apagado por
         # default, no toca el sorteo ni el resultado, solo instrumenta.
@@ -13208,6 +13230,11 @@ class MaslowModel(Model):
         # ======================================================================
         self._actualizar_medianas_poblacion_actual()
 
+        # 20261203 PESO_FUNDADORES="memoria_viva": fracción de fundadores (generación 0) entre los vivos de hoy.
+        if self.peso_fundadores_modo == 'memoria_viva':
+            _vivos = self.get_agentes_vivos()
+            self.peso_vara_fundadores = (sum(1 for a in _vivos if getattr(a, 'generacion', 0) == 0) / len(_vivos)) if _vivos else 0.0
+
         # 20260816 (petición del usuario — "cohorte anterior" = generación
         # de los padres, definición demográfica genealógica). Mismo patrón
         # que arriba, pero UNA mediana POR NÚMERO DE GENERACIÓN, no una
@@ -14427,6 +14454,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
+    _reg_param("PESO_FUNDADORES", getattr(model, 'peso_fundadores_modo', 'fijo'), "Peso de la vara de los fundadores en suma/promedio de varas: fijo o memoria_viva (fraccion de fundadores entre los vivos)")
     _reg_param("INFECUNDIDAD_POSPARTO_DIAS", getattr(model, 'infecundidad_posparto_dias', 0), "Dias de infertilidad por lactancia que se suman a la gestacion antes de volver al sorteo de reproduccion")
     _reg_param("DESTINO_ANTICIPA_CELDA", getattr(model, 'destino_anticipa_celda', False), "Al elegir destino el agente anticipa la extraccion cooperativa y el hacinamiento segun cuantos agentes hay hoy en esa celda")
     _reg_param("DENSIDAD_PENALIZA_SATISFACTORES", getattr(model, 'densidad_penaliza_satisfactores', True), "La penalizacion por hacinamiento resta de Security y Social (antes se escribia en un diccionario que solo leen los reportes)")
