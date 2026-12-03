@@ -1190,6 +1190,13 @@ DEFAULT_PARAMS = {
     # fracción de la población viva que son fundadores: 1 el día 0, baja conforme mueren y nacen otros, 0 cuando ya no
     # queda ninguno. Sin constante nueva. No afecta a "comoda" (ahí la vara se escoge, no se pondera).
     "PESO_FUNDADORES": "fijo",
+    # 20261203 (petición del usuario: "Sí, sigue" con revisar las varas de los bebés): la vara "generación de los padres"
+    # por franja de edad usaba a los miembros VIVOS de esa generación que hoy tienen la edad del agente. Para un bebé no
+    # hay ninguno (sus padres y coetáneos de sus padres ya son mayores), así que la franja se completaba con niños mayores
+    # y adultos (medido: contactos 63 contra 5 del bebé, Estima 192 contra 49). Con True, la vara es lo que tenía la
+    # generación de los padres CUANDO TENÍA la edad del agente (último registro de esa generación en esa franja), como en
+    # la movilidad absoluta entre generaciones ("¿estoy mejor que mis padres a mi edad?"). False = como hasta hoy.
+    "COHORTE_ANTERIOR_HISTORICA": False,
     "INFECUNDIDAD_POSPARTO_DIAS": 694,   # 20261203: línea base (22.8 meses); 0 = sin este plazo
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
@@ -4670,6 +4677,11 @@ class TurtleAgent(Agent):
         por_gen_y_franja = getattr(self.model, 'medianas_por_generacion_y_franja', {})
         por_franja = por_gen_y_franja.get(self.generacion - 1, {})
         banda_propia = next((nombre for nombre, lo, hi in _FRANJAS_EDAD_DIAS if lo <= self.age < hi), None)
+        if getattr(self.model, 'cohorte_anterior_historica', False):
+            # 20261203: primero lo que tenía la generación de los padres a esta edad; si nunca pasó por ella, como antes.
+            hist = self.model.historico_generacion_y_franja.get(self.generacion - 1, {})
+            if banda_propia in hist:
+                return hist[banda_propia]
         return por_franja.get(banda_propia, plano)
 
     def _referencia_semilla_por_edad_suavizada(self, semilla_completa, cohortes):
@@ -10223,6 +10235,8 @@ class MaslowModel(Model):
         self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "bandas_comoda"))
         self.peso_fundadores_modo = kwargs.get("PESO_FUNDADORES", DEFAULT_PARAMS["PESO_FUNDADORES"])  # 20261203
         self.peso_vara_fundadores = 1.0
+        self.cohorte_anterior_historica = bool(kwargs.get("COHORTE_ANTERIOR_HISTORICA", DEFAULT_PARAMS["COHORTE_ANTERIOR_HISTORICA"]))  # 20261203
+        self.historico_generacion_y_franja = {}  # generación -> franja -> medianas de cuando esa generación tuvo esa edad
         # 20260817 (3/3): diagnóstico opcional de "vara ganadora" en modo
         # comoda/bandas_comoda -- ver _termino_coetaneidad. Apagado por
         # default, no toca el sorteo ni el resultado, solo instrumenta.
@@ -11565,6 +11579,13 @@ class MaslowModel(Model):
                     por_franja[nombre_franja] = self._medianas_de_grupo(grupo_franja)
             if por_franja:
                 self.medianas_por_generacion_y_franja[gen] = por_franja
+            # 20261203 COHORTE_ANTERIOR_HISTORICA: se guarda la vara de cada franja solo mientras la generación tiene
+            # miembros propios en ella; al salir de esa edad queda congelada como "lo que tenían a esa edad".
+            if self.cohorte_anterior_historica and por_franja:
+                hist = self.historico_generacion_y_franja.setdefault(gen, {})
+                for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
+                    if nombre_franja in por_franja and any(lo <= a.age < hi for a in grupo_gen):
+                        hist[nombre_franja] = por_franja[nombre_franja]
 
     def _actualizar_medianas_actual_por_franja(self):
         """
@@ -14455,6 +14476,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
     _reg_param("PESO_FUNDADORES", getattr(model, 'peso_fundadores_modo', 'fijo'), "Peso de la vara de los fundadores en suma/promedio de varas: fijo o memoria_viva (fraccion de fundadores entre los vivos)")
+    _reg_param("COHORTE_ANTERIOR_HISTORICA", getattr(model, 'cohorte_anterior_historica', False), "Vara de la generacion de los padres: lo que tenian a la edad del agente (True) o sus miembros vivos de esa edad hoy (False)")
     _reg_param("INFECUNDIDAD_POSPARTO_DIAS", getattr(model, 'infecundidad_posparto_dias', 0), "Dias de infertilidad por lactancia que se suman a la gestacion antes de volver al sorteo de reproduccion")
     _reg_param("DESTINO_ANTICIPA_CELDA", getattr(model, 'destino_anticipa_celda', False), "Al elegir destino el agente anticipa la extraccion cooperativa y el hacinamiento segun cuantos agentes hay hoy en esa celda")
     _reg_param("DENSIDAD_PENALIZA_SATISFACTORES", getattr(model, 'densidad_penaliza_satisfactores', True), "La penalizacion por hacinamiento resta de Security y Social (antes se escribia en un diccionario que solo leen los reportes)")

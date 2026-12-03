@@ -2609,3 +2609,55 @@ Lectura:
 - Promedio: los adultos de 18 a 30 años mueren al ritmo de Siler (1.38 % contra 1.41 %), el mejor ajuste adulto medido hasta hoy. Pero casi no hay nacimientos (3 en 120 años-semilla): REPRO_C = −16 se calibró con la vara más cómoda, que infla la protección del agente al compararlo con la vara más fácil (y con la deriva). Con el promedio el agente típico queda cerca de D = 0 y −16 deja la reproducción en casi cero. Los 3 bebés murieron (D ≈ 8.7, probabilidad semanal 0.54).
 - Memoria viva: no se pudo probar. La vara de fundadores solo pierde peso si sobreviven agentes nuevos; en suma mueren todos los bebés y en promedio casi no nacen, así que los vivos siguen siendo casi solo fundadores y el peso queda cerca de 1. En promedio los resultados son idénticos; en suma, diferencias mínimas.
 - Deducido, sin verificar: cuando los bebés son pocos, su franja se completa con niños mayores (que ya tienen Estima, contactos y Social), y todas las varas menos la más cómoda los comparan con ellos.
+
+### 20261203 (3) — Varas de los bebés y reproducción con el promedio: ronda 6
+
+**Comentario del usuario (textual):** "Sí, sigue" (a: seguir con el promedio, recalibrar la reproducción y revisar las varas de los bebés).
+
+**Medido (diagnóstico, 1 semilla, 2,000 días, promedio con REPRO_C = −8; medianas de lo que ve cada bebé de generación ≥ 1):**
+
+| Factor | Bebé | Fundadores (día 0, su edad) | Población actual (su franja) | Generación de los padres (antes) | Generación de los padres (histórica) |
+|---|---|---|---|---|---|
+| Contactos con amigos | 5 | no aplica | 61 | 63 | 4 |
+| Estima | 49 | 12 | 192 | 192 | 23 |
+| Social | 51 | 24 | 110 | 110 | 21 |
+| Energía | 22 | 48 | 23 | 23 | 24 |
+| Seguridad | 16 | 36 | 16 | 16 | 18 |
+
+- Causa (leído en el código): la vara "generación de los padres" por franja usaba a los miembros VIVOS de esa generación que hoy tienen la edad del agente. Para un bebé no hay ninguno, y la franja se completaba con niños mayores y adultos. En "la más cómoda" no se notaba porque esa vara casi nunca era la más fácil.
+- La población actual también se completa con niños mayores cuando hay pocos bebés (menos de 10 en la franja; regla de franjas vecinas del 29 nov). No se cambió.
+- Los fundadores de 0-1 años el día 0 tenían el doble de Energía y Seguridad que un recién nacido (dote de fundador). Con PESO_FUNDADORES = "memoria_viva" esa vara pierde peso con el tiempo.
+
+**Código:** parámetro nuevo `COHORTE_ANTERIOR_HISTORICA` (False por omisión). Con True, la vara de la generación de los padres es lo que esa generación tenía cuando tenía la edad del agente: se guarda la vara de cada franja mientras la generación tiene miembros propios en ella y queda congelada al salir. Es la comparación de la movilidad absoluta entre generaciones (¿estoy mejor que mis padres a mi edad?). Prueba de identidad con la opción apagada: solo cambia la lista de parámetros.
+
+**Medido (mismo diagnóstico):** muertes antes del año: 17 de 18 nacidos (sin histórica) contra 6 de 19 (con histórica). Una semilla: indicio, no prueba.
+
+**Medido, protección menos riesgo implícita del agente fértil típico** (logit de la probabilidad semanal media + 16; 4 semillas): más cómoda (51) sube de 4.4 (año 1) a 9.5 (año 10) y 14.7 (año 25), que es la deriva. Promedio (53) sube de 2.1 a 5.6 (año 10) y luego se queda entre 5.4 y 6.5. El promedio frena la deriva, pero no la elimina en los primeros años (la vara de fundadores sigue pesando completa mientras casi no nacen agentes).
+
+**Ronda 6 (4 semillas, 30 años; promedio, memoria viva; resto igual al piloto 51):**
+- 56: REPRO_C = −3.7, ancla de la literatura. Con D = 0, probabilidad semanal 0.024 = una concepción esperada cada ~41 semanas, que con 273 + 694 días de gestación e infertilidad da el intervalo de 41.3 meses (Kaplan et al. 2000). Es el análogo del 1 % anual de la muerte.
+- 57, 58, 59: REPRO_C = −6, −8, −10 (con histórica).
+- 60: REPRO_C = −8 sin histórica (para separar el efecto de la corrección de la vara).
+
+**Ronda 6, resultados medidos (4 semillas, 30 años, desde el día 365; carpeta `resultados_simulacion/_validacion_ronda6`):**
+
+| Medida | Más cómoda (51) | Promedio −16 (53) | 56 (−3.7, ancla) | 57 (−6) | 58 (−8) | 59 (−10) | 60 (−8 sin histórica) | Referencia |
+|---|---|---|---|---|---|---|---|---|
+| Puntaje contra Siler | 0.97 | 1.03 | 1.43 | 1.41 | 1.25 | 1.33 | 1.32 | 0 |
+| Supervivencia a 15 años | 0.59 | 0 | 0.05 | 0.05 | 0.10 | 0.18 | 0 | 0.55-0.60 |
+| Muerte en el primer año | 9 % | 100 % | 63 % | 64 % | 56 % | 51 % | 100 % | 23 % |
+| Muerte anual 5-12 años | 4.4 % | 6.1 % | 19.6 % | 17.0 % | 11.4 % | 7.2 % | 3.0 % | 1.3 % |
+| Nacimientos (4 semillas) | 546 | 3 | 1,566 | 1,407 | 952 | 439 | 929 | |
+| Intervalo entre nacimientos, mediana (meses) | 44 | | 33 | 34 | 37 | 43 | 39 | 41.3 |
+| Edad media al primer hijo | 22.1 | 36.1 | 13.0 | 13.6 | 14.6 | 17.3 | 14.1 | 19.7 |
+| Población final (empiezan 100) | 132 | 39 | 24 | 37 | 58 | 56 | 37 | |
+| Crecimiento anual | +1.2 % | −2.7 % | −4.1 % | −3.1 % | −1.5 % | −1.4 % | −3.0 % | ~1 % |
+
+Lectura:
+- La vara histórica de la generación de los padres sí ayuda: con REPRO_C = −8, la muerte en el primer año baja de 100 % (60) a 56 % (58). Sigue muy por encima de Siler (23 %).
+- De los 449 bebés muertos en 58, 317 murieron en su primer mes. Términos medianos al morir: Seguridad −2.4, contactos con amigos −2.1, Estima −1.2. Deducido: el recién nacido, con cero contactos y la Estima de la dote, se compara con bebés de varios meses y con niños mayores (la franja 0-1 se completa con vecinas porque en una población de ~100 casi nunca hay 10 bebés). Solo la vara más cómoda lo esquiva.
+- El ancla de la literatura (−3.7) da un parto casi en cuanto termina la infertilidad (intervalo de 33 meses, primer hijo a los 13 años): el agente fértil típico no está en D = 0 sino arriba, así que no sirve como ancla todavía.
+- La deriva también aparece con el promedio, aunque menor: con −8, la probabilidad semanal de reproducirse entre fértiles sube de 0.5 % (año 1) a 11 % (años 20-29).
+- Ninguna configuración con promedio supera todavía a la más cómoda (51) en los indicadores demográficos.
+
+**Ronda 7 (lanzada; 4 semillas, 30 años; promedio, memoria viva, histórica + FORMULA_MENORES_BASICA = True; REPRO_C = −8, −10, −12; pilotos 61-63).** Motivo: los términos que hunden al recién nacido con el promedio (Estima, amigos, contactos) son justo los que la fórmula básica de menores quita. Con la vara más cómoda quitarlos subía la mortalidad (pilotos 33-34), porque ahí protegían. Con el promedio el efecto puede ser el contrario. El usuario había aprobado esa fórmula el 1 dic.
