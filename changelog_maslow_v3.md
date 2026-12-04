@@ -2711,3 +2711,17 @@ Lectura:
 - El piso (68) es la palanca: la muerte de 5 a 12 baja a la mitad aunque haya MÁS semanas en cero, porque una caída de 4 semanas deja de ser catastrófica. Pero mueve la mortalidad: bebés muy por debajo de Siler y 45-65 años muy por arriba. El piso 0.05 no está calibrado; solo muestra el mecanismo.
 - Deducido: el problema no es que los niños vivan sin Seguridad, sino que la fórmula logarítmica con piso 0.001 convierte una caída breve a cero en un riesgo semanal de 4.5 %. Con la vara más cómoda no pasa porque el niño se compara con otros igual de pobres. Esto confirma que el piso es un parámetro escondido que decide resultados (ver "Declarar parámetros escondidos").
 - Nada cambia en la línea base ni en el simulador principal.
+
+## 20261204 (1) Herencia gradual de umbrales, anclaje como interruptor y respuestas (comentarios del usuario)
+
+**Comentarios del usuario (textuales), 4 dic 2026:**
+- Sobre el piso log(0.001): "Y los demás factores no alcanzan a compensarlo en el motor de probabilidades?"
+- Herencia gradual de umbrales: "Adelante". Calibrar el piso contra Siler: "adelante".
+- Vara más cómoda: "entiendo que usaríamos promedios, ¿ya regresamos a la más cómoda?"
+- Fórmula básica de menores: "explícala, no la recuerdo".
+- Extensión de la tesis: "Olvida esto, yo me encargo de la extensión".
+- "no me encanta 'forzar' el modelo a las curvas de reproducción y muerte propuestas, quizá su uso debiera estar sujeto a un interruptor de encendido/apagado, solo el asunto del anclaje. Al estar inactivo el anclaje a las curvas de reproducción y muerte, debieramos trabajar solo con el motor de probabilidades. Entiendo que eso implicaría trabajar las dos calibraciones por separado. Honestamente, prefiero el mecanismo anterior, es más 'emergente'. Qué debieramos hacer para continuar con el anterior". El mensaje termina en "También considero que" (cortado).
+
+**Código (simulador):** `HERENCIA_UMBRALES` acepta ahora "gradual" además de True y False. El hijo nace con los umbrales básicos (2 × energiaminima × 1, 0.8, 0.6, 0.4), que crecen con su propia experiencia (regla de siempre). Se congela al nacer una copia de los umbrales del progenitor (o el promedio de los dos). Cada día: umbral efectivo = propio + w × max(0, heredado − propio), w = edad / 12 años. A los 12 años queda max(propio, heredado) y sigue la regla normal. Método nuevo `Agent._mezclar_umbrales_heredados`. La línea base sigue en True.
+
+**Calibración del piso contra Siler:** NO se lanzó. Ajustar el piso hasta que la curva coincida con Siler es justo el anclaje que el usuario pide no forzar en el mismo mensaje. Queda en espera de su decisión.

@@ -1532,6 +1532,14 @@ DEFAULT_PARAMS = {
     # en ese momento el progenitor que lo pare (Energía, Seguridad, Social y Estima), sin variación: "simplemente se copia
     # el umbral del padre al hijo sin variación y listo". True en la línea base; False = umbrales fijos al nacer
     # (2 × energiaminima × 1, 0.8, 0.6, 0.4), la regla anterior (escenario E33).
+    # 20261204 (usuario: "debieran tomar los umbrales heredados al alcanzar la edad adulta, preferentemente de forma
+    # gradual"; "Adelante"): "gradual" = el hijo nace con los umbrales básicos (como los fundadores) y los hace crecer
+    # con su propia experiencia (regla de siempre); se guarda una copia congelada de los umbrales del progenitor (o el
+    # promedio de los dos) del día del parto. Cada día el umbral efectivo = propio + w × max(0, heredado − propio), con
+    # w = edad / 12 años (0 al nacer, 1 a los 12, la edad adulta del modelo: compra y entra al sorteo de reproducción).
+    # El heredado nunca baja el umbral. A los 12 años el umbral queda en max(propio, heredado) y sigue la regla normal.
+    # Sin constante nueva. Fundamento: las aspiraciones materiales se forman con el nivel de vida vivido en la casa
+    # paterna durante la infancia (Easterlin; cita por verificar).
     "HERENCIA_UMBRALES": True,
     # 20261126 (usuario: otros familiares en la Estima y en el término de familia, "Añadelo"). True = abuelo, tíos,
     # primos, nietos y sobrinos (ver `_otros_familiares_vivos`) cuentan como red en la Estima de un encuentro y se suman
@@ -3703,6 +3711,8 @@ class TurtleAgent(Agent):
         self.umbral_seguridad_personal = 2 * 0.8 * e_min
         self.umbral_social_personal = 2 * 0.6 * e_min
         self.umbral_estima_personal = 2 * 0.4 * e_min
+        self._umbrales_heredados = None   # 20261204 HERENCIA_UMBRALES="gradual": copia congelada del progenitor
+        self._umbrales_propios = None     # 20261204: umbrales que el menor hace crecer con su propia experiencia
         # 20261007: estado inicial (por encima/por debajo) de los umbrales de energía, seguridad y social,
         # para detectar cruces hacia arriba (la estima sube al cruzar un umbral).
         self._estado_umbrales = (self.recursos >= self.umbral_energia_personal,
@@ -5000,11 +5010,34 @@ class TurtleAgent(Agent):
         if self.estima_satisfecha_anterior and estima_satisfecha_ahora:
             self.umbral_estima_personal *= (1 + self.model.NeedsGrowthFactor)
 
+        # 20261204 HERENCIA_UMBRALES="gradual": mientras es menor, el umbral efectivo mezcla el propio con el heredado
+        if self._umbrales_heredados is not None:
+            self._mezclar_umbrales_heredados((self.energia_satisfecha_anterior and energia_satisfecha_ahora,
+                                              self.seguridad_satisfecha_anterior and seguridad_satisfecha_ahora,
+                                              self.social_satisfecha_anterior and social_satisfecha_ahora,
+                                              self.estima_satisfecha_anterior and estima_satisfecha_ahora))
+
         # Guardar estado actual para próximo tick
         self.energia_satisfecha_anterior = energia_satisfecha_ahora
         self.seguridad_satisfecha_anterior = seguridad_satisfecha_ahora
         self.social_satisfecha_anterior = social_satisfecha_ahora
         self.estima_satisfecha_anterior = estima_satisfecha_ahora
+
+    def _mezclar_umbrales_heredados(self, crece):
+        """20261204 HERENCIA_UMBRALES="gradual" (ver DEFAULT_PARAMS). `crece` dice, por necesidad (E, S, Soc, Est), si
+        se cumplió hoy la regla de crecimiento (satisfecha ayer y hoy). El umbral propio crece con esa regla; el
+        efectivo es propio + w × max(0, heredado − propio), w = edad / 12 años. A los 12 años termina la mezcla."""
+        g = 1.0 + self.model.NeedsGrowthFactor
+        propios = tuple(p * g if c else p for p, c in zip(self._umbrales_propios, crece))
+        w = min(1.0, self.age / (12 * 365))
+        (self.umbral_energia_personal, self.umbral_seguridad_personal,
+         self.umbral_social_personal, self.umbral_estima_personal) = (
+            p + w * max(0.0, h - p) for p, h in zip(propios, self._umbrales_heredados))
+        if w >= 1.0:
+            self._umbrales_heredados = None
+            self._umbrales_propios = None
+        else:
+            self._umbrales_propios = propios
 
     def _morir(self, causa):
         """Metodo centralizado para registrar la muerte de un agente"""
@@ -6180,8 +6213,14 @@ class TurtleAgent(Agent):
         # 20261127 (decisión del usuario): HERENCIA DE UMBRALES. El hijo copia los umbrales actuales del progenitor (ya
         # crecidos por la escalada de necesidades), sin variación. El ahorro para el parto del hijo, cuando le toque,
         # usará estos umbrales, porque su meta es su propio umbral de Energía + la dote.
-        if getattr(self.model, 'herencia_umbrales', False):
-            for _u in ('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal'):
+        _hu = getattr(self.model, 'herencia_umbrales', False)
+        _us = ('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal')
+        if _hu == 'gradual':
+            # 20261204: el hijo conserva sus umbrales básicos; se congela lo heredado y se mezcla día a día hasta los 12
+            new_agent._umbrales_heredados = tuple(getattr(self, _u) if partner is None else 0.5 * (getattr(self, _u) + getattr(partner, _u)) for _u in _us)
+            new_agent._umbrales_propios = tuple(getattr(new_agent, _u) for _u in _us)
+        elif _hu:
+            for _u in _us:
                 # 20261128: con pareja, el promedio de los umbrales de los dos progenitores
                 setattr(new_agent, _u, getattr(self, _u) if partner is None else 0.5 * (getattr(self, _u) + getattr(partner, _u)))
         # 20261127 (revisión de congruencia, aceptada por el usuario): el estado arriba/abajo de cada umbral se recalcula
@@ -10267,7 +10306,8 @@ class MaslowModel(Model):
         self.hermanos_red_estima = bool(kwargs.get("HERMANOS_RED_ESTIMA", DEFAULT_PARAMS["HERMANOS_RED_ESTIMA"]))
         self.otros_familiares_red = bool(kwargs.get("OTROS_FAMILIARES_RED", DEFAULT_PARAMS["OTROS_FAMILIARES_RED"]))
         self.mundo_plano = bool(kwargs.get("MUNDO_PLANO", DEFAULT_PARAMS["MUNDO_PLANO"]))
-        self.herencia_umbrales = bool(kwargs.get("HERENCIA_UMBRALES", DEFAULT_PARAMS["HERENCIA_UMBRALES"]))  # 20261127
+        _hu = kwargs.get("HERENCIA_UMBRALES", DEFAULT_PARAMS["HERENCIA_UMBRALES"])  # 20261127; 20261204 acepta "gradual"
+        self.herencia_umbrales = 'gradual' if str(_hu).strip().lower() == 'gradual' else (str(_hu).strip().lower() not in ('false', '0', '') if isinstance(_hu, str) else bool(_hu))
         self.vinculo_activo = bool(kwargs.get("VINCULO_ACTIVO", DEFAULT_PARAMS["VINCULO_ACTIVO"]))
         self.vinculo_modo = str(kwargs.get("VINCULO_MODO", DEFAULT_PARAMS["VINCULO_MODO"])) if self.vinculo_activo else "ninguno"
         if self.vinculo_modo not in ("emergente", "parentesco", "ninguno"):
@@ -14454,7 +14494,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("CASCADA_PARCHES_AL_FINAL", getattr(model, 'cascada_parches_al_final', False), "Menores: parches solo en el ultimo escalon, junto con los extranos")
     _reg_param("HERMANOS_RED_ESTIMA", getattr(model, 'hermanos_red_estima', False), "Sin efecto desde el 28 nov 2026: la Estima de un encuentro solo se da entre amigos")
     _reg_param("OTROS_FAMILIARES_RED", getattr(model, 'otros_familiares_red', False), "Abuelo, tios, primos, nietos y sobrinos cuentan en el termino de familia (desde el 28 nov 2026 ya no en la Estima)")
-    _reg_param("HERENCIA_UMBRALES", getattr(model, 'herencia_umbrales', False), "El hijo copia al nacer los umbrales del progenitor sin variacion")
+    _reg_param("HERENCIA_UMBRALES", getattr(model, 'herencia_umbrales', False), "True: el hijo copia al nacer los umbrales del progenitor; gradual: los adopta poco a poco hasta los 12 anos (w = edad/12); False: umbrales basicos")
     _reg_param("MUNDO_PLANO", getattr(model, 'mundo_plano', False), "Cuadricula plana en todo (sin bordes unidos); densidad junto al borde corregida por la parte de la ventana dentro del mundo")
     _reg_param("CASCADA_OTROS_FAMILIARES", getattr(model, 'cascada_otros_familiares', False), "Escalon de otros familiares (abuelo, tios, primos) entre hermanos y amigos en la cascada de menores")
     _reg_param("VINCULO_ACTIVO", model.vinculo_activo, "El parentesco y la amistad cambian transferencias y preferencia de destino")
