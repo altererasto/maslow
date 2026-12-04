@@ -2682,3 +2682,32 @@ Lectura:
 - El problema se mueve a los 5-12 años: 14-20 % anual contra 1.3 %. Medido en 63: de 135 niños de 5 a 12 años que mueren, 134 mueren por la fórmula y 83 % tienen la Seguridad en cero, con Energía mediana de 21 (no tienen hambre). En la más cómoda (51) los niños de esa edad también tienen la Seguridad en cero (95 %), pero mueren de hambre (82 de 93) y la fórmula casi no los toca.
 - Deducido: la Seguridad en cero, con su término en el piso (log 0.001 = −6.91), es el principal asesino de niños en todas las variantes. Es el problema del piso ε ya anotado. No depende de qué vara se use.
 - Con el promedio la población baja en todas las variantes (−0.8 a −1.9 % anual). Ninguna supera aún a la más cómoda en el conjunto de indicadores. La línea base no cambia.
+
+## 20261203 (4) Por qué los niños de 5 a 12 años se quedan con la Seguridad en cero (pregunta del usuario; investigación autorizada)
+
+**Analytics:** nueva función `vd_seguridad_cero` (`--seguridad-cero nombre=carpeta ... --salida`). Por franja de edad: riesgo semanal de muerte de la fórmula con y sin algún término en el piso log(PISO_LOG), parte de las muertes esperadas que cae en semanas con piso (desde `exposicion_piso_S*.csv`), y flujos anuales de Seguridad por agente (desde `agentes_foto_S*.csv`). Salida en `resultados_simulacion/_validacion_ronda8`.
+
+**Medido en el piloto 63 (promedio, 4 semillas, 30 años):**
+- Los niños VIVOS de 5 a 12 años casi nunca están en cero: Seguridad mediana 16.5. Solo 5.6 % de sus semanas tienen la Seguridad en cero, pero en esas semanas el riesgo semanal de morir es 4.5 % contra 0.03 % en las demás (150 veces). El 90 % de las muertes esperadas de esa edad cae en esas semanas.
+- Diagnóstico semanal (2 semillas, solo lectura, scratchpad): el 97 % de las caídas a cero ocurre después de una racha (mediana 7 semanas) con la Energía apenas abajo del umbral personal (le faltan unos 0.4). Con la jerarquía estricta, en esas semanas la necesidad activa es Energía y el niño no busca Seguridad: las entradas de Seguridad caen a una décima parte (extraída 0.25 contra 2.5 por cada 4 semanas) mientras el consumo sigue. La caída dura en mediana 4 semanas y 80 % termina con el niño vivo y con Seguridad de nuevo.
+- Leído en el código: el umbral de Energía crece cada día que está satisfecho (`_actualizar_necesidades_y_umbrales`), y el hijo hereda el del progenitor (HERENCIA_UMBRALES). Medido: el bebé nace con Energía mediana 12.6 y umbral heredado 37.
+- La extracción de Seguridad de un parche cuesta 1.1 a 1.6 de Energía por unidad en el piloto 66: el precio no es el freno.
+
+**Ronda 8: contrafactuales de diagnóstico (4 semillas, 30 años, configuración del piloto 63). Los marcados CF no son opciones del simulador: van en el `correr_una.py` o en la copia del código de su carpeta.**
+
+| Medida | Cómoda 51 | Promedio 63 | 64 sin herencia | 65 CF umbral E fijo <12 | 66 ambos | 67 CF ahorro dirigido <12 | 68 CF piso 0.05 | Ref. |
+|---|---|---|---|---|---|---|---|---|
+| Muerte 1er año | 9 % | 18 % | 11 % | 11 % | 11 % | 17 % | 3.7 % | 23 % |
+| Muerte anual 5-12 | 4.4 % | 14.4 % | 14.6 % | 13.6 % | 14.0 % | 19.4 % | 7.8 % | 1.3 % |
+| Muerte anual 45-65 | 7.6 % | 2.9 % | 3.0 % | 4.0 % | 4.8 % | 2.9 % | 10.5 % | 3.1 % |
+| Semanas 5-12 con Seguridad en cero | 9.4 % | 5.6 % | 5.7 % | 5.9 % | 5.7 % | 10.7 % | 14.2 % | |
+| Supervivencia a 15 | 0.59 | 0.20 | 0.21 | 0.23 | 0.21 | 0.11 | 0.44 | 0.55-0.60 |
+| Puntaje Siler | 0.97 | 1.08 | 1.13 | 1.08 | 1.13 | 1.25 | 1.18 | 0 |
+| Crecimiento anual | +1.2 % | −1.9 % | −2.2 % | −1.0 % | −2.1 % | −1.9 % | −0.5 % | ~1 % |
+
+Lectura:
+- Cambiar el umbral de Energía de los niños (64, 65, 66) no cambia cuántas semanas pasan en cero: el niño junta Energía solo hasta su umbral, sea cual sea, y sigue viviendo al filo. Hipótesis descartada como palanca.
+- Dar a los niños el ahorro dirigido de los adultos (67) lo empeora: más semanas en modo Energía, más semanas en cero.
+- El piso (68) es la palanca: la muerte de 5 a 12 baja a la mitad aunque haya MÁS semanas en cero, porque una caída de 4 semanas deja de ser catastrófica. Pero mueve la mortalidad: bebés muy por debajo de Siler y 45-65 años muy por arriba. El piso 0.05 no está calibrado; solo muestra el mecanismo.
+- Deducido: el problema no es que los niños vivan sin Seguridad, sino que la fórmula logarítmica con piso 0.001 convierte una caída breve a cero en un riesgo semanal de 4.5 %. Con la vara más cómoda no pasa porque el niño se compara con otros igual de pobres. Esto confirma que el piso es un parámetro escondido que decide resultados (ver "Declarar parámetros escondidos").
+- Nada cambia en la línea base ni en el simulador principal.

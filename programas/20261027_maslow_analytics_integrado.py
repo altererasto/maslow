@@ -6198,6 +6198,53 @@ def vd_siler_prob_anual(desde, hasta, par=VD_SILER_HG):
     return 1 - np.exp(-(H(hasta) - H(desde)) / (hasta - desde))
 
 
+
+def vd_seguridad_cero(carpetas, salida, desde_dia=365):
+    """20261203 (pregunta del usuario: por qué los niños se quedan con la Seguridad en cero). Por piloto y franja de edad:
+    1. Riesgo semanal de muerte de la fórmula con y sin algún término en el piso log(0.001), desde exposicion_piso_S*.csv
+       (suma de probabilidades = muertes esperadas), y qué parte de las muertes esperadas cae en semanas con piso.
+    2. Flujos anuales de Seguridad por agente (diferencias entre fotos anuales de agentes_foto_S*.csv): entradas
+       (extraída, comprada/recibida, regalada a menores) y salidas por canal (consumo, hacinamiento, tecnología, regalo,
+       parto), Seguridad mediana y días al año con la Seguridad prácticamente en cero."""
+    os.makedirs(salida, exist_ok=True)
+    filas_p, filas_f = [], []
+    acum = ['Seguridad_recibida', 'Seguridad_extraida', 'Seguridad_regalo_menor', 'Seg_sale_consumo', 'Seg_sale_hacinamiento',
+            'Seg_sale_tecnologia', 'Seg_sale_regalo', 'Seg_sale_parto', 'Dias_seg_cero']
+    for nombre, c in carpetas.items():
+        e = pd.concat([pd.read_csv(x) for x in glob.glob(os.path.join(c, '*', 'exposicion_piso_S*.csv'))])
+        e = e[e['Tick'] >= desde_dia].groupby('Franja')[['N_Eval', 'N_Sin_Piso', 'N_Con_Piso', 'SumP_Sin_Piso', 'SumP_Con_Piso',
+                                                          'N_Piso_security']].sum()
+        for fr, r in e.iterrows():
+            tot = r.SumP_Sin_Piso + r.SumP_Con_Piso
+            filas_p.append(dict(piloto=nombre, franja=fr, semanas_evaluadas=int(r.N_Eval),
+                                frac_semanas_con_piso=r.N_Con_Piso / r.N_Eval if r.N_Eval else np.nan,
+                                frac_semanas_piso_seguridad=r.N_Piso_security / r.N_Eval if r.N_Eval else np.nan,
+                                p_semanal_sin_piso=r.SumP_Sin_Piso / r.N_Sin_Piso if r.N_Sin_Piso else np.nan,
+                                p_semanal_con_piso=r.SumP_Con_Piso / r.N_Con_Piso if r.N_Con_Piso else np.nan,
+                                frac_muertes_esperadas_en_piso=r.SumP_Con_Piso / tot if tot else np.nan))
+        fo = []
+        for i, x in enumerate(sorted(glob.glob(os.path.join(c, '*', 'agentes_foto_S*.csv')))):
+            d = pd.read_csv(x).sort_values(['Agente_ID', 'Tick'])
+            dd = d.groupby('Agente_ID')[acum].diff()
+            d = pd.concat([d[['Tick', 'Edad_Anos', 'Seguridad', 'Energia']], dd.add_prefix('anual_')], axis=1).dropna()
+            fo.append(d[d['Tick'] >= desde_dia + 365])
+        if not fo:
+            continue
+        fo = pd.concat(fo)
+        fo['franja'] = pd.cut(fo['Edad_Anos'], [0, 1, 5, 12, 18, 30, 55, 200], right=False,
+                              labels=['0-1', '1-5', '5-12', '12-18', '18-30', '30-55', '55+'])
+        t = fo.groupby('franja', observed=True).agg(agente_anios=('Tick', 'size'), seguridad_mediana=('Seguridad', 'median'),
+                                                   energia_mediana=('Energia', 'median'),
+                                                   **{k: (f'anual_{k}', 'mean') for k in acum})
+        t.insert(0, 'piloto', nombre)
+        filas_f.append(t.reset_index())
+    dp = pd.DataFrame(filas_p)
+    dp.to_csv(os.path.join(salida, 'seguridad_cero_riesgo.csv'), index=False, encoding='utf-8-sig')
+    df = pd.concat(filas_f) if filas_f else pd.DataFrame()
+    df.to_csv(os.path.join(salida, 'seguridad_flujos_anuales.csv'), index=False, encoding='utf-8-sig')
+    print(dp.round(4).to_string()); print(df.round(2).to_string())
+    return dp, df
+
 def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     """Tablero de validación (2 dic 2026). Por piloto (12 semillas):
     1. Probabilidad anual de morir por franja, TODAS las causas, desde el día `desde_dia` (el primer año se excluye por
@@ -6934,6 +6981,8 @@ if __name__ == "__main__":
                         help='Pilotos 26-28: compara pilotos de hacinamiento (pares nombre=carpeta); requiere --salida')
     parser.add_argument('--calibrar-motores', default=None, dest='calibrar_motores', metavar='CARPETA',
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
+    parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
+                        help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
                         help='Tablero de validación demográfica (Siler de Gurven y Kaplan 2007, fecundidad de Kaplan et al. 2000, crecimiento, '
                              'robustez entre semillas); pares nombre=carpeta; requiere --salida')
@@ -6996,6 +7045,8 @@ if __name__ == "__main__":
     if getattr(args, 'calibrar_motores', None):
         vd_calibrar_motores(args.calibrar_motores, salida=args.salida)
         sys.exit(0)
+    if args.seguridad_cero:
+        vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
     if args.validacion_demografica:
         vd_validacion_demografica(dict(x.split('=', 1) for x in args.validacion_demografica), salida=args.salida)
         sys.exit(0)
