@@ -2829,3 +2829,20 @@ Código: `ABUNDANCIA_LOCAL` (apagado por omisión). Término de protección en m
 | AE (83) | Términos acotados + abundancia local | Extinta a los 22-50 días |
 
 Lectura (deducida): con sorteo semanal y sin dividir, un agente necesita D cerca de −9 para morir ~1 % al año. Con términos acotados, cada término aporta como máximo 1; llegar a −9 exige casi todos los términos al máximo. La forma acotada es incompatible con el sorteo semanal sin división. La abundancia local tal como se definió resta en vez de proteger. El único brazo viable sin división es LU; su falla son los bebés, que están justo en su vara (comparados con sus vecinos de edad) y en su umbral propio, así que D ≈ 0 y P ≈ 0.5 por semana (medido en `validacion_terminos_muerte_formula.csv`, ronda 11: D mediana al morir 0.0007, P 0.70).
+
+## 20261205 (4): CUIDADO_PADRES, PUNTO_NEUTRO_EDAD, rondas 13 y 14 por brazos
+
+**Código nuevo (apagado por omisión, identidad comprobada):**
+- `CUIDADO_PADRES`: un menor de 12 años con padres vivos usa, en los términos de umbral propio, el promedio de los términos de sus padres (el bebé está protegido si sus padres cubren sus necesidades).
+- `PUNTO_NEUTRO_EDAD`: P = 2·max(0, σ(D − m) − 0.5), con m = mediana del último D de los agentes de ±2 años de edad; se recalcula cada tick.
+
+**Ronda 13 (piloto 84, brazo anclado, configuración vigente: menores básica, memoria viva, vara histórica).**
+**Ronda 14 (4 semillas, 30 años, sin /52):**
+- Brazo anclado, 69 + un ingrediente: 85 (menores básica), 86 (memoria viva), 87 (vara histórica).
+- Brazo desanclado: 88 (umbral propio + cuidado), 89 (punto neutro por edad), 90 (umbral propio + punto neutro), 91 (umbral propio + cuidado + punto neutro).
+
+**Resultados medidos (`_validacion_ronda14`):**
+- Anclado: puntaje Siler 69 = 0.81, 87 = 0.81, 84 = 0.98, 85 = 1.15. Población final 110, 110, 106, 103. La fórmula de menores empeora el ajuste. 69 sigue siendo el mejor.
+- 86 da exactamente lo mismo que 69: `PESO_FUNDADORES` solo actúa con combinación producto o promedio, no con la vara cómoda (leído en el código, línea ~4824).
+- Desanclado: 88 sube la población final de 24 a 70 y baja la muerte de bebés de 100 % a 30 %/año, pero la de 1 a 12 años sube a 14-16 %/año y la población decrece 0.9 %/año. Fecundidad 13 hijos (ref 2.85).
+- 89, 90 y 91 colapsan a 1 agente durante el primer año: el punto neutro relativo pone a la mitad de cada edad con probabilidad semanal positiva.

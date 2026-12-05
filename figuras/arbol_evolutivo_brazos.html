@@ -1,0 +1,59 @@
+<h2 class="sr-only">Árbol evolutivo de los brazos del simulador Maslow, de NetLogo (feb 2025) a la ronda 14 (dic 2026): tronco de lo que sobrevivió y ramas extintas, retiradas o en prueba.</h2>
+<style>
+.ar{font-size:13px;color:var(--text-primary)}
+.ar .era{display:grid;grid-template-columns:92px 14px 1fr;gap:0 10px;align-items:start}
+.ar .fe{color:var(--text-secondary);font-size:12px;padding-top:7px;text-align:right}
+.ar .tr{position:relative;align-self:stretch}
+.ar .tr:before{content:"";position:absolute;left:6px;top:0;bottom:0;border-left:2px solid var(--border-stronger)}
+.ar .tr:after{content:"";position:absolute;left:1px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--text-success)}
+.ar .co{padding:3px 0 12px}
+.ar .tn{font-weight:500}
+.ar .rs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ar .p{border:0.5px solid;border-radius:var(--radius);padding:2px 8px;font-size:12px;display:inline-flex;gap:4px;align-items:center}
+.ar .v{background:var(--bg-success);color:var(--text-success);border-color:var(--border-success)}
+.ar .x{background:var(--bg-neutral);color:var(--text-secondary);border-color:var(--border-strong);border-style:dashed}
+.ar .t{background:var(--bg-warning);color:var(--text-warning);border-color:var(--border-warning)}
+.ar .r{background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)}
+.ar .hd{font-weight:500;margin:6px 0 2px;color:var(--text-secondary)}
+</style>
+<div class="ar" id="arbol">
+<div class="rs" style="margin:0 0 12px">
+<span class="p v"><i class="ti ti-plant-2" aria-hidden="true"></i>vive o pasó al tronco</span>
+<span class="p x"><i class="ti ti-x" aria-hidden="true"></i>extinta o descartada</span>
+<span class="p r"><i class="ti ti-ban" aria-hidden="true"></i>retirada por regla</span>
+<span class="p t"><i class="ti ti-clock" aria-hidden="true"></i>en prueba</span>
+</div>
+</div>
+<script>
+const I={v:'ti-plant-2',x:'ti-x',r:'ti-ban',t:'ti-clock'};
+const E=[
+['feb-mar 2025','NetLogo: búsqueda por necesidad y natalidad',[['v','destinos persistentes (vuelve en FIX-T)'],['x','trueque Energía-Seguridad apagado']]],
+['mar-abr 2025','NetLogo: umbrales por necesidad',[['x','fractalidad y entropía'],['v','reproducción sexual (interruptor)']]],
+['may 2025','NetLogo: muertes y nacimientos probabilísticos, Kaplan-Meier',[['x','natalidad por estrato'],['v','gestación de 9 meses']]],
+['may-jun 2025','NetLogo: motor de probabilidad por agente e intercambio',[['x','reproducción cada 30 días'],['v','reproducción según satisfactores']]],
+['sep 2025-feb 2026','NetLogo: amistad por frecuencia, filtros contra la muerte',[['x','amistad por encuentro (vuelve en FIX-L)'],['v','densidad absoluta y relativa']]],
+['nov 2025-feb 2026','Python (Mesa): traducción, motor de búsqueda, riesgo Rm y Rr',[['x','arquitectura en cascada (2 días)'],['x','diferencia bruta + logística']]],
+['jul 2026','Python: FIX-A a FIX-U (amistad, no renovables)',[['v','protección familiar restituida']]],
+['ago 2026 (1)','Logística contra la población semilla (FIX-AE, FIX-AF)',[['x','2 correcciones del sesgo de edad'],['x','FIX-AF: crecimiento explosivo'],['x','extinción a los 688 días']]],
+['ago 2026 (2)','Vara más cómoda + generación de los padres: 1a sin extinción a 30 años',[['x','referencia dual'],['x','mejor de dos'],['x','coetáneos de la semilla'],['x','solo riesgo'],['x','bandas suavizadas'],['v','bandas cómodas']]],
+['oct-nov 2026','Mercado de seguridad, OFAT 2,087 corridas, rediseño Social y Estima',[['x','consumo 0.18: extinción 30-45 años'],['x','lote 21 pausado']]],
+['nov-dic 2026','Mortalidad infantil: franjas vecinas, factor de edad, celda Sugarscape',[['x','franja pura (22)'],['x','vara con supresión'],['x','anticipar destino'],['x','restar 0.5']]],
+['dic 2026','Motor de probabilidades: se separa en dos brazos',null]
+];
+const A=[
+['Brazo anclado: logística calibrada al 1 %/año de Gurven y Kaplan, REPRO_C propio',[
+['x','rondas 1-8: pendiente, nivel base, promedio de varas'],['x','promedio con herencia (63, 71)'],['x','sin herencia (70)'],['v','cómoda con herencia gradual (69), mejor ajuste'],
+['x','base vigente (84): peor que 69'],['x','69 + fórmula de menores (85): peor'],['x','69 + memoria viva (86): sin efecto en cómoda'],['x','69 + vara histórica (87): empata, no mejora']]],
+['Brazo desanclado: logística sin anclar, el balance sale de los factores',[
+['r','división entre 52 (72, 73, 74, 78)'],['r','conversión semanal (76, 79)'],['x','términos acotados (75)'],['v','log + umbral propio (77), sin bebés'],
+['x','acotados + umbral propio (80)'],['x','con abundancia local (81, 82, 83)'],
+['v','77 + cuidado de los padres (88): bebés 100 % a 30 %, aún decrece'],['x','punto neutro por edad (89): colapso al año 1'],['x','77 + punto neutro (90): colapso'],['x','77 + cuidado + punto neutro (91): colapso']]]
+];
+const p=(s,t)=>`<span class="p ${s}"><i class="ti ${I[s]}" aria-hidden="true"></i>${t}</span>`;
+let h='';
+for(const [f,n,rs] of E){h+=`<div class="era"><div class="fe">${f}</div><div class="tr"></div><div class="co"><div class="tn">${n}</div>`;
+if(rs)h+=`<div class="rs">${rs.map(r=>p(r[0],r[1])).join('')}</div>`;
+else h+=A.map(([an,ar])=>`<div class="hd">${an}</div><div class="rs">${ar.map(r=>p(r[0],r[1])).join('')}</div>`).join('');
+h+='</div></div>';}
+document.getElementById('arbol').insertAdjacentHTML('beforeend',h);
+</script>

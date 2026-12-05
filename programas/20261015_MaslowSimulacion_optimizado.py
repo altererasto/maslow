@@ -1186,6 +1186,13 @@ DEFAULT_PARAMS = {
     # (reproducción): Energía renovable en las 9 celdas alrededor del agente / suma de umbrales de Energía de quienes
     # viven en ellas. Recursos y hacinamiento en un solo término. Ver _termino_abundancia_local.
     "ABUNDANCIA_LOCAL": False,
+    # 20261205 (bebés del brazo LU): CUIDADO_PADRES. Con PROTECCION_UMBRAL_PROPIO, un menor de 12 años toma como sus
+    # términos de umbral propio el promedio de los de sus padres vivos: sus necesidades las cubren quienes lo cuidan
+    # (Maslow; apego, Bowlby). Sin padres vivos usa los suyos.
+    "CUIDADO_PADRES": False,
+    # 20261205 (idea del usuario): PUNTO_NEUTRO_EDAD. Probabilidad cero en la mediana de D de los vecinos de edad
+    # (edad ± 2 años); P = 2·max(0, σ(D − m) − 0.5). Ver MaslowModel._p_punto_neutro_edad.
+    "PUNTO_NEUTRO_EDAD": False,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -4896,6 +4903,10 @@ class TurtleAgent(Agent):
         """20261204 (camino i): suma de f(satisfactor / umbral personal) para Energía, Seguridad, Social y Estima.
         f es la misma transformación de los demás términos (TERMINO_MODO). Un menor de 12 años con
         FORMULA_MENORES_BASICA no suma la Estima, igual que en la vara de población."""
+        if self.model.cuidado_padres and self.age < 12 * 365:  # 20261205 CUIDADO_PADRES
+            _vivos = [_p for _p in self.padres if _p.is_alive]
+            if _vivos:
+                return sum(_p._terminos_umbral_propio() for _p in _vivos) / len(_vivos)
         e = 1e-6
         f = self.model._f_razon
         t = (f((self.recursos + e) / (self.umbral_energia_personal + e)) +
@@ -5329,6 +5340,7 @@ class TurtleAgent(Agent):
         riesgo = self._term_muerte_riesgo
 
         D = riesgo - proteccion
+        self._D_ult_muerte = D  # 20261205: para PUNTO_NEUTRO_EDAD
         if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'calibrada':  # 20261202, ver DEFAULT_PARAMS
             # P ya es SEMANAL (el sorteo es semanal); el sorteo no divide entre 52 en este modo.
             _x = self.model.muerte_pendiente_b * D - self.model.muerte_c
@@ -5337,6 +5349,8 @@ class TurtleAgent(Agent):
             P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
         if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'restar_mitad':  # 20261201, ver DEFAULT_PARAMS
             P_muerte = max(0.0, P_muerte - 0.5)
+        if self.model.punto_neutro_edad:  # 20261205: P = 0 en la mediana de D de los vecinos de edad
+            P_muerte = self.model._p_punto_neutro_edad(D, self, 'muerte')
 
         self.probabilidad_muerte_actual = P_muerte
         self.probabilidad_muerte = P_muerte
@@ -5722,6 +5736,7 @@ class TurtleAgent(Agent):
             correccion_dilucion_edad = 0.0
 
         D = proteccion - riesgo + correccion_dilucion_edad
+        self._D_ult_repro = D  # 20261205: para PUNTO_NEUTRO_EDAD
         if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'calibrada':  # 20261202, ver DEFAULT_PARAMS
             # Simétrica con la muerte: logit P_repro = b*(protección - riesgo) + c_repro + dilución, semanal.
             # Con nivel base propio (REPRO_BASE_ANUAL > 0) la probabilidad ya está anclada por agente en edad fértil, así
@@ -5731,6 +5746,8 @@ class TurtleAgent(Agent):
             P_repro = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
         else:
             P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
+        if self.model.punto_neutro_edad:  # 20261205: P = 0 en la mediana de D de los vecinos de edad fértiles
+            P_repro = self.model._p_punto_neutro_edad(D, self, 'repro')
 
         self.probabilidad_reproduccion_actual = P_repro
         self.probabilidad_reproduccion = P_repro
@@ -10087,6 +10104,39 @@ class MaslowModel(Model):
             return (r - 1.0) / (r + 1.0)
         return log(max(1e-3, r))
 
+    def _p_punto_neutro_edad(self, D, agente, tipo):
+        """20261205 (PUNTO_NEUTRO_EDAD, idea del usuario): el punto neutro, probabilidad cero, es la mediana de D de
+        los agentes de la misma vecindad de edad (su edad en años ± 2), con el D de su última evaluación.
+        P = 2·max(0, σ(D − m) − 0.5): cero para quien está igual o mejor que la mediana de sus vecinos de edad,
+        crece hasta 1 para quien está peor. tipo 'muerte' usa D de muerte (más alto = peor); 'repro' usa D de
+        reproducción (más alto = mejor), así que la probabilidad crece para quien está mejor que la mediana."""
+        tick = self.schedule.steps
+        if getattr(self, '_pne_tick', None) != tick:
+            self._pne_tick = tick
+            self._pne_cache = {}
+            self._pne_por_anio = {'muerte': {}, 'repro': {}}
+            for a in self.get_agentes_vivos():
+                _y = int(a.age // 365)
+                for _t, _att in (('muerte', '_D_ult_muerte'), ('repro', '_D_ult_repro')):
+                    _v = getattr(a, _att, None)
+                    if _v is not None:
+                        self._pne_por_anio[_t].setdefault(_y, []).append(_v)
+        y = int(agente.age // 365)
+        clave = (tipo, y)
+        if clave not in self._pne_cache:
+            vals = []
+            for _y in range(y - 2, y + 3):
+                vals.extend(self._pne_por_anio[tipo].get(_y, ()))
+            vals.sort()
+            n = len(vals)
+            self._pne_cache[clave] = (vals[n // 2] if n % 2 else 0.5 * (vals[n // 2 - 1] + vals[n // 2])) if n else None
+        m = self._pne_cache[clave]
+        if m is None:
+            m = D
+        x = D - m
+        s = 1.0 / (1.0 + exp(-x)) if x > -700 else 0.0
+        return 2.0 * max(0.0, s - 0.5)
+
     def _a_semanal(self, p):
         """20261204: probabilidad del sorteo semanal. DIVISION_SEMANAL_52 True: p/52. 'exacta': 1-(1-p)^(1/52),
         p leída como anual. False: p tal cual (ya semanal)."""
@@ -10328,6 +10378,9 @@ class MaslowModel(Model):
         self.proteccion_umbral_propio = (_pup.strip().lower() not in ('false', '0', '')) if isinstance(_pup, str) else bool(_pup)
         _al = kwargs.get("ABUNDANCIA_LOCAL", DEFAULT_PARAMS["ABUNDANCIA_LOCAL"])  # 20261205
         self.abundancia_local = (_al.strip().lower() not in ('false', '0', '')) if isinstance(_al, str) else bool(_al)
+        _b = lambda v: (v.strip().lower() not in ('false', '0', '')) if isinstance(v, str) else bool(v)
+        self.cuidado_padres = _b(kwargs.get("CUIDADO_PADRES", DEFAULT_PARAMS["CUIDADO_PADRES"]))  # 20261205
+        self.punto_neutro_edad = _b(kwargs.get("PUNTO_NEUTRO_EDAD", DEFAULT_PARAMS["PUNTO_NEUTRO_EDAD"]))  # 20261205
         self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
         self.infecundidad_posparto_dias = int(kwargs.get("INFECUNDIDAD_POSPARTO_DIAS", DEFAULT_PARAMS["INFECUNDIDAD_POSPARTO_DIAS"]))  # 20261203
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
@@ -14609,6 +14662,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
     _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
     _reg_param("ABUNDANCIA_LOCAL", getattr(model, 'abundancia_local', False), "True: termino de proteccion Energia renovable en 3x3 / umbrales de Energia de quienes viven ahi")
+    _reg_param("CUIDADO_PADRES", getattr(model, 'cuidado_padres', False), "True: menor de 12 usa los terminos de umbral propio de sus padres vivos")
+    _reg_param("PUNTO_NEUTRO_EDAD", getattr(model, 'punto_neutro_edad', False), "True: P = 2*max(0, sigma(D - mediana de D de vecinos de edad +-2) - 0.5)")
     _reg_param("DIVISION_SEMANAL_52", getattr(model, 'division_semanal_52', True), "True: probabilidad mapeada / 52 en el sorteo semanal; False: sin dividir")
     _reg_param("COETANEIDAD_MODO", getattr(model, 'coetaneidad_modo', None), "Vara: bandas_vecinas (comoda), promedio_vecinas, producto_vecinas; por omision segun el anclaje")
     _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")
