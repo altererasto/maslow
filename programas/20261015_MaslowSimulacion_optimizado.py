@@ -1170,6 +1170,10 @@ DEFAULT_PARAMS = {
     # se deriva del anclaje; un valor explícito ("logistica", "restar_mitad", "calibrada") manda sobre el anclaje.
     "ANCLAJE_DEMOGRAFICO": False,
     "MUERTE_PUNTO_CERO": None,
+    # 20261204 (usuario: "añade un interruptor para la división por 52"): DIVISION_SEMANAL_52. True = la probabilidad
+    # mapeada se divide entre 52 en el sorteo semanal de muerte y de reproducción. False = se usa tal cual cada semana.
+    # None = según el modo: False en "calibrada" (ya es semanal), True en los demás. Un valor explícito manda.
+    "DIVISION_SEMANAL_52": None,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -1461,7 +1465,9 @@ DEFAULT_PARAMS = {
     # ver 20260815-16) -- siempre 2 referencias, nunca 3.
     # 20261204 (usuario: "De acuerdo con el promedio, de todos modos, mantén como interruptor la vara más cómoda"):
     # "promedio_vecinas" es la línea base; "bandas_vecinas" (la más cómoda) queda como opción.
-    "COETANEIDAD_MODO": "promedio_vecinas",  # antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
+    # 20261204 (usuario: "sea cómoda gradual entonces para el motor anclado"): None = según el anclaje,
+    # "bandas_vecinas" (cómoda) con ANCLAJE_DEMOGRAFICO=True y "promedio_vecinas" con False. Un valor explícito manda.
+    "COETANEIDAD_MODO": None,  # antes "promedio_vecinas" fijo (4 dic); antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -10243,7 +10249,11 @@ class MaslowModel(Model):
             self.repro_c = -log((1.0 - _hr) / _hr)   # logit de la probabilidad semanal de reproducirse con D = 0
         else:
             self.repro_c = self.muerte_c               # simétrica: P_repro(D) = 1 - P_muerte(D)
-        self._divisor_semanal = 1.0 if self.muerte_punto_cero == 'calibrada' else 52.0
+        _d52 = kwargs.get("DIVISION_SEMANAL_52", DEFAULT_PARAMS["DIVISION_SEMANAL_52"])  # 20261204
+        if isinstance(_d52, str):
+            _d52 = _d52.strip().lower() not in ('false', '0', '', 'none')
+        self.division_semanal_52 = (self.muerte_punto_cero != 'calibrada') if _d52 is None else bool(_d52)
+        self._divisor_semanal = 52.0 if self.division_semanal_52 else 1.0
         self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
         self.infecundidad_posparto_dias = int(kwargs.get("INFECUNDIDAD_POSPARTO_DIAS", DEFAULT_PARAMS["INFECUNDIDAD_POSPARTO_DIAS"]))  # 20261203
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
@@ -10283,6 +10293,8 @@ class MaslowModel(Model):
         self.fix_af_reproduccion_logistica = kwargs.get("FIX_AF_REPRODUCCION_LOGISTICA", DEFAULT_PARAMS["FIX_AF_REPRODUCCION_LOGISTICA"])
         # 20260817: modo de coetaneidad (comoda/bandas_comoda/producto_plano/producto_bandas) -- ver DEFAULT_PARAMS.
         self.coetaneidad_modo = kwargs.get("COETANEIDAD_MODO", DEFAULT_PARAMS.get("COETANEIDAD_MODO", "bandas_comoda"))
+        if self.coetaneidad_modo is None:  # 20261204: derivado del anclaje
+            self.coetaneidad_modo = "bandas_vecinas" if self.anclaje_demografico else "promedio_vecinas"
         self.peso_fundadores_modo = kwargs.get("PESO_FUNDADORES", DEFAULT_PARAMS["PESO_FUNDADORES"])  # 20261203
         self.peso_vara_fundadores = 1.0
         self.cohorte_anterior_historica = bool(kwargs.get("COHORTE_ANTERIOR_HISTORICA", DEFAULT_PARAMS["COHORTE_ANTERIOR_HISTORICA"]))  # 20261203
@@ -14520,6 +14532,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DENSIDAD_MODO", getattr(model, 'densidad_modo', 'relativo'), "Hacinamiento: relativo (radio 3 contra media + 1 DE de las celdas) o mismo_parche (regla de Sugarscape: un agente por celda; x = 1 - 1/n)")
     _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
+    _reg_param("DIVISION_SEMANAL_52", getattr(model, 'division_semanal_52', True), "True: probabilidad mapeada / 52 en el sorteo semanal; False: sin dividir")
+    _reg_param("COETANEIDAD_MODO", getattr(model, 'coetaneidad_modo', None), "Vara: bandas_vecinas (comoda), promedio_vecinas, producto_vecinas; por omision segun el anclaje")
     _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")
     _reg_param("MUERTE_BASE_ANUAL", getattr(model, 'muerte_base_anual', 0.01), "Modo calibrada: probabilidad anual de morir con D = 0 (define c)")
     _reg_param("MUERTE_PENDIENTE_B", getattr(model, 'muerte_pendiente_b', 1.0), "Modo calibrada: pendiente b de la recta logit P = b*D - c")

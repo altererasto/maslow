@@ -2762,3 +2762,16 @@ Lectura: con la vara más cómoda la herencia gradual da el mejor ajuste a Siler
 Lectura: sin anclaje la población cae en las tres. El piso explica poco (6 % de las muertes esperadas de 5-12 en la base nueva): manda la escala, un agente en su vara (D = 0) tiene P = 0.5/52 por semana, 39.5 % al año. Con el anclaje apagado el balance tiene que venir de los factores y las varas (decisión del usuario). La herencia gradual sigue siendo mejor que la herencia al nacer (16 contra 11 de población final).
 
 **Analytics:** `vd_seguridad_cero` divide entre 52 el riesgo semanal cuando el modo no es "calibrada" (lee MUERTE_PUNTO_CERO del archivo de parámetros). Antes reportaba P sin dividir en el motor sin anclaje.
+
+## 20261204 (3): interruptor de la división entre 52 y vara cómoda para el motor anclado
+
+Comentarios del usuario (textuales): "añade un interruptor para la division por 52"; "sea cómoda gradual entonces para el motor anclado"; "Entenderé en adelante que el simulador tiene dos brazos (adicionales) que se están afinando ahora: brazo del motor anclado y brazos del motor desanclado."
+
+Cambios en `programas/20261015_MaslowSimulacion_optimizado.py`:
+- `DIVISION_SEMANAL_52` (nuevo, None por omisión). True divide la probabilidad mapeada entre 52 en el sorteo semanal de muerte y de reproducción. False la usa tal cual. None la deriva del modo: False en "calibrada", True en los demás. Registrado en `parametros_simulacion_*.csv`.
+- `COETANEIDAD_MODO` pasa de "promedio_vecinas" fijo a None: "bandas_vecinas" (cómoda) con `ANCLAJE_DEMOGRAFICO=True` y "promedio_vecinas" con False. Un valor explícito manda. Ahora también se registra en el CSV de parámetros (antes no aparecía).
+- Herencia gradual sigue por omisión en ambos brazos.
+
+Prueba de identidad (semilla 1011201, 1,500 días): código anterior y nuevo dan archivos idénticos en el brazo desanclado por omisión y en el anclado (anterior con vara cómoda explícita, nuevo con la vara derivada).
+
+Medido (una corrida, solo humo): desanclado sin dividir entre 52 se extingue en 99 días. Esperado, P = 0.5 por semana con D = 0.
