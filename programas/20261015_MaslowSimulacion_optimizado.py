@@ -1173,7 +1173,9 @@ DEFAULT_PARAMS = {
     # 20261204 (usuario: "añade un interruptor para la división por 52"): DIVISION_SEMANAL_52. True = la probabilidad
     # mapeada se divide entre 52 en el sorteo semanal de muerte y de reproducción. False = se usa tal cual cada semana.
     # None = según el modo: False en "calibrada" (ya es semanal), True en los demás. Un valor explícito manda.
-    "DIVISION_SEMANAL_52": None,
+    # 20261205 (usuario: "las líneas base no deben dividir por 52 salvo que se justifique con absoluta claridad y
+    # firmeza"): False en ambos brazos. σ(D) no trae unidad de tiempo; leerla como anual era una interpretación.
+    "DIVISION_SEMANAL_52": False,  # antes None (= True en el motor desanclado)
     # 20261204 (punto neutro, camino ii): TERMINO_MODO. "log_piso" = log(max(1e-3, valor/vara)) (histórico, asimétrico:
     # -6.9 en cero, sin tope arriba). "acotado" = (r-1)/(r+1) = tanh(log(r)/2): de -1 a +1 por construcción, 0 en la vara.
     "TERMINO_MODO": "log_piso",

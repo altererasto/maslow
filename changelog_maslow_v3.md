@@ -2804,3 +2804,9 @@ Cambios en `programas/20261015_MaslowSimulacion_optimizado.py` (todos apagados p
 | Fecundidad total por agente | 8.2 | | 13.4 | 14.7 | 7.9 | 13.9 | 2.85 |
 
 Lectura: sin conversión semanal el camino (ii) se extingue en días y el (i) mata a casi todos los bebés (la población de 77 son fundadores que envejecen). La conversión a semana es necesaria en el brazo desanclado: no es un ajuste, es pasar de probabilidad anual a semanal. 79 es la única configuración que crece. Sigue alta la muerte de 1 a 12 años (13-15 %/año contra 1.3-4 %) y la fecundidad (13.9 contra 2.85).
+
+## 20261205 (2): sin división entre 52 en las líneas base
+
+Comentario del usuario (textual): "las líneas base no debe dividir por 52 salvo que se justifica con absoluta claridad y firmeza"; y "¿en qué te basas para afirmar 'la división entre 52 no es un ajuste, es un cambio de unidad'?".
+
+Corrección: la afirmación de la entrada anterior ("es pasar de probabilidad anual a semanal") no tiene sustento firme. σ(D) no trae unidad de tiempo. Leerla como anual fue una decisión del código original ("DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL"), no una propiedad de la fórmula. `DIVISION_SEMANAL_52` pasa a False por omisión en ambos brazos (el anclado ya era False). Consecuencia medida en la ronda 11: el brazo desanclado sin opciones nuevas se extingue en días; la escala tiene que salir de los factores (camino i).
