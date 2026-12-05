@@ -2810,3 +2810,22 @@ Lectura: sin conversión semanal el camino (ii) se extingue en días y el (i) ma
 Comentario del usuario (textual): "las líneas base no debe dividir por 52 salvo que se justifica con absoluta claridad y firmeza"; y "¿en qué te basas para afirmar 'la división entre 52 no es un ajuste, es un cambio de unidad'?".
 
 Corrección: la afirmación de la entrada anterior ("es pasar de probabilidad anual a semanal") no tiene sustento firme. σ(D) no trae unidad de tiempo. Leerla como anual fue una decisión del código original ("DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL"), no una propiedad de la fórmula. `DIVISION_SEMANAL_52` pasa a False por omisión en ambos brazos (el anclado ya era False). Consecuencia medida en la ronda 11: el brazo desanclado sin opciones nuevas se extingue en días; la escala tiene que salir de los factores (camino i).
+
+## 20261205 (3): factor del entorno ABUNDANCIA_LOCAL y ronda 12 por brazos, sin división entre 52
+
+Comentarios del usuario (textuales): "Y si usamos la 'otra salida' para todos los factores y lo probamos sin ancla?"; "en las siguientes rondas, separa por brazos claramente identificados"; "en adelante, considera que debemos dejar de lado la división por 52, el foco debe ser adecuar el modelo para la viabilidad poblacional sin el 52."; "Adelante".
+
+Código: `ABUNDANCIA_LOCAL` (apagado por omisión). Término de protección en muerte y de promoción en reproducción: Energía renovable en la celda del agente y sus 8 vecinas / suma de umbrales de Energía de quienes viven en esas 9 celdas. Misma transformación f (log con piso o acotada). Prueba de identidad superada. Sonda (una semilla, 60 días): razón mediana 0.55, al menos 25 % de los casos en 0 (sin renovables alrededor). Tal como está definido, funciona como riesgo, no como protección.
+
+**Ronda 12, medido (4 semillas, 30 años, sin anclaje, sin división entre 52, vara cómoda, herencia gradual; `resultados_simulacion/_validacion_ronda12`):**
+
+| Brazo | En qué consiste | Resultado |
+|---|---|---|
+| A (ronda 11, piloto 75) | Todos los términos acotados (r−1)/(r+1) | Extinta a los 22-92 días |
+| LU (ronda 11, piloto 77) | Términos log con piso + umbral propio | Sobrevive (24 agentes), pero muere el 99.98 % de los bebés en el 1er año |
+| AU (80) | Términos acotados + umbral propio | Extinta a los 393-540 días |
+| LUE (81) | Términos log + umbral propio + abundancia local | Extinta a los 120-267 días |
+| AUE (82) | Términos acotados + umbral propio + abundancia local | Extinta a los 141-463 días |
+| AE (83) | Términos acotados + abundancia local | Extinta a los 22-50 días |
+
+Lectura (deducida): con sorteo semanal y sin dividir, un agente necesita D cerca de −9 para morir ~1 % al año. Con términos acotados, cada término aporta como máximo 1; llegar a −9 exige casi todos los términos al máximo. La forma acotada es incompatible con el sorteo semanal sin división. La abundancia local tal como se definió resta en vez de proteger. El único brazo viable sin división es LU; su falla son los bebés, que están justo en su vara (comparados con sus vecinos de edad) y en su umbral propio, así que D ≈ 0 y P ≈ 0.5 por semana (medido en `validacion_terminos_muerte_formula.csv`, ronda 11: D mediana al morir 0.0007, P 0.70).

@@ -1182,6 +1182,10 @@ DEFAULT_PARAMS = {
     # 20261204 (camino i): PROTECCION_UMBRAL_PROPIO. True suma 4 términos de protección: cada satisfactor contra el
     # umbral PERSONAL del agente (Maslow directo), en muerte y en reproducción.
     "PROTECCION_UMBRAL_PROPIO": False,
+    # 20261205 (factor del entorno): ABUNDANCIA_LOCAL. True suma un término de protección (muerte) y de promoción
+    # (reproducción): Energía renovable en las 9 celdas alrededor del agente / suma de umbrales de Energía de quienes
+    # viven en ellas. Recursos y hacinamiento en un solo término. Ver _termino_abundancia_local.
+    "ABUNDANCIA_LOCAL": False,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -4874,6 +4878,20 @@ class TurtleAgent(Agent):
 
             return self.model._f_razon(razon)
 
+    def _termino_abundancia_local(self):
+        """20261205 (factor del entorno, ABUNDANCIA_LOCAL): Energía renovable que hay en la celda del agente y sus 8
+        vecinas, contra la suma de los umbrales de Energía de los agentes que viven en esas mismas 9 celdas.
+        Razón > 1: el entorno alcanza para cubrir la necesidad fisiológica de quienes lo comparten. Junta recursos y
+        hacinamiento en un solo término. Sustento: Maslow (necesidades fisiológicas, el satisfactor disponible) y
+        dependencia de la densidad / capacidad de carga (Verhulst). Misma transformación f de los demás términos."""
+        e = 1e-6
+        celdas = self.model.grid.get_neighborhood(self.pos, moore=True, include_center=True)
+        rr = self.model.recursos_renovables
+        oferta = sum(rr.get(c, 0.0) for c in celdas)
+        demanda = sum(a.umbral_energia_personal for a in self.model.grid.get_cell_list_contents(celdas)
+                      if getattr(a, 'alive', True))
+        return self.model._f_razon((oferta + e) / (demanda + e))
+
     def _terminos_umbral_propio(self):
         """20261204 (camino i): suma de f(satisfactor / umbral personal) para Energía, Seguridad, Social y Estima.
         f es la misma transformación de los demás términos (TERMINO_MODO). Un menor de 12 años con
@@ -5278,6 +5296,7 @@ class TurtleAgent(Agent):
         # 20261204 (camino i, PROTECCION_UMBRAL_PROPIO): cada satisfactor contra el umbral PERSONAL del agente
         # (Maslow directo: la necesidad está cubierta si el satisfactor alcanza su umbral). Vara propia, no de la población.
         self._term_muerte_umbrales = self._terminos_umbral_propio() if self.model.proteccion_umbral_propio else 0.0
+        self._term_muerte_abundancia = self._termino_abundancia_local() if self.model.abundancia_local else 0.0  # 20261205
 
         # 20261201 (FORMULA_MENORES_BASICA): a un menor de 12 años no se le evalúa por Estima, amigos ni contactos con amigos
         if getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365:
@@ -5304,7 +5323,8 @@ class TurtleAgent(Agent):
             self._term_muerte_familia +
             self._term_muerte_amistad +
             self._term_muerte_contactos_amigos +
-            self._term_muerte_umbrales
+            self._term_muerte_umbrales +
+            self._term_muerte_abundancia
         )
         riesgo = self._term_muerte_riesgo
 
@@ -5646,6 +5666,8 @@ class TurtleAgent(Agent):
         )
         if self.model.proteccion_umbral_propio:  # 20261204 camino (i), ver _terminos_umbral_propio
             proteccion += self._terminos_umbral_propio()
+        if self.model.abundancia_local:  # 20261205, ver _termino_abundancia_local
+            proteccion += self._termino_abundancia_local()
         riesgo = term_riesgo
 
         # 20260812 — corrección de dilución por candado de edad (idea del
@@ -10304,6 +10326,8 @@ class MaslowModel(Model):
         self.termino_modo = str(kwargs.get("TERMINO_MODO", DEFAULT_PARAMS["TERMINO_MODO"])).strip().lower()
         _pup = kwargs.get("PROTECCION_UMBRAL_PROPIO", DEFAULT_PARAMS["PROTECCION_UMBRAL_PROPIO"])
         self.proteccion_umbral_propio = (_pup.strip().lower() not in ('false', '0', '')) if isinstance(_pup, str) else bool(_pup)
+        _al = kwargs.get("ABUNDANCIA_LOCAL", DEFAULT_PARAMS["ABUNDANCIA_LOCAL"])  # 20261205
+        self.abundancia_local = (_al.strip().lower() not in ('false', '0', '')) if isinstance(_al, str) else bool(_al)
         self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
         self.infecundidad_posparto_dias = int(kwargs.get("INFECUNDIDAD_POSPARTO_DIAS", DEFAULT_PARAMS["INFECUNDIDAD_POSPARTO_DIAS"]))  # 20261203
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
@@ -14584,6 +14608,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
     _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
     _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
+    _reg_param("ABUNDANCIA_LOCAL", getattr(model, 'abundancia_local', False), "True: termino de proteccion Energia renovable en 3x3 / umbrales de Energia de quienes viven ahi")
     _reg_param("DIVISION_SEMANAL_52", getattr(model, 'division_semanal_52', True), "True: probabilidad mapeada / 52 en el sorteo semanal; False: sin dividir")
     _reg_param("COETANEIDAD_MODO", getattr(model, 'coetaneidad_modo', None), "Vara: bandas_vecinas (comoda), promedio_vecinas, producto_vecinas; por omision segun el anclaje")
     _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")
