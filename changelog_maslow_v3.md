@@ -2746,3 +2746,19 @@ Lectura:
 | Crecimiento anual | +1.2 % | +0.6 % | +0.2 % | −1.9 % | −1.9 % | −2.2 % | ~1 % |
 
 Lectura: con la vara más cómoda la herencia gradual da el mejor ajuste a Siler medido hasta hoy (0.81). Con el promedio no cambia la muerte de 5 a 12 años (14 %): ahí manda el piso de la fórmula, como en la ronda 8. Cuatro semillas: diferencias chicas no son concluyentes.
+
+**Ronda 10, resultados medidos (línea base nueva SIN anclaje, 4 semillas, 30 años; `resultados_simulacion/_validacion_ronda10`):**
+
+| Medida | Base nueva (72) | Base con vara cómoda (73) | Base con herencia al nacer (74) | Siler |
+|---|---|---|---|---|
+| Puntaje Siler | 1.91 | 1.39 | 2.00 | 0 |
+| Muerte 1er año | 46 % | 24 % | 38 % | 23 % |
+| Muerte anual 1-5 / 5-12 / 12-18 | 26 / 17 / 17 % | 9 / 15 / 11 % | 28 / 25 / 27 % | 4 / 1.3 / 1.3 % |
+| Muerte anual 18-30 | 14 % | 7 % | 16 % | 1.4 % |
+| Supervivencia a 15 | 0.03 | 0.12 | 0.01 | 0.55-0.60 |
+| Población final (empiezan 100) | 16 | 46 | 11 | |
+| Crecimiento anual | −4.6 % | −1.1 % | −5.7 % | ~1 % |
+
+Lectura: sin anclaje la población cae en las tres. El piso explica poco (6 % de las muertes esperadas de 5-12 en la base nueva): manda la escala, un agente en su vara (D = 0) tiene P = 0.5/52 por semana, 39.5 % al año. Con el anclaje apagado el balance tiene que venir de los factores y las varas (decisión del usuario). La herencia gradual sigue siendo mejor que la herencia al nacer (16 contra 11 de población final).
+
+**Analytics:** `vd_seguridad_cero` divide entre 52 el riesgo semanal cuando el modo no es "calibrada" (lee MUERTE_PUNTO_CERO del archivo de parámetros). Antes reportaba P sin dividir en el motor sin anclaje.

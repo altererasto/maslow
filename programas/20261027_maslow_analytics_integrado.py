@@ -6214,6 +6214,15 @@ def vd_seguridad_cero(carpetas, salida, desde_dia=365):
         e = pd.concat([pd.read_csv(x) for x in glob.glob(os.path.join(c, '*', 'exposicion_piso_S*.csv'))])
         e = e[e['Tick'] >= desde_dia].groupby('Franja')[['N_Eval', 'N_Sin_Piso', 'N_Con_Piso', 'SumP_Sin_Piso', 'SumP_Con_Piso',
                                                           'N_Piso_security']].sum()
+        # 20261204: con el motor sin anclaje ("logistica"/"restar_mitad") el sorteo divide P entre 52; SumP viene antes
+        # de esa división. Se lee el modo del archivo de parámetros de la primera corrida.
+        div = 1.0
+        for pj in glob.glob(os.path.join(c, '*', 'parametros_simulacion*.csv'))[:1]:
+            for linea in open(pj, encoding='utf-8'):
+                partes = linea.split(',', 3)  # la descripción puede traer comas
+                if len(partes) >= 3 and partes[1] == 'MUERTE_PUNTO_CERO':
+                    div = 1.0 if partes[2].strip() == 'calibrada' else 52.0
+        e[['SumP_Sin_Piso', 'SumP_Con_Piso']] = e[['SumP_Sin_Piso', 'SumP_Con_Piso']] / div
         for fr, r in e.iterrows():
             tot = r.SumP_Sin_Piso + r.SumP_Con_Piso
             filas_p.append(dict(piloto=nombre, franja=fr, semanas_evaluadas=int(r.N_Eval),
