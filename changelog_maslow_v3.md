@@ -2733,3 +2733,16 @@ Lectura:
 **Código:** `ANCLAJE_DEMOGRAFICO` (False en la línea base). False = motor anterior (logística, /52 en el sorteo semanal, reproducción simétrica). True = "calibrada" (c del 1 % anual, REPRO_C). `MUERTE_PUNTO_CERO` = None se deriva del anclaje; un valor explícito manda. Línea base nueva: COETANEIDAD_MODO "promedio_vecinas" (la más cómoda, "bandas_vecinas", queda como opción), PESO_FUNDADORES "memoria_viva", COHORTE_ANTERIOR_HISTORICA True, FORMULA_MENORES_BASICA True, HERENCIA_UMBRALES "gradual"; gestación 273 e infertilidad 694 sin cambio. Lanzador OFAT: BASE con promedio y fórmula de menores.
 
 **Ronda 10 (lanzada; 4 semillas, 30 años):** 72 base nueva; 73 base nueva con la vara más cómoda; 74 base nueva con herencia al nacer.
+
+**Ronda 9, resultados medidos (motor anclado, 4 semillas, 30 años, desde el día 365; `resultados_simulacion/_validacion_ronda9`):**
+
+| Medida | Cómoda, herencia al nacer (51) | Cómoda gradual (69) | Cómoda sin herencia (70) | Promedio al nacer (63) | Promedio gradual (71) | Promedio sin herencia (64) | Siler |
+|---|---|---|---|---|---|---|---|
+| Puntaje Siler (0 = perfecto) | 0.97 | 0.81 | 1.10 | 1.08 | 1.15 | 1.13 | 0 |
+| Muerte 1er año | 9 % | 12 % | 8 % | 18 % | 10 % | 11 % | 23 % |
+| Muerte anual 5-12 | 4.4 % | 3.8 % | 7.6 % | 14.4 % | 14.0 % | 14.6 % | 1.3 % |
+| Muerte anual 45-65 | 7.6 % | 5.8 % | 14.6 % | 2.9 % | 2.3 % | 3.0 % | 3.1 % |
+| Supervivencia a 15 | 0.59 | 0.52 | 0.41 | 0.20 | 0.23 | 0.21 | 0.55-0.60 |
+| Crecimiento anual | +1.2 % | +0.6 % | +0.2 % | −1.9 % | −1.9 % | −2.2 % | ~1 % |
+
+Lectura: con la vara más cómoda la herencia gradual da el mejor ajuste a Siler medido hasta hoy (0.81). Con el promedio no cambia la muerte de 5 a 12 años (14 %): ahí manda el piso de la fórmula, como en la ronda 8. Cuatro semillas: diferencias chicas no son concluyentes.
