@@ -1147,7 +1147,8 @@ DEFAULT_PARAMS = {
     # 20261203 (madrugada, autorización nocturna del usuario para calibrar los motores): False en la línea base. Medido:
     # con la fórmula calibrada, quitar a los menores Estima, amigos y contactos les sube la mortalidad (pilotos 33 y 34),
     # porque esos términos protegen a los niños que sí los tienen; las rondas de calibración 42-51 se hicieron con False.
-    "FORMULA_MENORES_BASICA": False,
+    # 20261204 (usuario: "De acuerdo"): True en la línea base. Se decide por teoría, no por su efecto en la mortalidad.
+    "FORMULA_MENORES_BASICA": True,
     # 20261201 (petición del usuario, piloto): cómo pasa D a la probabilidad de muerte.
     #   "logistica"    = P = 1/(1+e^-D), como hasta hoy (D = 0, el agente en todas sus varas, da P = 0.5).
     #   "restar_mitad" = P = max(0, 1/(1+e^-D) - 0.5): quien está en su vara o mejor no muere por la fórmula; el riesgo
@@ -1162,7 +1163,13 @@ DEFAULT_PARAMS = {
     #                    el signo invertido (P_repro_semana = 1 - P_muerte_semana, más la corrección por dilución), salvo
     #                    que REPRO_BASE_ANUAL > 0, que le da su propio nivel base.
     # 20261203 (madrugada): "calibrada" es la línea base (antes "logistica"). Rondas de calibración 42-51 en el changelog.
-    "MUERTE_PUNTO_CERO": "calibrada",
+    # 20261204 (usuario: "Ponlo"): ANCLAJE_DEMOGRAFICO. False (línea base) = motor anterior, sin anclar a curvas reales:
+    # P = logística(D), dividida entre 52 en el sorteo semanal, y reproducción simétrica a la muerte; el balance sale de
+    # la mezcla de factores de protección y riesgo y de sus varas. True = motor anclado ("calibrada": c del 1 % anual
+    # de Gurven y Kaplan 2007 y REPRO_C). Gestación e infertilidad posparto aplican en ambos. MUERTE_PUNTO_CERO = None
+    # se deriva del anclaje; un valor explícito ("logistica", "restar_mitad", "calibrada") manda sobre el anclaje.
+    "ANCLAJE_DEMOGRAFICO": False,
+    "MUERTE_PUNTO_CERO": None,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -1189,14 +1196,14 @@ DEFAULT_PARAMS = {
     # ("producto_*", "promedio_*"). "fijo" = pesa igual que las otras dos (como hasta hoy). "memoria_viva" = pesa la
     # fracción de la población viva que son fundadores: 1 el día 0, baja conforme mueren y nacen otros, 0 cuando ya no
     # queda ninguno. Sin constante nueva. No afecta a "comoda" (ahí la vara se escoge, no se pondera).
-    "PESO_FUNDADORES": "fijo",
+    "PESO_FUNDADORES": "memoria_viva",   # 20261204 línea base, junto con el promedio de varas (antes "fijo")
     # 20261203 (petición del usuario: "Sí, sigue" con revisar las varas de los bebés): la vara "generación de los padres"
     # por franja de edad usaba a los miembros VIVOS de esa generación que hoy tienen la edad del agente. Para un bebé no
     # hay ninguno (sus padres y coetáneos de sus padres ya son mayores), así que la franja se completaba con niños mayores
     # y adultos (medido: contactos 63 contra 5 del bebé, Estima 192 contra 49). Con True, la vara es lo que tenía la
     # generación de los padres CUANDO TENÍA la edad del agente (último registro de esa generación en esa franja), como en
     # la movilidad absoluta entre generaciones ("¿estoy mejor que mis padres a mi edad?"). False = como hasta hoy.
-    "COHORTE_ANTERIOR_HISTORICA": False,
+    "COHORTE_ANTERIOR_HISTORICA": True,   # 20261204 línea base, junto con el promedio de varas (antes False)
     "INFECUNDIDAD_POSPARTO_DIAS": 694,   # 20261203: línea base (22.8 meses); 0 = sin este plazo
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
@@ -1452,7 +1459,9 @@ DEFAULT_PARAMS = {
     # "contactos con amigos" es la única excepción, igual en los 8 modos:
     # nunca usa semilla (fundadores sin historial de contactos en tick 0,
     # ver 20260815-16) -- siempre 2 referencias, nunca 3.
-    "COETANEIDAD_MODO": "bandas_vecinas",  # 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
+    # 20261204 (usuario: "De acuerdo con el promedio, de todos modos, mantén como interruptor la vara más cómoda"):
+    # "promedio_vecinas" es la línea base; "bandas_vecinas" (la más cómoda) queda como opción.
+    "COETANEIDAD_MODO": "promedio_vecinas",  # antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -1540,7 +1549,7 @@ DEFAULT_PARAMS = {
     # El heredado nunca baja el umbral. A los 12 años el umbral queda en max(propio, heredado) y sigue la regla normal.
     # Sin constante nueva. Fundamento: las aspiraciones materiales se forman con el nivel de vida vivido en la casa
     # paterna durante la infancia (Easterlin; cita por verificar).
-    "HERENCIA_UMBRALES": True,
+    "HERENCIA_UMBRALES": "gradual",   # 20261204 línea base (antes True)
     # 20261126 (usuario: otros familiares en la Estima y en el término de familia, "Añadelo"). True = abuelo, tíos,
     # primos, nietos y sobrinos (ver `_otros_familiares_vivos`) cuentan como red en la Estima de un encuentro y se suman
     # al conteo de familiares vivos del término de familia de las fórmulas de muerte y reproducción (y a su referencia).
@@ -10216,7 +10225,9 @@ class MaslowModel(Model):
         self.destino_renovable_extraible = bool(kwargs.get("DESTINO_RENOVABLE_EXTRAIBLE", DEFAULT_PARAMS["DESTINO_RENOVABLE_EXTRAIBLE"]))
         self.densidad_modo = str(kwargs.get("DENSIDAD_MODO", DEFAULT_PARAMS["DENSIDAD_MODO"]))  # 20261201
         self.formula_menores_basica = bool(kwargs.get("FORMULA_MENORES_BASICA", DEFAULT_PARAMS["FORMULA_MENORES_BASICA"]))  # 20261201
-        self.muerte_punto_cero = str(kwargs.get("MUERTE_PUNTO_CERO", DEFAULT_PARAMS["MUERTE_PUNTO_CERO"]))  # 20261201
+        self.anclaje_demografico = bool(kwargs.get("ANCLAJE_DEMOGRAFICO", DEFAULT_PARAMS["ANCLAJE_DEMOGRAFICO"]))  # 20261204
+        _mpc = kwargs.get("MUERTE_PUNTO_CERO", DEFAULT_PARAMS["MUERTE_PUNTO_CERO"])  # 20261201; 20261204 None = según anclaje
+        self.muerte_punto_cero = str(_mpc) if _mpc is not None else ('calibrada' if self.anclaje_demografico else 'logistica')
         # 20261202: modo "calibrada" (ver DEFAULT_PARAMS). c sale de la probabilidad anual en D = 0 con sorteo semanal.
         self.muerte_base_anual = float(kwargs.get("MUERTE_BASE_ANUAL", DEFAULT_PARAMS["MUERTE_BASE_ANUAL"]))
         self.muerte_pendiente_b = float(kwargs.get("MUERTE_PENDIENTE_B", DEFAULT_PARAMS["MUERTE_PENDIENTE_B"]))
@@ -14508,6 +14519,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DESTINO_RENOVABLE_EXTRAIBLE", getattr(model, 'destino_renovable_extraible', True), "Un parche renovable es destino valido solo si tiene al menos 1 unidad entera por encima del piso (stock >= 2); False = stock > 0 (comportamiento anterior)")
     _reg_param("DENSIDAD_MODO", getattr(model, 'densidad_modo', 'relativo'), "Hacinamiento: relativo (radio 3 contra media + 1 DE de las celdas) o mismo_parche (regla de Sugarscape: un agente por celda; x = 1 - 1/n)")
     _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
+    _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
     _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")
     _reg_param("MUERTE_BASE_ANUAL", getattr(model, 'muerte_base_anual', 0.01), "Modo calibrada: probabilidad anual de morir con D = 0 (define c)")
     _reg_param("MUERTE_PENDIENTE_B", getattr(model, 'muerte_pendiente_b', 1.0), "Modo calibrada: pendiente b de la recta logit P = b*D - c")
