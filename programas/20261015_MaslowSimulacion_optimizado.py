@@ -1174,6 +1174,12 @@ DEFAULT_PARAMS = {
     # mapeada se divide entre 52 en el sorteo semanal de muerte y de reproducción. False = se usa tal cual cada semana.
     # None = según el modo: False en "calibrada" (ya es semanal), True en los demás. Un valor explícito manda.
     "DIVISION_SEMANAL_52": None,
+    # 20261204 (punto neutro, camino ii): TERMINO_MODO. "log_piso" = log(max(1e-3, valor/vara)) (histórico, asimétrico:
+    # -6.9 en cero, sin tope arriba). "acotado" = (r-1)/(r+1) = tanh(log(r)/2): de -1 a +1 por construcción, 0 en la vara.
+    "TERMINO_MODO": "log_piso",
+    # 20261204 (camino i): PROTECCION_UMBRAL_PROPIO. True suma 4 términos de protección: cada satisfactor contra el
+    # umbral PERSONAL del agente (Maslow directo), en muerte y en reproducción.
+    "PROTECCION_UMBRAL_PROPIO": False,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
     "REPRO_BASE_ANUAL": 0.0,   # 0 = simétrica con la muerte; > 0 = probabilidad anual de reproducirse con D = 0
@@ -1467,7 +1473,8 @@ DEFAULT_PARAMS = {
     # "promedio_vecinas" es la línea base; "bandas_vecinas" (la más cómoda) queda como opción.
     # 20261204 (usuario: "sea cómoda gradual entonces para el motor anclado"): None = según el anclaje,
     # "bandas_vecinas" (cómoda) con ANCLAJE_DEMOGRAFICO=True y "promedio_vecinas" con False. Un valor explícito manda.
-    "COETANEIDAD_MODO": None,  # antes "promedio_vecinas" fijo (4 dic); antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
+    # 20261204 (noche, usuario: "cómoda en ambos"): "bandas_vecinas" en los dos brazos. None sigue aceptado (según anclaje).
+    "COETANEIDAD_MODO": "bandas_vecinas",  # antes None (4 dic, noche) y "promedio_vecinas" fijo (4 dic); antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -4795,7 +4802,7 @@ class TurtleAgent(Agent):
             referencias.append(ref_cohorte.get(clave, 0.0)); pesos.append(_np(ref_cohorte))
 
         if combinacion == 'ponderado':
-            logs = [log(max(PISO_LOG, (valor_propio + epsilon) / (ref + epsilon))) for ref in referencias]
+            logs = [self.model._f_razon((valor_propio + epsilon) / (ref + epsilon)) for ref in referencias]
             w = sum(pesos)
             if w <= 0:
                 return sum(logs) / len(logs)
@@ -4806,7 +4813,7 @@ class TurtleAgent(Agent):
             # fundadores entre los vivos; las otras dos pesan 1. Suma: Σ w·log. Promedio: Σ w·log / Σ w.
             w_s = getattr(self.model, 'peso_vara_fundadores', 1.0)
             ws = [w_s] + [1.0] * (len(referencias) - 1)
-            total = sum(w * log(max(PISO_LOG, (valor_propio + epsilon) / (ref + epsilon))) for w, ref in zip(ws, referencias))
+            total = sum(w * self.model._f_razon((valor_propio + epsilon) / (ref + epsilon)) for w, ref in zip(ws, referencias))
             if combinacion == 'promedio':
                 total /= sum(ws)
             return total
@@ -4815,7 +4822,7 @@ class TurtleAgent(Agent):
             total = 0.0
             for ref in referencias:
                 razon = (valor_propio + epsilon) / (ref + epsilon)
-                total += log(max(PISO_LOG, razon))
+                total += self.model._f_razon(razon)
             if combinacion == 'promedio':
                 total /= len(referencias)
             return total
@@ -4863,7 +4870,20 @@ class TurtleAgent(Agent):
                     self.model._dbg_vara_ganadora = Counter()
                 self.model._dbg_vara_ganadora[(nombre_ganador, _cubeta)] += 1
 
-            return log(max(PISO_LOG, razon))
+            return self.model._f_razon(razon)
+
+    def _terminos_umbral_propio(self):
+        """20261204 (camino i): suma de f(satisfactor / umbral personal) para Energía, Seguridad, Social y Estima.
+        f es la misma transformación de los demás términos (TERMINO_MODO). Un menor de 12 años con
+        FORMULA_MENORES_BASICA no suma la Estima, igual que en la vara de población."""
+        e = 1e-6
+        f = self.model._f_razon
+        t = (f((self.recursos + e) / (self.umbral_energia_personal + e)) +
+             f((self.satisfactores["Security"] + e) / (self.umbral_seguridad_personal + e)) +
+             f((self.satisfactores["Social"] + e) / (self.umbral_social_personal + e)))
+        if not (getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365):
+            t += f((self.satisfactores["Esteem"] + e) / (self.umbral_estima_personal + e))
+        return t
 
     def _contar_contactos_con_amigos(self):
         """
@@ -5253,6 +5273,10 @@ class TurtleAgent(Agent):
         # que congelar ni que bandear).
         self._term_muerte_contactos_amigos = self._termino_coetaneidad(num_contactos_amigos, 'mediana_contactos_amigos', 1.0, False, ref_semilla, ref_actual, ref_cohorte, incluir_semilla=False)
 
+        # 20261204 (camino i, PROTECCION_UMBRAL_PROPIO): cada satisfactor contra el umbral PERSONAL del agente
+        # (Maslow directo: la necesidad está cubierta si el satisfactor alcanza su umbral). Vara propia, no de la población.
+        self._term_muerte_umbrales = self._terminos_umbral_propio() if self.model.proteccion_umbral_propio else 0.0
+
         # 20261201 (FORMULA_MENORES_BASICA): a un menor de 12 años no se le evalúa por Estima, amigos ni contactos con amigos
         if getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365:
             self._term_muerte_esteem = 0.0
@@ -5277,7 +5301,8 @@ class TurtleAgent(Agent):
             self._term_muerte_esteem +
             self._term_muerte_familia +
             self._term_muerte_amistad +
-            self._term_muerte_contactos_amigos
+            self._term_muerte_contactos_amigos +
+            self._term_muerte_umbrales
         )
         riesgo = self._term_muerte_riesgo
 
@@ -5617,6 +5642,8 @@ class TurtleAgent(Agent):
             term_energy + term_security + term_social + term_esteem +
             term_familia + term_amistad + term_contactos_amigos
         )
+        if self.model.proteccion_umbral_propio:  # 20261204 camino (i), ver _terminos_umbral_propio
+            proteccion += self._terminos_umbral_propio()
         riesgo = term_riesgo
 
         # 20260812 — corrección de dilución por candado de edad (idea del
@@ -5968,7 +5995,7 @@ class TurtleAgent(Agent):
 
                 # 🆕 CORRECCIÓN CRÍTICA: DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL
                 # probabilidad_mapeada ya está en [0,1] gracias al mapeo por cuantiles
-                probabilidad_semanal = probabilidad_mapeada / self.model._divisor_semanal  # 20261202: 1 en "calibrada"
+                probabilidad_semanal = self.model._a_semanal(probabilidad_mapeada)  # 20261204: DIVISION_SEMANAL_52
 
                 # 🆕 ACUMULAR HAZARD SOLO CADA 7 TICKS (no cada tick)
                 self.riesgo_acumulado_muerte += probabilidad_semanal
@@ -6078,7 +6105,7 @@ class TurtleAgent(Agent):
             probabilidad_mapeada = self._calcular_probabilidad_reproduccion_netlogo()
 
             # 🆕 DIVIDIR POR 52 PARA PROBABILIDAD SEMANAL
-            probabilidad_semanal = probabilidad_mapeada / self.model._divisor_semanal  # 20261202: 1 en "calibrada"
+            probabilidad_semanal = self.model._a_semanal(probabilidad_mapeada)  # 20261204: DIVISION_SEMANAL_52
 
             # 🆕 ACUMULAR HAZARD
             self.presion_acumulada_reproduccion += probabilidad_semanal
@@ -10028,6 +10055,21 @@ class TurtleAgent(Agent):
 # ======================================================================
 
 class MaslowModel(Model):
+    def _f_razon(self, r):
+        """20261204: transforma la razón valor/vara en el término de la fórmula. "log_piso" (histórico):
+        log(max(1e-3, r)), de -6.9 a +infinito. "acotado": (r - 1)/(r + 1) = tanh(log(r)/2), de -1 (r = 0) a +1
+        (r infinita), 0 en la vara; es el mismo logaritmo, comprimido de forma simétrica y sin piso."""
+        if self.termino_modo == 'acotado':
+            return (r - 1.0) / (r + 1.0)
+        return log(max(1e-3, r))
+
+    def _a_semanal(self, p):
+        """20261204: probabilidad del sorteo semanal. DIVISION_SEMANAL_52 True: p/52. 'exacta': 1-(1-p)^(1/52),
+        p leída como anual. False: p tal cual (ya semanal)."""
+        if self.division_semanal_52 == 'exacta':
+            return 1.0 - (1.0 - min(p, 1.0)) ** (1.0 / 52.0)
+        return p / self._divisor_semanal
+
     def __init__(self, N_AGENTS=100, EsperanzaVida=73, SDVida=12, Natalidad=37.12,
                  MaxCrias=0, MuerteNormal=True, MuerteProb=True, ConcentratedStart=False,
                  ConcentratedResources=False, GenerateGraphs=False, NeedsGrowthFactor=1.0E-4,
@@ -10253,7 +10295,13 @@ class MaslowModel(Model):
         if isinstance(_d52, str):
             _d52 = _d52.strip().lower() not in ('false', '0', '', 'none')
         self.division_semanal_52 = (self.muerte_punto_cero != 'calibrada') if _d52 is None else bool(_d52)
+        if str(kwargs.get("DIVISION_SEMANAL_52", DEFAULT_PARAMS["DIVISION_SEMANAL_52"])).strip().lower() == 'exacta':
+            self.division_semanal_52 = 'exacta'
         self._divisor_semanal = 52.0 if self.division_semanal_52 else 1.0
+        # 20261204: TERMINO_MODO y PROTECCION_UMBRAL_PROPIO (ver DEFAULT_PARAMS)
+        self.termino_modo = str(kwargs.get("TERMINO_MODO", DEFAULT_PARAMS["TERMINO_MODO"])).strip().lower()
+        _pup = kwargs.get("PROTECCION_UMBRAL_PROPIO", DEFAULT_PARAMS["PROTECCION_UMBRAL_PROPIO"])
+        self.proteccion_umbral_propio = (_pup.strip().lower() not in ('false', '0', '')) if isinstance(_pup, str) else bool(_pup)
         self.gestacion_dias = int(kwargs.get("GESTACION_DIAS", DEFAULT_PARAMS["GESTACION_DIAS"]))  # 20261202 (noche)
         self.infecundidad_posparto_dias = int(kwargs.get("INFECUNDIDAD_POSPARTO_DIAS", DEFAULT_PARAMS["INFECUNDIDAD_POSPARTO_DIAS"]))  # 20261203
         self.destino_anticipa_celda = bool(kwargs.get("DESTINO_ANTICIPA_CELDA", DEFAULT_PARAMS["DESTINO_ANTICIPA_CELDA"]))  # 20261201
@@ -14532,6 +14580,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DENSIDAD_MODO", getattr(model, 'densidad_modo', 'relativo'), "Hacinamiento: relativo (radio 3 contra media + 1 DE de las celdas) o mismo_parche (regla de Sugarscape: un agente por celda; x = 1 - 1/n)")
     _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
+    _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
+    _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
     _reg_param("DIVISION_SEMANAL_52", getattr(model, 'division_semanal_52', True), "True: probabilidad mapeada / 52 en el sorteo semanal; False: sin dividir")
     _reg_param("COETANEIDAD_MODO", getattr(model, 'coetaneidad_modo', None), "Vara: bandas_vecinas (comoda), promedio_vecinas, producto_vecinas; por omision segun el anclaje")
     _reg_param("MUERTE_PUNTO_CERO", getattr(model, 'muerte_punto_cero', 'logistica'), "logistica: P = 1/(1+e^-D); restar_mitad: P = max(0, logistica - 0.5); calibrada: P_semana = 1/(1+e^-(b*D - c)), sin /52")

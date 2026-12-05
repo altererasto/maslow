@@ -2775,3 +2775,32 @@ Cambios en `programas/20261015_MaslowSimulacion_optimizado.py`:
 Prueba de identidad (semilla 1011201, 1,500 días): código anterior y nuevo dan archivos idénticos en el brazo desanclado por omisión y en el anclado (anterior con vara cómoda explícita, nuevo con la vara derivada).
 
 Medido (una corrida, solo humo): desanclado sin dividir entre 52 se extingue en 99 días. Esperado, P = 0.5 por semana con D = 0.
+
+## 20261205 (1): punto neutro del motor desanclado, caminos (i) y (ii), ronda 11
+
+Comentarios del usuario (textuales): "el punto neutro es la probabilidad de morir cuando eres un agente promedio respecto a todas las varas de todos los factores ... Identificando esos extremos buscamos su punto medio y lo usamos como punto neutro"; "El camino (i), exacto! Tenemos que pensar qué factores resultan de Maslow directa ... o indirectamente"; "trabajemos ambos brazos con la división por 52 desactivada, también para ambas opciones del desanclado"; "cómoda en ambos"; "el punto neutro debe recalcularse periódicamente. El estado del entorno tiene influencia en el motor de probabilidad".
+
+Extremos de D, leído en el código: cada término es log(max(1e-3, valor/vara)), de −6.9 a +infinito (con vara cero y épsilon 1e-6 la razón no tiene tope). D = riesgo − Σ7 términos tiene tope por arriba (unos 48 más el riesgo) pero no por abajo. Medido (ronda 10, distribucion_D): vara cómoda de −30 a +29, mediana −5; promedio de −9.5 a +20, mediana −2.5. Deducido: con términos simétricos el punto medio de los extremos cae en D = 0, el mismo punto neutro de antes.
+
+Cambios en `programas/20261015_MaslowSimulacion_optimizado.py` (todos apagados por omisión, salvo la vara):
+- `COETANEIDAD_MODO` = "bandas_vecinas" (cómoda) en ambos brazos, también en el lanzador OFAT.
+- `TERMINO_MODO` (camino ii): "log_piso" (histórico) o "acotado" = (r−1)/(r+1) = tanh(log(r)/2), de −1 a +1 por construcción, 0 en la vara, sin piso.
+- `PROTECCION_UMBRAL_PROPIO` (camino i): suma 4 términos de protección, cada satisfactor contra el umbral PERSONAL del agente (Maslow directo), en muerte y reproducción. Menores con fórmula básica sin Estima.
+- `DIVISION_SEMANAL_52` acepta "exacta": 1 − (1 − P)^(1/52), P leída como anual.
+- Registrados en `parametros_simulacion_*.csv`. Prueba de identidad superada (base desanclada y anclada).
+
+**Ronda 11, medido (4 semillas, 30 años, desde el día 365, `resultados_simulacion/_validacion_ronda11`):**
+
+| Medida | 73 cómoda (ronda 10) | 75 acotado sin /52 | 76 acotado exacta | 77 umbral sin /52 | 78 umbral /52 | 79 acotado + umbral exacta | Siler |
+|---|---|---|---|---|---|---|---|
+| Puntaje Siler | 1.39 | extinta (43-92 días) | 1.91 | 1.48 | 1.35 | **1.31** | 0 |
+| Muerte 1er año | 23 % | | 38 % | 99.98 % | 17 % | 31 % | 23 % |
+| Muerte anual 1-5 / 5-12 | 9 / 15 % | | 21 / 23 % | 3 / 3 % | 6 / 14 % | 14 / 15 % | 4 / 1.3 % |
+| Muerte anual 12-18 / 18-30 | 11 / 7 % | | 18 / 13 % | 7 / 5 % | 8 / 7 % | 4 / 4 % | 1.3 / 1.4 % |
+| Supervivencia a 15 | 0.12 | | 0.02 | 0.0001 | 0.18 | 0.11 | 0.55-0.60 |
+| Población final (empiezan 100) | 46 | 0 | 13 | 24 | 63 | **88** | |
+| Crecimiento anual | −1.1 % | | −5.1 % | −0.7 % | −0.7 % | **+0.8 %** | ~1 % |
+| Intervalo entre nacimientos (meses) | 55 | | 39 | 33 | 59 | 37 | 41.3 |
+| Fecundidad total por agente | 8.2 | | 13.4 | 14.7 | 7.9 | 13.9 | 2.85 |
+
+Lectura: sin conversión semanal el camino (ii) se extingue en días y el (i) mata a casi todos los bebés (la población de 77 son fundadores que envejecen). La conversión a semana es necesaria en el brazo desanclado: no es un ajuste, es pasar de probabilidad anual a semanal. 79 es la única configuración que crece. Sigue alta la muerte de 1 a 12 años (13-15 %/año contra 1.3-4 %) y la fecundidad (13.9 contra 2.85).

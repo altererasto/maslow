@@ -82,7 +82,7 @@ GB_MINIMOS = 10
 ARCHIVOS_MIN = 30              # archivos esperados por corrida
 
 BASE = dict(KillSwitch=False, ConcentratedResources=False, ConcentratedStart=False, REGLA_PARTO="dote", VELOCIDAD_EDAD_INICIO=33.5, VELOCIDAD_PISO=0.0, VINCULO_MODO="emergente",
-            COETANEIDAD_MODO="promedio_vecinas", FACTOR_EDAD_CONSUMO=True, MUERTE_SOLO_ENERGIA=False, DENSIDAD_MODO="mismo_parche", DENSIDAD_PENALIZACION_MULT=1.0, FORMULA_MENORES_BASICA=True,  # 4 dic 2026: promedio de varas y fórmula básica de menores (decisión del usuario); antes bandas_vecinas y False
+            COETANEIDAD_MODO="bandas_vecinas", FACTOR_EDAD_CONSUMO=True, MUERTE_SOLO_ENERGIA=False, DENSIDAD_MODO="mismo_parche", DENSIDAD_PENALIZACION_MULT=1.0, FORMULA_MENORES_BASICA=True,  # 4 dic 2026 (noche): vara cómoda en ambos brazos y fórmula básica de menores (decisiones del usuario); promedio_vecinas solo el 4 dic
              # 1 dic 2026 (decisiones del usuario): franjas vecinas + factor de edad + hacinamiento en la misma celda (regla de Sugarscape, un agente por celda, sin multiplicador 2) + menores de 12 sin Estima, amigos ni contactos en la fórmula de muerte; antes "bandas_suavizadas" sin factor (lote 21)
             # 26 nov 2026 (decisión del usuario): consumo diario 0.18, calibrado con unos 60 días de supervivencia sin
             # alimento; Seguridad, Social y Estima bajan en la proporción de la pirámide 5:4:3:2 respecto de ese valor
