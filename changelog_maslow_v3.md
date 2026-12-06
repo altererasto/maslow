@@ -2887,3 +2887,14 @@ Lectura (deducida): con sorteo semanal y sin dividir, un agente necesita D cerca
 **Forma acotada en el brazo anclado (deducido de la fórmula, línea `_x = b*(proteccion - riesgo) + repro_c`):** con términos de −1 a +1 la protección de un adulto ronda +1, contra ~+10 con logaritmo. REPRO_C = −16 deja la probabilidad semanal en ~1e-7: cero nacimientos. No es un fallo de la forma sino de la ancla. **Ronda 17 (lanzada):** 103-105 = 100 con REPRO_C −6, −7.5 y −9 (meta de fecundidad 2.85: ~0.0022 por semana, logit ≈ −6.1).
 
 **Hueco del Analytics:** `validacion_terminos_muerte_formula.csv` no reporta los términos de umbral propio, cuidado de los padres ni razón local absoluta.
+
+**Resultados ronda 17 (medidos, 4 semillas, 30 años, `_validacion_ronda17`):** 69 con forma acotada y REPRO_C recalibrada.
+
+| Piloto | REPRO_C | Puntaje Siler | Supervivencia a 15 | Población final | Crecimiento %/año | Fecundidad (ref. 2.85, Kaplan et al. 2000) | Muerte 0-1 año, nacidos (ref. 0.23, Siler) |
+|---|---|---|---|---|---|---|---|
+| 69 (control) | −16 | 0.81 | 0.52 | 110 | +0.56 | 4.18 | 0.12 |
+| 103 | −6 | 2.07 | 0.23 | 140 | +1.23 | 9.75 | 0.005 |
+| 104 | −7.5 | 1.95 | 0.48 | 121 | +0.64 | 4.60 | 0.004 |
+| 105 | −9 | 1.40 | 0.67 | 61 | −1.74 | 1.36 | 0.02 |
+
+Lectura: la ancla recalibrada devuelve los nacimientos (104 crece como 69), pero la forma acotada borra la mortalidad infantil (0.4 % contra 23 % de Siler). Deducido: en 69 la muerte de bebés sale sobre todo del piso −6.9 en Seguridad (90 % de los bebés muertos tenían Seguridad en el piso). Al quitar el piso (acotada o Laplace), la mortalidad infantil desaparece. Parte del buen ajuste de 69 en bebés es un efecto del piso, no un mecanismo.
