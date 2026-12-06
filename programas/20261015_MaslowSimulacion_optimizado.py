@@ -1186,6 +1186,15 @@ DEFAULT_PARAMS = {
     # (reproducción): Energía renovable en las 9 celdas alrededor del agente / suma de umbrales de Energía de quienes
     # viven en ellas. Recursos y hacinamiento en un solo término. Ver _termino_abundancia_local.
     "ABUNDANCIA_LOCAL": False,
+    # 20261205 (4) (usuario: suavizado de Laplace): LAPLACE_SATISFACTORES. True = épsilon 1 (en vez de 1e-6) en las razones
+    # de los cuatro satisfactores, (x + 1)/(vara + 1), como ya se hace en los conteos. Un satisfactor en cero deja de
+    # caer al piso log(0.001) = -6.9: con vara 16 vale log(1/17) = -2.8.
+    "LAPLACE_SATISFACTORES": False,
+    # 20261205 (4) (usuario: RAZON_LOCAL_ABSOLUTA, sustituye a ABUNDANCIA_LOCAL). Un término de protección (muerte) y de
+    # promoción (reproducción). "global": Energía renovable total del mundo / suma de umbrales de Energía de todos los
+    # vivos (igual para todos ese día: pieza absoluta del entorno). "propio": Energía renovable en las 9 celdas cercanas
+    # / umbral de Energía del propio agente (definición del glosario). False = sin término.
+    "RAZON_LOCAL_ABSOLUTA": False,
     # 20261205 (bebés del brazo LU): CUIDADO_PADRES. Con PROTECCION_UMBRAL_PROPIO, un menor de 12 años toma como sus
     # términos de umbral propio el promedio de los de sus padres vivos: sus necesidades las cubren quienes lo cuidan
     # (Maslow; apego, Bowlby). Sin padres vivos usa los suyos.
@@ -4899,6 +4908,19 @@ class TurtleAgent(Agent):
                       if getattr(a, 'alive', True))
         return self.model._f_razon((oferta + e) / (demanda + e))
 
+    def _termino_razon_local_absoluta(self):
+        """20261205 (4) (RAZON_LOCAL_ABSOLUTA, propuesta del usuario). "global": Energía renovable del mundo / umbrales de
+        Energía de todos los vivos, igual para todos ese día. "propio": Energía renovable en la celda del agente y sus 8
+        vecinas / umbral de Energía del propio agente (no divide entre los vecinos: el hacinamiento ya entra por la
+        Seguridad con DENSIDAD_MODO). Misma transformación f de los demás términos."""
+        e = 1e-6
+        if self.model.razon_local_absoluta == 'global':
+            return self.model._f_razon(self.model._razon_energia_global())
+        celdas = self.model.grid.get_neighborhood(self.pos, moore=True, include_center=True)
+        rr = self.model.recursos_renovables
+        oferta = sum(rr.get(c, 0.0) for c in celdas)
+        return self.model._f_razon((oferta + e) / (self.umbral_energia_personal + e))
+
     def _terminos_umbral_propio(self):
         """20261204 (camino i): suma de f(satisfactor / umbral personal) para Energía, Seguridad, Social y Estima.
         f es la misma transformación de los demás términos (TERMINO_MODO). Un menor de 12 años con
@@ -4907,7 +4929,7 @@ class TurtleAgent(Agent):
             _vivos = [_p for _p in self.padres if _p.is_alive]
             if _vivos:
                 return sum(_p._terminos_umbral_propio() for _p in _vivos) / len(_vivos)
-        e = 1e-6
+        e = 1.0 if self.model.laplace_satisfactores else 1e-6  # 20261205 (4)
         f = self.model._f_razon
         t = (f((self.recursos + e) / (self.umbral_energia_personal + e)) +
              f((self.satisfactores["Security"] + e) / (self.umbral_seguridad_personal + e)) +
@@ -5238,7 +5260,7 @@ class TurtleAgent(Agent):
             self.riesgo_muerte = 0.5
             return 0.5
 
-        pequeño = 1e-6
+        pequeño = 1.0 if self.model.laplace_satisfactores else 1e-6  # 20261205 (4) LAPLACE_SATISFACTORES
         PISO_LOG = 1e-3
 
         # 20260815-16 (decidido con el usuario — "referencia más cómoda" fue
@@ -5308,6 +5330,7 @@ class TurtleAgent(Agent):
         # (Maslow directo: la necesidad está cubierta si el satisfactor alcanza su umbral). Vara propia, no de la población.
         self._term_muerte_umbrales = self._terminos_umbral_propio() if self.model.proteccion_umbral_propio else 0.0
         self._term_muerte_abundancia = self._termino_abundancia_local() if self.model.abundancia_local else 0.0  # 20261205
+        self._term_muerte_rla = self._termino_razon_local_absoluta() if self.model.razon_local_absoluta else 0.0  # 20261205 (4)
 
         # 20261201 (FORMULA_MENORES_BASICA): a un menor de 12 años no se le evalúa por Estima, amigos ni contactos con amigos
         if getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365:
@@ -5335,7 +5358,8 @@ class TurtleAgent(Agent):
             self._term_muerte_amistad +
             self._term_muerte_contactos_amigos +
             self._term_muerte_umbrales +
-            self._term_muerte_abundancia
+            self._term_muerte_abundancia +
+            self._term_muerte_rla
         )
         riesgo = self._term_muerte_riesgo
 
@@ -5619,7 +5643,7 @@ class TurtleAgent(Agent):
             self.probabilidad_reproduccion = 0.5
             return 0.5
 
-        pequeño = 1e-6
+        pequeño = 1.0 if self.model.laplace_satisfactores else 1e-6  # 20261205 (4) LAPLACE_SATISFACTORES
         PISO_LOG = 1e-3
 
         # 20260815-16 (decidido con el usuario — "referencia más cómoda",
@@ -5682,6 +5706,8 @@ class TurtleAgent(Agent):
             proteccion += self._terminos_umbral_propio()
         if self.model.abundancia_local:  # 20261205, ver _termino_abundancia_local
             proteccion += self._termino_abundancia_local()
+        if self.model.razon_local_absoluta:  # 20261205 (4), ver _termino_razon_local_absoluta
+            proteccion += self._termino_razon_local_absoluta()
         riesgo = term_riesgo
 
         # 20260812 — corrección de dilución por candado de edad (idea del
@@ -10104,6 +10130,17 @@ class MaslowModel(Model):
             return (r - 1.0) / (r + 1.0)
         return log(max(1e-3, r))
 
+    def _razon_energia_global(self):
+        """20261205 (4) (RAZON_LOCAL_ABSOLUTA "global"): Energía renovable total del mundo / suma de los umbrales de
+        Energía de todos los vivos. Se calcula una vez por tick."""
+        tick = self.schedule.steps
+        if getattr(self, '_rla_tick', None) != tick:
+            self._rla_tick = tick
+            oferta = sum(self.recursos_renovables.values())
+            demanda = sum(a.umbral_energia_personal for a in self.get_agentes_vivos())
+            self._rla_valor = (oferta + 1e-6) / (demanda + 1e-6)
+        return self._rla_valor
+
     def _p_punto_neutro_edad(self, D, agente, tipo):
         """20261205 (PUNTO_NEUTRO_EDAD, idea del usuario): el punto neutro, probabilidad cero, es la mediana de D de
         los agentes de la misma vecindad de edad (su edad en años ± 2), con el D de su última evaluación.
@@ -10378,6 +10415,11 @@ class MaslowModel(Model):
         self.proteccion_umbral_propio = (_pup.strip().lower() not in ('false', '0', '')) if isinstance(_pup, str) else bool(_pup)
         _al = kwargs.get("ABUNDANCIA_LOCAL", DEFAULT_PARAMS["ABUNDANCIA_LOCAL"])  # 20261205
         self.abundancia_local = (_al.strip().lower() not in ('false', '0', '')) if isinstance(_al, str) else bool(_al)
+        _ls = kwargs.get("LAPLACE_SATISFACTORES", DEFAULT_PARAMS["LAPLACE_SATISFACTORES"])  # 20261205 (4)
+        self.laplace_satisfactores = (_ls.strip().lower() not in ('false', '0', '')) if isinstance(_ls, str) else bool(_ls)
+        _rla = kwargs.get("RAZON_LOCAL_ABSOLUTA", DEFAULT_PARAMS["RAZON_LOCAL_ABSOLUTA"])  # 20261205 (4)
+        _rla = str(_rla).strip().lower()
+        self.razon_local_absoluta = _rla if _rla in ('global', 'propio') else False
         _b = lambda v: (v.strip().lower() not in ('false', '0', '')) if isinstance(v, str) else bool(v)
         self.cuidado_padres = _b(kwargs.get("CUIDADO_PADRES", DEFAULT_PARAMS["CUIDADO_PADRES"]))  # 20261205
         self.punto_neutro_edad = _b(kwargs.get("PUNTO_NEUTRO_EDAD", DEFAULT_PARAMS["PUNTO_NEUTRO_EDAD"]))  # 20261205
@@ -14661,6 +14703,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
     _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
     _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
+    _reg_param("LAPLACE_SATISFACTORES", getattr(model, 'laplace_satisfactores', False), "True: epsilon 1 en las razones de los satisfactores, (x+1)/(vara+1)")
+    _reg_param("RAZON_LOCAL_ABSOLUTA", getattr(model, 'razon_local_absoluta', False), "global: Energia renovable del mundo / umbrales de todos; propio: Energia en 3x3 / umbral propio")
     _reg_param("ABUNDANCIA_LOCAL", getattr(model, 'abundancia_local', False), "True: termino de proteccion Energia renovable en 3x3 / umbrales de Energia de quienes viven ahi")
     _reg_param("CUIDADO_PADRES", getattr(model, 'cuidado_padres', False), "True: menor de 12 usa los terminos de umbral propio de sus padres vivos")
     _reg_param("PUNTO_NEUTRO_EDAD", getattr(model, 'punto_neutro_edad', False), "True: P = 2*max(0, sigma(D - mediana de D de vecinos de edad +-2) - 0.5)")

@@ -1,4 +1,4 @@
-<h2 class="sr-only">Árbol evolutivo de los brazos del simulador Maslow, de NetLogo (feb 2025) a la ronda 14 (dic 2026): tronco de lo que sobrevivió y ramas extintas, retiradas o en prueba.</h2>
+<h2 class="sr-only">Árbol evolutivo de los brazos del simulador Maslow, de NetLogo (feb 2025) a la ronda 17 (dic 2026): tronco de lo que sobrevivió y ramas extintas, retiradas o en prueba.</h2>
 <style>
 .ar{font-size:13px;color:var(--text-primary)}
 .ar .era{display:grid;grid-template-columns:92px 14px 1fr;gap:0 10px;align-items:start}
@@ -43,11 +43,13 @@ const E=[
 const A=[
 ['Brazo anclado: logística calibrada al 1 %/año de Gurven y Kaplan, REPRO_C propio',[
 ['x','rondas 1-8: pendiente, nivel base, promedio de varas'],['x','promedio con herencia (63, 71)'],['x','sin herencia (70)'],['v','cómoda con herencia gradual (69), mejor ajuste'],
-['x','base vigente (84): peor que 69'],['x','69 + fórmula de menores (85): peor'],['x','69 + memoria viva (86): sin efecto en cómoda'],['x','69 + vara histórica (87): empata, no mejora']]],
+['x','base vigente (84): peor que 69'],['x','69 + fórmula de menores (85): peor'],['x','69 + memoria viva (86): sin efecto en cómoda'],['x','69 + vara histórica (87): empata, no mejora'],
+['x','71 sin memoria viva (92): mejora poco, aún decrece'],['x','Laplace en 69 y 71 (93, 94): pocos nacimientos'],['t','69 + razón global de Energía (96): mejor ajuste a Siler'],['x','69 + razón local propia (97): colapso'],['t','forma acotada (100, 101): sin nacimientos, se recalibra REPRO_C (103-105)']]],
 ['Brazo desanclado: logística sin anclar, el balance sale de los factores',[
 ['r','división entre 52 (72, 73, 74, 78)'],['r','conversión semanal (76, 79)'],['x','términos acotados (75)'],['v','log + umbral propio (77), sin bebés'],
 ['x','acotados + umbral propio (80)'],['x','con abundancia local (81, 82, 83)'],
-['v','77 + cuidado de los padres (88): bebés 100 % a 30 %, aún decrece'],['x','punto neutro por edad (89): colapso al año 1'],['x','77 + punto neutro (90): colapso'],['x','77 + cuidado + punto neutro (91): colapso']]]
+['v','77 + cuidado de los padres (88): bebés 100 % a 30 %, aún decrece'],['x','punto neutro por edad (89): colapso al año 1'],['x','77 + punto neutro (90): colapso'],['x','77 + cuidado + punto neutro (91): colapso'],
+['t','88 + Laplace (95): 1o que crece, fecundidad 12'],['x','88 + razón global (98): sin cambio'],['x','88 + razón local propia (99): extinción'],['x','88 + forma acotada (102): extinción']]]
 ];
 const p=(s,t)=>`<span class="p ${s}"><i class="ti ${I[s]}" aria-hidden="true"></i>${t}</span>`;
 let h='';

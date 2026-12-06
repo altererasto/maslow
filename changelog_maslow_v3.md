@@ -2846,3 +2846,44 @@ Lectura (deducida): con sorteo semanal y sin dividir, un agente necesita D cerca
 - 86 da exactamente lo mismo que 69: `PESO_FUNDADORES` solo actúa con combinación producto o promedio, no con la vara cómoda (leído en el código, línea ~4824).
 - Desanclado: 88 sube la población final de 24 a 70 y baja la muerte de bebés de 100 % a 30 %/año, pero la de 1 a 12 años sube a 14-16 %/año y la población decrece 0.9 %/año. Fecundidad 13 hijos (ref 2.85).
 - 89, 90 y 91 colapsan a 1 agente durante el primer año: el punto neutro relativo pone a la mitad de cada edad con probabilidad semanal positiva.
+
+## 20261205 (5): LAPLACE_SATISFACTORES, RAZON_LOCAL_ABSOLUTA y ronda 15
+
+**Comentarios del usuario (textuales, resumen):** el hacinamiento ya entra por la Seguridad; los recursos cercanos y los recursos por persona son lo mismo en distinta escala; probar RAZON_LOCAL_ABSOLUTA (global, luego global más local), que sustituye a ABUNDANCIA_LOCAL; la tecnología del agente es interesante para bajar el riesgo; probar las razones con la Q de Yule, (r − 1)/(r + 1); probar Laplace; la memoria viva no se probó en las condiciones correctas.
+
+**Código (apagado por omisión, identidad comprobada en 730 días con las configuraciones de los pilotos 69 y 88: todos los CSV iguales salvo la lista de parámetros):**
+- `LAPLACE_SATISFACTORES`: épsilon 1 en vez de 1e-6 en las razones de los cuatro satisfactores (vara de población y umbral propio).
+- `RAZON_LOCAL_ABSOLUTA`: "global" = Energía renovable del mundo / umbrales de Energía de todos los vivos (una vez por tick); "propio" = Energía renovable en 3x3 / umbral de Energía del propio agente. Término de protección en muerte y reproducción.
+- No se programó la versión global más local de la propuesta: con términos logarítmicos de igual peso, log(global) + log(local/global) = log(local), que es exactamente ABUNDANCIA_LOCAL (pilotos 81-83).
+- La forma (r − 1)/(r + 1) ya existe (`TERMINO_MODO = "acotado"`, pilotos 75, 79-83). No se repitió.
+
+**Glosario:** `docs/Glosario_Parametros_Hiperparametros.md`, sección 7 nueva (motor de probabilidades).
+
+**Ronda 15 (lanzada, 4 semillas, 30 años, sin /52):** anclado: 92 (71 con peso de fundadores fijo, prueba justa de la memoria viva), 93 (69 + Laplace), 94 (71 + Laplace), 96 (69 + razón global), 97 (69 + razón propia). Desanclado: 95 (88 + Laplace), 98 (88 + razón global), 99 (88 + razón propia).
+
+**Corrección del usuario (textual):** "Dije Laplace y debí decir Forma acotada". Los pilotos de Laplace (93-95) siguen: atacan el piso, que es otro problema medido (ronda 8). **Ronda 16 (lanzada, 2 procesos en paralelo a la 15):** forma acotada (r − 1)/(r + 1) en las bases de cada brazo: 100 (69 + acotada), 101 (71 + acotada), 102 (88 + acotada). En el brazo anclado nunca se había probado.
+
+**Resultados rondas 15 y 16 (medidos, 4 semillas, 30 años; validación en `resultados_simulacion/_validacion_ronda15`; referencias: puntaje contra Siler, crecimiento ~1 %/año y supervivencia a 15 años 0.55-0.60 de Gurven y Kaplan 2007, fecundidad 2.85 y edad al primer hijo 19.7 de Kaplan et al. 2000):**
+
+| Piloto | Puntaje Siler (menor = mejor) | Supervivencia a 15 | Población final (inicio 100) | Crecimiento %/año | Fecundidad |
+|---|---|---|---|---|---|
+| 69 (control anclado) | 0.81 | 0.52 | 110 | +0.56 | 4.18 |
+| 71 (control anclado) | 1.15 | 0.23 | 49 | −1.95 | 1.79 |
+| 88 (control desanclado) | 1.20 | 0.11 | 70 | −0.93 | 13.1 |
+| 92 = 71 sin memoria viva | 1.10 | 0.23 | 58 | −1.36 | 2.68 |
+| 93 = 69 + Laplace | 1.02 | 0.58 | 72 | −1.08 | 1.40 |
+| 94 = 71 + Laplace | 1.35 | 0.48 | 56 | −1.76 | 1.33 |
+| 95 = 88 + Laplace | 1.60 | 0.17 | 145 | +1.99 | 12.3 |
+| 96 = 69 + razón global | **0.77** | 0.49 | 81 | −0.50 | 3.17 |
+| 97 = 69 + razón propia | 1.60 | 0 | 3.5 | −6.6 | 0.04 |
+| 98 = 88 + razón global | 1.21 | 0.10 | 50 | −0.75 | 12.9 |
+| 99 = 88 + razón propia | extinto | | 0 | | |
+| 100 = 69 + acotada | 1.38 | 0.90 | 68 | −1.31 | 0 nacimientos |
+| 101 = 71 + acotada | 0.93 | 0.82 | 66 | −1.38 | 0 nacimientos |
+| 102 = 88 + acotada | extinto (días 358-589) | | 0 | | |
+
+**Diagnóstico de la razón local absoluta (medido, 400 días, semilla 1011201, base 69):** el término "global" vale entre −0.7 y −1.0 todo el año (la Energía renovable en pie en el mundo es ~37 % de la suma de umbrales). El término "propio" tiene media −3 y mínimo −6.9 (piso): muchos agentes están en celdas que ellos mismos acaban de cosechar. Mide el inventario en pie después del consumo, no el flujo que se regenera, y por eso castiga a quien come. Ese es el motivo del colapso de 97 y 99.
+
+**Forma acotada en el brazo anclado (deducido de la fórmula, línea `_x = b*(proteccion - riesgo) + repro_c`):** con términos de −1 a +1 la protección de un adulto ronda +1, contra ~+10 con logaritmo. REPRO_C = −16 deja la probabilidad semanal en ~1e-7: cero nacimientos. No es un fallo de la forma sino de la ancla. **Ronda 17 (lanzada):** 103-105 = 100 con REPRO_C −6, −7.5 y −9 (meta de fecundidad 2.85: ~0.0022 por semana, logit ≈ −6.1).
+
+**Hueco del Analytics:** `validacion_terminos_muerte_formula.csv` no reporta los términos de umbral propio, cuidado de los padres ni razón local absoluta.

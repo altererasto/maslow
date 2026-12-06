@@ -122,3 +122,28 @@
 | `DENSIDAD_PENALIZA_SATISFACTORES` | True | Cuando la densidad local del agente supera el umbral, resta cada día de su Seguridad y su Social. Con False se reproduce el código del 2 de octubre, en el que la penalización no actuaba. Escenario E11 del OFAT |
 | `DENSIDAD_PENALIZACION_MULT` | 2.0 | Penalización máxima diaria, en veces el consumo diario del agente de ese satisfactor (con m = 0.05: 0.08 de seguridad y 0.06 de social). Es la proporción del diseño de dic 2025 (30 y 20 sobre un crecimiento diario de 15 y 10). La penalización real es lineal en el exceso relativo (0 a 1) |
 | `DENSIDAD_UMBRAL_DINAMICO` | True | El umbral de hacinamiento es media + 1 desviación estándar de la densidad local de TODOS los parches (900 celdas), recalculado cada día. Con False se usa `density_threshold` (0.25). Rige para la penalización y para el frenado de la velocidad |
+
+## 7. Motor de probabilidades de muerte y reproducción (dic 2026)
+
+*Términos que se han prestado a confusión. Fuente: `20261015_MaslowSimulacion_optimizado.py` y changelog del 2 al 5 dic 2026.*
+
+| Término | Qué es, en palabras llanas |
+|---|---|
+| **D (muerte)** | Riesgo menos protección: D = término de hijos − suma de términos de protección. Más alto = más probable morir. Un agente justo en todas sus varas tiene D = 0. |
+| **Vara** | Contra qué se compara un valor del agente. Hay tres grupos: fundadores (lo que tenían a la edad del agente el día 0), población viva de su edad y generación de los padres. Cada término es f(valor / vara). |
+| **Combinación de varas** | Cómo se juntan las tres varas. *Cómoda*: se usa la más fácil (la menor en protección, la mayor en riesgo). *Suma*: se suman los tres términos. *Promedio*: media de los tres. *Ponderado*: cada vara pesa según cuántas personas tiene detrás. |
+| **Memoria viva** (`PESO_FUNDADORES`) | En suma y promedio, la vara de fundadores pesa la fracción de fundadores entre los vivos. No actúa con la vara cómoda, porque ahí no hay pesos. |
+| **Histórica** (`COHORTE_ANTERIOR_HISTORICA`) | La vara de la generación de los padres es lo que ellos tenían a la edad del agente, no sus miembros vivos de hoy. |
+| **Umbral propio** (`PROTECCION_UMBRAL_PROPIO`, camino i) | Cuatro términos más: cada satisfactor contra el umbral personal del agente. Es una vara propia, no de la población. |
+| **Cuidado de los padres** (`CUIDADO_PADRES`) | Un menor de 12 años usa, en los términos de umbral propio, el promedio de los de sus padres vivos. |
+| **Piso** | log(max(0.001, razón)): una razón cero vale −6.9 y no −infinito. Es un parámetro escondido que decide resultados (ronda 8). |
+| **Laplace** (`LAPLACE_SATISFACTORES`) | Sumar 1 arriba y abajo: (x + 1)/(vara + 1). Ya se usaba en los conteos. En los satisfactores evita el piso, pero los extremos dependen de la vara y no son fijos. |
+| **Forma acotada** (`TERMINO_MODO = "acotado"`, camino ii) | (r − 1)/(r + 1), de −1 a +1, 0 en la vara. Es la misma forma algebraica de la Q de Yule, pero no es la Q de Yule: esa se aplica a una razón de momios de una tabla 2 × 2, y aquí r es valor/vara. Probada en los pilotos 75 y 79-83. |
+| **Punto neutro** | El valor de D en el que la probabilidad vale cero (o su nivel de referencia). Sin anclaje, σ(0) = 0.5 por semana, así que hace falta algo que fije la escala. |
+| **Punto neutro por edad** (`PUNTO_NEUTRO_EDAD`) | P = 2·max(0, σ(D − m) − 0.5), con m = mediana de D de los agentes de ±2 años. Colapsó (pilotos 89-91): por construcción, la mitad de cada edad siempre queda arriba de su mediana. |
+| **Anclaje** (`ANCLAJE_DEMOGRAFICO`) | True: probabilidad calibrada para dar 1 %/año en D = 0 (c = 8.55) y reproducción con REPRO_C. False: σ(D) sin calibrar. |
+| **División entre 52** (`DIVISION_SEMANAL_52`) | Dividir σ(D) entre 52 en el sorteo semanal. Retirada: σ(D) no trae unidad de tiempo. |
+| **Abundancia local** (`ABUNDANCIA_LOCAL`, retirada) | Energía renovable de las 9 celdas cercanas / suma de umbrales de quienes las ocupan. Actuó como riesgo (pilotos 81-83). |
+| **Razón global de Energía** (`RAZON_LOCAL_ABSOLUTA = "global"`) | Energía renovable del mundo / suma de umbrales de Energía de todos los vivos. Igual para todos ese día: un deterioro general sube la mortalidad de todos. |
+| **Razón local absoluta** (`RAZON_LOCAL_ABSOLUTA = "propio"`) | Energía renovable de las 9 celdas cercanas / umbral de Energía del propio agente. Vale 0 si la zona alcanza justo para él, protege si sobra y suma riesgo si falta. Capta el agotamiento del entorno (lo que otros ya comieron), pero no cuenta cabezas, y por eso no repite el hacinamiento. No equivale a log(global) + log(local/global): esa suma da exactamente la abundancia local retirada. |
+| **Hacinamiento** (`DENSIDAD_MODO = "mismo_parche"`) | Con n agentes en la misma celda, a cada uno le falta x = 1 − 1/n de su lugar: resta Seguridad y Social y frena el paso. Entra al motor de forma indirecta, por esos dos satisfactores. |
