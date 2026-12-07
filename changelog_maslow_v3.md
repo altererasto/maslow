@@ -2944,3 +2944,20 @@ Lectura: la ancla recalibrada devuelve los nacimientos (104 crece como 69), pero
 **Lectura.** La acotada en la anclada corrige el artefacto del piso, pero deja a los bebés casi sin muerte (1-2 % contra 23 %). Eso es un hueco de mecanismo, no algo que se arregle afinando REPRO_C. La rama sin motor de muerte empata en distancia con el 107 sin ningún parámetro de muerte calibrado.
 
 **Ronda 19 (lanzada):** 116 = 107 con REPRO_C −6; 117 = 116 + razón global; 118 = 116 + razón propia; 119 = 114 con REPRO_C −10.
+
+### 20261207 (2): ronda 19 validada
+
+Medido (4 semillas, 30 años, `_validacion_ronda19`). Las referencias son las mismas que en la ronda 18.
+
+| Piloto | Qué lleva | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 | Distancia |
+|---|---|---|---|---|---|---|---|---|
+| 116 | anclada, acotada, promedio, REPRO_C −6 | 1.44 | 0.49 | 98 | −0.03 | 4.44 | 0.019 | 0.82 |
+| 117 | 116 + razón global | 1.40 | 0.49 | 87 | −0.43 | 3.48 | 0.018 | 0.83 |
+| 118 | 116 + razón propia | 1.40 | 0.50 | 69 | −1.18 | 3.04 | 0.020 | 0.94 |
+| 119 | sin motor de muerte, REPRO_C −10 | 1.32 | 0.34 | 107 | +0.21 | 5.14 | 0 | 0.86 |
+
+**Lectura:**
+- La razón global no mejora nada: con forma acotada solo baja la fecundidad.
+- La razón propia ya no colapsa con la acotada, pero la población decrece.
+- En la rama sin motor de muerte, subir la reproducción hace crecer la población, aunque la supervivencia a 15 cae a 0.34. Sin muerte de bebés, quien muere de hambre son los niños mayores.
+- Las cuatro quedan en ~0.82-0.94. Mover REPRO_C ya no acerca a la referencia. El hueco es la muerte de bebés (1-2 % contra 23 %).
