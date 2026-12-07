@@ -1,4 +1,4 @@
-<h2 class="sr-only">Árbol evolutivo de los brazos del simulador Maslow, de NetLogo (feb 2025) a la ronda 17 (dic 2026): tronco de lo que sobrevivió y ramas extintas, retiradas o en prueba.</h2>
+<h2 class="sr-only">Árbol evolutivo de las ramas del simulador Maslow, de NetLogo (feb 2025) a la ronda 18 (dic 2026): tronco de lo que sobrevivió y ramas extintas, retiradas o en prueba.</h2>
 <style>
 .ar{font-size:13px;color:var(--text-primary)}
 .ar .era{display:grid;grid-template-columns:92px 14px 1fr;gap:0 10px;align-items:start}
@@ -38,18 +38,20 @@ const E=[
 ['ago 2026 (2)','Vara más cómoda + generación de los padres: 1a sin extinción a 30 años',[['x','referencia dual'],['x','mejor de dos'],['x','coetáneos de la semilla'],['x','solo riesgo'],['x','bandas suavizadas'],['v','bandas cómodas']]],
 ['oct-nov 2026','Mercado de seguridad, OFAT 2,087 corridas, rediseño Social y Estima',[['x','consumo 0.18: extinción 30-45 años'],['x','lote 21 pausado']]],
 ['nov-dic 2026','Mortalidad infantil: franjas vecinas, factor de edad, celda Sugarscape',[['x','franja pura (22)'],['x','vara con supresión'],['x','anticipar destino'],['x','restar 0.5']]],
-['dic 2026','Motor de probabilidades: se separa en dos brazos',null]
+['dic 2026','Motor de probabilidades: se separa en ramas',null]
 ];
 const A=[
-['Brazo anclado: logística calibrada al 1 %/año de Gurven y Kaplan, REPRO_C propio',[
+['Rama anclada: logística calibrada al 1 %/año de Gurven y Kaplan, REPRO_C propio',[
 ['x','rondas 1-8: pendiente, nivel base, promedio de varas'],['x','promedio con herencia (63, 71)'],['x','sin herencia (70)'],['v','cómoda con herencia gradual (69), mejor ajuste'],
 ['x','base vigente (84): peor que 69'],['x','69 + fórmula de menores (85): peor'],['x','69 + memoria viva (86): sin efecto en cómoda'],['x','69 + vara histórica (87): empata, no mejora'],
-['x','71 sin memoria viva (92): mejora poco, aún decrece'],['x','Laplace en 69 y 71 (93, 94): pocos nacimientos'],['t','69 + razón global de Energía (96): mejor ajuste a Siler'],['x','69 + razón local propia (97): colapso'],['x','forma acotada (100, 101): sin nacimientos'],['x','acotada con REPRO_C recalibrada (103-105): bebés casi no mueren']]],
-['Brazo desanclado: logística sin anclar, el balance sale de los factores',[
+['x','71 sin memoria viva (92): mejora poco, aún decrece'],['x','Laplace en 69 y 71 (93, 94): pocos nacimientos'],['t','69 + razón global de Energía (96): mejor ajuste a Siler'],['x','69 + razón local propia (97): colapso'],['x','forma acotada (100, 101): sin nacimientos'],['x','acotada con REPRO_C recalibrada (103-105): bebés casi no mueren'],['t','acotada + vara promedio, REPRO_C −6.5 (107): casi estable, bebés casi no mueren'],['x','acotada + vara promedio, REPRO_C −5 y −8 (106, 108)'],['x','acotada + vara suma (109-111): peor que promedio']]],
+['Rama desanclada: logística sin anclar, el balance sale de los factores',[
 ['r','división entre 52 (72, 73, 74, 78)'],['r','conversión semanal (76, 79)'],['x','términos acotados (75)'],['v','log + umbral propio (77), sin bebés'],
 ['x','acotados + umbral propio (80)'],['x','con abundancia local (81, 82, 83)'],
 ['v','77 + cuidado de los padres (88): bebés 100 % a 30 %, aún decrece'],['x','punto neutro por edad (89): colapso al año 1'],['x','77 + punto neutro (90): colapso'],['x','77 + cuidado + punto neutro (91): colapso'],
-['t','88 + Laplace (95): 1o que crece, fecundidad 12'],['x','88 + razón global (98): sin cambio'],['x','88 + razón local propia (99): extinción'],['x','88 + forma acotada (102): extinción']]]
+['t','88 + Laplace (95): 1o que crece, fecundidad 12'],['x','88 + razón global (98): sin cambio'],['x','88 + razón local propia (99): extinción'],['x','88 + forma acotada (102): extinción'],['x','88 con vara promedio (112): fecundidad 15'],['x','88 con vara suma (113): bebés 92 % mueren']]],
+['Rama sin motor de muerte: solo muere de hambre (estilo Sugarscape)',[
+['t','solo hambre (115) y hambre + edad máxima 60-100 (114): bebés no mueren, decrece −1 %/año']]]
 ];
 const p=(s,t)=>`<span class="p ${s}"><i class="ti ${I[s]}" aria-hidden="true"></i>${t}</span>`;
 let h='';

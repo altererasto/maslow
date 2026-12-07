@@ -1632,6 +1632,10 @@ DEFAULT_PARAMS = {
     # interruptor independiente. Default False = no cambia el comportamiento
     # de siempre.
     "MUERTE_SOLO_ENERGIA": False,
+    # 20261206 (rama sin motor de probabilidad): EDAD_MAXIMA_UNIFORME. None = apagado. [a, b] = cada agente recibe
+    # una edad máxima al azar, uniforme entre a y b años, y muere al cumplirla (regla de Sugarscape, Epstein y
+    # Axtell 1996, cap. II: 60-100). Actúa aunque MUERTE_SOLO_ENERGIA esté en True.
+    "EDAD_MAXIMA_UNIFORME": None,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -6013,6 +6017,13 @@ class TurtleAgent(Agent):
         # en step(). Apaga ruleta rusa, hazard semanal (FIX-AE o ranking) y
         # Kaplan-Meier de un solo golpe — los tres viven en esta función.
         # ======================================================================
+        _emu = getattr(self.model, 'edad_maxima_uniforme', None)  # 20261206, ver DEFAULT_PARAMS
+        if _emu:
+            if getattr(self, '_edad_maxima_dias', None) is None:
+                self._edad_maxima_dias = random.uniform(float(_emu[0]), float(_emu[1])) * 365
+            if self.age >= self._edad_maxima_dias:
+                self._morir("edad maxima")
+                return
         if getattr(self.model, 'muerte_solo_energia', False):
             return
 
@@ -10474,6 +10485,10 @@ class MaslowModel(Model):
         self.diagnostico_vara_ganadora = kwargs.get("DIAGNOSTICO_VARA_GANADORA", False)
         # 20260810: muerte puramente mecánica (solo agotamiento de energía) — ver DEFAULT_PARAMS.
         self.muerte_solo_energia = kwargs.get("MUERTE_SOLO_ENERGIA", DEFAULT_PARAMS["MUERTE_SOLO_ENERGIA"])
+        _emu = kwargs.get("EDAD_MAXIMA_UNIFORME", DEFAULT_PARAMS["EDAD_MAXIMA_UNIFORME"])  # 20261206
+        if isinstance(_emu, str):
+            _emu = None if _emu.strip().lower() in ('', 'none', 'false') else [float(x) for x in _emu.replace('[', '').replace(']', '').split(',')]
+        self.edad_maxima_uniforme = list(_emu) if _emu else None
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
         # 20261101 (OFAT nuevo): análogo, exclusivo de los nacidos durante la corrida — ver DEFAULT_PARAMS.
@@ -14717,6 +14732,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
+    _reg_param("EDAD_MAXIMA_UNIFORME", getattr(model, 'edad_maxima_uniforme', None), "None: apagado; [a, b]: edad maxima uniforme en anios (Sugarscape 60-100)")
     _reg_param("PESO_FUNDADORES", getattr(model, 'peso_fundadores_modo', 'fijo'), "Peso de la vara de los fundadores en suma/promedio de varas: fijo o memoria_viva (fraccion de fundadores entre los vivos)")
     _reg_param("COHORTE_ANTERIOR_HISTORICA", getattr(model, 'cohorte_anterior_historica', False), "Vara de la generacion de los padres: lo que tenian a la edad del agente (True) o sus miembros vivos de esa edad hoy (False)")
     _reg_param("INFECUNDIDAD_POSPARTO_DIAS", getattr(model, 'infecundidad_posparto_dias', 0), "Dias de infertilidad por lactancia que se suman a la gestacion antes de volver al sorteo de reproduccion")

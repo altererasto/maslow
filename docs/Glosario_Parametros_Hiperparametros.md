@@ -31,6 +31,7 @@
 | `FIX_Y_PROTECCION_ACTIVA` | False | Protección de muerte activa (diseño experimental 2×2 de Tanda 1) |
 | `COSTO_MOVIMIENTO_VECTORIAL` | True | Costo de movimiento vectorial vs. solo Energy (mismo experimento 2×2) |
 | `MUERTE_SOLO_ENERGIA` | False | Si es True, un habitante solo muere al quedarse sin energía (recursos <= 0); se apagan la probabilidad semanal de muerte, la ruleta a los 100 años y la curva de supervivencia |
+| `EDAD_MAXIMA_UNIFORME` | None | Si es [a, b], cada habitante sortea al nacer una edad máxima uniforme entre a y b años y muere al alcanzarla (Epstein y Axtell 1996, Sugarscape). En 30 años con [60, 100] no se activó: nadie llegó a 60 (ronda 18, piloto 114) |
 | `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |

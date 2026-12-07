@@ -6619,6 +6619,170 @@ def main_ofat(raiz, parcial=False, sin_analizador=False):
     print("Listo. Salidas en", out)
 
 
+# ============================================================================
+# 20261206: PIZARRA DE PILOTOS (pedido del usuario: "lo que quepa en una pizarra con post-it en cuadrícula")
+# Filas = pilotos agrupados por rama; columnas = métricas de viabilidad contra su referencia.
+# Primera fila = referencias. Color = distancia a la referencia (verde cerca, ámbar regular, rojo lejos).
+# Lee todas las carpetas _validacion_* (la más reciente manda) y la configuración de resultado.json.
+# ============================================================================
+PZ_METRICAS = [  # (columna en validacion_resumen, nombre, referencia, escala de la distancia, fuente)
+    ('puntaje_ajuste_siler', 'Puntaje Siler (menor = mejor)', 0.0, 1.0, 'Siler (cazadores-recolectores)'),
+    ('supervivencia_15', 'Supervivencia a 15 años', 0.575, 0.575, 'Gurven y Kaplan 2007 (0.55-0.60)'),
+    ('crecimiento_pct', 'Crecimiento %/año', 1.0, 1.0, 'Gurven y Kaplan 2007 (~1 %/año)'),
+    ('fecundidad_total_por_agente', 'Fecundidad (hijos por mujer)', 2.85, 2.85, 'Kaplan et al. 2000'),
+    ('muerte_0_1', 'Muerte antes del año (nacidos)', 0.2335, 0.2335, 'Siler'),
+]
+
+
+def pz_config(carpeta):
+    """Configuración del piloto (dict 'extra') leída del resultado.json de su primera semilla."""
+    import glob, json as _j
+    for r in sorted(glob.glob(os.path.join(carpeta, '*', 'resultado.json'))):
+        try:
+            _d = _j.load(open(r, encoding='utf-8'))
+            cfg = {**(_d.get('parametros_escenario') or {}), **(_d.get('extra') or {})}
+            # lo registrado por el simulador al correr manda (incluye valores por omisión de esa fecha)
+            for pc in glob.glob(os.path.join(os.path.dirname(r), 'parametros_simulacion_*.csv'))[:1]:
+                def _v(x):
+                    t = str(x).strip()
+                    if t in ('True', 'False'): return t == 'True'
+                    if t in ('None', 'nan', ''): return None
+                    try: return float(t)
+                    except ValueError: return t
+                import csv as _csv
+                with open(pc, encoding='utf-8-sig', newline='') as _fh:
+                    for q in _csv.reader(_fh):
+                        if len(q) >= 3 and q[1] != 'Parametro':
+                            cfg[q[1]] = _v(q[2])
+            if isinstance(cfg.get('EDAD_MAXIMA_UNIFORME'), str):
+                cfg['EDAD_MAXIMA_UNIFORME'] = [float(x) for x in cfg['EDAD_MAXIMA_UNIFORME'].strip('[]').split(',')]
+            return cfg
+        except Exception as _e:
+            print('pizarra: no pude leer', r, _e)
+            continue
+    return {}
+
+
+def pz_describir(ex):
+    """Rama y opciones en palabras."""
+    if ex.get('MUERTE_SOLO_ENERGIA'):
+        rama = 'sin motor de muerte'
+    elif ex.get('ANCLAJE_DEMOGRAFICO') or str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada':
+        rama = 'anclada'
+    else:
+        rama = 'desanclada'
+    cm = ex.get('COETANEIDAD_MODO') or ('bandas_vecinas' if ex.get('ANCLAJE_DEMOGRAFICO') or rama == 'desanclada' else 'promedio_vecinas')
+    vara = 'promedio' if 'promedio' in cm else ('suma' if 'producto' in cm else ('cómoda' if 'bandas' in cm else cm))
+    if str(ex.get('TERMINO_MODO', 'log_piso')) == 'acotado':
+        forma = 'acotada'
+    elif ex.get('LAPLACE_SATISFACTORES'):
+        forma = 'Laplace'
+    else:
+        forma = 'log'
+    otros = []
+    if ex.get('PROTECCION_UMBRAL_PROPIO'): otros.append('umbral propio')
+    if ex.get('CUIDADO_PADRES'): otros.append('cuidado padres')
+    if ex.get('RAZON_LOCAL_ABSOLUTA'): otros.append('razón ' + str(ex['RAZON_LOCAL_ABSOLUTA']))
+    if vara != 'cómoda' and ex.get('PESO_FUNDADORES', 'memoria_viva') == 'memoria_viva': otros.append('memoria viva')
+    if any(k.startswith('PUNTO_NEUTRO') and v not in (False, None, 'False') for k, v in ex.items()): otros.append('punto neutro')
+    if ex.get('ABUNDANCIA_LOCAL'): otros.append('abundancia local')
+    if rama == 'desanclada' and 'DIVISION_SEMANAL_52' not in ex: otros.append('entre 52 (antes del interruptor)')
+    if ex.get('DIVISION_SEMANAL_52') not in (None, False, 'False'): otros.append('entre 52' if ex['DIVISION_SEMANAL_52'] is True else 'semanal ' + str(ex['DIVISION_SEMANAL_52']))
+    if ex.get('EDAD_MAXIMA_UNIFORME'): otros.append('edad máx. %s' % '-'.join(str(int(x)) for x in ex['EDAD_MAXIMA_UNIFORME']))
+    if 'REPRO_C' in ex and rama != 'desanclada': otros.append('REPRO_C %g' % ex['REPRO_C'])
+    return rama, vara, forma, ', '.join(otros)
+
+
+def pz_pizarra(raiz, salida_html=None):
+    import glob, re, html as _h
+    filas = {}
+    vals = sorted(glob.glob(os.path.join(raiz, '_validacion_*', 'validacion_resumen.csv')), key=os.path.getmtime)
+    for f in vals:
+        d = os.path.dirname(f)
+        try:
+            res = pd.read_csv(f, encoding='utf-8-sig')
+        except Exception:
+            continue
+        m01 = {}
+        fn = os.path.join(d, 'validacion_mortalidad_solo_nacidos.csv')
+        if os.path.exists(fn):
+            t = pd.read_csv(fn, encoding='utf-8-sig')
+            m01 = dict(t[t['franja'] == '0_1'][['piloto', 'prob_anual_nacidos']].values)
+        for _, r in res.iterrows():
+            mm = re.fullmatch(r'\D*(\d+)', str(r['piloto']))
+            if not mm:
+                continue
+            n = int(mm.group(1))
+            cs = [c for c in glob.glob(os.path.join(raiz, f'{n}_*')) if os.path.isdir(c)]
+            if not cs:
+                continue
+            x = r.to_dict()
+            x['crecimiento_pct'] = 100 * x['crecimiento_anual_medio'] if pd.notna(x.get('crecimiento_anual_medio')) else float('nan')
+            x['muerte_0_1'] = m01.get(r['piloto'], float('nan'))
+            x['carpeta'] = os.path.basename(cs[0]); x['validacion'] = os.path.basename(d)
+            filas[n] = x  # la validación más reciente manda
+    tabla = []
+    for n in sorted(filas):
+        x = filas[n]
+        rama, vara, forma, otros = pz_describir(pz_config(os.path.join(raiz, x['carpeta'])))
+        ext = int(x.get('semillas_extintas', 0) or 0); sem = int(x.get('semillas', 4) or 4)
+        fila = {'piloto': n, 'rama': rama, 'vara': vara, 'forma': forma, 'otros': otros,
+                'pobl_final': x.get('poblacion_final_media'), 'extintas': f'{ext}/{sem}', 'validacion': x['validacion']}
+        dist = []
+        for col, nom, ref, esc, _ in PZ_METRICAS:
+            v = x.get(col)
+            fila[nom] = v
+            if v is not None and pd.notna(v) and ext < sem:
+                dist.append(min(abs(float(v) - ref) / esc, 3.0))
+        fila['distancia'] = (sum(dist) / len(dist)) if dist and ext < sem else float('nan')
+        tabla.append(fila)
+    df = pd.DataFrame(tabla)
+    dsal = os.path.join(raiz, '_pizarra'); os.makedirs(dsal, exist_ok=True)
+    df.to_csv(os.path.join(dsal, 'pizarra_pilotos.csv'), index=False, encoding='utf-8-sig')
+
+    def color(v, ref, esc):
+        if v is None or pd.isna(v): return 'var(--bg-neutral)'
+        z = abs(float(v) - ref) / esc
+        return '#C0DD97' if z < 0.25 else ('#FAC775' if z < 0.6 else '#F7C1C1')
+    mejores = {}
+    for col, nom, ref, esc, _ in PZ_METRICAS + [('distancia', 'distancia', 0.0, 1.0, '')]:
+        s = df[nom].dropna() if nom in df else pd.Series(dtype=float)
+        if len(s): mejores[nom] = (s - ref).abs().idxmin()
+    th = ''.join(f'<th>{_h.escape(nom)}</th>' for _, nom, _, _, _ in PZ_METRICAS)
+    ref_row = '<tr class="ref"><td colspan="4"><b>Referencia</b></td>' + ''.join(
+        f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td></tr>'
+    cuerpo = ''
+    for rama in ['anclada', 'desanclada', 'sin motor de muerte']:
+        sub = df[df['rama'] == rama]
+        if not len(sub): continue
+        cuerpo += f'<tr class="grupo"><td colspan="{6 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+        for i, f in sub.iterrows():
+            celdas = ''
+            for _, nom, ref, esc, _ in PZ_METRICAS:
+                v = f[nom]; txt = '—' if pd.isna(v) else f'{v:.2f}'
+                if mejores.get(nom) == i: txt = f'<b class="mej">{txt}</b>'
+                celdas += f'<td style="background:{color(v, ref, esc)}">{txt}</td>'
+            dv = f['distancia']; dtxt = 'extinto' if pd.isna(dv) else f'{dv:.2f}'
+            if mejores.get('distancia') == i: dtxt = f'<b class="mej">{dtxt}</b>'
+            cuerpo += (f'<tr><td>{f["piloto"]}</td><td>{_h.escape(f["vara"])}</td><td>{_h.escape(f["forma"])}</td>'
+                       f'<td class="ot">{_h.escape(f["otros"])}</td>{celdas}'
+                       f'<td style="background:{color(dv, 0, 1) if pd.notna(dv) else "#F7C1C1"}">{dtxt}</td>'
+                       f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td></tr>')
+    doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pizarra de pilotos</title>
+<style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
+td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
+td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
+b.mej{{font-size:16px}}small{{color:#5F5E5A}}</style></head><body>
+<p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
+<b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.</p>
+<table><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
+{ref_row}{cuerpo}</table></body></html>'''
+    salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
+    open(salida_html, 'w', encoding='utf-8').write(doc)
+    print(f'Pizarra: {len(df)} pilotos -> {salida_html}')
+    return df
+
+
 def main(directorio=None):
     """
     Pipeline principal del sistema de análisis integrado.
@@ -6992,6 +7156,8 @@ if __name__ == "__main__":
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
+    parser.add_argument('--pizarra', default=None, dest='pizarra', metavar='RAIZ_RESULTADOS',
+                        help='20261206: pizarra de pilotos (cuadrícula pilotos x métricas contra referencia) en figuras/pizarra_pilotos.html')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
                         help='Tablero de validación demográfica (Siler de Gurven y Kaplan 2007, fecundidad de Kaplan et al. 2000, crecimiento, '
                              'robustez entre semillas); pares nombre=carpeta; requiere --salida')
@@ -7056,6 +7222,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
+    if args.pizarra:
+        pz_pizarra(args.pizarra, salida_html=args.salida)
+        sys.exit(0)
     if args.validacion_demografica:
         vd_validacion_demografica(dict(x.split('=', 1) for x in args.validacion_demografica), salida=args.salida)
         sys.exit(0)

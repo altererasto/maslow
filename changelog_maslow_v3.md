@@ -2898,3 +2898,49 @@ Lectura (deducida): con sorteo semanal y sin dividir, un agente necesita D cerca
 | 105 | −9 | 1.40 | 0.67 | 61 | −1.74 | 1.36 | 0.02 |
 
 Lectura: la ancla recalibrada devuelve los nacimientos (104 crece como 69), pero la forma acotada borra la mortalidad infantil (0.4 % contra 23 % de Siler). Deducido: en 69 la muerte de bebés sale sobre todo del piso −6.9 en Seguridad (90 % de los bebés muertos tenían Seguridad en el piso). Al quitar el piso (acotada o Laplace), la mortalidad infantil desaparece. Parte del buen ajuste de 69 en bebés es un efecto del piso, no un mecanismo.
+
+## 20261206 (1): decisiones de ramas, EDAD_MAXIMA_UNIFORME, pizarra de pilotos, ronda 18
+
+**Decisiones del usuario (6 dic, "diálogo interno", se toma la última y de mayor alcance):**
+- La vara cómoda queda archivada. Archivo en `docs/rama_vara_comoda_archivo.md`, etiqueta git `rama-vara-comoda-2026-12-06`.
+- Trabajo en paralelo: (a) varas combinadas (promedio o suma) en las ramas anclada y desanclada; (b) rama sin motor de probabilidad de muerte (solo hambre) como versión entregable.
+- Se quita la memoria viva (PESO_FUNDADORES "fijo"). Se descarta Laplace.
+- Vocabulario: "rama" en vez de brazo; "umbral propio" y "acotada" en vez de camino i y camino ii.
+
+**Código:**
+- `EDAD_MAXIMA_UNIFORME` (None por omisión). Con [a, b], cada agente recibe una edad máxima uniforme entre a y b años y muere al cumplirla. Es la regla de Sugarscape, Epstein y Axtell 1996: 60-100. Actúa también con `MUERTE_SOLO_ENERGIA`. Identidad comprobada (365 días, acotada + promedio): todos los CSV iguales salvo la lista de parámetros.
+- Analytics: `--pizarra RAIZ` → `figuras/pizarra_pilotos.html` y `resultados_simulacion/_pizarra/pizarra_pilotos.csv`. Filas = pilotos por rama; columnas = puntaje Siler, supervivencia a 15, crecimiento, fecundidad y muerte antes del año, con la referencia en el primer renglón. El color es la distancia a la referencia. Hay una columna "distancia" (promedio de las desviaciones en unidades de la referencia). La configuración de cada piloto se lee de su `parametros_simulacion_*.csv` (lo que el simulador registró al correr).
+
+**Ronda 18 (lanzada, 4 semillas, 30 años, 7 procesos):**
+- Anclada acotada con vara promedio: REPRO_C −5, −6.5 y −8 (106-108).
+- Anclada acotada con vara suma: REPRO_C −6, −8 y −10 (109-111).
+- Desanclada 88 con vara promedio (112) y con vara suma (113).
+- Sin motor de muerte, solo hambre: con edad máxima 60-100 (114) y sin ella (115). La reproducción sigue con la fórmula anclada de 92.
+
+**Por qué la acotada sirve en la anclada y no en la desanclada (deducido de la fórmula):**
+- En la desanclada, P semanal = σ(D) sin corrimiento. Con log, los términos de protección no tienen tope arriba, y eso empujaba D muy abajo. Ese "sin tope" era la escala escondida.
+- La acotada pone cada término entre −1 y +1. Con ~8 términos, D no baja de ~−8: un agente en su vara (D ≈ 0) muere con P = 0.5 por semana.
+- En la anclada, c = 8.55 corre la curva, así que D = 0 da 1 %/año y la compresión no mata.
+
+### 20261207 (1): ronda 18 validada, ronda 19 lanzada
+
+**Medido (4 semillas, 30 años, `_validacion_ronda18`).** Referencias: Siler 0, supervivencia a 15 de 0.55-0.60 y crecimiento ~+1 %/año (Gurven y Kaplan 2007), fecundidad 2.85 (Kaplan et al. 2000), muerte 0-1 de 0.23 (Siler).
+
+| Piloto | Rama | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 | Distancia pizarra |
+|---|---|---|---|---|---|---|---|---|
+| 106 | anclada, acotada, promedio, REPRO_C −5 | 1.70 | 0.30 | 96 | +0.20 | 6.64 | 0.015 | 1.05 |
+| 107 | anclada, acotada, promedio, REPRO_C −6.5 | 1.42 | 0.52 | 89 | −0.37 | 3.60 | 0.016 | 0.82 |
+| 108 | anclada, acotada, promedio, REPRO_C −8 | 1.66 | 0.69 | 63 | −1.57 | 1.16 | 0.008 | 1.20 |
+| 109-111 | anclada, acotada, suma, REPRO_C −6/−8/−10 | 1.45-1.55 | 0.15-0.40 | 67-110 | +0.64 a −1.10 | 2.4-10.4 | 0.01-0.03 | 0.99-1.22 |
+| 112 | desanclada (88), promedio | 1.49 | 0.24 | 68 | (+3.4, ver nota) | 15.1 | 0.09 | 1.61 |
+| 113 | desanclada (88), suma | 0.93 | 0.05 | 21 | (+1.9, ver nota) | 15.1 | 0.92 | 1.74 |
+| 114 | sin motor de muerte, hambre + edad máxima | 1.06 | 0.55 | 81 | −0.74 | 2.19 | 0 | 0.82 |
+| 115 | sin motor de muerte, solo hambre | 1.16 | 0.55 | 75 | −1.04 | 1.67 | 0 | 0.93 |
+
+- 114 y 115: el 100 % de las muertes fue por falta de energía. Edad al morir: 0 % antes del año, ~38 % antes de los 15, ~58 % entre 15 y 45. La edad máxima no se disparó (la mayor edad al morir fue 49.5 años).
+- Nota: en 112-113 el "crecimiento" medio sale positivo con población final baja. Es la media de tasas por tramo y no coincide con el balance; no usarlo para esas dos.
+- Vara suma peor que promedio en la anclada; en la desanclada empeora (113: 92 % de bebés mueren).
+
+**Lectura.** La acotada en la anclada corrige el artefacto del piso, pero deja a los bebés casi sin muerte (1-2 % contra 23 %). Eso es un hueco de mecanismo, no algo que se arregle afinando REPRO_C. La rama sin motor de muerte empata en distancia con el 107 sin ningún parámetro de muerte calibrado.
+
+**Ronda 19 (lanzada):** 116 = 107 con REPRO_C −6; 117 = 116 + razón global; 118 = 116 + razón propia; 119 = 114 con REPRO_C −10.
