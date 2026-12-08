@@ -3001,3 +3001,20 @@ Medido (4 semillas, 30 años, `_validacion_ronda19`). Las referencias son las mi
 - Error mío: escalé REPRO_C con b suponiendo que (protección − riesgo) rondaba 6. Medido en 116, D está entre −0.5 y +0.5, así que REPRO_C casi no debe moverse al subir b.
 
 **Ronda 21 (lanzada):** 125 b2 c−6, 126 b2 c−7, 127 b3 c−6, 128 b3 c−7.5.
+
+### 20261207 (5): ronda 21 validada
+
+Medido (`_validacion_ronda21`). Las referencias son las mismas de siempre.
+
+| Piloto | Pendiente b | REPRO_C | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 | Distancia |
+|---|---|---|---|---|---|---|---|---|---|
+| 116 | 1 | −6 | 1.44 | 0.49 | 98 | −0.03 | 4.44 | 0.019 | 0.82 |
+| 125 | 2 | −6 | 1.79 | 0.25 | 101 | +0.08 | 7.34 | 0.012 | 1.16 |
+| 126 | 2 | −7 | 1.82 | 0.35 | 85 | −0.33 | 4.92 | 0.009 | 1.05 |
+| 127 | 3 | −6 | 1.50 | 0.18 | 110 | +0.71 | 9.76 | 0.032 | 1.15 |
+| 128 | 3 | −7.5 | 1.58 | 0.24 | 89 | +0.07 | 6.66 | 0.022 | 1.07 |
+
+**Lectura:**
+- Subir la pendiente no hace morir a los bebés (siguen en 1-3 %). Lo que sube es la muerte de los niños de 1 a 15 años, y para compensarla hacen falta más hijos.
+- La pendiente 1 sigue siendo la mejor.
+- El hueco de muerte infantil no se cierra con las constantes de la anclada.
