@@ -27,6 +27,10 @@ Elaborado según `HANDOFF_historial_de_cambios.md`. Sustituye a v1 y v2: incluye
 | 20260706-11 | Optimización y fixes | CG438592/438600, OPT-1..12, BUG-FIX 1-3+B/C, reversión, DISPLAY-FIX, MAX_TICKS |
 | 20260716-19 | FIX-A..U | Refactorización de amistad/contactos, causa raíz "0 amistades", no renovables |
 | 20260721 | Archivo actual | Contiene FIX-N..U (el "20260717" de Drive llega solo hasta FIX-M) |
+| 20260815-16 | Vara cómoda | Se adopta la comparación más favorable de tres varas: primera sin extinción a 30 años (por viabilidad, no por teoría) |
+| 20261206 | Vara cómoda congelada | Decisión del usuario; archivo en `docs/rama_vara_comoda_archivo.md`, etiqueta `rama-vara-comoda-2026-12-06` |
+| 20261206 | Nace la rama sin motor de muerte | Solo muerte por hambre (Sugarscape); `EDAD_MAXIMA_UNIFORME` disponible pero no se usará (decisión 7 dic) |
+| 20261207 | Vara suma descartada | Rondas 18-19: peor que la vara promedio; se conserva la vara promedio |
 
 ---
 
@@ -2961,3 +2965,28 @@ Medido (4 semillas, 30 años, `_validacion_ronda19`). Las referencias son las mi
 - La razón propia ya no colapsa con la acotada, pero la población decrece.
 - En la rama sin motor de muerte, subir la reproducción hace crecer la población, aunque la supervivencia a 15 cae a 0.34. Sin muerte de bebés, quien muere de hambre son los niños mayores.
 - Las cuatro quedan en ~0.82-0.94. Mover REPRO_C ya no acerca a la referencia. El hueco es la muerte de bebés (1-2 % contra 23 %).
+
+### 20261207 (3): decisiones del usuario y ronda 20 lanzada
+
+**Decisiones (textuales del usuario, 7 dic):**
+- Descartar la vara suma: "Descartemos la suma de varas y conservemos la vara promedio".
+- No usar la edad máxima (114): "Evitemos usar esta".
+- Las constantes de la rama anclada se pueden mover: "tanto la ordenada al origen como la pendiente de esta curva para ajuste pueden moverse tantas veces como sea necesario".
+- Rama sin motor de muerte: "no requiero una curva que sea calibrada, deben salir las muertes que resulten naturalmente".
+- No cerrar la desanclada sin detalle por piloto. Probar ambas razones con desanclada acotada.
+
+**Pizarra:** el encabezado y la fila de referencias quedan fijos al desplazarse (`thead` pegajoso). Verificado en el navegador.
+
+**Medido, desglose de 112 y 113 (desanclada, umbral propio + cuidado de los padres, forma log):**
+- Todas las muertes son por la fórmula de probabilidad.
+- 112 (promedio): 25 % antes del año, 57 % de 1 a 15, 18 % después de 15.
+- 113 (suma): 51 % antes del año.
+- En ambas, el término de Seguridad de quienes mueren está en el piso (−6.9 en promedio, −20.7 en la suma, que junta 3 pisos). Es el mismo artefacto del piso visto en la vara cómoda.
+
+**Ronda 20 (lanzada):**
+- 120: desanclada acotada con vara promedio;
+- 121: 120 + razón global;
+- 122: 120 + razón propia;
+- 123: anclada acotada promedio con pendiente b = 2 y REPRO_C −12;
+- 124: lo mismo con b = 3 y REPRO_C −18.
+- REPRO_C escala con b para conservar el centro, porque la reproducción usa la misma pendiente.
