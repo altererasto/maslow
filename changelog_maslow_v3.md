@@ -3072,3 +3072,19 @@ Son propuestas del usuario (7 dic). Todo está apagado por omisión.
 - Ronda 23 (2 pilotos, se lanza sola al terminar la 22):
   - 137: 115 + costo del parto + exigencia, sin destete;
   - 138: 116 + costo del parto + exigencia, sin destete.
+
+### 20261208 (1): REPRODUCCION_SIN_SORTEO (rama sin motor de muerte sin ninguna constante)
+
+- Usuario: "La rama sin motor de muerte todavía tiene una constante: la de reproducción. Quítala".
+- Interruptor `REPRODUCCION_SIN_SORTEO` (apagado por omisión). Es reproducción al estilo Sugarscape. Cada semana tiene un hijo quien cumple todo esto:
+  - está en edad fértil (12-55);
+  - ya pasó la gestación y la infertilidad posparto (967 días);
+  - encuentra pareja en su vecindad;
+  - puede pagar la dote (excedente de Energía ÷ (n + 1) ≥ energiaminima).
+- No se usan el sorteo, REPRO_C ni la pendiente.
+- La cadencia semanal es la que ya usaba el sorteo, y la declaro como parámetro de diseño.
+- Identidad: apagado, da lo mismo que el código anterior (365 días, una semilla; solo difiere el CSV de parámetros).
+- Prueba rápida, medida (1 semilla, 4 años, base 137): 121 nacimientos y población de 100 a 142. Crece rápido. Solo lo frena la escasez de recursos (capacidad de carga).
+- Ronda 24 (se lanza sola al terminar la 23):
+  - 139: 115 + sin sorteo;
+  - 140: 137 (115 + costo del parto + exigencia, sin destete) + sin sorteo.

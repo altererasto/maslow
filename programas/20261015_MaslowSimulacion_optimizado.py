@@ -1654,6 +1654,11 @@ DEFAULT_PARAMS = {
     # riesgo + dilución (la fórmula desanclada de siempre). Solo actúa fuera de MUERTE_PUNTO_CERO = "calibrada".
     # k = 0 reproduce la desanclada. None = apagado.
     "MONOANCLA_K": None,
+    # 20261208 (usuario: quitar la constante de reproducción en la rama sin motor de muerte): reproducción al estilo
+    # Sugarscape, sin sorteo. Cada semana (la misma cadencia del sorteo), quien está en edad fértil (12-55), ya pasó la
+    # gestación y la infertilidad posparto, encuentra pareja y puede pagar la dote, tiene un hijo. REPRO_C, la pendiente
+    # y la probabilidad de reproducción no se usan. False = sorteo de siempre.
+    "REPRODUCCION_SIN_SORTEO": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -6231,7 +6236,9 @@ class TurtleAgent(Agent):
         _g = getattr(self.model, 'gestacion_dias', 0) + getattr(self.model, 'infecundidad_posparto_dias', 0)  # 20261203
         if _g > 0 and self.last_reproduction_tick > 0 and current_tick - self.last_reproduction_tick < _g:
             return
-        if _modo_repro == 'directa':
+        if getattr(self.model, 'reproduccion_sin_sorteo', False):  # 20261208: sin sorteo, deciden la dote y la pareja
+            dispara_repro = self.model.ProbabilidadReproduccion and current_tick % 7 == 0
+        elif _modo_repro == 'directa':
             # 20260811: dividido entre 52, sin acumular — ver nota gemela en
             # muerte. Funcionalmente igual a 'semanal', conservado aparte
             # porque es el default ahora.
@@ -10547,6 +10554,7 @@ class MaslowModel(Model):
         self.dependencia_infantil_dias = float(_dep) * 365 if _dep not in (None, "", "None") else None
         _k = kwargs.get("MONOANCLA_K", DEFAULT_PARAMS["MONOANCLA_K"])  # 20261207
         self.monoancla_k = float(_k) if _k not in (None, "", "None") else None
+        self.reproduccion_sin_sorteo = _b(kwargs.get("REPRODUCCION_SIN_SORTEO", DEFAULT_PARAMS["REPRODUCCION_SIN_SORTEO"]))  # 20261208
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
         # 20261101 (OFAT nuevo): análogo, exclusivo de los nacidos durante la corrida — ver DEFAULT_PARAMS.
@@ -14793,6 +14801,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("COSTO_PARTO_REAL", getattr(model, 'costo_parto_real', False), "True: el excedente que no va a la dote se cobra diario como gestacion y lactancia")
     _reg_param("EXIGENCIA_CASCADA_MENORES", getattr(model, 'exigencia_cascada_menores', False), "True: el menor exige Energia y Seguridad a la cascada y el donador da lo que tenga")
     _reg_param("DEPENDENCIA_INFANTIL_ANIOS", (getattr(model, 'dependencia_infantil_dias', None) or 0) / 365 or None, "Edad de destete en anios: antes no usa parches. None: sin restriccion")
+    _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
     _reg_param("EDAD_MAXIMA_UNIFORME", getattr(model, 'edad_maxima_uniforme', None), "None: apagado; [a, b]: edad maxima uniforme en anios (Sugarscape 60-100)")
     _reg_param("PESO_FUNDADORES", getattr(model, 'peso_fundadores_modo', 'fijo'), "Peso de la vara de los fundadores en suma/promedio de varas: fijo o memoria_viva (fraccion de fundadores entre los vivos)")
