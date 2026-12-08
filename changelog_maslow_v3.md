@@ -3088,3 +3088,24 @@ Son propuestas del usuario (7 dic). Todo está apagado por omisión.
 - Ronda 24 (se lanza sola al terminar la 23):
   - 139: 115 + sin sorteo;
   - 140: 137 (115 + costo del parto + exigencia, sin destete) + sin sorteo.
+
+### 20261208 (2): ronda 22 validada
+
+Medido (`_validacion_ronda22`, 4 semillas, 30 años, ninguna extinta).
+
+| Piloto | Qué lleva | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 |
+|---|---|---|---|---|---|---|---|
+| 129 | monoanclada k 9.25 (0.5 %/año en la vara) | 1.93 | 0.56 | 79 | −0.89 | 2.55 | 0.003 |
+| 130 | monoanclada k 8.55 (1 %) | 2.00 | 0.37 | 94 | −0.17 | 4.29 | 0.003 |
+| 131 | monoanclada k 7.85 (2 %) | 2.10 | 0.26 | 82 | −0.62 | 5.33 | 0.004 |
+| 132 | monoanclada k 6.92 (5 %) | 1.86 | 0.19 | 104 | +0.48 | 9.48 | 0.008 |
+| 133 | monoanclada k 6.20 (10 %) | 1.70 | 0.18 | 111 | +1.01 | 11.6 | 0.018 |
+| 134 | 115 + costo del parto + exigencia + destete | 1.26 | 0.53 | 65 | −1.44 | 1.90 | 0.021 |
+| 135 | 116 + costo del parto + exigencia + destete | 1.64 | 0.50 | 60 | −1.21 | 4.48 | 0.022 |
+| 136 | 115 + solo costo del parto | 1.21 | 0.56 | 79 | −0.85 | 1.93 | 0 |
+
+**Lectura:**
+- La monoanclada sobrevive en toda la rejilla. Mi aviso de extinción fue incorrecto: quienes están en edad fértil están lo bastante sobre su vara para reproducirse.
+- Al bajar k suben juntos la fecundidad y la muerte de niños. Los bebés casi no mueren (0.3-2 %).
+- El destete (134-135) sube la muerte de bebés a ~2 %, todavía lejos de 23 %. El usuario lo descartó.
+- El costo del parto solo (136) no mata bebés.
