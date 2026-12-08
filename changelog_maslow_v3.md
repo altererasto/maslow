@@ -2990,3 +2990,14 @@ Medido (4 semillas, 30 años, `_validacion_ronda19`). Las referencias son las mi
 - 123: anclada acotada promedio con pendiente b = 2 y REPRO_C −12;
 - 124: lo mismo con b = 3 y REPRO_C −18.
 - REPRO_C escala con b para conservar el centro, porque la reproducción usa la misma pendiente.
+
+### 20261207 (4): ronda 20 validada, ronda 21 lanzada
+
+**Medido (`_validacion_ronda20`):**
+- 120, 121 y 122 (desanclada acotada con vara promedio; sin razón, con razón global, con razón propia): extintas en las 4 semillas. Hubo 143, 111 y 113 nacimientos en total y ningún bebé sobrevivió al primer año. Confirma la explicación de la acotada en la desanclada: en su vara, un agente muere con probabilidad 0.5 por semana.
+- 123 (anclada acotada promedio, b = 2, REPRO_C −12): 10 nacimientos, población 52, −2.1 %/año. Siler 0.63.
+- 124 (b = 3, REPRO_C −18): 0 nacimientos, población 56, −1.6 %/año. Siler 0.56.
+- El buen puntaje de Siler en 123 y 124 no vale: sin nacimientos solo envejecen los fundadores.
+- Error mío: escalé REPRO_C con b suponiendo que (protección − riesgo) rondaba 6. Medido en 116, D está entre −0.5 y +0.5, así que REPRO_C casi no debe moverse al subir b.
+
+**Ronda 21 (lanzada):** 125 b2 c−6, 126 b2 c−7, 127 b3 c−6, 128 b3 c−7.5.
