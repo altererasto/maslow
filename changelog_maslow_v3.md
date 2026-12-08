@@ -3143,3 +3143,21 @@ Medido (`_validacion_ronda24`, 4 semillas, 30 años, ninguna extinta).
 - Sin sorteo (139), la población sube y se queda alrededor de 159, con poca variación entre semillas. Es la capacidad de carga del terreno, como en Sugarscape, y sale sin ninguna constante.
 - El precio son 12 hijos por mujer, y el 73 % de las muertes ocurre entre los 5 y los 15 años, por hambre.
 - El costo del parto con exigencia mata a las madres: 24-42 % por parto. La referencia en cazadores-recolectores es del orden de 1-2 % (estimado, por verificar). Leído en el código: la madre se queda sin colchón de reservas porque el costo se lleva su excedente y luego los hijos le exigen lo que tenga. Es un defecto del diseño que hay que corregir, no algo que se arregle afinando.
+
+### 20261208 (5): exigencia y costo del parto sujetos a KillSwitch; ronda 25 lanzada
+
+**Corrección del usuario** (fue un error de redacción en su propuesta): con el KillSwitch apagado, el donador da solo lo que tiene sobre su umbral; con el KillSwitch encendido, da todo, aunque quede por debajo. En los dos casos da hasta cubrir lo que le falta al menor.
+- Aplica a la Energía y a la Seguridad de la exigencia en cascada.
+- Aplica también a la Seguridad del costo del parto: con COSTO_PARTO_REAL, la dote de Seguridad es lo disponible ÷ (n + 1), y el costo es lo disponible menos la dote.
+- Identidad con la configuración del 115: idéntico, incluido el CSV de parámetros.
+
+**Medido en los controles, y corrijo mi lectura del 20261208 (4):**
+- "Madres muertas" no es mortalidad materna: es cualquier muerte en los 967 días posteriores a un parto, y eso incluye la muerte de fondo de los adultos.
+- En los controles da 15.1 % (115) y 8.1 % (116). Solo con el costo del parto (136) da 15.7 %, igual que el control.
+- El exceso del 137 (42 %) lo causó la exigencia, que obligaba a los padres a dar todo lo que tenían. No lo causó el costo del parto.
+
+**Ronda 25 (lanzada):**
+- 141 y 142: rama sin motor, con sorteo pero sin constante. La reproducción usa σ(protección − riesgo + dilución), con ANCLAJE_DEMOGRAFICO False y MUERTE_PUNTO_CERO "logistica", sin REPRO_C. 141 en forma log, 142 en forma acotada.
+  - Leído en el código: MUERTE_SOLO_ENERGIA sale de la evaluación de muerte antes de la fórmula, así que la muerte sigue siendo solo por hambre. REPRO_C solo se usa en la rama "calibrada".
+- 143 = 137, 144 = 140 y 145 = 138, ya con la corrección del KillSwitch (apagado).
+- 146-149: monoanclada con k para 0.1 %, 0.25 %, 20 % y 30 % de muerte anual en la vara (k 10.858, 9.941, 5.449 y 4.979).

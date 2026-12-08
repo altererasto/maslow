@@ -6330,6 +6330,10 @@ class TurtleAgent(Agent):
             disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
             dote_e = disponible / (nuevas_crias + 1)
             dote_s = max(0.0, self.satisfactores["Security"]) / (nuevas_crias + 1)
+            if getattr(self.model, 'costo_parto_real', False):  # 20261208: la Seguridad como la Energía, sujeta a KillSwitch
+                _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
+                              else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                dote_s = _disp_s / (nuevas_crias + 1)
             if dote_e < self.model.energiaminima:
                 self._ultima_causa_fallo_reproduccion = "dote_insuficiente"
                 self._ahorro_parto = True   # 20261127: ahorro para el parto
@@ -6438,7 +6442,7 @@ class TurtleAgent(Agent):
             if getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
                 _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
                 _ce = max(0.0, disponible - dote_e)
-                _cs = max(0.0, (self.satisfactores["Security"] - dote_s) - self.umbral_seguridad_personal)
+                _cs = max(0.0, _disp_s - dote_s)
                 self._costo_parto_diario = (_ce / _dias, _cs / _dias)
                 self._costo_parto_dias = _dias
 
@@ -7458,9 +7462,9 @@ class TurtleAgent(Agent):
         factor = self._factor_vinculo(donador)
         regalada = min(factor * self.model.energiaminima, donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
-        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: da lo que tenga, hasta lo que le falta
-            regalada = min(max(0.0, donador.satisfactores["Security"]),
-                           max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: da lo que tenga sobre su umbral (todo con
+            _disp = donador.satisfactores["Security"] if getattr(self.model, 'KillSwitch', False) else                 donador.satisfactores["Security"] - donador.umbral_seguridad_personal      # KillSwitch), hasta lo que le falta
+            regalada = min(max(0.0, _disp), max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if regalada > 0:
             _seg_antes = donador.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             donador.satisfactores["Security"] = max(0.0, donador.satisfactores["Security"] - regalada)
@@ -7495,8 +7499,8 @@ class TurtleAgent(Agent):
             sobrante = max(0.0, donador.recursos - donador.umbral_energia_personal)
         regalada = min(factor * self.model.energiaminima, sobrante,
                        max(0.0, self.umbral_energia_personal - self.recursos))
-        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: da lo que tenga, hasta lo que le falta
-            regalada = min(max(0.0, donador.recursos), max(0.0, self.umbral_energia_personal - self.recursos))
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: sobrante ya respeta KillSwitch; sin tope de vínculo
+            regalada = min(sobrante, max(0.0, self.umbral_energia_personal - self.recursos))
         if regalada > 0:
             donador.recursos = max(0.0, donador.recursos - regalada)
             self.recursos += regalada
@@ -7996,11 +8000,12 @@ class TurtleAgent(Agent):
             return True
         if not self.model.regalos_menores_activos:
             return False
-        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: basta con que tenga algo
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207/08: con KillSwitch basta con que tenga algo;
+            _ks = getattr(self.model, 'KillSwitch', False)               # sin KillSwitch, que tenga algo sobre su umbral
             if tipo_satisfactor == "Energy":
-                return agente.recursos > 0
+                return agente.recursos > (0.0 if _ks else agente.umbral_energia_personal)
             if tipo_satisfactor == "Security":
-                return agente.satisfactores["Security"] > 0
+                return agente.satisfactores["Security"] > (0.0 if _ks else agente.umbral_seguridad_personal)
         umbral2 = self.model.energiaminima * 2
         if tipo_satisfactor == "Energy":
             if agente.recursos > umbral2:

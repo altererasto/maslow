@@ -74,3 +74,26 @@ Aquí van los textos de Edgar que vale la pena conservar para la tesis. Las cita
   - Queda la vara promedio.
   - Párrafo sugerido para que el autor lo reescriba: *"La comparación más favorable (vara cómoda) se adoptó por viabilidad y no por fundamento teórico. Tras probar el promedio y la suma de las tres varas, se conservó el promedio, que trata a los tres grupos de comparación por igual y dio el mejor ajuste demográfico de las dos."*
 - **Proceso de diseño (idea 1):** el árbol de ramas y la razón de cada cierre.
+
+---
+
+## 8. Hipótesis de viabilidad de las ramas con motor de probabilidad (8 dic 2026)
+
+Planteada por el autor antes de ver los resultados de la monoanclada:
+
+> "Hipótesis: en las ramas con motor de probabilidad existen valores de sus constantes con los que la población evita la extinción."
+
+**Monoanclada** (una sola constante, la escala k):
+- Prueba: ronda 22, pilotos 129-133. Cinco niveles de k, fijados antes de correr, de 0.5 % a 10 % de muerte anual en la vara, con 4 semillas y 30 años cada uno.
+- Resultado: confirmada en la rejilla probada. Ninguna de las 20 corridas se extinguió.
+- Pendiente: encontrar los límites del rango viable ampliando la rejilla a 0.1 %, 0.25 %, 20 % y 30 % (ronda 25, pilotos 146-149, en curso).
+
+**Bianclada** (antes "anclada": ordenada c, pendiente b y constante de reproducción):
+- Prueba: rondas 18, 19 y 21, pilotos 106-108, 116-118 y 125-128. Combinaciones de b (1, 2 y 3) y de la constante de reproducción (−5 a −8), con 4 semillas y 30 años.
+- Resultado: confirmada. Ninguna corrida se extinguió. Con b = 1 y REPRO_C −6 (piloto 116), la población queda prácticamente estable (−0.03 %/año).
+- Diferencia con la monoanclada: aquí las constantes se buscan para acercarse a la literatura (1 %/año, Siler). En la monoanclada, k se recorre sin ajustarla.
+
+**Avisos de método:**
+- En la bianclada, sobrevivir fue un criterio para elegir las constantes, así que no puede reportarse como resultado emergente. En la monoanclada sí puede, porque la rejilla se fijó antes de correr.
+- "Evitar la extinción" se probó solo en 30 años. Varios pilotos que sobreviven decrecen (129: −0.9 %/año; 108: −1.6 %/año). Con esa tasa no se extinguen en 30 años, pero sí más adelante. Conviene decir "no se extinguió en 30 años" o probar horizontes más largos.
+- Hay otra rama, la desanclada acotada (120-122), que se extinguió siempre. Es la monoanclada con k = 0, así que sirve de contraejemplo: no cualquier valor de la constante evita la extinción.
