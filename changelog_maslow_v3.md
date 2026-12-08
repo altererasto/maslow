@@ -3120,3 +3120,26 @@ Medido (`_validacion_ronda23`, sin destete, 4 semillas, 30 años, ninguna extint
 | 138 | 116 + costo del parto + exigencia | 1.71 | 0.46 | 60 | −1.20 | 4.28 | 0.015 |
 
 **Lectura:** sin destete la muerte de bebés queda en 1-1.5 %. Las dos poblaciones decrecen: el costo del parto reduce los nacimientos.
+
+### 20261208 (4): ronda 24 validada y muerte de madres
+
+Medido (`_validacion_ronda24`, 4 semillas, 30 años, ninguna extinta).
+
+| Piloto | Qué lleva | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 |
+|---|---|---|---|---|---|---|---|
+| 139 | 115 + sin sorteo | 1.65 | 0.17 | 159 (CV 0.06) | −0.40 | 12.0 | 0 |
+| 140 | 115 + sin sorteo + costo del parto + exigencia | 2.12 | 0.25 | 130 (CV 0.10) | −0.56 | 11.5 | 0.029 |
+
+**Edad al morir y muertes de madres** (madre = quien dio a luz y murió en los 967 días siguientes al parto). Medido con los CSV de muertes y nacimientos:
+
+| Piloto | <1 año | 1-5 | 5-15 | 15+ | Partos | Madres muertas | % por parto |
+|---|---|---|---|---|---|---|---|
+| 137 (costo + exigencia) | 1 % | 10 % | 24 % | 66 % | 225 | 95 | 42 % |
+| 138 (anclada + costo + exigencia) | 1 % | 9 % | 32 % | 58 % | 278 | 66 | 24 % |
+| 139 (sin sorteo) | 0 % | 14 % | 73 % | 13 % | 2342 | 169 | 7 % |
+| 140 (sin sorteo + costo + exigencia) | 4 % | 26 % | 41 % | 29 % | 1945 | 538 | 28 % |
+
+**Lectura:**
+- Sin sorteo (139), la población sube y se queda alrededor de 159, con poca variación entre semillas. Es la capacidad de carga del terreno, como en Sugarscape, y sale sin ninguna constante.
+- El precio son 12 hijos por mujer, y el 73 % de las muertes ocurre entre los 5 y los 15 años, por hambre.
+- El costo del parto con exigencia mata a las madres: 24-42 % por parto. La referencia en cazadores-recolectores es del orden de 1-2 % (estimado, por verificar). Leído en el código: la madre se queda sin colchón de reservas porque el costo se lleva su excedente y luego los hijos le exigen lo que tenga. Es un defecto del diseño que hay que corregir, no algo que se arregle afinando.
