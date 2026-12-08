@@ -3018,3 +3018,49 @@ Medido (`_validacion_ronda21`). Las referencias son las mismas de siempre.
 - Subir la pendiente no hace morir a los bebés (siguen en 1-3 %). Lo que sube es la muerte de los niños de 1 a 15 años, y para compensarla hacen falta más hijos.
 - La pendiente 1 sigue siendo la mejor.
 - El hueco de muerte infantil no se cierra con las constantes de la anclada.
+
+### 20261207 (6): costo real del parto, exigencia en cascada, destete y rama monoanclada (interruptores apagados)
+
+Son propuestas del usuario (7 dic). Todo está apagado por omisión.
+
+**Leído en el código antes de implementar:**
+- La reproducción calibrada es `b*(protección − riesgo) + REPRO_C + dilución`, con dilución = log(vivos / vivos en edad fértil). Se omite si hay nivel base propio.
+- La desanclada es σ(protección − riesgo + dilución).
+- El parto es instantáneo al ganar el sorteo. La gestación y la infertilidad posparto se cuentan después del parto, como tiempo de espera para el siguiente.
+
+**Implementado:**
+- `COSTO_PARTO_REAL`. Con la regla "dote", lo que pasa en el parto:
+  - quien da a luz gasta además, como costo, el excedente de Energía que no fue a la dote;
+  - gasta también la Seguridad que le queda sobre su umbral después de la dote;
+  - el costo se cobra en partes iguales cada día durante GESTACION_DIAS + INFECUNDIDAD_POSPARTO_DIAS (967 días);
+  - la Energía puede llegar a cero, y entonces muere de hambre;
+  - la pareja sigue pagando solo su dote.
+- Interpretación mía: "la Seguridad, igual" se leyó como "excedente sobre el umbral de Seguridad", en espejo de la Energía. Leerlo como "toda la Seguridad" dejaría al progenitor en cero.
+- `EXIGENCIA_CASCADA_MENORES`. Un menor de 12 años que busca Energía o Seguridad le pide a la cascada: padres, hermanos, otros familiares, amigos y extraños.
+  - Un escalón "puede ayudar" si alguien tiene algo mayor que cero.
+  - El donador da lo que tenga, hasta lo que le falta al menor para su umbral, sin el tope del vínculo y sin el candado del mercado de Seguridad.
+  - El menor camina hasta el donador y paga el paso, igual que antes.
+- `DEPENDENCIA_INFANTIL_ANIOS` (destete; se probará con 2.5 años, Sellen 2001, por verificar).
+  - Antes de esa edad, el menor no usa parches de Energía ni de Seguridad.
+  - Después, los parches siguen al final de la cascada, como hoy.
+- `MONOANCLA_K`. Con la misma k para los dos motores:
+  - muerte: σ(D − k);
+  - reproducción: σ(D_repro − k).
+  - Solo actúa fuera de "calibrada".
+- Rejilla de k, fijada antes de correr y expresada como muerte anual en la vara:
+
+  | Muerte anual en la vara | k |
+  |---|---|
+  | 0.5 % | 9.247 |
+  | 1 % | 8.551 |
+  | 2 % | 7.853 |
+  | 5 % | 6.921 |
+  | 10 % | 6.201 |
+
+**Identidad:** con todo apagado da lo mismo que el código anterior, y k = 0 da lo mismo que la desanclada acotada. Probado a 365 días con una semilla; solo difiere el CSV de parámetros.
+
+**Ronda 22 (lanzada):**
+- 129-133: monoanclada acotada con vara promedio, base 120, una k por renglón de la rejilla;
+- 134: el 115 (sin motor de muerte) + costo del parto + exigencia + destete 2.5;
+- 135: el 116 (anclada) + lo mismo;
+- 136: el 115 + solo costo del parto.

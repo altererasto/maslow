@@ -1636,6 +1636,24 @@ DEFAULT_PARAMS = {
     # una edad máxima al azar, uniforme entre a y b años, y muere al cumplirla (regla de Sugarscape, Epstein y
     # Axtell 1996, cap. II: 60-100). Actúa aunque MUERTE_SOLO_ENERGIA esté en True.
     "EDAD_MAXIMA_UNIFORME": None,
+    # 20261207 (propuesta del usuario, costo real del parto): con la regla "dote", el excedente de Energía (sobre el
+    # umbral) que no va a la dote se gasta como costo de gestación y lactancia; igual la Seguridad sobre su umbral. El
+    # costo se cobra en partes iguales cada día durante GESTACION_DIAS + INFECUNDIDAD_POSPARTO_DIAS. Solo lo paga quien
+    # da a luz (la pareja sigue pagando solo su dote). False = comportamiento anterior.
+    "COSTO_PARTO_REAL": False,
+    # 20261207 (propuesta del usuario, exigencia en cascada): un menor de 12 años que busca Energía o Seguridad va con
+    # sus padres y les exige; el donador da lo que tenga (sin pedir excedente ni candado del mercado de Seguridad),
+    # hasta lo que le falta al menor para su umbral, sin el tope del vínculo. Si nadie del escalón tiene nada, pasa al
+    # siguiente (hermanos, otros familiares, amigos, extraños). False = comportamiento anterior.
+    "EXIGENCIA_CASCADA_MENORES": False,
+    # 20261207: edad de destete en años (Sellen 2001: ~2.5, por verificar). Antes de esa edad el menor no usa parches
+    # del terreno para Energía ni Seguridad: solo la cascada de personas. None = sin restricción.
+    "DEPENDENCIA_INFANTIL_ANIOS": None,
+    # 20261207 (rama monoanclada, propuesta del usuario): una sola constante k para los dos motores, sin pendiente ni
+    # constante de reproducción: muerte P = σ(D − k); reproducción P = σ(D_repro − k), con D_repro = protección −
+    # riesgo + dilución (la fórmula desanclada de siempre). Solo actúa fuera de MUERTE_PUNTO_CERO = "calibrada".
+    # k = 0 reproduce la desanclada. None = apagado.
+    "MONOANCLA_K": None,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -5373,6 +5391,9 @@ class TurtleAgent(Agent):
             # P ya es SEMANAL (el sorteo es semanal); el sorteo no divide entre 52 en este modo.
             _x = self.model.muerte_pendiente_b * D - self.model.muerte_c
             P_muerte = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
+        elif getattr(self.model, 'monoancla_k', None) is not None:  # 20261207 MONOANCLA_K
+            _x = D - self.model.monoancla_k
+            P_muerte = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
         else:
             P_muerte = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
         if getattr(self.model, 'muerte_punto_cero', 'logistica') == 'restar_mitad':  # 20261201, ver DEFAULT_PARAMS
@@ -5773,6 +5794,9 @@ class TurtleAgent(Agent):
             # que la corrección por dilución (pensada para promedios sobre toda la población) contaría dos veces: no se suma.
             _dil = 0.0 if self.model._repro_base_propia else correccion_dilucion_edad
             _x = self.model.muerte_pendiente_b * (proteccion - riesgo) + self.model.repro_c + _dil
+            P_repro = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
+        elif getattr(self.model, 'monoancla_k', None) is not None:  # 20261207 MONOANCLA_K
+            _x = D - self.model.monoancla_k
             P_repro = 1.0 / (1.0 + exp(-_x)) if _x > -700 else 0.0
         else:
             P_repro = min(1.0, max(0.0, 1.0 / (1.0 + exp(-D))))
@@ -6404,6 +6428,12 @@ class TurtleAgent(Agent):
             self.recursos = max(0.0, self.recursos - costo_energia)
         else:
             self.recursos -= dote_e
+            if getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
+                _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
+                _ce = max(0.0, disponible - dote_e)
+                _cs = max(0.0, (self.satisfactores["Security"] - dote_s) - self.umbral_seguridad_personal)
+                self._costo_parto_diario = (_ce / _dias, _cs / _dias)
+                self._costo_parto_dias = _dias
 
         # 2. Security: DESCUENTO progresivo
         if dote_s is None:
@@ -6476,6 +6506,14 @@ class TurtleAgent(Agent):
         # 1. METABOLISMO / ENVEJECIMIENTO (SIEMPRE)
         # ======================================================================
         self._run_contadores()
+
+        if getattr(self, '_costo_parto_dias', 0) > 0:  # 20261207 COSTO_PARTO_REAL: cobro diario de gestación y lactancia
+            _ce, _cs = self._costo_parto_diario
+            self.recursos -= _ce
+            _seg_antes = self.satisfactores["Security"]
+            self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _cs)
+            self._anotar_salida_seg('parto', _seg_antes)
+            self._costo_parto_dias -= 1
 
         # ======================================================================
         # 20260709 REVERSION OPT-1/OPT-6/OPT-8: restaurar frecuencias originales
@@ -7413,6 +7451,9 @@ class TurtleAgent(Agent):
         factor = self._factor_vinculo(donador)
         regalada = min(factor * self.model.energiaminima, donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: da lo que tenga, hasta lo que le falta
+            regalada = min(max(0.0, donador.satisfactores["Security"]),
+                           max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if regalada > 0:
             _seg_antes = donador.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             donador.satisfactores["Security"] = max(0.0, donador.satisfactores["Security"] - regalada)
@@ -7447,6 +7488,8 @@ class TurtleAgent(Agent):
             sobrante = max(0.0, donador.recursos - donador.umbral_energia_personal)
         regalada = min(factor * self.model.energiaminima, sobrante,
                        max(0.0, self.umbral_energia_personal - self.recursos))
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: da lo que tenga, hasta lo que le falta
+            regalada = min(max(0.0, donador.recursos), max(0.0, self.umbral_energia_personal - self.recursos))
         if regalada > 0:
             donador.recursos = max(0.0, donador.recursos - regalada)
             self.recursos += regalada
@@ -7946,6 +7989,11 @@ class TurtleAgent(Agent):
             return True
         if not self.model.regalos_menores_activos:
             return False
+        if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207: basta con que tenga algo
+            if tipo_satisfactor == "Energy":
+                return agente.recursos > 0
+            if tipo_satisfactor == "Security":
+                return agente.satisfactores["Security"] > 0
         umbral2 = self.model.energiaminima * 2
         if tipo_satisfactor == "Energy":
             if agente.recursos > umbral2:
@@ -7988,7 +8036,9 @@ class TurtleAgent(Agent):
         la familia o de los amigos puede ayudar, se quitan los parches: el menor va solo con ellos. Si no, quedan los
         parches y los extraños juntos y el menor elige el que más le conviene."""
         cand = self._generar_candidatos_menor(tipo_satisfactor)
-        if getattr(self.model, 'cascada_parches_al_final', False) and self._escalon_conocido:
+        _dep = getattr(self.model, 'dependencia_infantil_dias', None)
+        if (getattr(self.model, 'cascada_parches_al_final', False) and self._escalon_conocido) or (
+                _dep is not None and self.age < _dep):  # 20261207: antes del destete, sin parches
             destinos[:] = [d for d in destinos if not (isinstance(d, tuple) and d[0] == "parche")]
         destinos.extend(cand)
 
@@ -8105,7 +8155,9 @@ class TurtleAgent(Agent):
             # apagado, NUNCA se usa la vía-agente para Security; si está
             # encendido, solo una vez que el sistema completó su primera
             # vuelta de era (arriba).
-            if getattr(self.model, 'transmutation_switch', True):
+            if self.age < (12 * 365) and getattr(self.model, 'exigencia_cascada_menores', False):
+                self._candidatos_menor_con_parches(destinos, "Security")  # 20261207: la exigencia no pasa por el mercado
+            elif getattr(self.model, 'transmutation_switch', True):
                 if getattr(self.model, '_promedio_nivel_no_renovable', 0.0) >= 1.0:
                     # Cascada para menores (20260813) — respeta el mismo
                     # candado de arriba (transmutation_switch +
@@ -10489,6 +10541,12 @@ class MaslowModel(Model):
         if isinstance(_emu, str):
             _emu = None if _emu.strip().lower() in ('', 'none', 'false') else [float(x) for x in _emu.replace('[', '').replace(']', '').split(',')]
         self.edad_maxima_uniforme = list(_emu) if _emu else None
+        self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
+        self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
+        _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
+        self.dependencia_infantil_dias = float(_dep) * 365 if _dep not in (None, "", "None") else None
+        _k = kwargs.get("MONOANCLA_K", DEFAULT_PARAMS["MONOANCLA_K"])  # 20261207
+        self.monoancla_k = float(_k) if _k not in (None, "", "None") else None
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
         # 20261101 (OFAT nuevo): análogo, exclusivo de los nacidos durante la corrida — ver DEFAULT_PARAMS.
@@ -14732,6 +14790,10 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
+    _reg_param("COSTO_PARTO_REAL", getattr(model, 'costo_parto_real', False), "True: el excedente que no va a la dote se cobra diario como gestacion y lactancia")
+    _reg_param("EXIGENCIA_CASCADA_MENORES", getattr(model, 'exigencia_cascada_menores', False), "True: el menor exige Energia y Seguridad a la cascada y el donador da lo que tenga")
+    _reg_param("DEPENDENCIA_INFANTIL_ANIOS", (getattr(model, 'dependencia_infantil_dias', None) or 0) / 365 or None, "Edad de destete en anios: antes no usa parches. None: sin restriccion")
+    _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
     _reg_param("EDAD_MAXIMA_UNIFORME", getattr(model, 'edad_maxima_uniforme', None), "None: apagado; [a, b]: edad maxima uniforme en anios (Sugarscape 60-100)")
     _reg_param("PESO_FUNDADORES", getattr(model, 'peso_fundadores_modo', 'fijo'), "Peso de la vara de los fundadores en suma/promedio de varas: fijo o memoria_viva (fraccion de fundadores entre los vivos)")
     _reg_param("COHORTE_ANTERIOR_HISTORICA", getattr(model, 'cohorte_anterior_historica', False), "Vara de la generacion de los padres: lo que tenian a la edad del agente (True) o sus miembros vivos de esa edad hoy (False)")
