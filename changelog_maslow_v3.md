@@ -3064,3 +3064,11 @@ Son propuestas del usuario (7 dic). Todo está apagado por omisión.
 - 134: el 115 (sin motor de muerte) + costo del parto + exigencia + destete 2.5;
 - 135: el 116 (anclada) + lo mismo;
 - 136: el 115 + solo costo del parto.
+
+### 20261207 (7): sin destete
+
+- Decisión del usuario: "Sin destete". `DEPENDENCIA_INFANTIL_ANIOS` queda en el código, apagado (None), y no se usará en los pilotos.
+- La ronda 22 ya estaba corriendo y las corridas están en cola, así que los pilotos 134 y 135 se quedan con destete de 2.5 años. Solo sirven de comparación.
+- Ronda 23 (2 pilotos, se lanza sola al terminar la 22):
+  - 137: 115 + costo del parto + exigencia, sin destete;
+  - 138: 116 + costo del parto + exigencia, sin destete.
