@@ -3109,3 +3109,14 @@ Medido (`_validacion_ronda22`, 4 semillas, 30 años, ninguna extinta).
 - Al bajar k suben juntos la fecundidad y la muerte de niños. Los bebés casi no mueren (0.3-2 %).
 - El destete (134-135) sube la muerte de bebés a ~2 %, todavía lejos de 23 %. El usuario lo descartó.
 - El costo del parto solo (136) no mata bebés.
+
+### 20261208 (3): ronda 23 validada
+
+Medido (`_validacion_ronda23`, sin destete, 4 semillas, 30 años, ninguna extinta).
+
+| Piloto | Qué lleva | Puntaje Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 |
+|---|---|---|---|---|---|---|---|
+| 137 | 115 + costo del parto + exigencia | 1.56 | 0.53 | 63 | −1.55 | 1.75 | 0.009 |
+| 138 | 116 + costo del parto + exigencia | 1.71 | 0.46 | 60 | −1.20 | 4.28 | 0.015 |
+
+**Lectura:** sin destete la muerte de bebés queda en 1-1.5 %. Las dos poblaciones decrecen: el costo del parto reduce los nacimientos.
