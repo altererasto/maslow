@@ -3174,3 +3174,23 @@ Medido (`_validacion_ronda24`, 4 semillas, 30 años, ninguna extinta).
 - La tasa existe desde el día 730 y cambia cada día. Queda guardada en `model.pib_tasa_anual` para usarla en D1.
 - Archivo: `pib_per_capita_S*.csv`.
 - Identidad: 800 días con la configuración del 116. Todos los CSV anteriores salen iguales; solo aparece el nuevo.
+
+### 20261208 (7): PIB en unidades de energía y D1 (UMBRAL_CRECE_PIB)
+
+**PIB en energía.** La Seguridad se convierte con su peso en la pirámide: 0.08 × ESCALA_CONSUMO_PIRAMIDE = 0.8 unidades de energía por unidad de Seguridad. Es la conversión que el usuario decidió el 27 nov 2026 para la evaluación de destinos ("así todo quedaría en unidades de energía"). El CSV agrega la columna `Seguridad_en_energia_dia`.
+
+**D1 (`UMBRAL_CRECE_PIB`, apagado por omisión):**
+- Cuando un umbral crece (necesidad cubierta ayer y hoy), ahora se multiplica por 1 + NeedsGrowthFactor + r.
+- r es la tasa diaria equivalente a la tasa anual del PIB per cápita: (1 + tasa)^(1/365) − 1.
+- r solo cuenta si es positiva, y vale 0 antes del día 730.
+- Se aplica a todos los agentes, también al umbral propio de los menores dentro de la herencia gradual.
+- Decisiones mías, reversibles:
+  - "solo positiva": así una recesión no reduce las aspiraciones, en línea con la adaptación hedónica asimétrica;
+  - "todos los agentes": el usuario habló de "los umbrales" sin restringir.
+- Identidad: apagado, solo difieren el CSV de parámetros y el de PIB (por la columna nueva). Prueba rápida encendido: corre 900 días sin error.
+
+**Ronda 26 (encolada tras la 25):**
+- 150: 116 (bianclada) + D1, sin herencia (sustituto);
+- 151: 116 + D1 con herencia gradual (complemento);
+- 152: 139 (sin motor, sin sorteo) + D1, sin herencia;
+- 153: 139 + D1 con herencia gradual.

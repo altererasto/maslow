@@ -19,7 +19,7 @@ Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso apare
 
 | Variante | Qué es |
 |---|---|
-| D1. Umbral por crecimiento económico | Piloto aparte: la tasa de crecimiento del PIB per cápita (D2) se usa como tasa complementaria de crecimiento de los umbrales. Posible traslape con la herencia gradual: probar como sustituto y como complemento |
+| D1. Umbral por crecimiento económico | IMPLEMENTADO (UMBRAL_CRECE_PIB). Pilotos 150-153 (ronda 26): sustituto y complemento de la herencia gradual, en bianclada y en sin motor sin sorteo |
 | D2. "PIB" del modelo | IMPLEMENTADO como indicador (8 dic): pib_per_capita_S*.csv, diario, de 365 días y tasa anual (365 días contra los 365 anteriores, desde el día 730, cambia cada día). Falta usarlo en D1 |
 | D3. Necesidades que crecen con el umbral | El consumo de los satisfactores con carga psicológica crece en proporción a lo recibido (segundo orden) |
 | D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con D1 |

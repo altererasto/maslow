@@ -1659,6 +1659,11 @@ DEFAULT_PARAMS = {
     # gestación y la infertilidad posparto, encuentra pareja y puede pagar la dote, tiene un hijo. REPRO_C, la pendiente
     # y la probabilidad de reproducción no se usan. False = sorteo de siempre.
     "REPRODUCCION_SIN_SORTEO": False,
+    # 20261208 (D1, propuesta del usuario): la tasa de crecimiento del PIB per cápita (pib_tasa_anual, de 365 días
+    # contra los 365 anteriores) se suma como tasa complementaria al crecimiento de los umbrales: cuando un umbral crece
+    # (necesidad cubierta ayer y hoy) se multiplica por 1 + NeedsGrowthFactor + r, con r la tasa diaria equivalente,
+    # (1 + tasa)^(1/365) − 1, y solo si es positiva. Antes del día 730 r = 0. Sin constante nueva. False = apagado.
+    "UMBRAL_CRECE_PIB": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -5114,16 +5119,16 @@ class TurtleAgent(Agent):
         # Solo crece si EN EL TICK ANTERIOR ya estaba satisfecho
         # 20261124 (REV-6): el retardo solo se aplicaba a Estima; la tesis y este docstring lo declaran para los cuatro.
         if self.energia_satisfecha_anterior and energia_satisfecha_ahora:
-            self.umbral_energia_personal *= (1 + self.model.NeedsGrowthFactor)
+            self.umbral_energia_personal *= self.model._g_umbral()
 
         if self.seguridad_satisfecha_anterior and seguridad_satisfecha_ahora:
-            self.umbral_seguridad_personal *= (1 + self.model.NeedsGrowthFactor)
+            self.umbral_seguridad_personal *= self.model._g_umbral()
 
         if self.social_satisfecha_anterior and social_satisfecha_ahora:
-            self.umbral_social_personal *= (1 + self.model.NeedsGrowthFactor)
+            self.umbral_social_personal *= self.model._g_umbral()
 
         if self.estima_satisfecha_anterior and estima_satisfecha_ahora:
-            self.umbral_estima_personal *= (1 + self.model.NeedsGrowthFactor)
+            self.umbral_estima_personal *= self.model._g_umbral()
 
         # 20261204 HERENCIA_UMBRALES="gradual": mientras es menor, el umbral efectivo mezcla el propio con el heredado
         if self._umbrales_heredados is not None:
@@ -5142,7 +5147,7 @@ class TurtleAgent(Agent):
         """20261204 HERENCIA_UMBRALES="gradual" (ver DEFAULT_PARAMS). `crece` dice, por necesidad (E, S, Soc, Est), si
         se cumplió hoy la regla de crecimiento (satisfecha ayer y hoy). El umbral propio crece con esa regla; el
         efectivo es propio + w × max(0, heredado − propio), w = edad / 12 años. A los 12 años termina la mezcla."""
-        g = 1.0 + self.model.NeedsGrowthFactor
+        g = self.model._g_umbral()
         propios = tuple(p * g if c else p for p, c in zip(self._umbrales_propios, crece))
         w = min(1.0, self.age / (12 * 365))
         (self.umbral_energia_personal, self.umbral_seguridad_personal,
@@ -10559,6 +10564,8 @@ class MaslowModel(Model):
         self.dependencia_infantil_dias = float(_dep) * 365 if _dep not in (None, "", "None") else None
         _k = kwargs.get("MONOANCLA_K", DEFAULT_PARAMS["MONOANCLA_K"])  # 20261207
         self.monoancla_k = float(_k) if _k not in (None, "", "None") else None
+        self.umbral_crece_pib = _b(kwargs.get("UMBRAL_CRECE_PIB", DEFAULT_PARAMS["UMBRAL_CRECE_PIB"]))  # 20261208 D1
+        self.pib_tasa_anual = 0.0
         self.reproduccion_sin_sorteo = _b(kwargs.get("REPRODUCCION_SIN_SORTEO", DEFAULT_PARAMS["REPRODUCCION_SIN_SORTEO"]))  # 20261208
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
@@ -11392,6 +11399,13 @@ class MaslowModel(Model):
                   f"{sim_id},{tick},{n},{self._densidad_media_sd[0]:.6g},{self._densidad_media_sd[1]:.6g},{umbral:.6g},"
                   f"{dens_ag:.6g},{(100.0 * sobre / n) if n else 0.0:.4f}")
 
+    def _g_umbral(self):
+        """20261208: factor diario de crecimiento de un umbral. Sin D1 es 1 + NeedsGrowthFactor (lo de siempre)."""
+        if not self.umbral_crece_pib:
+            return 1.0 + self.NeedsGrowthFactor
+        r = (1.0 + self.pib_tasa_anual) ** (1.0 / 365.0) - 1.0 if self.pib_tasa_anual > -1.0 else 0.0
+        return 1.0 + self.NeedsGrowthFactor + max(0.0, r)
+
     def _registrar_pib_per_capita(self, tick, x_nr):
         """
         20261208 (petición del usuario): "PIB" del modelo, solo para reporte. Producto del día = Energía que los agentes
@@ -11407,9 +11421,10 @@ class MaslowModel(Model):
         e = self._flujo['energia_renov'] - self._pib_flujo_prev
         self._pib_flujo_prev = self._flujo['energia_renov']
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
-        self._pib_hist.append((e + x_nr, vivos))
+        s_e = x_nr * 0.08 * float(self.escala_consumo_piramide)  # 20261208: Seguridad en equivalentes de energía (pirámide)
+        self._pib_hist.append((e + s_e, vivos))
         h = list(self._pib_hist)
-        pc_dia = (e + x_nr) / vivos if vivos else 0.0
+        pc_dia = (e + s_e) / vivos if vivos else 0.0
 
         def _pc(seg):
             v = sum(b for _, b in seg) / len(seg) if seg else 0.0
@@ -11423,8 +11438,8 @@ class MaslowModel(Model):
                 self.pib_tasa_anual = pc_365 / prev - 1.0
                 tasa = f"{self.pib_tasa_anual:.6g}"
         _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv",
-                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d",
-                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa}")
+                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Seguridad_en_energia_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d",
+                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{s_e:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa}")
 
     def _actualizar_factor_tecnologico(self):
         """
@@ -14841,6 +14856,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("COSTO_PARTO_REAL", getattr(model, 'costo_parto_real', False), "True: el excedente que no va a la dote se cobra diario como gestacion y lactancia")
     _reg_param("EXIGENCIA_CASCADA_MENORES", getattr(model, 'exigencia_cascada_menores', False), "True: el menor exige Energia y Seguridad a la cascada y el donador da lo que tenga")
     _reg_param("DEPENDENCIA_INFANTIL_ANIOS", (getattr(model, 'dependencia_infantil_dias', None) or 0) / 365 or None, "Edad de destete en anios: antes no usa parches. None: sin restriccion")
+    _reg_param("UMBRAL_CRECE_PIB", getattr(model, 'umbral_crece_pib', False), "D1: el crecimiento del PIB per capita se suma al crecimiento de los umbrales")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
     _reg_param("EDAD_MAXIMA_UNIFORME", getattr(model, 'edad_maxima_uniforme', None), "None: apagado; [a, b]: edad maxima uniforme en anios (Sugarscape 60-100)")
