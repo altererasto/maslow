@@ -3239,3 +3239,40 @@ Medido (`_validacion_ronda25`, 4 semillas, 30 años, ninguna extinta). "Madres" 
 **Ronda 27 (lanzada):**
 - 154: 145 con el costo sobre el umbral;
 - 155: 144 (sin motor, sin sorteo, costo + exigencia) con el costo sobre el umbral.
+
+### 20261209 (2): PIB real a precios de t = 0, umbral que sigue al PIB, costo del parto en el umbral de la madre
+
+**Decisiones del usuario:**
+- PIB real "a precios nominales de t=0".
+- "Si el 0.01% por día resulta de una constante arbitraria mía, debe ser sustituido en las líneas base por la tasa de crecimiento del PIB percápita".
+- Monoanclada: "según yo no la hemos matado" (correcto). Su línea base es el 129 (k para 0.5 %/año en la vara), con la menor distancia de su rama (0.99).
+- Costo del parto en el umbral de la madre, cobrado sobre el umbral original: "adelante, ambas".
+
+**PIB, tres valoraciones de la Seguridad** (columnas `_real`, `_nominal`, `_piramide`):
+- real: al precio de mercado del primer día (precios constantes). La usa D1.
+- nominal: al precio de ese día.
+- pirámide: con el peso fijo 0.8.
+
+Medido en una prueba de 365 días con el 145: el precio vale 1 durante los primeros ~100 días (costo de extracción con los parches llenos) y sube a 6-9 conforme se agotan. El PIB real y el de pirámide quedan casi iguales (precio 1 contra 0.8). El nominal es casi el triple.
+
+**`UMBRAL_CRECE_PIB = "sustituye"`:**
+- El umbral crece por 1 + r, sin NeedsGrowthFactor.
+- r es la tasa diaria del PIB per cápita real, positiva o negativa: el umbral puede bajar, por la regresión que Maslow admite ante la privación.
+- Antes del día 730 r = 0, así que los umbrales no crecen en los primeros dos años.
+- Se aplica en el mismo evento de siempre: necesidad cubierta ayer y hoy.
+- `True` o `"complemento"` conservan lo de la ronda 26 (1 + NGF + r positiva).
+
+**`COSTO_PARTO_EN_UMBRAL`** (requiere COSTO_PARTO_REAL, apagado por omisión):
+- Mientras paga el costo del parto, los umbrales de Energía y Seguridad de la madre suben en el costo diario.
+- La subida no participa del crecimiento de umbrales y se retira al terminar el periodo de 967 días.
+- Sin KillSwitch, el cobro se hace sobre el umbral original.
+
+**Identidad:** con todo apagado solo cambian el CSV de parámetros (fila nueva) y el de PIB (columnas nuevas). La prueba rápida encendida (145 + costo en umbral + sustituye) corre 1,100 días sin error.
+
+**Ronda 28 (encolada tras la 27, 6 pilotos):**
+- 156: 145 + costo en umbral;
+- 157: 156 + PIB sustituye;
+- 158: 144 + costo en umbral;
+- 159: 158 + PIB sustituye;
+- 160: 129 (monoanclada) + costo + exigencia + costo en umbral;
+- 161: 160 + PIB sustituye.

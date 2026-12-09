@@ -1641,6 +1641,11 @@ DEFAULT_PARAMS = {
     # costo se cobra en partes iguales cada día durante GESTACION_DIAS + INFECUNDIDAD_POSPARTO_DIAS. Solo lo paga quien
     # da a luz (la pareja sigue pagando solo su dote). False = comportamiento anterior.
     "COSTO_PARTO_REAL": False,
+    # 20261209 (usuario: "el costo del parto debiera tener efecto sobre los umbrales de la madre"): mientras paga el
+    # costo del parto, los umbrales de Energía y Seguridad de quien dio a luz suben en el costo diario, para que salga a
+    # buscar más. El cobro sin KillSwitch se hace sobre su umbral ORIGINAL. Al terminar el periodo la subida se retira.
+    # Solo actúa con COSTO_PARTO_REAL. False = apagado.
+    "COSTO_PARTO_EN_UMBRAL": False,
     # 20261207 (propuesta del usuario, exigencia en cascada): un menor de 12 años que busca Energía o Seguridad va con
     # sus padres y les exige; el donador da lo que tenga (sin pedir excedente ni candado del mercado de Seguridad),
     # hasta lo que le falta al menor para su umbral, sin el tope del vínculo. Si nadie del escalón tiene nada, pasa al
@@ -5115,6 +5120,9 @@ class TurtleAgent(Agent):
         social_satisfecha_ahora = self.satisfactores["Social"] >= self.umbral_social_personal
         estima_satisfecha_ahora = self.satisfactores["Esteem"] >= self.umbral_estima_personal
 
+        _xp = getattr(self, '_extra_umbral_parto', None)  # 20261209: la subida temporal del parto no crece
+        if _xp:
+            self.umbral_energia_personal -= _xp[0]; self.umbral_seguridad_personal -= _xp[1]
         # CRECIMIENTO DE UMBRALES (con retardo)
         # Solo crece si EN EL TICK ANTERIOR ya estaba satisfecho
         # 20261124 (REV-6): el retardo solo se aplicaba a Estima; la tesis y este docstring lo declaran para los cuatro.
@@ -5137,6 +5145,8 @@ class TurtleAgent(Agent):
                                               self.social_satisfecha_anterior and social_satisfecha_ahora,
                                               self.estima_satisfecha_anterior and estima_satisfecha_ahora))
 
+        if _xp:
+            self.umbral_energia_personal += _xp[0]; self.umbral_seguridad_personal += _xp[1]
         # Guardar estado actual para próximo tick
         self.energia_satisfecha_anterior = energia_satisfecha_ahora
         self.seguridad_satisfecha_anterior = seguridad_satisfecha_ahora
@@ -6450,6 +6460,11 @@ class TurtleAgent(Agent):
                 _cs = max(0.0, _disp_s - dote_s)
                 self._costo_parto_diario = (_ce / _dias, _cs / _dias)
                 self._costo_parto_dias = _dias
+                if getattr(self.model, 'costo_parto_en_umbral', False):  # 20261209: la necesidad sube mientras paga
+                    _xe, _xs = getattr(self, '_extra_umbral_parto', (0.0, 0.0))
+                    self.umbral_energia_personal += _ce / _dias - _xe
+                    self.umbral_seguridad_personal += _cs / _dias - _xs
+                    self._extra_umbral_parto = (_ce / _dias, _cs / _dias)
 
         # 2. Security: DESCUENTO progresivo
         if dote_s is None:
@@ -6525,14 +6540,19 @@ class TurtleAgent(Agent):
 
         if getattr(self, '_costo_parto_dias', 0) > 0:  # 20261207 COSTO_PARTO_REAL: cobro diario de gestación y lactancia
             _ce, _cs = self._costo_parto_diario
+            _xe, _xs = getattr(self, '_extra_umbral_parto', (0.0, 0.0))  # 20261209: se cobra sobre el umbral original
             if not self.model.KillSwitch:  # 20261209: sin KillSwitch se cobra solo de lo que tenga sobre su umbral
-                _ce = min(_ce, max(0.0, self.recursos - self.umbral_energia_personal))
-                _cs = min(_cs, max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal))
+                _ce = min(_ce, max(0.0, self.recursos - (self.umbral_energia_personal - _xe)))
+                _cs = min(_cs, max(0.0, self.satisfactores["Security"] - (self.umbral_seguridad_personal - _xs)))
             self.recursos -= _ce
             _seg_antes = self.satisfactores["Security"]
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _cs)
             self._anotar_salida_seg('parto', _seg_antes)
             self._costo_parto_dias -= 1
+            if self._costo_parto_dias <= 0 and getattr(self, '_extra_umbral_parto', None):  # 20261209: fin de la subida
+                self.umbral_energia_personal -= self._extra_umbral_parto[0]
+                self.umbral_seguridad_personal -= self._extra_umbral_parto[1]
+                self._extra_umbral_parto = None
 
         # ======================================================================
         # 20260709 REVERSION OPT-1/OPT-6/OPT-8: restaurar frecuencias originales
@@ -10561,13 +10581,15 @@ class MaslowModel(Model):
         if isinstance(_emu, str):
             _emu = None if _emu.strip().lower() in ('', 'none', 'false') else [float(x) for x in _emu.replace('[', '').replace(']', '').split(',')]
         self.edad_maxima_uniforme = list(_emu) if _emu else None
+        self.costo_parto_en_umbral = _b(kwargs.get("COSTO_PARTO_EN_UMBRAL", DEFAULT_PARAMS["COSTO_PARTO_EN_UMBRAL"]))  # 20261209
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
         _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
         self.dependencia_infantil_dias = float(_dep) * 365 if _dep not in (None, "", "None") else None
         _k = kwargs.get("MONOANCLA_K", DEFAULT_PARAMS["MONOANCLA_K"])  # 20261207
         self.monoancla_k = float(_k) if _k not in (None, "", "None") else None
-        self.umbral_crece_pib = _b(kwargs.get("UMBRAL_CRECE_PIB", DEFAULT_PARAMS["UMBRAL_CRECE_PIB"]))  # 20261208 D1
+        _ucp = kwargs.get("UMBRAL_CRECE_PIB", DEFAULT_PARAMS["UMBRAL_CRECE_PIB"])  # 20261208 D1; 20261209 "sustituye"
+        self.umbral_crece_pib = _ucp if _ucp in ('sustituye', 'complemento') else _b(_ucp)
         self.pib_tasa_anual = 0.0
         self.reproduccion_sin_sorteo = _b(kwargs.get("REPRODUCCION_SIN_SORTEO", DEFAULT_PARAMS["REPRODUCCION_SIN_SORTEO"]))  # 20261208
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
@@ -11403,62 +11425,64 @@ class MaslowModel(Model):
                   f"{dens_ag:.6g},{(100.0 * sobre / n) if n else 0.0:.4f}")
 
     def _g_umbral(self):
-        """20261208: factor diario de crecimiento de un umbral. Sin D1 es 1 + NeedsGrowthFactor (lo de siempre)."""
-        if not self.umbral_crece_pib:
+        """20261208-09: factor diario de crecimiento de un umbral (se aplica cuando la necesidad se cubrió ayer y hoy).
+        UMBRAL_CRECE_PIB False: 1 + NeedsGrowthFactor (lo de siempre). True o "complemento": 1 + NeedsGrowthFactor + r,
+        solo r positiva. "sustituye" (usuario, 9 dic: la constante se sustituye por la tasa del PIB): 1 + r, con r
+        positiva o negativa. r = tasa diaria equivalente del PIB per cápita REAL (precios de t = 0), 0 antes del día 730."""
+        m = self.umbral_crece_pib
+        if not m:
             return 1.0 + self.NeedsGrowthFactor
         r = (1.0 + self.pib_tasa_anual) ** (1.0 / 365.0) - 1.0 if self.pib_tasa_anual > -1.0 else 0.0
+        if m == 'sustituye':
+            return 1.0 + r
         return 1.0 + self.NeedsGrowthFactor + max(0.0, r)
 
     def _registrar_pib_per_capita(self, tick, x_nr):
         """
-        20261208 (petición del usuario): "PIB" del modelo, solo para reporte. Producto del día = Energía que los agentes
-        obtuvieron de los parches renovables (con su tecnología, incluida la extracción cooperativa) + Seguridad extraída
-        de los no renovables. Por persona = ÷ vivos. Se guarda el valor diario y el de los 365 días previos (total ÷
-        promedio de vivos). La tasa anual compara los últimos 365 días contra los 365 anteriores, así que existe desde el
-        día 730 y cambia cada día. Sin números aleatorios. Escribe pib_per_capita_S*.csv.
+        20261208-09 (usuario): "PIB" del modelo, para reporte y para D1. Producto del día = Energía que los agentes
+        obtuvieron de los renovables (con tecnología y extracción cooperativa) + Seguridad extraída de los no renovables,
+        valorada en energía de tres maneras:
+          - real: al precio de mercado del primer día (precios constantes de t = 0). Es la que usa D1.
+          - nominal: al precio de mercado de ese día (precios corrientes).
+          - pirámide: con el peso fijo 0.08 × ESCALA_CONSUMO_PIRAMIDE (equivalente energético).
+        Por persona = ÷ vivos. Valor diario, de los 365 días previos (total ÷ promedio de vivos) y tasa anual (365 días
+        contra los 365 anteriores, desde el día 730, cambia cada día). Sin números aleatorios.
         """
         from collections import deque
+        precio = getattr(self, '_precio_promedio_mercado_venta', None) or 0.0
         if not hasattr(self, '_pib_hist'):
-            self._pib_hist = deque(maxlen=730)
-            self._pib_hist_m = deque(maxlen=730)  # 20261209: versión a precio de mercado (nominal)
+            self._pib_hist = {k: deque(maxlen=730) for k in ('real', 'nominal', 'piramide')}
             self._pib_flujo_prev = 0.0
+            self._precio_seguridad_t0 = None
+        if self._precio_seguridad_t0 is None and precio > 0:
+            self._precio_seguridad_t0 = precio
+        p0 = self._precio_seguridad_t0 or 0.0
         e = self._flujo['energia_renov'] - self._pib_flujo_prev
         self._pib_flujo_prev = self._flujo['energia_renov']
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
-        s_e = x_nr * 0.08 * float(self.escala_consumo_piramide)  # 20261208: Seguridad en equivalentes de energía (pirámide)
-        self._pib_hist.append((e + s_e, vivos))
-        h = list(self._pib_hist)
-        pc_dia = (e + s_e) / vivos if vivos else 0.0
+        valor_s = {'real': x_nr * p0, 'nominal': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
 
         def _pc(seg):
             v = sum(b for _, b in seg) / len(seg) if seg else 0.0
             return (sum(a for a, _ in seg) / v) if v > 0 else 0.0
-        pc_365 = _pc(h[-365:])
-        # 20261209 (usuario: "Debemos registrar ambos"): misma cuenta con la Seguridad al precio promedio del mercado
-        # (energía por unidad de Seguridad; costo del sistema si no hay vendedores). Solo reporte; D1 usa la de pirámide.
-        precio = getattr(self, '_precio_promedio_mercado_venta', None) or 0.0
-        s_m = x_nr * precio
-        self._pib_hist_m.append((e + s_m, vivos))
-        hm = list(self._pib_hist_m)
-        pc_dia_m = (e + s_m) / vivos if vivos else 0.0
-        pc_365_m = _pc(hm[-365:])
-        tasa_m = ''
-        if len(hm) >= 730:
-            _pm = _pc(hm[-730:-365])
-            if _pm > 0:
-                tasa_m = f"{pc_365_m / _pm - 1.0:.6g}"
-        tasa = ''
-        self.pib_tasa_anual = 0.0
-        if len(h) >= 730:
-            prev = _pc(h[-730:-365])
-            if prev > 0:
-                self.pib_tasa_anual = pc_365 / prev - 1.0
-                tasa = f"{self.pib_tasa_anual:.6g}"
-        _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv",
-                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Seguridad_en_energia_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d,"
-                  "Precio_seguridad,PIB_pc_dia_mercado,PIB_pc_365d_mercado,Tasa_anual_365d_mercado",
-                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{s_e:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa},"
-                  f"{precio:.6g},{pc_dia_m:.6g},{pc_365_m:.6g},{tasa_m}")
+        cols = []
+        for k in ('real', 'nominal', 'piramide'):
+            self._pib_hist[k].append((e + valor_s[k], vivos))
+            h = list(self._pib_hist[k])
+            pc_dia = (e + valor_s[k]) / vivos if vivos else 0.0
+            pc_365 = _pc(h[-365:])
+            tasa = ''
+            if len(h) >= 730:
+                prev = _pc(h[-730:-365])
+                if prev > 0:
+                    tasa = pc_365 / prev - 1.0
+            if k == 'real':
+                self.pib_tasa_anual = tasa if tasa != '' else 0.0
+            cols += [f"{valor_s[k]:.6g}", f"{pc_dia:.6g}", f"{pc_365:.6g}", (f"{tasa:.6g}" if tasa != '' else '')]
+        enc = "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Precio_seguridad_dia,Precio_seguridad_t0," + ",".join(
+            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('real', 'nominal', 'piramide'))
+        _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv", enc,
+                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{precio:.6g},{p0:.6g}," + ",".join(cols))
 
     def _actualizar_factor_tecnologico(self):
         """
@@ -14872,6 +14896,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REPRO_BASE_ANUAL", getattr(model, 'repro_base_anual', 0.0), "Modo calibrada: 0 = reproduccion simetrica con la muerte; >0 = probabilidad anual de reproducirse con D = 0")
     _reg_param("REPRO_C", getattr(model, 'repro_c', float('nan')), "Modo calibrada: ordenada al origen de la recta de reproduccion (logit semanal); dada o derivada")
     _reg_param("GESTACION_DIAS", getattr(model, 'gestacion_dias', 0), "Dias minimos entre dos partos del mismo agente (0 = sin gestacion)")
+    _reg_param("COSTO_PARTO_EN_UMBRAL", getattr(model, 'costo_parto_en_umbral', False), "True: el costo diario del parto sube temporalmente los umbrales de la madre")
     _reg_param("COSTO_PARTO_REAL", getattr(model, 'costo_parto_real', False), "True: el excedente que no va a la dote se cobra diario como gestacion y lactancia")
     _reg_param("EXIGENCIA_CASCADA_MENORES", getattr(model, 'exigencia_cascada_menores', False), "True: el menor exige Energia y Seguridad a la cascada y el donador da lo que tenga")
     _reg_param("DEPENDENCIA_INFANTIL_ANIOS", (getattr(model, 'dependencia_infantil_dias', None) or 0) / 365 or None, "Edad de destete en anios: antes no usa parches. None: sin restriccion")

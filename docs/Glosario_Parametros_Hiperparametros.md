@@ -33,11 +33,12 @@
 | `MUERTE_SOLO_ENERGIA` | False | Si es True, un habitante solo muere al quedarse sin energía (recursos <= 0); se apagan la probabilidad semanal de muerte, la ruleta a los 100 años y la curva de supervivencia |
 | `EDAD_MAXIMA_UNIFORME` | None | Si es [a, b], cada habitante sortea al nacer una edad máxima uniforme entre a y b años y muere al alcanzarla (Epstein y Axtell 1996, Sugarscape). En 30 años con [60, 100] no se activó: nadie llegó a 60 (ronda 18, piloto 114) |
 | `COSTO_PARTO_REAL` | False | Con la regla dote, el excedente de Energía y de Seguridad que no va a la dote se cobra como gestación y lactancia, repartido día a día durante gestación + infertilidad posparto |
+| `COSTO_PARTO_EN_UMBRAL` | False | Mientras paga el costo del parto, los umbrales de Energía y Seguridad de la madre suben en el costo diario; el cobro sin KillSwitch se hace sobre el umbral original |
 | `EXIGENCIA_CASCADA_MENORES` | False | El menor de 12 años exige Energía y Seguridad a padres, luego hermanos, familiares, amigos y extraños; el donador da lo que tenga, hasta lo que le falta al menor |
 | `DEPENDENCIA_INFANTIL_ANIOS` | None | Edad de destete: antes de ella el menor no usa parches del terreno, solo personas |
 | `MONOANCLA_K` | None | Rama monoanclada: una sola constante k; muerte σ(D − k), reproducción σ(D_repro − k). Se explora en rejilla fija, no se calibra |
 | `REPRODUCCION_SIN_SORTEO` | False | Reproducción estilo Sugarscape: cada semana tiene hijo quien tiene edad fértil, pasó la gestación y el posparto, encuentra pareja y paga la dote. Sin probabilidad ni constantes |
-| `UMBRAL_CRECE_PIB` | False | D1: al crecer un umbral se suma la tasa diaria equivalente del crecimiento del PIB per cápita (365 días contra los 365 anteriores, Seguridad convertida a energía con 0.08 × escala de la pirámide), solo si es positiva |
+| `UMBRAL_CRECE_PIB` | False | D1. True o "complemento": al crecer un umbral se suma la tasa diaria del PIB per cápita real (solo positiva). "sustituye": esa tasa reemplaza a NeedsGrowthFactor y puede ser negativa. PIB real = Seguridad al precio de mercado del primer día |
 | `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
