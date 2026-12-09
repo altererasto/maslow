@@ -97,3 +97,17 @@ Planteada por el autor antes de ver los resultados de la monoanclada:
 - En la bianclada, sobrevivir fue un criterio para elegir las constantes, así que no puede reportarse como resultado emergente. En la monoanclada sí puede, porque la rejilla se fijó antes de correr.
 - "Evitar la extinción" se probó solo en 30 años. Varios pilotos que sobreviven decrecen (129: −0.9 %/año; 108: −1.6 %/año). Con esa tasa no se extinguen en 30 años, pero sí más adelante. Conviene decir "no se extinguió en 30 años" o probar horizontes más largos.
 - Hay otra rama, la desanclada acotada (120-122), que se extinguió siempre. Es la monoanclada con k = 0, así que sirve de contraejemplo: no cualquier valor de la constante evita la extinción.
+
+---
+
+## 9. Contexto: entre cazadores-recolectores y primeros agricultores (8 dic 2026)
+
+> "A modo de contexto, conceptualmente, se puede entender que el conjunto de modelos desarrollados al realizar este trabajo situan a los agentes en una dinámica de transición entre grupos sociales de cazadores- recolectores y de los primeros agricultures, pues se estima que son sociedades complejas libres del conjunto de necesidades artificiales de las sociedades modernas. El desarrollo de un modelo exige del modelador identificar las diferentes "capas" del fenómeno que pretende "replicar", en este caso, el autor desmonta el complejo conjunto de necesidades culturalmente creadas y las simplifica usando la fácilmente comprensible "teoría de Maslow" del comportamiento humano. Con el reto adicional de identificar y programar las relaciones que cotidianamente se dan por ciertas en y entre los conjuntos "individuos" y "entorno"."
+
+- **Dónde:** en 1.3 Descripción del Modelo, o al inicio de 3.6 (Metodología de Modelado Basado en Agentes) como justificación del alcance.
+- **Por qué encaja:**
+  - las referencias de validación ya son de cazadores-recolectores (Gurven y Kaplan 2007, Kaplan et al. 2000);
+  - el simulador tiene renovables, no renovables, cultivo y eras tecnológicas, que se pueden leer como el paso a la agricultura.
+- **Cuidado de método 1:** la idea de sociedades "libres de necesidades artificiales" tiene un antecedente que conviene citar: la "sociedad opulenta original" de Sahlins (1972). También tiene críticas, porque esas sociedades tenían prestigio, intercambio y desigualdad. Conviene decir "con menos necesidades creadas" en vez de "libres de ellas".
+- **Cuidado de método 2:** el modelo no reproduce esas sociedades. Usa sus datos demográficos como referencia. Se puede decir "se sitúa en" o "toma como referencia", no "replica".
+- **Estilo (R1-R4):** al redactar, partir la segunda frase y evitar las comillas de ironía en "replicar" y "capas".
