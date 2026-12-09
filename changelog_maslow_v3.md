@@ -3276,3 +3276,21 @@ Medido en una prueba de 365 días con el 145: el precio vale 1 durante los prime
 - 159: 158 + PIB sustituye;
 - 160: 129 (monoanclada) + costo + exigencia + costo en umbral;
 - 161: 160 + PIB sustituye.
+
+### 20261209 (3): inflación y crecimiento del PIB real en la pizarra (Analytics)
+
+Petición del usuario: "También podemos medir inflación!". Se agregó `pz_economia` en el Analytics, que pone en la pizarra dos columnas de reporte. No entran a la distancia.
+
+**Cómo se calcula.** Se reconstruye todo de las columnas diarias del CSV de PIB, así que sirve para las dos versiones del archivo (rondas 27 y 28 en adelante):
+- PIB real del día = Energía + Seguridad × precio del día 1.
+- PIB nominal del día = Energía + Seguridad × precio del día.
+- Se compara el primer año con el último. Crecimiento real %/año = (PIB real per cápita último ÷ primero)^(1/años) − 1.
+- Inflación %/año = lo mismo con el deflactor implícito (nominal ÷ real).
+
+**Límite.** La energía es la moneda del modelo, así que la inflación mide solo el encarecimiento de la Seguridad, pesado por su parte en el producto.
+
+**Prueba (provisional).** Con las corridas de la ronda 27 aún sin terminar (unos 23-25 años), da:
+- 154: PIB real +4.7 %/año e inflación +4.5 %/año;
+- 155: +1.3 % y +5.4 %.
+
+Solo aparecen en la pizarra los pilotos validados con el archivo nuevo, desde el 154.

@@ -6705,6 +6705,48 @@ def pz_describir(ex):
     return rama, vara, forma, ', '.join(otros)
 
 
+def pz_economia(carpeta, solo_completas=True):
+    """20261209 (usuario: "También podemos medir inflación!"). Indicadores de reporte por piloto, promedio de sus semillas.
+    Se reconstruyen de las columnas diarias de pib_per_capita_*.csv (Energia_dia, Seguridad_dia, precio del día, Vivos),
+    que existen en las dos versiones del archivo (ronda 27 y desde la 28):
+      - PIB real del día = Energía + Seguridad × precio del día 1 (precios constantes); nominal = × precio del día.
+      - Por persona en 365 días = suma de 365 días ÷ promedio de vivos.
+      - Crecimiento real, %/año: (PIB real per cápita del último año ÷ del primer año)^(1/años) − 1.
+      - Inflación, %/año: lo mismo con el deflactor implícito = PIB nominal ÷ PIB real.
+    La energía es la "moneda" del modelo (su precio siempre es 1), así que la inflación mide solo cuánto se encarece la
+    Seguridad, pesada por su parte en el producto. No entran a la distancia."""
+    import glob
+    crec, infl = [], []
+    for f in glob.glob(os.path.join(carpeta, '*', 'pib_per_capita_*.csv')):
+        if solo_completas and not os.path.exists(os.path.join(os.path.dirname(f), 'resultado.json')):
+            continue
+        try:
+            d = pd.read_csv(f, encoding='utf-8-sig')
+        except Exception:
+            continue
+        cp = 'Precio_seguridad_dia' if 'Precio_seguridad_dia' in d else ('Precio_seguridad' if 'Precio_seguridad' in d else None)
+        if cp is None or len(d) < 730:
+            continue
+        pos = d[d[cp] > 0]
+        if not len(pos):
+            continue
+        p0 = pos[cp].iloc[0]
+        real = d['Energia_dia'] + d['Seguridad_dia'] * p0
+        nom = d['Energia_dia'] + d['Seguridad_dia'] * d[cp]
+        n = len(d); a, b = slice(0, 365), slice(n - 365, n)
+        va, vb = d['Vivos'].iloc[a].mean(), d['Vivos'].iloc[b].mean()
+        if not (va > 0 and vb > 0):
+            continue
+        ra, rb = real.iloc[a].sum() / va, real.iloc[b].sum() / vb
+        na, nb = nom.iloc[a].sum() / va, nom.iloc[b].sum() / vb
+        anios = (n - 365) / 365.0
+        if ra > 0 and rb > 0 and anios > 0:
+            crec.append((rb / ra) ** (1 / anios) - 1)
+            infl.append(((nb / rb) / (na / ra)) ** (1 / anios) - 1)
+    m = lambda v: 100 * sum(v) / len(v) if v else float('nan')
+    return m(crec), m(infl)
+
+
 def pz_pizarra(raiz, salida_html=None):
     import glob, re, html as _h
     filas = {}
@@ -6740,6 +6782,7 @@ def pz_pizarra(raiz, salida_html=None):
         ext = int(x.get('semillas_extintas', 0) or 0); sem = int(x.get('semillas', 4) or 4)
         fila = {'piloto': n, 'rama': rama, 'vara': vara, 'forma': forma, 'otros': otros,
                 'pobl_final': x.get('poblacion_final_media'), 'extintas': f'{ext}/{sem}', 'validacion': x['validacion']}
+        fila['pib_real_pct'], fila['inflacion_pct'] = pz_economia(os.path.join(raiz, x['carpeta']))
         dist = []
         for col, nom, ref, esc, _ in PZ_METRICAS:
             v = x.get(col)
@@ -6762,7 +6805,7 @@ def pz_pizarra(raiz, salida_html=None):
         if len(s): mejores[nom] = (s - ref).abs().idxmin()
     th = ''.join(f'<th>{_h.escape(nom)}</th>' for _, nom, _, _, _ in PZ_METRICAS)
     ref_row = '<tr class="ref"><td colspan="4"><b>Referencia</b></td>' + ''.join(
-        f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td></tr>'
+        f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td><td>—</td><td>—</td></tr>'
     # 20261208 (petición del usuario): variantes en curso (pilotos lanzados sin validar) y en diseño, sin valores
     import json as _json
     pend = []
@@ -6794,10 +6837,10 @@ def pz_pizarra(raiz, salida_html=None):
         sub = df[df['rama'] == rama] if len(df) else df
         pr = [x for x in pend if x['rama'] == rama]
         if not len(sub) and not pr: continue
-        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+        cuerpo += f'<tr class="grupo"><td colspan="{9 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
         for x in sorted(pr, key=lambda y: y['piloto']):
             cuerpo += (f'<tr class="pend"><td>{x["piloto"]}</td><td>{_h.escape(x["vara"])}</td><td>{_h.escape(x["forma"])}</td>'
-                       f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td><td></td><td></td></tr>')
+                       f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td><td></td><td></td><td></td><td></td></tr>')
         for i, f in sub.iterrows():
             celdas = ''
             for _, nom, ref, esc, _ in PZ_METRICAS:
@@ -6809,20 +6852,23 @@ def pz_pizarra(raiz, salida_html=None):
             cuerpo += (f'<tr><td>{f["piloto"]}</td><td>{_h.escape(f["vara"])}</td><td>{_h.escape(f["forma"])}</td>'
                        f'<td class="ot">{_h.escape(f["otros"])}</td>{celdas}'
                        f'<td style="background:{color(dv, 0, 1) if pd.notna(dv) else "#F7C1C1"}">{dtxt}</td>'
-                       f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td></tr>')
+                       f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td>'
+                       f'<td>{"—" if pd.isna(f["pib_real_pct"]) else f"{f['pib_real_pct']:+.2f}"}</td>'
+                       f'<td>{"—" if pd.isna(f["inflacion_pct"]) else f"{f['inflacion_pct']:+.2f}"}</td></tr>')
     if diseno:
-        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">En diseño (sin pilotos)</td></tr>'
+        cuerpo += f'<tr class="grupo"><td colspan="{9 + len(PZ_METRICAS)}">En diseño (sin pilotos)</td></tr>'
         for nom, desc in diseno:
             cuerpo += (f'<tr class="pend"><td>—</td><td colspan="3" class="ot"><b>{_h.escape(nom)}</b>: {_h.escape(desc)}</td>'
-                       f'{vacias}<td>diseño</td><td></td><td></td></tr>')
+                       f'{vacias}<td>diseño</td><td></td><td></td><td></td><td></td></tr>')
     doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pizarra de pilotos</title>
 <style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
 td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
 td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
 b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
-<b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.</p>
-<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
+<b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
+Las dos últimas columnas son de reporte, no entran a la distancia y solo existen desde el 9 dic 2026 (pilotos 154 en adelante). La inflación mide el encarecimiento de la Seguridad, porque la energía es la moneda del modelo.</p>
+<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th><th>PIB per cápita real, %/año (reporte)</th><th>Inflación, %/año (reporte)</th></tr>
 {ref_row}</thead><tbody>{cuerpo}</tbody></table></body></html>'''
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
     open(salida_html, 'w', encoding='utf-8').write(doc)
