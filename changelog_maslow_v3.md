@@ -3194,3 +3194,25 @@ Medido (`_validacion_ronda24`, 4 semillas, 30 años, ninguna extinta).
 - 151: 116 + D1 con herencia gradual (complemento);
 - 152: 139 (sin motor, sin sorteo) + D1, sin herencia;
 - 153: 139 + D1 con herencia gradual.
+
+### 20261208 (8): ronda 25 validada
+
+Medido (`_validacion_ronda25`, 4 semillas, 30 años, ninguna extinta). "Madres" = muertes en los 967 días posteriores a un parto. Los controles dan 15.1 % (115), 8.1 % (116) y 7.2 % (139).
+
+| Piloto | Qué lleva | Siler | Superv. 15 | Pobl. final | Crec. %/año | Fecundidad | Muerte 0-1 | Madres |
+|---|---|---|---|---|---|---|---|---|
+| 141 | sin motor, sorteo sin constante, log | 1.47 | 0.18 | 161 | +0.06 | 12.8 | 0 | 8.5 % |
+| 142 | sin motor, sorteo sin constante, acotada | 1.53 | 0.17 | 154 | −0.21 | 12.4 | 0 | 7.5 % |
+| 143 | 115 + costo + exigencia (KillSwitch) | 1.27 | 0.92 | 85 | −0.58 | 1.27 | 0 | 25.2 % |
+| 144 | 139 + costo + exigencia (KillSwitch) | 2.54 | 0.35 | 233 | +0.90 | 9.32 | 0 | 40.2 % |
+| 145 | 116 + costo + exigencia (KillSwitch) | 2.03 | 0.71 | 100 | +0.20 | 3.31 | 0.004 | 16.0 % |
+| 146 | monoanclada 0.1 % | 1.31 | 0.76 | 57 | −1.97 | 0.40 | 0 | — |
+| 147 | monoanclada 0.25 % | 1.15 | 0.61 | 58 | −1.90 | 0.77 | 0 | — |
+| 148 | monoanclada 20 % | 1.37 | 0.15 | 105 | +0.93 | 12.5 | 0.055 | — |
+| 149 | monoanclada 30 % | 1.36 | 0.16 | 99 | +1.10 | 14.0 | 0.068 | — |
+
+**Lectura:**
+- **Sorteo sin constante (141, 142) ≈ sin sorteo (139).** Sin constante, la probabilidad es casi 1 para quien puede pagar la dote, así que el sorteo no frena nada. La forma (log o acotada) casi no cambia el resultado.
+- **La exigencia con KillSwitch salva a los niños.** En el 143 la supervivencia a 15 sube de 0.55 a 0.92, y en el 145 de 0.49 a 0.71. El 145 da 3.3 hijos por mujer (referencia 2.85) con la población estable.
+- **Las madres siguen muriendo de más:** 25 % contra 15 % en el control (143) y 40 % contra 7 % (144). Leído en el código: el costo del parto se cobra cada día aunque la madre ya no tenga excedente, y la puede llevar a cero. Corrección propuesta, en la misma lógica del KillSwitch: con el KillSwitch apagado, el costo diario se cobra solo de lo que tenga sobre su umbral.
+- **Monoanclada:** en 30 años no se extingue en ninguna k de 0.1 % a 30 %. Bajo 0.25 % decrece ~2 %/año, con muy pocos nacimientos, y va hacia la extinción a más largo plazo. Desde 20 % crece ~1 %/año con 12-14 hijos por mujer.
