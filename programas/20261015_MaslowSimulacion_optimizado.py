@@ -6525,6 +6525,9 @@ class TurtleAgent(Agent):
 
         if getattr(self, '_costo_parto_dias', 0) > 0:  # 20261207 COSTO_PARTO_REAL: cobro diario de gestación y lactancia
             _ce, _cs = self._costo_parto_diario
+            if not self.model.KillSwitch:  # 20261209: sin KillSwitch se cobra solo de lo que tenga sobre su umbral
+                _ce = min(_ce, max(0.0, self.recursos - self.umbral_energia_personal))
+                _cs = min(_cs, max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal))
             self.recursos -= _ce
             _seg_antes = self.satisfactores["Security"]
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _cs)
@@ -11417,6 +11420,7 @@ class MaslowModel(Model):
         from collections import deque
         if not hasattr(self, '_pib_hist'):
             self._pib_hist = deque(maxlen=730)
+            self._pib_hist_m = deque(maxlen=730)  # 20261209: versión a precio de mercado (nominal)
             self._pib_flujo_prev = 0.0
         e = self._flujo['energia_renov'] - self._pib_flujo_prev
         self._pib_flujo_prev = self._flujo['energia_renov']
@@ -11430,6 +11434,19 @@ class MaslowModel(Model):
             v = sum(b for _, b in seg) / len(seg) if seg else 0.0
             return (sum(a for a, _ in seg) / v) if v > 0 else 0.0
         pc_365 = _pc(h[-365:])
+        # 20261209 (usuario: "Debemos registrar ambos"): misma cuenta con la Seguridad al precio promedio del mercado
+        # (energía por unidad de Seguridad; costo del sistema si no hay vendedores). Solo reporte; D1 usa la de pirámide.
+        precio = getattr(self, '_precio_promedio_mercado_venta', None) or 0.0
+        s_m = x_nr * precio
+        self._pib_hist_m.append((e + s_m, vivos))
+        hm = list(self._pib_hist_m)
+        pc_dia_m = (e + s_m) / vivos if vivos else 0.0
+        pc_365_m = _pc(hm[-365:])
+        tasa_m = ''
+        if len(hm) >= 730:
+            _pm = _pc(hm[-730:-365])
+            if _pm > 0:
+                tasa_m = f"{pc_365_m / _pm - 1.0:.6g}"
         tasa = ''
         self.pib_tasa_anual = 0.0
         if len(h) >= 730:
@@ -11438,8 +11455,10 @@ class MaslowModel(Model):
                 self.pib_tasa_anual = pc_365 / prev - 1.0
                 tasa = f"{self.pib_tasa_anual:.6g}"
         _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv",
-                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Seguridad_en_energia_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d",
-                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{s_e:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa}")
+                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Seguridad_en_energia_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d,"
+                  "Precio_seguridad,PIB_pc_dia_mercado,PIB_pc_365d_mercado,Tasa_anual_365d_mercado",
+                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{s_e:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa},"
+                  f"{precio:.6g},{pc_dia_m:.6g},{pc_365_m:.6g},{tasa_m}")
 
     def _actualizar_factor_tecnologico(self):
         """

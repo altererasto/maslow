@@ -3216,3 +3216,26 @@ Medido (`_validacion_ronda25`, 4 semillas, 30 años, ninguna extinta). "Madres" 
 - **La exigencia con KillSwitch salva a los niños.** En el 143 la supervivencia a 15 sube de 0.55 a 0.92, y en el 145 de 0.49 a 0.71. El 145 da 3.3 hijos por mujer (referencia 2.85) con la población estable.
 - **Las madres siguen muriendo de más:** 25 % contra 15 % en el control (143) y 40 % contra 7 % (144). Leído en el código: el costo del parto se cobra cada día aunque la madre ya no tenga excedente, y la puede llevar a cero. Corrección propuesta, en la misma lógica del KillSwitch: con el KillSwitch apagado, el costo diario se cobra solo de lo que tenga sobre su umbral.
 - **Monoanclada:** en 30 años no se extingue en ninguna k de 0.1 % a 30 %. Bajo 0.25 % decrece ~2 %/año, con muy pocos nacimientos, y va hacia la extinción a más largo plazo. Desde 20 % crece ~1 %/año con 12-14 hijos por mujer.
+
+### 20261209 (1): decisiones, PIB a precio de mercado, costo del parto sobre el umbral
+
+**Decisiones del usuario (9 dic):**
+- Tasa del PIB con los 365 días previos: "sí".
+- Social y Estima no entran al PIB: "De acuerdo, no entran".
+- Registrar las dos conversiones de la Seguridad (pirámide y precio de mercado): "Este es un enfoque económico que muestra la influencia del comportamiento según maslow en factores económicos".
+- Rama sin motor: "eliminemos la constante, ahí termina esa rama". La línea base de la rama sin motor queda sin constante de reproducción (139, sin sorteo). El sorteo sin constante (141, 142) se cierra porque equivale a no tener sorteo.
+- Bianclada: el 145 (116 + costo del parto + exigencia con KillSwitch) "se queda entonces en la línea base de su rama".
+- Costo del parto: con KillSwitch apagado se cobra solo de lo que la madre tenga sobre su umbral. El usuario lo aceptó: "es congruente con la exigencia en cascada del menor".
+
+**Implementado:**
+- PIB a precio de mercado (nominal): la Seguridad se valora al precio promedio del mercado (energía por unidad de Seguridad; el costo del sistema si no hay vendedores). Columnas nuevas: `Precio_seguridad`, `PIB_pc_dia_mercado`, `PIB_pc_365d_mercado`, `Tasa_anual_365d_mercado`. D1 sigue usando la versión de pirámide (real).
+- Costo del parto con KillSwitch apagado: el cargo diario es el menor entre el costo y lo que tenga sobre su umbral. Lo que no alcanza se condona, no se acumula.
+- Identidad: con todo apagado solo cambia el CSV de PIB (por las columnas nuevas).
+
+**Interrupción:** la sesión se reinició el 9 dic y cortó la ronda 26.
+- Siete corridas habían terminado.
+- Nueve quedaron incompletas: 151 semilla 4, 152 y 153 completas. Se movieron, sin borrar, a `_incompletas_interrupcion_20261209/` dentro de cada piloto, y se relanzaron con el mismo código de la ronda.
+
+**Ronda 27 (lanzada):**
+- 154: 145 con el costo sobre el umbral;
+- 155: 144 (sin motor, sin sorteo, costo + exigencia) con el costo sobre el umbral.

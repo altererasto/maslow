@@ -2,6 +2,12 @@
 
 Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso aparecen siempre en las tablas comparativas, aunque todavía no tengan valores (petición del usuario, 8 dic 2026).
 
+## Líneas base vigentes (9 dic 2026)
+
+- Bianclada: piloto 145 (116 + costo del parto + exigencia con KillSwitch); se prueba la corrección del costo en el 154.
+- Sin motor de muerte: sin constante de reproducción, sin sorteo (139); costo + exigencia en el 155.
+- Cerradas el 9 dic: sin motor con constante (115, 136, 143) y sorteo sin constante (141, 142, equivale a sin sorteo).
+
 ## En prueba
 
 | Variante | Rama | Qué lleva | Pilotos |
