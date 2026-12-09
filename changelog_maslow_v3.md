@@ -3161,3 +3161,16 @@ Medido (`_validacion_ronda24`, 4 semillas, 30 años, ninguna extinta).
   - Leído en el código: MUERTE_SOLO_ENERGIA sale de la evaluación de muerte antes de la fórmula, así que la muerte sigue siendo solo por hambre. REPRO_C solo se usa en la rama "calibrada".
 - 143 = 137, 144 = 140 y 145 = 138, ya con la corrección del KillSwitch (apagado).
 - 146-149: monoanclada con k para 0.1 %, 0.25 %, 20 % y 30 % de muerte anual en la vara (k 10.858, 9.941, 5.449 y 4.979).
+
+### 20261208 (6): PIB per cápita (indicador de reporte)
+
+- Pedido del usuario: "El PIB percapita lo puedes meter ya, es un indicador para reporte".
+- Se calcula en `_registrar_pib_per_capita`, cada día y sin números aleatorios. No cambia la dinámica.
+- Producto del día = Energía obtenida de los renovables (con tecnología y extracción cooperativa) + Seguridad extraída de los no renovables. Por persona = ÷ vivos.
+- Se guardan tres valores:
+  - el valor diario;
+  - el de los 365 días previos (total ÷ promedio de vivos);
+  - la tasa anual, que compara los últimos 365 días con los 365 anteriores.
+- La tasa existe desde el día 730 y cambia cada día. Queda guardada en `model.pib_tasa_anual` para usarla en D1.
+- Archivo: `pib_per_capita_S*.csv`.
+- Identidad: 800 días con la configuración del 116. Todos los CSV anteriores salen iguales; solo aparece el nuevo.

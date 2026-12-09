@@ -11392,6 +11392,40 @@ class MaslowModel(Model):
                   f"{sim_id},{tick},{n},{self._densidad_media_sd[0]:.6g},{self._densidad_media_sd[1]:.6g},{umbral:.6g},"
                   f"{dens_ag:.6g},{(100.0 * sobre / n) if n else 0.0:.4f}")
 
+    def _registrar_pib_per_capita(self, tick, x_nr):
+        """
+        20261208 (petición del usuario): "PIB" del modelo, solo para reporte. Producto del día = Energía que los agentes
+        obtuvieron de los parches renovables (con su tecnología, incluida la extracción cooperativa) + Seguridad extraída
+        de los no renovables. Por persona = ÷ vivos. Se guarda el valor diario y el de los 365 días previos (total ÷
+        promedio de vivos). La tasa anual compara los últimos 365 días contra los 365 anteriores, así que existe desde el
+        día 730 y cambia cada día. Sin números aleatorios. Escribe pib_per_capita_S*.csv.
+        """
+        from collections import deque
+        if not hasattr(self, '_pib_hist'):
+            self._pib_hist = deque(maxlen=730)
+            self._pib_flujo_prev = 0.0
+        e = self._flujo['energia_renov'] - self._pib_flujo_prev
+        self._pib_flujo_prev = self._flujo['energia_renov']
+        vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
+        self._pib_hist.append((e + x_nr, vivos))
+        h = list(self._pib_hist)
+        pc_dia = (e + x_nr) / vivos if vivos else 0.0
+
+        def _pc(seg):
+            v = sum(b for _, b in seg) / len(seg) if seg else 0.0
+            return (sum(a for a, _ in seg) / v) if v > 0 else 0.0
+        pc_365 = _pc(h[-365:])
+        tasa = ''
+        self.pib_tasa_anual = 0.0
+        if len(h) >= 730:
+            prev = _pc(h[-730:-365])
+            if prev > 0:
+                self.pib_tasa_anual = pc_365 / prev - 1.0
+                tasa = f"{self.pib_tasa_anual:.6g}"
+        _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,PIB_pc_dia,PIB_pc_365d,Tasa_anual_365d",
+                  f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{pc_dia:.6g},{pc_365:.6g},{tasa}")
+
     def _actualizar_factor_tecnologico(self):
         """
         20261010 (decidido con el usuario): ecuación en diferencias de un tick para el factor F:
@@ -11403,6 +11437,7 @@ class MaslowModel(Model):
         """
         tick = self.schedule.steps
         x = self._X_nr_tick
+        self._registrar_pib_per_capita(tick, x)  # 20261208: indicador de reporte, no cambia la dinámica
         self._X_nr_tick = 0.0
         self._C_nr_acum += x
         gamma = 0.0
