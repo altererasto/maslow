@@ -6667,8 +6667,10 @@ def pz_describir(ex):
     """Rama y opciones en palabras."""
     if ex.get('MUERTE_SOLO_ENERGIA'):
         rama = 'sin motor de muerte'
-    elif ex.get('ANCLAJE_DEMOGRAFICO') or str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada':
-        rama = 'anclada'
+    elif str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada' or (ex.get('ANCLAJE_DEMOGRAFICO') and ex.get('MUERTE_PUNTO_CERO') in (None, 'None')):
+        rama = 'bianclada'  # 20261208: antes "anclada"
+    elif ex.get('MONOANCLA_K') not in (None, 'None', ''):
+        rama = 'monoanclada'
     else:
         rama = 'desanclada'
     cm = ex.get('COETANEIDAD_MODO') or ('bandas_vecinas' if ex.get('ANCLAJE_DEMOGRAFICO') or rama == 'desanclada' else 'promedio_vecinas')
@@ -6689,7 +6691,17 @@ def pz_describir(ex):
     if rama == 'desanclada' and 'DIVISION_SEMANAL_52' not in ex: otros.append('entre 52 (antes del interruptor)')
     if ex.get('DIVISION_SEMANAL_52') not in (None, False, 'False'): otros.append('entre 52' if ex['DIVISION_SEMANAL_52'] is True else 'semanal ' + str(ex['DIVISION_SEMANAL_52']))
     if ex.get('EDAD_MAXIMA_UNIFORME'): otros.append('edad máx. %s' % '-'.join(str(int(x)) for x in ex['EDAD_MAXIMA_UNIFORME']))
-    if 'REPRO_C' in ex and rama != 'desanclada': otros.append('REPRO_C %g' % ex['REPRO_C'])
+    if rama == 'monoanclada':
+        _k = float(ex['MONOANCLA_K']); _h = 1.0 / (1.0 + math.exp(_k))
+        otros.insert(0, 'k %.2f (%.2g %% anual en la vara)' % (_k, 100 * (1 - (1 - _h) ** 52)))
+    _sin_sorteo = ex.get('REPRODUCCION_SIN_SORTEO') in (True, 'True')
+    if _sin_sorteo: otros.append('sin sorteo')
+    elif rama == 'sin motor de muerte' and str(ex.get('MUERTE_PUNTO_CERO')) == 'logistica': otros.append('sorteo sin constante')
+    if ex.get('COSTO_PARTO_REAL') in (True, 'True'): otros.append('costo del parto')
+    if ex.get('EXIGENCIA_CASCADA_MENORES') in (True, 'True'): otros.append('exigencia en cascada')
+    if ex.get('DEPENDENCIA_INFANTIL_ANIOS') not in (None, 'None', ''): otros.append('destete %s' % ex['DEPENDENCIA_INFANTIL_ANIOS'])
+    if 'REPRO_C' in ex and not _sin_sorteo and (rama == 'bianclada' or (rama == 'sin motor de muerte' and str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada')):
+        otros.append('REPRO_C %g' % ex['REPRO_C'])
     return rama, vara, forma, ', '.join(otros)
 
 
@@ -6751,11 +6763,41 @@ def pz_pizarra(raiz, salida_html=None):
     th = ''.join(f'<th>{_h.escape(nom)}</th>' for _, nom, _, _, _ in PZ_METRICAS)
     ref_row = '<tr class="ref"><td colspan="4"><b>Referencia</b></td>' + ''.join(
         f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td></tr>'
+    # 20261208 (petición del usuario): variantes en curso (pilotos lanzados sin validar) y en diseño, sin valores
+    import json as _json
+    pend = []
+    for fj in sorted(glob.glob(os.path.join(raiz, 'ronda*.json'))):
+        _log = fj[:-5] + '_consola.log'   # solo rondas que siguen corriendo (sin "RONDA TERMINADA" en su consola)
+        if not os.path.exists(_log) or 'RONDA TERMINADA' in open(_log, encoding='utf-8', errors='ignore').read():
+            continue
+        try:
+            esp = _json.load(open(fj, encoding='utf-8'))
+        except Exception:
+            continue
+        for pl in esp.get('pilotos', []):
+            mm = re.match(r'(\d+)_', pl.get('carpeta', ''))
+            if mm and int(mm.group(1)) not in filas:
+                ra, va, fo, ot = pz_describir(pl.get('extra', {}))
+                pend.append({'piloto': int(mm.group(1)), 'rama': ra, 'vara': va, 'forma': fo, 'otros': ot})
+    diseno = []
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    if os.path.exists(fmd):
+        _en = False
+        for ln in open(fmd, encoding='utf-8'):
+            if ln.startswith('## '): _en = ln.strip().lower().startswith('## en diseño')
+            elif _en and ln.startswith('| D'):
+                c = [x.strip() for x in ln.strip().strip('|').split('|')]
+                diseno.append((c[0], c[1] if len(c) > 1 else ''))
+    vacias = ''.join('<td class="vac"></td>' for _ in PZ_METRICAS)
     cuerpo = ''
-    for rama in ['anclada', 'desanclada', 'sin motor de muerte']:
-        sub = df[df['rama'] == rama]
-        if not len(sub): continue
-        cuerpo += f'<tr class="grupo"><td colspan="{6 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+    for rama in ['bianclada', 'monoanclada', 'desanclada', 'sin motor de muerte']:
+        sub = df[df['rama'] == rama] if len(df) else df
+        pr = [x for x in pend if x['rama'] == rama]
+        if not len(sub) and not pr: continue
+        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+        for x in sorted(pr, key=lambda y: y['piloto']):
+            cuerpo += (f'<tr class="pend"><td>{x["piloto"]}</td><td>{_h.escape(x["vara"])}</td><td>{_h.escape(x["forma"])}</td>'
+                       f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td><td></td><td></td></tr>')
         for i, f in sub.iterrows():
             celdas = ''
             for _, nom, ref, esc, _ in PZ_METRICAS:
@@ -6768,11 +6810,16 @@ def pz_pizarra(raiz, salida_html=None):
                        f'<td class="ot">{_h.escape(f["otros"])}</td>{celdas}'
                        f'<td style="background:{color(dv, 0, 1) if pd.notna(dv) else "#F7C1C1"}">{dtxt}</td>'
                        f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td></tr>')
+    if diseno:
+        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">En diseño (sin pilotos)</td></tr>'
+        for nom, desc in diseno:
+            cuerpo += (f'<tr class="pend"><td>—</td><td colspan="3" class="ot"><b>{_h.escape(nom)}</b>: {_h.escape(desc)}</td>'
+                       f'{vacias}<td>diseño</td><td></td><td></td></tr>')
     doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pizarra de pilotos</title>
 <style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
 td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
 td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
-b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}</style></head><body>
+b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.</p>
 <table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>

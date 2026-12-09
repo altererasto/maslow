@@ -20,7 +20,7 @@ Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso apare
 | Variante | Qué es |
 |---|---|
 | D1. Umbral del menor por lo recibido | El umbral del menor se mueve hacia lo que recibe de la cascada (primer orden). La velocidad del ajuste es el 100 % del crecimiento económico (D2), sin constante nueva |
-| D2. "PIB" del modelo | Variación de la cantidad extraída de Energía + Seguridad por unidad de tiempo, instantánea y graficable |
+| D2. "PIB" del modelo | PIB por persona = Energía + Seguridad extraídas ÷ vivos (acordado 8 dic). Se guardan el valor instantáneo (diario) y el de los 365 días previos. La tasa compara los últimos 365 días con los 365 anteriores (propuesta; el año calendario está por decidir). El primer año la tasa es 0 |
 | D3. Necesidades que crecen con el umbral | El consumo de los satisfactores con carga psicológica crece en proporción a lo recibido (segundo orden) |
 | D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con D1 |
 
