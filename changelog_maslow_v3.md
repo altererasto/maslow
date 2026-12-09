@@ -3315,3 +3315,18 @@ Negativo = cuesta menos esfuerzo. Aparecen desde la ronda 28, que se lanza con e
 - producto en días +21 %/año, energía +6 %/año, Seguridad +28 %/año.
 
 **Límite.** El modelo no tiene horas. Un "día de trabajo" es que el agente extrajo ese día, sin importar cuánto ni cuánto caminó. Solo 5-9 de cada 100 agentes extraen en un día típico.
+
+### 20261209 (5): ronda 27 validada (costo del parto cobrado solo sobre el umbral)
+
+Medido (`_validacion_ronda27`, 4 semillas, 30 años, ninguna extinta). Madres = muertes en los 967 días tras un parto.
+
+| Piloto | Qué lleva | Siler | Superv. 15 | Pobl. final | Fecundidad | Muerte 0-1 | Madres | PIB real %/año | Inflación %/año |
+|---|---|---|---|---|---|---|---|---|---|
+| 145 (antes) | bianclada + costo + exigencia | 2.03 | 0.71 | 100 | 3.31 | 0.004 | 16.0 % | — | — |
+| 154 | 145 con cobro sobre el umbral | 1.80 | 0.69 | 94 | 3.25 | 0.013 | 10.9 % | +3.85 | +2.06 |
+| 144 (antes) | sin motor, sin sorteo + costo + exigencia | 2.54 | 0.35 | 233 | 9.32 | 0 | 40.2 % | — | — |
+| 155 | 144 con cobro sobre el umbral | 2.49 | 0.36 | 234 | 9.18 | 0 | 35.4 % | +0.58 | +2.51 |
+
+**Lectura:**
+- En la bianclada, la corrección baja las muertes de madres de 16 % a 11 %, cerca del control sin costo (116: 8 %), y mejora el Siler (2.03 → 1.80).
+- En la sin motor sin sorteo casi no cambia (40 % → 35 %, control 139: 7 %). Ahí las madres paren cada vez que pueden pagar la dote (9 hijos), así que el exceso viene de la frecuencia de partos, no del cobro.
