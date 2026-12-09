@@ -8756,6 +8756,7 @@ class TurtleAgent(Agent):
             self.model._diag['ren_ev'] += 1            # 20261014: diagnóstico (solo lectura)
             self.model._diag['ren_unid'] += consumo
             self.model._ren_parches_dia.add(posicion)
+            self.model._trab_dia["R"].add(self.unique_id)  # 20261209: día de trabajo en energía
             self.model._flujo['energia_renov'] += consumo * _T
             self.model._registrar_extraccion_tick('R', posicion, self, consumo)  # 20261008: cooperativa
             return True
@@ -8834,6 +8835,7 @@ class TurtleAgent(Agent):
         self.model.recursos_no_renovables[posicion] -= consumo
         self.model._registrar_extraccion_tick('N', posicion, self, consumo)  # 20261008: cooperativa
         self.model._X_nr_tick += consumo                       # 20261010: insumo del factor F
+        self.model._trab_dia["N"].add(self.unique_id)          # 20261209: día de trabajo en Seguridad
         self.model._diag['nr_ev'] += 1                         # 20261014: diagnóstico (solo lectura)
         self.model._flujo['energia_pago_nr'] += costo_energia  # 20261010: contador de flujo
         if self.model.factor_emergente:                        # 20261010: adquiere el nivel tecnológico de este parche
@@ -10591,6 +10593,7 @@ class MaslowModel(Model):
         _ucp = kwargs.get("UMBRAL_CRECE_PIB", DEFAULT_PARAMS["UMBRAL_CRECE_PIB"])  # 20261208 D1; 20261209 "sustituye"
         self.umbral_crece_pib = _ucp if _ucp in ('sustituye', 'complemento') else _b(_ucp)
         self.pib_tasa_anual = 0.0
+        self._trab_dia = {"R": set(), "N": set()}  # 20261209: agentes que extrajeron hoy (días de trabajo, reporte)
         self.reproduccion_sin_sorteo = _b(kwargs.get("REPRODUCCION_SIN_SORTEO", DEFAULT_PARAMS["REPRODUCCION_SIN_SORTEO"]))  # 20261208
         # 20260809/10: dote unificada fundadores/nacidos — ver DEFAULT_PARAMS.
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
@@ -11479,8 +11482,12 @@ class MaslowModel(Model):
             if k == 'real':
                 self.pib_tasa_anual = tasa if tasa != '' else 0.0
             cols += [f"{valor_s[k]:.6g}", f"{pc_dia:.6g}", f"{pc_365:.6g}", (f"{tasa:.6g}" if tasa != '' else '')]
+        # 20261209 (usuario: medir el precio en esfuerzo): agentes distintos que extrajeron hoy, por recurso y en total
+        _tr, _tn = self._trab_dia["R"], self._trab_dia["N"]
+        cols += [str(len(_tr)), str(len(_tn)), str(len(_tr | _tn))]
+        self._trab_dia = {"R": set(), "N": set()}
         enc = "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Precio_seguridad_dia,Precio_seguridad_t0," + ",".join(
-            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('real', 'nominal', 'piramide'))
+            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('real', 'nominal', 'piramide')) + ",Dias_trabajo_energia,Dias_trabajo_seguridad,Dias_trabajo_total"
         _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv", enc,
                   f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{precio:.6g},{p0:.6g}," + ",".join(cols))
 

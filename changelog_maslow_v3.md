@@ -3294,3 +3294,24 @@ Petición del usuario: "También podemos medir inflación!". Se agregó `pz_econ
 - 155: +1.3 % y +5.4 %.
 
 Solo aparecen en la pizarra los pilotos validados con el archivo nuevo, desde el 154.
+
+### 20261209 (4): precios en días de trabajo (trabajo comandado)
+
+El usuario señaló que "con el avance tecnológico, el valor de esa moneda [la energía] cambia porque hay mayor disponibilidad del recurso". Pidió agregar una vara que no dependa de la energía: "Sí, agrégalo".
+
+**Simulador** (solo reporte). El archivo de PIB agrega tres columnas: `Dias_trabajo_energia`, `Dias_trabajo_seguridad` y `Dias_trabajo_total`. Cuentan los agentes distintos que ese día extrajeron energía, Seguridad o cualquiera de las dos. Solo cuenta la extracción propia; la parte cooperativa extra no suma días.
+
+**Identidad.** Las columnas viejas del PIB son idénticas y el resto de los archivos no cambia.
+
+**Analytics (`pz_economia`).** Añade tres columnas a la pizarra, del primer año al último:
+- precio del producto en días = días totales ÷ PIB real;
+- precio de la energía en días = días en energía ÷ energía obtenida;
+- precio de la Seguridad en días = días en Seguridad ÷ unidades extraídas.
+
+Negativo = cuesta menos esfuerzo. Aparecen desde la ronda 28, que se lanza con este código.
+
+**Prueba de 800 días con el 145** (medido, solo para verificar el cálculo; tasas de arranque, no representativas):
+- PIB real +55 %/año e inflación +57 %/año;
+- producto en días +21 %/año, energía +6 %/año, Seguridad +28 %/año.
+
+**Límite.** El modelo no tiene horas. Un "día de trabajo" es que el agente extrajo ese día, sin importar cuánto ni cuánto caminó. Solo 5-9 de cada 100 agentes extraen en un día típico.
