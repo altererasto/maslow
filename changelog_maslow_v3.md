@@ -3339,3 +3339,25 @@ Medido (`_validacion_ronda27`, 4 semillas, 30 años, ninguna extinta). Madres = 
 - Las corridas fallidas y la copia del código con el error se movieron, sin borrar, a `_fallidas_error_20261209/` en cada piloto. La consola vieja quedó como `ronda28_consola_error_20261209.log`.
 
 **Ronda 28 relanzada con el código corregido.** Ya hay madres con un segundo parto en el 156, y ninguna corrida ha fallado.
+
+### 20261209 (7): ronda 26 validada (D1 como complemento)
+
+Medido (`_validacion_ronda26`, 4 semillas, 30 años, ninguna extinta). D1 aquí = umbral crece 1 + NGF + tasa del PIB (solo positiva), con el PIB en su versión de pirámide (código del 8 dic).
+
+| Piloto | Qué lleva | Siler | Superv. 15 | Pobl. final | Fecundidad | Muerte 0-1 | Distancia |
+|---|---|---|---|---|---|---|---|
+| 116 (control) | bianclada, herencia gradual | 1.44 | 0.49 | 98 | 4.44 | 0.019 | 0.82 |
+| 150 | 116 + D1, sin herencia | 1.88 | 0.38 | 106 | 5.41 | 0.006 | 0.96 |
+| 151 | 116 + D1, con herencia | 1.66 | 0.45 | 103 | 5.30 | 0.014 | 0.90 |
+| 139 (control) | sin motor, sin sorteo | 1.65 | 0.17 | 159 | 12.0 | 0 | 1.55 |
+| 152 | 139 + D1, sin herencia | 1.35 | 0.11 | 140 | 12.0 | 0 | 1.60 |
+| 153 | 139 + D1, con herencia | 1.26 | 0.12 | 163 | 12.1 | 0 | 1.47 |
+
+**Lectura:**
+- En la bianclada, D1 empeora la distancia (0.82 → 0.90 con herencia), con menos supervivencia infantil y más hijos.
+- En la sin motor casi no cambia la distancia.
+- Con D1, quitar la herencia empeora en las dos ramas (150 contra 151 y 152 contra 153).
+
+**Límite.** El 150 y el 152 cambian dos cosas a la vez (D1 encendido y herencia apagada), y no hay un control "116 sin herencia". Su efecto no se puede atribuir solo a D1.
+
+**Vigencia.** D1 como complemento quedó superado por la decisión del 9 dic: el PIB sustituye a la constante (ronda 28, 157/159/161).
