@@ -3361,3 +3361,26 @@ Medido (`_validacion_ronda26`, 4 semillas, 30 años, ninguna extinta). D1 aquí 
 **Límite.** El 150 y el 152 cambian dos cosas a la vez (D1 encendido y herencia apagada), y no hay un control "116 sin herencia". Su efecto no se puede atribuir solo a D1.
 
 **Vigencia.** D1 como complemento quedó superado por la decisión del 9 dic: el PIB sustituye a la constante (ronda 28, 157/159/161).
+
+### 20261209 (8): ronda 28 validada (costo en el umbral de la madre, PIB en lugar de la constante)
+
+Medido (`_validacion_ronda28`, 4 semillas, 30 años, ninguna extinta). Madres = muertes en los 967 días tras un parto. Las columnas en días de trabajo son %/año del primer al último año; negativo = cuesta menos esfuerzo.
+
+| Piloto | Qué lleva | Siler | Superv. 15 | Pobl. | Fecund. | Muerte 0-1 | Madres | Dist. | PIB real | Inflación | Producto en días | Energía en días | Seguridad en días |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 154 | bianclada, costo sobre umbral | 1.80 | 0.69 | 94 | 3.25 | 0.013 | 10.9 % | 0.80 | +3.85 | +2.06 | — | — | — |
+| 156 | 154 + costo en umbral de la madre | 1.73 | 0.69 | 100 | 3.67 | 0.016 | 11.4 % | 0.77 | +3.96 | +1.47 | −2.24 | −2.28 | −0.66 |
+| 157 | 156 + PIB sustituye a la constante | 1.71 | 0.67 | 104 | 3.70 | 0.014 | 10.2 % | 0.79 | +4.03 | +2.42 | −2.54 | −2.58 | −1.12 |
+| 155 | sin motor sin sorteo, costo sobre umbral | 2.49 | 0.36 | 234 | 9.18 | 0 | 35.4 % | 1.23 | +0.58 | +2.51 | — | — | — |
+| 158 | 155 + costo en umbral | 2.52 | 0.36 | 231 | 9.51 | 0 | 36.6 % | 1.26 | +0.04 | −0.14 | −0.46 | +0.05 | −0.64 |
+| 159 | 158 + PIB sustituye | 2.50 | 0.36 | 230 | 9.01 | 0 | 34.9 % | 1.23 | −0.06 | −0.16 | −0.34 | +0.17 | −0.42 |
+| 129 | monoanclada 0.5 % (control) | 1.93 | 0.56 | 78 | 2.55 | 0 | — | 0.99 | — | — | — | — | — |
+| 160 | 129 + costo + exigencia + costo en umbral | 2.10 | 0.81 | 71 | 1.67 | 0.004 | 4.6 % | 1.24 | +5.17 | +1.58 | −2.57 | −2.81 | −0.52 |
+| 161 | 160 + PIB sustituye | 2.12 | 0.81 | 89 | 1.61 | 0.004 | 6.0 % | 1.06 | +3.52 | +0.32 | −1.87 | −1.81 | −0.35 |
+
+**Lectura:**
+- **Sustituir la constante por el PIB casi no cuesta.** La distancia va de 0.77 a 0.79 en la bianclada, de 1.26 a 1.23 en la sin motor y de 1.24 a 1.06 en la monoanclada. Se puede quitar NeedsGrowthFactor sin perder ajuste.
+- **Subir el umbral de la madre no baja sus muertes** (bianclada 10.9 → 11.4 %, sin motor 35 → 37 %). Es neutral.
+- **En la sin motor, el exceso de muertes de madres viene de la frecuencia de partos** (9 hijos), no del cobro.
+- **Monoanclada con el paquete:** salvan a casi todos los niños (0.81), pero nacen muy pocos (1.6 hijos), la población decrece y la distancia empeora respecto al 129.
+- **Economía:** en la bianclada la energía cuesta 2.3-2.6 % menos esfuerzo cada año (tecnología) y la Seguridad solo 0.7-1.1 % menos. Por eso la Seguridad se encarece frente a la energía (inflación +1.5 a +2.4 %). Es el efecto que señaló el usuario: la "moneda" pierde valor con la tecnología. En la sin motor, la población se duplica y la energía ya no se abarata en esfuerzo (+0.05 a +0.17 %), y el PIB real per cápita no crece.
