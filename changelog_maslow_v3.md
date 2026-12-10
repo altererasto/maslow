@@ -3330,3 +3330,12 @@ Medido (`_validacion_ronda27`, 4 semillas, 30 años, ninguna extinta). Madres = 
 **Lectura:**
 - En la bianclada, la corrección baja las muertes de madres de 16 % a 11 %, cerca del control sin costo (116: 8 %), y mejora el Siler (2.03 → 1.80).
 - En la sin motor sin sorteo casi no cambia (40 % → 35 %, control 139: 7 %). Ahí las madres paren cada vez que pueden pagar la dote (9 hijos), así que el exceso viene de la frecuencia de partos, no del cobro.
+
+### 20261209 (6): error en el segundo parto con COSTO_PARTO_EN_UMBRAL; ronda 28 relanzada
+
+**El error.** Las 24 corridas de la ronda 28 fallaron en el segundo parto de una misma madre. Al terminar el primer periodo, la subida del umbral queda en None, y el código intentaba desempacarla como pareja (`TypeError`).
+- Causa: la prueba rápida (1,100 días) tuvo un solo nacimiento, así que nunca pasó por un segundo parto.
+- Corrección: si no hay subida vigente se usa (0, 0). No cambia nada con el interruptor apagado.
+- Las corridas fallidas y la copia del código con el error se movieron, sin borrar, a `_fallidas_error_20261209/` en cada piloto. La consola vieja quedó como `ronda28_consola_error_20261209.log`.
+
+**Ronda 28 relanzada con el código corregido.** Ya hay madres con un segundo parto en el 156, y ninguna corrida ha fallado.
