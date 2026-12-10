@@ -6461,7 +6461,7 @@ class TurtleAgent(Agent):
                 self._costo_parto_diario = (_ce / _dias, _cs / _dias)
                 self._costo_parto_dias = _dias
                 if getattr(self.model, 'costo_parto_en_umbral', False):  # 20261209: la necesidad sube mientras paga
-                    _xe, _xs = getattr(self, '_extra_umbral_parto', (0.0, 0.0))
+                    _xe, _xs = (getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0))
                     self.umbral_energia_personal += _ce / _dias - _xe
                     self.umbral_seguridad_personal += _cs / _dias - _xs
                     self._extra_umbral_parto = (_ce / _dias, _cs / _dias)
@@ -6540,7 +6540,7 @@ class TurtleAgent(Agent):
 
         if getattr(self, '_costo_parto_dias', 0) > 0:  # 20261207 COSTO_PARTO_REAL: cobro diario de gestación y lactancia
             _ce, _cs = self._costo_parto_diario
-            _xe, _xs = getattr(self, '_extra_umbral_parto', (0.0, 0.0))  # 20261209: se cobra sobre el umbral original
+            _xe, _xs = (getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0))  # 20261209: se cobra sobre el umbral original
             if not self.model.KillSwitch:  # 20261209: sin KillSwitch se cobra solo de lo que tenga sobre su umbral
                 _ce = min(_ce, max(0.0, self.recursos - (self.umbral_energia_personal - _xe)))
                 _cs = min(_cs, max(0.0, self.satisfactores["Security"] - (self.umbral_seguridad_personal - _xs)))
