@@ -38,7 +38,7 @@
 | `DEPENDENCIA_INFANTIL_ANIOS` | None | Edad de destete: antes de ella el menor no usa parches del terreno, solo personas |
 | `MONOANCLA_K` | None | Rama monoanclada: una sola constante k; muerte σ(D − k), reproducción σ(D_repro − k). Se explora en rejilla fija, no se calibra |
 | `REPRODUCCION_SIN_SORTEO` | False | Reproducción estilo Sugarscape: cada semana tiene hijo quien tiene edad fértil, pasó la gestación y el posparto, encuentra pareja y paga la dote. Sin probabilidad ni constantes |
-| `UMBRAL_CRECE_PIB` | False | D1. True o "complemento": al crecer un umbral se suma la tasa diaria del PIB per cápita real (solo positiva). "sustituye": esa tasa reemplaza a NeedsGrowthFactor y puede ser negativa. PIB real = Seguridad al precio de mercado del primer día |
+| `UMBRAL_CRECE_PIB` | False | D1. True o "complemento": al crecer un umbral se suma la tasa diaria del PIB per cápita a precios constantes (solo positiva). "sustituye": esa tasa reemplaza a NeedsGrowthFactor y puede ser negativa. Precios constantes = Seguridad al precio de mercado del primer día (antes "PIB real") |
 | `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |

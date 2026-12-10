@@ -6709,15 +6709,15 @@ def pz_economia(carpeta, solo_completas=True):
     """20261209 (usuario: "También podemos medir inflación!"). Indicadores de reporte por piloto, promedio de sus semillas.
     Se reconstruyen de las columnas diarias de pib_per_capita_*.csv (Energia_dia, Seguridad_dia, precio del día, Vivos),
     que existen en las dos versiones del archivo (ronda 27 y desde la 28):
-      - PIB real del día = Energía + Seguridad × precio del día 1 (precios constantes); nominal = × precio del día.
+      - PIB a precios constantes = Energía + Seguridad × precio del día 1; a precios corrientes = × precio del día.
       - Por persona en 365 días = suma de 365 días ÷ promedio de vivos.
-      - Crecimiento real, %/año: (PIB real per cápita del último año ÷ del primer año)^(1/años) − 1.
-      - Inflación, %/año: lo mismo con el deflactor implícito = PIB nominal ÷ PIB real.
+      - Crecimiento, %/año: (PIB per cápita a precios constantes del último año ÷ del primer año)^(1/años) − 1.
+      - Inflación, %/año: lo mismo con el deflactor implícito = PIB a precios corrientes ÷ a precios constantes.
     La energía es la "moneda" del modelo (su precio siempre es 1), así que la inflación mide solo cuánto se encarece la
     Seguridad frente a la energía, pesada por su parte en el producto. No entran a la distancia.
     20261209 (usuario: con la tecnología la "moneda" pierde valor): precios en DÍAS DE TRABAJO (trabajo comandado),
     si el archivo trae Dias_trabajo_* (desde la ronda 28). Días de trabajo = agentes distintos que extrajeron ese día.
-      - Producto: días totales ÷ PIB real; energía: días en energía ÷ energía; Seguridad: días en Seguridad ÷ unidades.
+      - Producto: días totales ÷ PIB a precios constantes; energía: días en energía ÷ energía; Seguridad: días en Seguridad ÷ unidades.
       - Tasa %/año del primer año al último. Negativa = cuesta menos esfuerzo (deflación en esfuerzo)."""
     import glob
     crec, infl = [], []
@@ -6884,7 +6884,7 @@ b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-inde
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
 Las dos últimas columnas son de reporte, no entran a la distancia y solo existen desde el 9 dic 2026 (pilotos 154 en adelante). La inflación mide el encarecimiento de la Seguridad frente a la energía, que es la moneda del modelo.
 Las columnas en días de trabajo (desde la ronda 28) miden cuánto esfuerzo cuesta cada cosa: negativo = cuesta menos, por tecnología o abundancia.</p>
-<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th><th>PIB per cápita real, %/año (reporte)</th><th>Inflación, %/año (reporte)</th><th>Precio del producto en días de trabajo, %/año</th><th>Precio de la energía en días de trabajo, %/año</th><th>Precio de la Seguridad en días de trabajo, %/año</th></tr>
+<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th><th>PIB per cápita a precios constantes, %/año (reporte)</th><th>Inflación (deflactor del producto), %/año (reporte)</th><th>Precio del producto en días de trabajo, %/año</th><th>Precio de la energía en días de trabajo, %/año</th><th>Precio de la Seguridad en días de trabajo, %/año</th></tr>
 {ref_row}</thead><tbody>{cuerpo}</tbody></table></body></html>'''
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
     open(salida_html, 'w', encoding='utf-8').write(doc)

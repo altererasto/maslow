@@ -3384,3 +3384,8 @@ Medido (`_validacion_ronda28`, 4 semillas, 30 años, ninguna extinta). Madres = 
 - **En la sin motor, el exceso de muertes de madres viene de la frecuencia de partos** (9 hijos), no del cobro.
 - **Monoanclada con el paquete:** salvan a casi todos los niños (0.81), pero nacen muy pocos (1.6 hijos), la población decrece y la distancia empeora respecto al 129.
 - **Economía:** en la bianclada la energía cuesta 2.3-2.6 % menos esfuerzo cada año (tecnología) y la Seguridad solo 0.7-1.1 % menos. Por eso la Seguridad se encarece frente a la energía (inflación +1.5 a +2.4 %). Es el efecto que señaló el usuario: la "moneda" pierde valor con la tecnología. En la sin motor, la población se duplica y la energía ya no se abarata en esfuerzo (+0.05 a +0.17 %), y el PIB real per cápita no crece.
+
+### 20261210 (1): nombres de los precios del PIB
+- Petición del usuario ("De acuerdo con la sugerencia de nombres para los precios"): "real" pasa a llamarse **a precios constantes** (Seguridad al precio del día 1) y "nominal" **a precios corrientes** (al precio del día). La inflación se rotula "deflactor del producto".
+- Simulador: las columnas de `pib_per_capita_*.csv` terminan ahora en `_constantes` y `_corrientes` (antes `_real` y `_nominal`). Los números no cambian. Las corridas anteriores conservan sus nombres viejos y el Analytics las sigue leyendo, porque reconstruye todo de las columnas diarias (Energia_dia, Seguridad_dia, precio, Vivos).
+- Analytics (`pz_economia`, `pz_pizarra`): encabezados y explicación con los nombres nuevos. Glosario y variantes_en_prueba actualizados.

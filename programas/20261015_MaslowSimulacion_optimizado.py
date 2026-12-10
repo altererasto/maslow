@@ -11445,8 +11445,8 @@ class MaslowModel(Model):
         20261208-09 (usuario): "PIB" del modelo, para reporte y para D1. Producto del día = Energía que los agentes
         obtuvieron de los renovables (con tecnología y extracción cooperativa) + Seguridad extraída de los no renovables,
         valorada en energía de tres maneras:
-          - real: al precio de mercado del primer día (precios constantes de t = 0). Es la que usa D1.
-          - nominal: al precio de mercado de ese día (precios corrientes).
+          - constantes: al precio de mercado del primer día (precios constantes de t = 0). Es la que usa D1.
+          - corrientes: al precio de mercado de ese día (precios corrientes).
           - pirámide: con el peso fijo 0.08 × ESCALA_CONSUMO_PIRAMIDE (equivalente energético).
         Por persona = ÷ vivos. Valor diario, de los 365 días previos (total ÷ promedio de vivos) y tasa anual (365 días
         contra los 365 anteriores, desde el día 730, cambia cada día). Sin números aleatorios.
@@ -11454,7 +11454,7 @@ class MaslowModel(Model):
         from collections import deque
         precio = getattr(self, '_precio_promedio_mercado_venta', None) or 0.0
         if not hasattr(self, '_pib_hist'):
-            self._pib_hist = {k: deque(maxlen=730) for k in ('real', 'nominal', 'piramide')}
+            self._pib_hist = {k: deque(maxlen=730) for k in ('constantes', 'corrientes', 'piramide')}
             self._pib_flujo_prev = 0.0
             self._precio_seguridad_t0 = None
         if self._precio_seguridad_t0 is None and precio > 0:
@@ -11463,13 +11463,13 @@ class MaslowModel(Model):
         e = self._flujo['energia_renov'] - self._pib_flujo_prev
         self._pib_flujo_prev = self._flujo['energia_renov']
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
-        valor_s = {'real': x_nr * p0, 'nominal': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
+        valor_s = {'constantes': x_nr * p0, 'corrientes': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
 
         def _pc(seg):
             v = sum(b for _, b in seg) / len(seg) if seg else 0.0
             return (sum(a for a, _ in seg) / v) if v > 0 else 0.0
         cols = []
-        for k in ('real', 'nominal', 'piramide'):
+        for k in ('constantes', 'corrientes', 'piramide'):
             self._pib_hist[k].append((e + valor_s[k], vivos))
             h = list(self._pib_hist[k])
             pc_dia = (e + valor_s[k]) / vivos if vivos else 0.0
@@ -11479,7 +11479,7 @@ class MaslowModel(Model):
                 prev = _pc(h[-730:-365])
                 if prev > 0:
                     tasa = pc_365 / prev - 1.0
-            if k == 'real':
+            if k == 'constantes':
                 self.pib_tasa_anual = tasa if tasa != '' else 0.0
             cols += [f"{valor_s[k]:.6g}", f"{pc_dia:.6g}", f"{pc_365:.6g}", (f"{tasa:.6g}" if tasa != '' else '')]
         # 20261209 (usuario: medir el precio en esfuerzo): agentes distintos que extrajeron hoy, por recurso y en total
@@ -11487,7 +11487,7 @@ class MaslowModel(Model):
         cols += [str(len(_tr)), str(len(_tn)), str(len(_tr | _tn))]
         self._trab_dia = {"R": set(), "N": set()}
         enc = "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Precio_seguridad_dia,Precio_seguridad_t0," + ",".join(
-            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('real', 'nominal', 'piramide')) + ",Dias_trabajo_energia,Dias_trabajo_seguridad,Dias_trabajo_total"
+            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('constantes', 'corrientes', 'piramide')) + ",Dias_trabajo_energia,Dias_trabajo_seguridad,Dias_trabajo_total"
         _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv", enc,
                   f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{precio:.6g},{p0:.6g}," + ",".join(cols))
 
