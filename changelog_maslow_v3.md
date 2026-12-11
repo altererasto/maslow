@@ -3432,3 +3432,10 @@ Medido en `_validacion_ronda29` (4 semillas, 30 años, ninguna extinta) y `_madr
 - 165 GESTACION_REAL 0.545, 168 los cuatro 0.601. Mismo ritmo de nacimientos (504 contra 498). Muertes en gestación 8 de 517 concepciones (1.5 %).
 - **Artefacto en GESTACION_REAL:** la dote se calcula al parir y el parto gestado no se cancela, así que la dote mediana cae de 14.3 a 1.6 (25 % en cero). La muerte antes del año sube de 1.4 % a 27 %, y 109 de 120 de esas muertes ocurren en los primeros 2 días por falta de energía. La mejora de distancia viene de ahí y no se debe leer como ajuste real. Propuesta pendiente del usuario: apartar la dote al concebir.
 - 166 (161 con k para 1 %/año) 0.895 y 2.93 hijos por mujer (referencia 2.85). 167 (k para 2 %) 0.960 y 5.38 hijos por mujer.
+
+### 20261211 (2) GESTACION_DOTE_APARTADA (decisión del usuario: "Sí, apártala")
+
+- Simulador: interruptor nuevo `GESTACION_DOTE_APARTADA` (False por omisión, solo actúa con GESTACION_REAL). En `_concebir` se guardan la dote (Energía, Seguridad) y el costo del parto calculados ese día, y la dote se descuenta de la madre. En `_ejecutar_reproduccion`, al parir, se usan esos valores y no se vuelve a descontar la dote. Si la madre muere gestando, el renglón `muerte_gestante` de gestaciones_S*.csv lleva la dote perdida. Respaldo del código previo en el scratchpad de la sesión (sim_antes_dote_apartada.py).
+- Prueba de identidad (157 + GESTACION_REAL, semilla 1011201, 4000 días): código viejo contra nuevo con el interruptor apagado, 37 archivos, todos iguales byte a byte salvo parametros_simulacion (renglón nuevo).
+- Prueba de humo encendido (misma semilla, 4000 días): dote mediana 13.5 (apagado 2.1), 0 % de dotes en cero (apagado 22 %), 0 bebés muertos en sus 2 primeros días (apagado 2).
+- Ronda 30 (`ronda30.json`): 169 = 165 + dote apartada, 170 = 168 + dote apartada.

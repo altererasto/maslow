@@ -1689,6 +1689,10 @@ DEFAULT_PARAMS = {
     "TASA_OLVIDO": 1.0E-4,
     "GESTACION_REAL": False,
     "GESTACION_REAL_COLA": 0.01,
+    # 20261211 (decisión del usuario, ronda 29): con GESTACION_REAL, la dote del hijo y el costo se fijan al CONCEBIR. La dote
+    # sale de la madre ese día y queda apartada (el feto se nutre en la gestación); se entrega al nacer. Si la madre muere
+    # gestando, se pierde con ella. Sin esto la dote se calculaba al parir y 1 de cada 4 bebés nacía con 0 (ronda 29).
+    "GESTACION_DOTE_APARTADA": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -5239,7 +5243,7 @@ class TurtleAgent(Agent):
 
         if getattr(self.model, 'gestacion_real', False):  # 20261210: muerte en la gestación (el hijo no nace) o lactancia
             if getattr(self, '_gestacion', None) is not None:
-                self._gest_log('muerte_gestante', 0.0, 0.0)
+                self._gest_log('muerte_gestante', *self._gestacion.get('dote', (0.0, 0.0)))  # 20261211: dote perdida
             elif getattr(self, '_costo_parto_total', None) is not None:
                 self._gest_log('muerte_lactancia', self._costo_parto_total[0], self._costo_parto_total[1])
 
@@ -6375,6 +6379,13 @@ class TurtleAgent(Agent):
         los GESTACION_DIAS (ver _parir_gestacion); la subida se retira al terminar el cobro de la lactancia."""
         t = self.model.schedule.steps
         self._gestacion = {'concepcion': t, 'parto': t + int(self.model.gestacion_dias), 'pareja': partner}
+        if getattr(self.model, 'gestacion_dote_apartada', False):  # 20261211: dote apartada y costo fijados hoy
+            self._gestacion['dote'] = (dote_e, dote_s)
+            self._gestacion['costo'] = (max(0.0, disponible - dote_e), max(0.0, disp_s - dote_s))
+            self.recursos -= dote_e
+            _seg_antes = self.satisfactores["Security"]
+            self.satisfactores["Security"] -= dote_s
+            self._anotar_salida_seg('parto', _seg_antes)
         if getattr(self.model, 'costo_parto_real', False) and getattr(self.model, 'costo_parto_en_umbral', False):
             _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
             _ce0, _cs0 = max(0.0, disponible - dote_e), max(0.0, disp_s - dote_s)
@@ -6420,6 +6431,7 @@ class TurtleAgent(Agent):
         """
         partner = None
         _parto_gest = getattr(self, '_pariendo', False)  # 20261210 GESTACION_REAL: parto de una gestación ya iniciada
+        _apart = _parto_gest and getattr(self.model, 'gestacion_dote_apartada', False) and 'dote' in self._gestacion  # 20261211
         if _parto_gest:
             partner = self._gestacion.get('pareja')
             if partner is not None and not partner.is_alive:
@@ -6449,6 +6461,10 @@ class TurtleAgent(Agent):
                 _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
                               else self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
                 dote_s = _disp_s / (nuevas_crias + 1)
+            if _apart:  # 20261211: la dote ya salió de la madre al concebir; el costo es el fijado entonces
+                dote_e, dote_s = self._gestacion['dote']
+                disponible = self._gestacion['costo'][0] + dote_e
+                _disp_s = self._gestacion['costo'][1] + dote_s
             if _parto_gest:
                 self._reserva_parto = (self.recursos - (self.umbral_energia_personal - _sub_e),
                                        self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
@@ -6560,7 +6576,8 @@ class TurtleAgent(Agent):
         if dote_e is None:
             self.recursos = max(0.0, self.recursos - costo_energia)
         else:
-            self.recursos -= dote_e
+            if not _apart:  # 20261211: con dote apartada ya se descontó al concebir
+                self.recursos -= dote_e
             if getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
                 _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
                 if _parto_gest:  # 20261210: con GESTACION_REAL se cobra solo en la lactancia
@@ -6586,7 +6603,8 @@ class TurtleAgent(Agent):
             self._anotar_salida_seg('parto', _seg_antes)
         else:
             _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-            self.satisfactores["Security"] -= dote_s
+            if not _apart:  # 20261211
+                self.satisfactores["Security"] -= dote_s
             self._anotar_salida_seg('parto', _seg_antes)
             _buf_fila(self.model, f"partos_dote_S{self.model.sim_id_actual:04d}_{self.model.sim_start_time}.csv",
                       "Simulacion_ID,Tick,Padre,Orden,E_antes,Dote_E,E_despues,S_antes,Dote_S,S_despues,Hijo,Umbral_E",
@@ -10719,6 +10737,7 @@ class MaslowModel(Model):
         self.tasa_olvido = float(kwargs.get("TASA_OLVIDO", DEFAULT_PARAMS["TASA_OLVIDO"]))
         self.gestacion_real = _b(kwargs.get("GESTACION_REAL", DEFAULT_PARAMS["GESTACION_REAL"]))
         self.gestacion_real_cola = float(kwargs.get("GESTACION_REAL_COLA", DEFAULT_PARAMS["GESTACION_REAL_COLA"]))
+        self.gestacion_dote_apartada = _b(kwargs.get("GESTACION_DOTE_APARTADA", DEFAULT_PARAMS["GESTACION_DOTE_APARTADA"]))
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
         _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
@@ -15057,6 +15076,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("VELOCIDAD_TASA", getattr(model, 'velocidad_tasa', 1e-4), "Tasa diaria de baja de velocidad en el modo infancia (antes NeedsGrowthFactor)")
     _reg_param("TASA_OLVIDO", getattr(model, 'tasa_olvido', 1e-4), "Tasa diaria de desgaste de la memoria de intercambios (antes NeedsGrowthFactor)")
     _reg_param("GESTACION_REAL", getattr(model, 'gestacion_real', False), "True: sorteo = concepcion, nace tras la gestacion, costo exponencial en la lactancia")
+    _reg_param("GESTACION_DOTE_APARTADA", getattr(model, 'gestacion_dote_apartada', False), "True: dote y costo se fijan al concebir; la dote se aparta de la madre y se entrega al nacer")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
