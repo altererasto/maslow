@@ -8,8 +8,8 @@ Decisión del usuario (10 dic): las tres ramas vigentes llevan por diseño el mi
 
 - **Bianclada: piloto 157** (distancia 0.79).
 - **Sin motor de muerte: piloto 159** (sin sorteo, distancia 1.23).
-- **Monoanclada: piloto 161** (k para 0.5 %/año, distancia 1.06). Nacen pocos (1.6 hijos por mujer): en la ronda 29 se prueba k para 1 % y 2 % (166, 167).
-- **En prueba sobre el 157 (ronda 29):** metabolismo+PIB (162), velocidad por edad con datos de marcha (163), olvido calibrado (164), gestación real (165) y los cuatro juntos (168). Si mejoran, entran a las líneas base.
+- **Monoanclada: piloto 161** (k para 0.5 %/año, distancia 1.06). Propuesta: pasar al **166** (k para 1 %/año, distancia 0.89, 2.9 hijos por mujer).
+- **Ronda 29 sobre el 157 (medida):** metabolismo+PIB (162) 0.80, velocidad por edad (163) 0.79 y olvido calibrado (164) 0.81 no se distinguen del 157 con 4 semillas. Propuesta: meter 163 y 164 por tener fuente. Gestación real (165) da 0.55, pero por un artefacto: los bebés nacen con dote casi cero y mueren en 2 días. Propuesta: apartar la dote al concebir y repetir.
 - Cerradas: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142), UMBRALES+PIB como complemento de la constante (150-153).
 
 ## En prueba

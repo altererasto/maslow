@@ -3424,3 +3424,11 @@ Peticiones del usuario del 10 dic.
   - en el 157, 13 % contra 10 %;
   - **conclusión:** la métrica "madres" (toda muerte en los 967 días tras un parto) no mide la mortalidad por parto, así que no es comparable con el 1-2 % de la literatura.
 - Ronda 29 (162-168) lanzada: 157 + metabolismo+PIB, + velocidad "marcha", + olvido 4.1e-4, + gestación real, los cuatro juntos; 161 con k para 1 % y 2 %.
+
+### 20261211 Resultados de la ronda 29 (sin cambios de código)
+
+Medido en `_validacion_ronda29` (4 semillas, 30 años, ninguna extinta) y `_madres_gestacion`. Distancia del 157 = 0.785.
+- 162 metabolismo+PIB 0.803, 163 velocidad "marcha" 0.791, 164 olvido 4.1e-4 0.813: no se distinguen del 157 con 4 semillas.
+- 165 GESTACION_REAL 0.545, 168 los cuatro 0.601. Mismo ritmo de nacimientos (504 contra 498). Muertes en gestación 8 de 517 concepciones (1.5 %).
+- **Artefacto en GESTACION_REAL:** la dote se calcula al parir y el parto gestado no se cancela, así que la dote mediana cae de 14.3 a 1.6 (25 % en cero). La muerte antes del año sube de 1.4 % a 27 %, y 109 de 120 de esas muertes ocurren en los primeros 2 días por falta de energía. La mejora de distancia viene de ahí y no se debe leer como ajuste real. Propuesta pendiente del usuario: apartar la dote al concebir.
+- 166 (161 con k para 1 %/año) 0.895 y 2.93 hijos por mujer (referencia 2.85). 167 (k para 2 %) 0.960 y 5.38 hijos por mujer.
