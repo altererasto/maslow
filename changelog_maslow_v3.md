@@ -3439,3 +3439,7 @@ Medido en `_validacion_ronda29` (4 semillas, 30 años, ninguna extinta) y `_madr
 - Prueba de identidad (157 + GESTACION_REAL, semilla 1011201, 4000 días): código viejo contra nuevo con el interruptor apagado, 37 archivos, todos iguales byte a byte salvo parametros_simulacion (renglón nuevo).
 - Prueba de humo encendido (misma semilla, 4000 días): dote mediana 13.5 (apagado 2.1), 0 % de dotes en cero (apagado 22 %), 0 bebés muertos en sus 2 primeros días (apagado 2).
 - Ronda 30 (`ronda30.json`): 169 = 165 + dote apartada, 170 = 168 + dote apartada.
+
+### 20261211 (3) Resultados de la ronda 30 (sin cambios de código)
+
+Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años, ninguna extinta). Con la dote apartada desaparece el artefacto de la ronda 29: dote mediana de 13.7 a 14.0, 0 dotes en cero y 0 bebés muertos en sus 2 primeros días. Distancias: 157 0.785, 169 0.818, 170 0.716. Muerte antes del año 0.7 % y 2.6 %. Muertes en gestación 2.1 % y 1.6 % de las concepciones. Costo medio 31 a 32 de energía, pagado 58 a 63 %. Nacimientos 458 y 473 contra 498, con la misma fecundidad por mujer y el mismo crecimiento, así que no se recalibró.
