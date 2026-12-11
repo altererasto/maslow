@@ -2,13 +2,15 @@
 
 Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso aparecen siempre en las tablas comparativas, aunque todavía no tengan valores (petición del usuario, 8 dic 2026).
 
-## Líneas base vigentes (9 dic 2026)
+## Líneas base vigentes (10 dic 2026)
 
-- Bianclada: piloto 145 (116 + costo del parto + exigencia con KillSwitch); se prueba la corrección del costo en el 154.
-- Monoanclada: piloto 129 (k para 0.5 %/año, distancia 0.99); con costo + exigencia en el 160-161.
-- Candidatas a línea base (ronda 28): umbrales que siguen al PIB a precios constantes en lugar de NeedsGrowthFactor (157, 159, 161).
-- Sin motor de muerte: sin constante de reproducción, sin sorteo (139); costo + exigencia en el 155.
-- Cerradas el 9 dic: sin motor con constante (115, 136, 143) y sorteo sin constante (141, 142, equivale a sin sorteo).
+Decisión del usuario (10 dic): las tres ramas vigentes llevan por diseño el mismo paquete de mecanismos, porque son reglas del modelo y no calibración de una rama: **costo del parto + exigencia en cascada del menor + costo cobrado solo sobre el umbral + subida del umbral de la madre + UMBRALES+PIB sin constante** (la tasa del PIB per cápita sustituye a NeedsGrowthFactor). La herencia gradual de umbrales sigue en todas.
+
+- **Bianclada: piloto 157** (distancia 0.79).
+- **Sin motor de muerte: piloto 159** (sin sorteo, distancia 1.23).
+- **Monoanclada: piloto 161** (k para 0.5 %/año, distancia 1.06). Nacen pocos (1.6 hijos por mujer): en la ronda 29 se prueba k para 1 % y 2 % (166, 167).
+- **En prueba sobre el 157 (ronda 29):** metabolismo+PIB (162), velocidad por edad con datos de marcha (163), olvido calibrado (164), gestación real (165) y los cuatro juntos (168). Si mejoran, entran a las líneas base.
+- Cerradas: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142), UMBRALES+PIB como complemento de la constante (150-153).
 
 ## En prueba
 
@@ -27,10 +29,10 @@ Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso apare
 
 | Variante | Qué es |
 |---|---|
-| D1. Umbral por crecimiento económico | IMPLEMENTADO (UMBRAL_CRECE_PIB). Pilotos 150-153 (ronda 26): sustituto y complemento de la herencia gradual, en bianclada y en sin motor sin sorteo |
-| D2. "PIB" del modelo | IMPLEMENTADO como indicador (8 dic): pib_per_capita_S*.csv, diario, de 365 días y tasa anual (365 días contra los 365 anteriores, desde el día 730, cambia cada día). Falta usarlo en D1 |
+| UMBRALES+PIB (antes D1) | IMPLEMENTADO (UMBRAL_CRECE_PIB = "sustituye") y adoptado en las tres líneas base el 10 dic |
+| D2. "PIB" del modelo | IMPLEMENTADO (8-10 dic): pib_per_capita_S*.csv con PIB a precios constantes y corrientes, días de trabajo y productividad laboral. Reporte en _pizarra/economia_pilotos.csv, fuera de la pizarra |
 | D3. Necesidades que crecen con el umbral | El consumo de los satisfactores con carga psicológica crece en proporción a lo recibido (segundo orden) |
-| D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con D1 |
+| D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con UMBRALES+PIB |
 
 ## Descartadas o archivadas
 

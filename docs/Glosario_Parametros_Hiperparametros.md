@@ -38,7 +38,13 @@
 | `DEPENDENCIA_INFANTIL_ANIOS` | None | Edad de destete: antes de ella el menor no usa parches del terreno, solo personas |
 | `MONOANCLA_K` | None | Rama monoanclada: una sola constante k; muerte σ(D − k), reproducción σ(D_repro − k). Se explora en rejilla fija, no se calibra |
 | `REPRODUCCION_SIN_SORTEO` | False | Reproducción estilo Sugarscape: cada semana tiene hijo quien tiene edad fértil, pasó la gestación y el posparto, encuentra pareja y paga la dote. Sin probabilidad ni constantes |
-| `UMBRAL_CRECE_PIB` | False | D1. True o "complemento": al crecer un umbral se suma la tasa diaria del PIB per cápita a precios constantes (solo positiva). "sustituye": esa tasa reemplaza a NeedsGrowthFactor y puede ser negativa. Precios constantes = Seguridad al precio de mercado del primer día (antes "PIB real") |
+| `UMBRAL_CRECE_PIB` | False | UMBRALES+PIB (antes D1). True o "complemento": al crecer un umbral se suma la tasa diaria del PIB per cápita a precios constantes (solo positiva). "sustituye": esa tasa reemplaza a NeedsGrowthFactor y puede ser negativa. Precios constantes = Seguridad al precio de mercado del primer día (antes "PIB real") |
+| `METABOLISMO_CRECE_PIB` | False | Con METABOLISMO_CRECE, el metabolismo crece ×(1 + r) por cruce de umbral, con r la tasa diaria del PIB per cápita a precios constantes (positiva o negativa). Sin constante propia |
+| `VELOCIDAD_TASA` | 1.0E-4 | Tasa diaria de la baja de velocidad en el modo "infancia" (antes NeedsGrowthFactor). **Constante arbitraria, sin fuente** |
+| `VELOCIDAD_MODO = "marcha"` | — | La velocidad sigue la velocidad de marcha normal por edad: Bohannon y Andrews (2011), Physiotherapy 97:182-189, tabla reproducida por la guía iWalk de la Universidad de Toronto (verificada el 10 dic 2026). Promedio de hombres y mujeres, relativo al máximo de 40-49 años (1.41 m/s): 1 hasta los 45 años, 0.97 a los 54.5, 0.91 a los 64.5, 0.85 a los 74.5, 0.68 a los 89.5. Los hadza también bajan con la edad pero siguen muy activos (Sayre et al. 2020, 2023); no hay tabla por edad para ellos |
+| `TASA_OLVIDO` | 1.0E-4 | Tasa diaria del desgaste de la memoria de intercambios (reciprocidad y amistad), antes NeedsGrowthFactor. Valor calibrado propuesto 4.1E-4: Roberts y Dunbar (2015), Human Nature 26:426-450, la cercanía emocional con amigos (escala 1-10) bajó 0.62 puntos por cada 9 meses desde ~5.9 (−10.7 %), y solo 48.6 % de los amigos del círculo íntimo seguía ahí a los 18 meses. Es una cota baja: en el estudio hubo contacto. Burt (2000) no se pudo leer |
+| `GESTACION_REAL` | False | Sorteo = concepción. 273 días de gestación sin pagar (sube el umbral de la madre); si muere, el hijo no nace. Al parir, dote y costo se calculan sobre el umbral original y el costo se cobra en los 694 días de lactancia, decreciendo de forma exponencial |
+| `GESTACION_REAL_COLA` | 0.01 | Pago del último día de lactancia ÷ pago del día del parto. **Constante arbitraria, sin fuente** |
 | `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |
@@ -49,7 +55,7 @@
 
 | Nombre | Default | Mecanismo que calibra |
 |---|---|---|
-| `NeedsGrowthFactor` | 1.0E-4 | Qué tan rápido sube el umbral personal de satisfacción al satisfacerse (Escalada Hedónica) |
+| `NeedsGrowthFactor` | 1.0E-4 | Qué tan rápido sube el umbral personal de satisfacción al satisfacerse (Escalada Hedónica). **Constante arbitraria.** Desde el 10 dic ya no gobierna el olvido (TASA_OLVIDO) ni la velocidad (VELOCIDAD_TASA); en las líneas base con UMBRALES+PIB "sustituye" tampoco los umbrales, y con METABOLISMO_CRECE_PIB tampoco el metabolismo |
 | `UMBRAL_INTERACCIONES` | 5 | Umbral fijo de interacciones (solo si `UMBRAL_AMISTAD_TIPO="fijo"`) |
 | `SocialBoost` | 20 | Impulso social por interacción |
 | `disminucion` | 0.05 | Tasa de disminución de recursos/costo |

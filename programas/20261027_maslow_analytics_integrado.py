@@ -6698,6 +6698,15 @@ def pz_describir(ex):
     if _sin_sorteo: otros.append('sin sorteo')
     elif rama == 'sin motor de muerte' and str(ex.get('MUERTE_PUNTO_CERO')) == 'logistica': otros.append('sorteo sin constante')
     if ex.get('COSTO_PARTO_REAL') in (True, 'True'): otros.append('costo del parto')
+    if ex.get('COSTO_PARTO_EN_UMBRAL') in (True, 'True'): otros.append('costo en el umbral de la madre')  # 20261210
+    if ex.get('GESTACION_REAL') in (True, 'True'): otros.append('gestación real')
+    _ucp = ex.get('UMBRAL_CRECE_PIB')  # 20261210: D1 se llama UMBRALES+PIB (petición del usuario)
+    if _ucp == 'sustituye': otros.append('UMBRALES+PIB (sin constante)')
+    elif _ucp in (True, 'True', 'complemento'): otros.append('UMBRALES+PIB (más la constante)')
+    if ex.get('METABOLISMO_CRECE_PIB') in (True, 'True'): otros.append('metabolismo+PIB')
+    if str(ex.get('VELOCIDAD_MODO')) == 'marcha': otros.append('velocidad por edad (marcha)')
+    if ex.get('TASA_OLVIDO') not in (None, 'None', '') and abs(float(ex['TASA_OLVIDO']) - 1e-4) > 1e-12:
+        otros.append('olvido %g/día' % float(ex['TASA_OLVIDO']))
     if ex.get('EXIGENCIA_CASCADA_MENORES') in (True, 'True'): otros.append('exigencia en cascada')
     if ex.get('DEPENDENCIA_INFANTIL_ANIOS') not in (None, 'None', ''): otros.append('destete %s' % ex['DEPENDENCIA_INFANTIL_ANIOS'])
     if 'REPRO_C' in ex and not _sin_sorteo and (rama == 'bianclada' or (rama == 'sin motor de muerte' and str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada')):
@@ -6718,10 +6727,15 @@ def pz_economia(carpeta, solo_completas=True):
     20261209 (usuario: con la tecnología la "moneda" pierde valor): precios en DÍAS DE TRABAJO (trabajo comandado),
     si el archivo trae Dias_trabajo_* (desde la ronda 28). Días de trabajo = agentes distintos que extrajeron ese día.
       - Producto: días totales ÷ PIB a precios constantes; energía: días en energía ÷ energía; Seguridad: días en Seguridad ÷ unidades.
-      - Tasa %/año del primer año al último. Negativa = cuesta menos esfuerzo (deflación en esfuerzo)."""
+      - Tasa %/año del primer año al último. Negativa = cuesta menos esfuerzo (deflación en esfuerzo).
+    20261210 (usuario): productividad laboral = producto a precios constantes ÷ días de trabajo (personas ocupadas
+    por día). Se reporta su crecimiento %/año (primer año contra el último) y su nivel en el último año. No va a la
+    pizarra: sale en _pizarra/economia_pilotos.csv."""
     import glob
     crec, infl = [], []
     dias = {'producto': [], 'energia': [], 'seguridad': []}
+    prod_pct, prod_niv = [], []
+    com_pct, com_parte = [], []
     for f in glob.glob(os.path.join(carpeta, '*', 'pib_per_capita_*.csv')):
         if solo_completas and not os.path.exists(os.path.join(os.path.dirname(f), 'resultado.json')):
             continue
@@ -6745,6 +6759,21 @@ def pz_economia(carpeta, solo_completas=True):
         ra, rb = real.iloc[a].sum() / va, real.iloc[b].sum() / vb
         na, nb = nom.iloc[a].sum() / va, nom.iloc[b].sum() / vb
         anios = (n - 365) / 365.0
+        # 20261210 (usuario: ¿y el sector servicios?): comercio de Seguridad = energía pagada en el mercado (E_acum),
+        # por persona; su crecimiento y su parte en el PIB a precios corrientes del último año.
+        fmk = glob.glob(os.path.join(os.path.dirname(f), 'mercado_seguridad_*.csv'))
+        if fmk:
+            try:
+                mk = pd.read_csv(fmk[0], encoding='utf-8-sig')[['Tick', 'E_acum']].dropna()
+                e_en = lambda t: float(np.interp(t, mk['Tick'], mk['E_acum']))
+                t1 = d['Tick'].iloc[-1]
+                ca, cb = (e_en(d['Tick'].iloc[364]) - e_en(d['Tick'].iloc[0])) / va, (e_en(t1) - e_en(d['Tick'].iloc[n - 365])) / vb
+                if nb > 0:
+                    com_parte.append(cb / nb)
+                if ca > 0 and cb > 0 and anios > 0:
+                    com_pct.append((cb / ca) ** (1 / anios) - 1)
+            except Exception:
+                pass
         if ra > 0 and rb > 0 and anios > 0:
             crec.append((rb / ra) ** (1 / anios) - 1)
             infl.append(((nb / rb) / (na / ra)) ** (1 / anios) - 1)
@@ -6755,8 +6784,165 @@ def pz_economia(carpeta, solo_completas=True):
                     ta, tb = d[num].iloc[a].sum(), d[num].iloc[b].sum()
                     if qa > 0 and qb > 0 and ta > 0 and tb > 0:
                         dias[k].append(((tb / qb) / (ta / qa)) ** (1 / anios) - 1)
+                        if k == 'producto':
+                            prod_pct.append(((qb / tb) / (qa / ta)) ** (1 / anios) - 1)
+                            prod_niv.append(qb / tb)
     m = lambda v: 100 * sum(v) / len(v) if v else float('nan')
-    return m(crec), m(infl), m(dias['producto']), m(dias['energia']), m(dias['seguridad'])
+    return (m(crec), m(infl), m(dias['producto']), m(dias['energia']), m(dias['seguridad']), m(prod_pct),
+            (sum(prod_niv) / len(prod_niv)) if prod_niv else float('nan'), m(com_pct), m(com_parte))
+
+
+def _md_a_html(txt):
+    """Markdown mínimo (viñetas, negritas, código) a HTML, para la pizarra."""
+    import html as _h, re
+    out, lista = [], False
+    for ln in txt.splitlines():
+        t = ln.strip()
+        if not t:
+            continue
+        t2 = _h.escape(t.lstrip('-* ').strip()) if t[:1] in '-*' else _h.escape(t)
+        t2 = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t2)
+        t2 = re.sub(r'`(.+?)`', r'<code>\1</code>', t2)
+        if t[:1] in '-*':
+            if not lista: out.append('<ul>'); lista = True
+            out.append(f'<li>{t2}</li>')
+        else:
+            if lista: out.append('</ul>'); lista = False
+            out.append(f'<p>{t2}</p>')
+    if lista: out.append('</ul>')
+    return '\n'.join(out)
+
+
+def pz_cabecera(raiz):
+    """20261210: arriba de la pizarra, la sección "Líneas base vigentes" de docs/variantes_en_prueba.md."""
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    if not os.path.exists(fmd):
+        return ''
+    txt, en = [], False
+    for ln in open(fmd, encoding='utf-8'):
+        if ln.startswith('## '):
+            en = ln.strip().lower().startswith('## líneas base vigentes')
+            if en: txt.append('**' + ln.strip('# \n') + '**')
+            continue
+        if en: txt.append(ln.rstrip())
+    return f'<div class="caja">{_md_a_html(chr(10).join(txt))}</div>' if txt else ''
+
+
+def pz_bitacora(raiz):
+    """20261210 (mecanismo propuesto al usuario): debajo de la pizarra, sus solicitudes y preguntas de cada ronda con su
+    estado y la respuesta, leídas de docs/bitacora_solicitudes.md (una tabla markdown: Fecha | Solicitud o pregunta |
+    Estado | Respuesta o resultado)."""
+    import html as _h
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'bitacora_solicitudes.md')
+    if not os.path.exists(fmd):
+        return ''
+    filas = []
+    for ln in open(fmd, encoding='utf-8'):
+        if ln.startswith('|') and not ln.startswith('|---') and not ln.lower().startswith('| fecha'):
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if len(c) >= 4:
+                filas.append(c[:4])
+    if not filas:
+        return ''
+    col = {'hecho': '#C0DD97', 'en curso': '#FAC775', 'pendiente': '#F1EFE8', 'respondida': '#E6F1FB', 'descartado': '#F7C1C1'}
+    cuerpo = ''.join(
+        f'<tr><td>{_h.escape(a)}</td><td class="ot">{_md_a_html(b)}</td>'
+        f'<td style="background:{col.get(c.lower(), "#F1EFE8")}">{_h.escape(c)}</td><td class="ot">{_md_a_html(d)}</td></tr>'
+        for a, b, c, d in filas)
+    return ('<h3>Solicitudes y preguntas del usuario (más reciente arriba)</h3><table><thead><tr><th>Fecha</th>'
+            '<th>Solicitud o pregunta</th><th>Estado</th><th>Respuesta o resultado</th></tr></thead>'
+            f'<tbody>{cuerpo}</tbody></table>')
+
+
+def pz_madres(carpetas, salida):
+    """20261210 (usuario: medir las muertes maternas por número de parto y por días desde el parto anterior).
+    Para cada parto (nacimientos_*.csv, tick > 0): ¿murió quien parió dentro de los 967 días siguientes? (gestación +
+    lactancia de la línea base). Se cuenta toda muerte en esa ventana, de cualquier causa; la causa va aparte.
+      - por orden de parto: Hijos_Previos + 1 (1, 2, 3, 4, 5 o más);
+      - por días desde el parto anterior (Tick − Ultimo_Parto_Tick; primer parto aparte);
+      - con GESTACION_REAL (gestaciones_*.csv): muertes desde la concepción (en la gestación o en la lactancia).
+      - testigo: personas de edad parecida (±2 años), nacidas en la corrida y sin parto propio en ±967 días, vivas el
+        día de un parto; qué fracción muere en los 967 días siguientes. Separa el riesgo del parto del riesgo de fondo.
+    Escribe madres_por_orden.csv, madres_por_intervalo.csv, madres_causas.csv, madres_testigo.csv y madres_gestacion.csv."""
+    import glob
+    os.makedirs(salida, exist_ok=True)
+    reg, causas, gest, testigo = [], [], [], []
+    for nombre, carpeta in carpetas.items():
+        for d in glob.glob(os.path.join(carpeta, '*')):
+            if not os.path.exists(os.path.join(d, 'resultado.json')):
+                continue
+            fm, fn = glob.glob(os.path.join(d, 'muertes_*.csv')), glob.glob(os.path.join(d, 'nacimientos_*.csv'))
+            if not fm or not fn:
+                continue
+            mu, na = pd.read_csv(fm[0], encoding='utf-8-sig'), pd.read_csv(fn[0], encoding='utf-8-sig')
+            muerte = dict(zip(mu['Agente_ID'], mu['Tick'])); causa = dict(zip(mu['Agente_ID'], mu['Causa']))
+            na = na[na['Tick'] > 0]
+            for _, r in na.iterrows():
+                tm = muerte.get(r['Padre'])
+                murio = tm is not None and 0 <= tm - r['Tick'] <= 967
+                ult = r['Ultimo_Parto_Tick']
+                inter = (r['Tick'] - ult) if pd.notna(ult) and ult > 0 else None
+                reg.append({'piloto': nombre, 'orden': int(r['Hijos_Previos']) + 1, 'intervalo': inter, 'murio': murio})
+                if murio:
+                    causas.append({'piloto': nombre, 'causa': causa.get(r['Padre']), 'dias_tras_parto': tm - r['Tick']})
+            # Testigo: nacidos en la corrida, vivos el día del parto, de edad parecida a quien parió (±2 años) y sin
+            # parto propio en los 967 días antes ni después. ¿Qué fracción muere en los 967 días siguientes?
+            nac_t = dict(zip(na['Hijo'], na['Tick']))
+            partos_de = na.groupby('Padre')['Tick'].apply(list).to_dict()
+            import numpy as _np
+            ids = _np.array(list(nac_t)); tn = _np.array([nac_t[i] for i in ids], dtype=float)
+            tmu = _np.array([muerte.get(i, _np.inf) for i in ids], dtype=float)
+            for _, r in na.iloc[::5].iterrows():  # uno de cada cinco partos basta para el testigo
+                T = r['Tick']; edad = T - nac_t.get(r['Padre'], _np.nan)
+                if not _np.isfinite(edad):
+                    continue
+                ok = (tn <= T - edad + 730) & (tn >= T - edad - 730) & (tmu > T)
+                for i in ids[ok]:
+                    if any(abs(t - T) <= 967 for t in partos_de.get(i, [])):
+                        continue
+                    testigo.append({'piloto': nombre, 'murio': bool(muerte.get(i, _np.inf) - T <= 967)})
+            fg = glob.glob(os.path.join(d, 'gestaciones_*.csv'))
+            if fg:
+                g = pd.read_csv(fg[0], encoding='utf-8-sig')
+                con = (g['Evento'] == 'concepcion').sum()
+                par = g[g['Evento'] == 'parto']
+                fin = g[g['Evento'] == 'fin_cobro']
+                gest.append({'piloto': nombre, 'semilla_dir': os.path.basename(d), 'concepciones': con,
+                             'muertes_gestante': (g['Evento'] == 'muerte_gestante').sum(),
+                             'muertes_lactancia': (g['Evento'] == 'muerte_lactancia').sum(), 'partos': len(par),
+                             'reserva_E_media_al_parto': par['Reserva_E'].mean(), 'reserva_S_media_al_parto': par['Reserva_S'].mean(),
+                             'costo_E_medio': par['Costo_E'].mean(), 'costo_S_medio': par['Costo_S'].mean(),
+                             'pagado_E_medio': fin['Pagado_E'].mean(), 'pagado_S_medio': fin['Pagado_S'].mean()})
+    if not reg:
+        print('madres: sin datos'); return None
+    df = pd.DataFrame(reg)
+    df['orden_g'] = df['orden'].clip(upper=5).map(lambda x: '5 o más' if x == 5 else str(x))
+    bins = [0, 1000, 1100, 1300, 1600, 2200, 10 ** 7]
+    etq = ['menos de 1000', '1000-1099', '1100-1299', '1300-1599', '1600-2199', '2200 o más']
+    df['intervalo_g'] = pd.cut(df['intervalo'], bins=bins, labels=etq, right=False).astype(object)
+    df.loc[df['intervalo'].isna(), 'intervalo_g'] = 'primer parto'
+    for col, arch in (('orden_g', 'madres_por_orden.csv'), ('intervalo_g', 'madres_por_intervalo.csv')):
+        t = df.groupby(['piloto', col])['murio'].agg(partos='size', madres_muertas='sum').reset_index()
+        t['pct_madres_muertas'] = 100 * t['madres_muertas'] / t['partos']
+        t.to_csv(os.path.join(salida, arch), index=False, encoding='utf-8-sig')
+        print(t.round(1).to_string(index=False))
+    if testigo:
+        tt = pd.DataFrame(testigo).groupby('piloto')['murio'].agg(personas_dia='size', murieron='sum').reset_index()
+        tt['pct_muertes_testigo'] = 100 * tt['murieron'] / tt['personas_dia']
+        mm = df.groupby('piloto')['murio'].mean().mul(100).rename('pct_madres_muertas')
+        tt = tt.merge(mm, on='piloto')
+        tt.to_csv(os.path.join(salida, 'madres_testigo.csv'), index=False, encoding='utf-8-sig')
+        print(tt.round(1).to_string(index=False))
+    if causas:
+        c = pd.DataFrame(causas)
+        tc = c.groupby(['piloto', 'causa']).agg(muertes=('causa', 'size'), dias_medios_tras_parto=('dias_tras_parto', 'mean')).reset_index()
+        tc.to_csv(os.path.join(salida, 'madres_causas.csv'), index=False, encoding='utf-8-sig')
+        print(tc.round(0).to_string(index=False))
+    if gest:
+        tg = pd.DataFrame(gest)
+        tg.to_csv(os.path.join(salida, 'madres_gestacion.csv'), index=False, encoding='utf-8-sig')
+        print(tg.round(2).to_string(index=False))
+    return df
 
 
 def pz_pizarra(raiz, salida_html=None):
@@ -6794,8 +6980,9 @@ def pz_pizarra(raiz, salida_html=None):
         ext = int(x.get('semillas_extintas', 0) or 0); sem = int(x.get('semillas', 4) or 4)
         fila = {'piloto': n, 'rama': rama, 'vara': vara, 'forma': forma, 'otros': otros,
                 'pobl_final': x.get('poblacion_final_media'), 'extintas': f'{ext}/{sem}', 'validacion': x['validacion']}
-        (fila['pib_real_pct'], fila['inflacion_pct'], fila['dias_producto_pct'], fila['dias_energia_pct'],
-         fila['dias_seguridad_pct']) = pz_economia(os.path.join(raiz, x['carpeta']))
+        (fila['pib_constantes_pct'], fila['inflacion_pct'], fila['dias_producto_pct'], fila['dias_energia_pct'],
+         fila['dias_seguridad_pct'], fila['productividad_laboral_pct'],
+         fila['productividad_laboral_nivel'], fila['comercio_pct'], fila['comercio_parte_pct']) = pz_economia(os.path.join(raiz, x['carpeta']))
         dist = []
         for col, nom, ref, esc, _ in PZ_METRICAS:
             v = x.get(col)
@@ -6806,6 +6993,22 @@ def pz_pizarra(raiz, salida_html=None):
         tabla.append(fila)
     df = pd.DataFrame(tabla)
     dsal = os.path.join(raiz, '_pizarra'); os.makedirs(dsal, exist_ok=True)
+    # 20261210 (usuario: "No necesito los valores de PIB, precios e inflación en la pizarra"): van aparte
+    _eco = ['pib_constantes_pct', 'inflacion_pct', 'dias_producto_pct', 'dias_energia_pct', 'dias_seguridad_pct',
+            'productividad_laboral_pct', 'productividad_laboral_nivel', 'comercio_pct', 'comercio_parte_pct']
+    if len(df):
+        df[['piloto', 'rama', 'otros'] + _eco].rename(columns={
+            'pib_constantes_pct': 'PIB per cápita a precios constantes, %/año',
+            'inflacion_pct': 'Inflación (deflactor del producto), %/año',
+            'dias_producto_pct': 'Precio del producto en días de trabajo, %/año',
+            'dias_energia_pct': 'Precio de la energía en días de trabajo, %/año',
+            'dias_seguridad_pct': 'Precio de la Seguridad en días de trabajo, %/año',
+            'productividad_laboral_pct': 'Productividad laboral (producto ÷ días de trabajo), %/año',
+            'productividad_laboral_nivel': 'Productividad laboral en el último año, energía por día de trabajo',
+            'comercio_pct': 'Comercio de Seguridad por persona (servicios), %/año',
+            'comercio_parte_pct': 'Comercio de Seguridad como % del PIB a precios corrientes, último año'}
+        ).to_csv(os.path.join(dsal, 'economia_pilotos.csv'), index=False, encoding='utf-8-sig')
+        df = df.drop(columns=_eco)
     df.to_csv(os.path.join(dsal, 'pizarra_pilotos.csv'), index=False, encoding='utf-8-sig')
 
     def color(v, ref, esc):
@@ -6818,7 +7021,7 @@ def pz_pizarra(raiz, salida_html=None):
         if len(s): mejores[nom] = (s - ref).abs().idxmin()
     th = ''.join(f'<th>{_h.escape(nom)}</th>' for _, nom, _, _, _ in PZ_METRICAS)
     ref_row = '<tr class="ref"><td colspan="4"><b>Referencia</b></td>' + ''.join(
-        f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td>' + '<td>—</td>' * 5 + '</tr>'
+        f'<td>{ref:g}<br><small>{_h.escape(src)}</small></td>' for _, _, ref, _, src in PZ_METRICAS) + '<td>0</td><td>—</td><td>0/4</td></tr>'
     # 20261208 (petición del usuario): variantes en curso (pilotos lanzados sin validar) y en diseño, sin valores
     import json as _json
     pend = []
@@ -6850,10 +7053,10 @@ def pz_pizarra(raiz, salida_html=None):
         sub = df[df['rama'] == rama] if len(df) else df
         pr = [x for x in pend if x['rama'] == rama]
         if not len(sub) and not pr: continue
-        cuerpo += f'<tr class="grupo"><td colspan="{12 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
         for x in sorted(pr, key=lambda y: y['piloto']):
             cuerpo += (f'<tr class="pend"><td>{x["piloto"]}</td><td>{_h.escape(x["vara"])}</td><td>{_h.escape(x["forma"])}</td>'
-                       f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td>' + '<td></td>' * 7 + '</tr>')
+                       f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td>' + '<td></td>' * 2 + '</tr>')
         for i, f in sub.iterrows():
             celdas = ''
             for _, nom, ref, esc, _ in PZ_METRICAS:
@@ -6866,26 +7069,24 @@ def pz_pizarra(raiz, salida_html=None):
                        f'<td class="ot">{_h.escape(f["otros"])}</td>{celdas}'
                        f'<td style="background:{color(dv, 0, 1) if pd.notna(dv) else "#F7C1C1"}">{dtxt}</td>'
                        f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td>'
-                       f'<td>{"—" if pd.isna(f["pib_real_pct"]) else f"{f['pib_real_pct']:+.2f}"}</td>'
-                       f'<td>{"—" if pd.isna(f["inflacion_pct"]) else f"{f['inflacion_pct']:+.2f}"}</td>'
-                       + ''.join(f'<td>{"—" if pd.isna(f[c]) else f"{f[c]:+.2f}"}</td>' for c in ('dias_producto_pct', 'dias_energia_pct', 'dias_seguridad_pct'))
                        + '</tr>')
     if diseno:
-        cuerpo += f'<tr class="grupo"><td colspan="{12 + len(PZ_METRICAS)}">En diseño (sin pilotos)</td></tr>'
+        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">En diseño (sin pilotos)</td></tr>'
         for nom, desc in diseno:
             cuerpo += (f'<tr class="pend"><td>—</td><td colspan="3" class="ot"><b>{_h.escape(nom)}</b>: {_h.escape(desc)}</td>'
-                       f'{vacias}<td>diseño</td>' + '<td></td>' * 7 + '</tr>')
+                       f'{vacias}<td>diseño</td>' + '<td></td>' * 2 + '</tr>')
     doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pizarra de pilotos</title>
 <style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
 td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
 td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
+div.caja{{background:#F7F6F2;border-radius:8px;padding:6px 14px;margin-bottom:10px;max-width:1100px}}h3{{margin-top:24px}}
 b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
-Las dos últimas columnas son de reporte, no entran a la distancia y solo existen desde el 9 dic 2026 (pilotos 154 en adelante). La inflación mide el encarecimiento de la Seguridad frente a la energía, que es la moneda del modelo.
-Las columnas en días de trabajo (desde la ronda 28) miden cuánto esfuerzo cuesta cada cosa: negativo = cuesta menos, por tecnología o abundancia.</p>
-<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th><th>PIB per cápita a precios constantes, %/año (reporte)</th><th>Inflación (deflactor del producto), %/año (reporte)</th><th>Precio del producto en días de trabajo, %/año</th><th>Precio de la energía en días de trabajo, %/año</th><th>Precio de la Seguridad en días de trabajo, %/año</th></tr>
-{ref_row}</thead><tbody>{cuerpo}</tbody></table></body></html>'''
+PIB, precios, inflación y productividad laboral están en <code>resultados_simulacion/_pizarra/economia_pilotos.csv</code>.</p>
+{pz_cabecera(raiz)}
+<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
+{ref_row}</thead><tbody>{cuerpo}</tbody></table>{pz_bitacora(raiz)}</body></html>'''
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
     open(salida_html, 'w', encoding='utf-8').write(doc)
     print(f'Pizarra: {len(df)} pilotos -> {salida_html}')
@@ -7265,6 +7466,8 @@ if __name__ == "__main__":
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
+    parser.add_argument('--madres', nargs='+', default=None, dest='madres', metavar='NOMBRE=CARPETA',
+                        help='Muertes maternas por orden de parto y por días desde el parto anterior (usa --salida)')
     parser.add_argument('--pizarra', default=None, dest='pizarra', metavar='RAIZ_RESULTADOS',
                         help='20261206: pizarra de pilotos (cuadrícula pilotos x métricas contra referencia) en figuras/pizarra_pilotos.html')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
@@ -7331,6 +7534,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
+    if args.madres:
+        pz_madres(dict(x.split('=', 1) for x in args.madres), salida=args.salida or '.')
+        sys.exit(0)
     if args.pizarra:
         pz_pizarra(args.pizarra, salida_html=args.salida)
         sys.exit(0)

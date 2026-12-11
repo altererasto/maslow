@@ -3389,3 +3389,38 @@ Medido (`_validacion_ronda28`, 4 semillas, 30 años, ninguna extinta). Madres = 
 - Petición del usuario ("De acuerdo con la sugerencia de nombres para los precios"): "real" pasa a llamarse **a precios constantes** (Seguridad al precio del día 1) y "nominal" **a precios corrientes** (al precio del día). La inflación se rotula "deflactor del producto".
 - Simulador: las columnas de `pib_per_capita_*.csv` terminan ahora en `_constantes` y `_corrientes` (antes `_real` y `_nominal`). Los números no cambian. Las corridas anteriores conservan sus nombres viejos y el Analytics las sigue leyendo, porque reconstruye todo de las columnas diarias (Energia_dia, Seguridad_dia, precio, Vivos).
 - Analytics (`pz_economia`, `pz_pizarra`): encabezados y explicación con los nombres nuevos. Glosario y variantes_en_prueba actualizados.
+
+### 20261210 (2): NeedsGrowthFactor separado, GESTACION_REAL, productividad laboral, pizarra sin economía
+Peticiones del usuario del 10 dic.
+- **Líneas base** (decisión del usuario): las tres ramas vigentes llevan costo del parto + exigencia + costo sobre el umbral + subida del umbral de la madre + UMBRALES+PIB "sustituye". Bianclada 157, sin motor 159, monoanclada 161. **D1 se llama ahora UMBRALES+PIB.**
+- **NeedsGrowthFactor separado según lo que representa** (simulador):
+  - `METABOLISMO_CRECE_PIB` (False): el metabolismo crece ×(1 + r) por cruce de umbral, con r la tasa diaria del PIB per cápita a precios constantes.
+  - `VELOCIDAD_TASA` (1e-4): reemplaza a NeedsGrowthFactor en la baja de velocidad del modo "infancia". Constante arbitraria.
+  - `VELOCIDAD_MODO = "marcha"`: velocidad relativa por edad de Bohannon y Andrews (2011), verificada en la tabla de la guía iWalk (U. de Toronto). Vale 1 hasta los 45 años y baja a 0.68 a los 89.5.
+  - `TASA_OLVIDO` (1e-4): reemplaza a NeedsGrowthFactor en el desgaste de la memoria. Calibrado propuesto 4.1e-4 (Roberts y Dunbar 2015, verificado en el texto completo de Europe PMC). Burt (2000) no se pudo leer. Para los hadza no hay tabla de velocidad por edad (Sayre et al. 2020, 2023: bajan con la edad pero siguen muy activos).
+  - NeedsGrowthFactor queda solo en los umbrales y el metabolismo cuando sus interruptores PIB están apagados, en el modo de velocidad "vejez" (sin uso) y en atributos `needs_growth_*` que nadie lee.
+- **`GESTACION_REAL`** (False; `GESTACION_REAL_COLA` = 0.01, constante arbitraria), propuesta del usuario:
+  - el sorteo es la concepción;
+  - durante 273 días la madre no paga, y con COSTO_PARTO_EN_UMBRAL su umbral sube en el costo diario de siempre;
+  - si muere en ese periodo, el hijo no nace;
+  - al parir, la dote y el costo se calculan sobre el umbral original;
+  - el costo se cobra en los 694 días de la lactancia, de forma exponencial decreciente;
+  - la pareja paga su dote al nacer el hijo, si sigue viva;
+  - registro nuevo: `gestaciones_S*.csv` (concepción, parto, fin del cobro, muerte en gestación o lactancia; reserva al parto, costo y pagado).
+- **Productividad laboral**: nueva columna diaria `Productividad_laboral_dia` en pib_per_capita (producto a precios constantes ÷ días de trabajo).
+- **Prueba de identidad** (medida): 157 con el código anterior y con el nuevo, semilla 1011201, 4000 días y 33 nacimientos.
+  - Los 36 archivos de salida son idénticos byte a byte, salvo el de parámetros (tiene renglones nuevos) y el del PIB (tiene la columna nueva).
+  - En el del PIB, las columnas comunes son idénticas.
+  - Prueba de humo de los cuatro interruptores juntos, 4000 días: sin errores, con 31 concepciones, 27 partos, 1 muerte en gestación y 5 en lactancia.
+- **Analytics**:
+  - `pz_economia` agrega productividad laboral y comercio de Seguridad (sector servicios, fuera del PIB).
+  - La pizarra ya no muestra la economía, que va a `_pizarra/economia_pilotos.csv`.
+  - La pizarra muestra arriba las líneas base vigentes y abajo la bitácora de solicitudes (`docs/bitacora_solicitudes.md`).
+  - `--madres` mide muertes maternas por orden de parto, por intervalo y contra un testigo de la misma edad.
+- **Muertes maternas en la rama sin motor** (medido en 155, 158 y 159; `_madres_sin_motor/`):
+  - no hay gradiente por intervalo entre partos (40-46 % en todos);
+  - el primer parto ya tiene 31-32 %;
+  - las personas de la misma edad que no parieron mueren más (65-75 %);
+  - en el 157, 13 % contra 10 %;
+  - **conclusión:** la métrica "madres" (toda muerte en los 967 días tras un parto) no mide la mortalidad por parto, así que no es comparable con el 1-2 % de la literatura.
+- Ronda 29 (162-168) lanzada: 157 + metabolismo+PIB, + velocidad "marcha", + olvido 4.1e-4, + gestación real, los cuatro juntos; 161 con k para 1 % y 2 %.

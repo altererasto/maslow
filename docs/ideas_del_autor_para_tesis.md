@@ -111,3 +111,16 @@ Planteada por el autor antes de ver los resultados de la monoanclada:
 - **Cuidado de método 1:** la idea de sociedades "libres de necesidades artificiales" tiene un antecedente que conviene citar: la "sociedad opulenta original" de Sahlins (1972). También tiene críticas, porque esas sociedades tenían prestigio, intercambio y desigualdad. Conviene decir "con menos necesidades creadas" en vez de "libres de ellas".
 - **Cuidado de método 2:** el modelo no reproduce esas sociedades. Usa sus datos demográficos como referencia. Se puede decir "se sitúa en" o "toma como referencia", no "replica".
 - **Estilo (R1-R4):** al redactar, partir la segunda frase y evitar las comillas de ironía en "replicar" y "capas".
+
+---
+
+## 10. El abaratamiento en esfuerzo y los bienes secundarios (10 dic 2026)
+
+> "uuuuuuuuuf! eso tendría su paralelismo en las sociedades reales con la disminución continua del costo de los bienes secundarios con el avance tecnológico"
+
+Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vuelve más barato medido en días de trabajo (energía −2.3 a −2.6 %/año, Seguridad −0.7 a −1.1 %/año).
+
+- **Dónde:** en la discusión de resultados (Capítulo 5), junto a la productividad laboral.
+- **Por qué encaja:** es el "trabajo comandado" de Adam Smith. Nordhaus (1996) midió el precio de la luz en horas de trabajo y encontró una caída enorme en dos siglos (cifra por verificar en la fuente). El modelo produce el mismo fenómeno sin haberlo programado: sale de la tecnología y del agotamiento.
+- **Cuidado de método 1:** en el modelo no hay sector secundario. Energía y Seguridad se extraen de parches, así que las dos son actividades primarias (recolección y minería). El paralelismo es con el abaratamiento en esfuerzo en general, no con la manufactura.
+- **Cuidado de método 2:** la Seguridad se abarata menos que la energía porque se agota. En las sociedades reales también se abaratan menos los bienes escasos. Ese contraste es más fuerte como hallazgo que el abaratamiento general.

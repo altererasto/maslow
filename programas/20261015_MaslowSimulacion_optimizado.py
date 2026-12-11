@@ -1669,6 +1669,26 @@ DEFAULT_PARAMS = {
     # (necesidad cubierta ayer y hoy) se multiplica por 1 + NeedsGrowthFactor + r, con r la tasa diaria equivalente,
     # (1 + tasa)^(1/365) − 1, y solo si es positiva. Antes del día 730 r = 0. Sin constante nueva. False = apagado.
     "UMBRAL_CRECE_PIB": False,
+    # 20261210 (usuario: separar NeedsGrowthFactor según lo que representa). Cuatro parámetros nuevos:
+    #  - METABOLISMO_CRECE_PIB: con METABOLISMO_CRECE, el metabolismo crece ×(1 + r) por cada cruce hacia arriba de un
+    #    umbral, con r la tasa diaria del PIB per cápita a precios constantes (positiva o negativa, como los umbrales con
+    #    UMBRAL_CRECE_PIB = "sustituye"). False = ×(1 + NeedsGrowthFactor), lo de siempre.
+    #  - VELOCIDAD_TASA: tasa diaria de la baja de velocidad en VELOCIDAD_MODO = "infancia". Antes era NeedsGrowthFactor;
+    #    1e-4 reproduce exactamente lo anterior. Constante arbitraria (sin fuente).
+    #    VELOCIDAD_MODO = "marcha": la velocidad sigue la velocidad de marcha normal por edad de Bohannon y Andrews (2011),
+    #    promedio de hombres y mujeres, relativa al máximo (40-49 años). Ver VELOCIDAD_MARCHA_TABLA.
+    #  - TASA_OLVIDO: tasa diaria del desgaste de la memoria de intercambios (reciprocidad y amistad). Antes era
+    #    NeedsGrowthFactor; 1e-4 reproduce exactamente lo anterior. Valor calibrado propuesto: 4.1e-4 (Roberts y Dunbar
+    #    2015: la cercanía con amigos bajó 0.62 puntos de ~5.9 en 9 meses, −10.7 %).
+    #  - GESTACION_REAL: sorteo = concepción; 273 días de gestación (la madre aún no paga, su umbral sube si
+    #    COSTO_PARTO_EN_UMBRAL); el hijo nace al final y el costo se cobra en los INFECUNDIDAD_POSPARTO_DIAS de la
+    #    lactancia, decreciendo de forma exponencial (máximo en el parto). Si la madre muere en la gestación, el hijo no
+    #    nace. GESTACION_REAL_COLA = cociente entre el pago del último día y el del primero (constante arbitraria).
+    "METABOLISMO_CRECE_PIB": False,
+    "VELOCIDAD_TASA": 1.0E-4,
+    "TASA_OLVIDO": 1.0E-4,
+    "GESTACION_REAL": False,
+    "GESTACION_REAL_COLA": 0.01,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -3625,6 +3645,28 @@ def registrar_relacion_acumulativo(model, fuente, destino, tipo, sim_id):
 # Y DENSIDAD POBLACIONAL COMO FACTOR DE ESTRÉS
 # ======================================================================
 
+# 20261210 (usuario: velocidad según la edad, con fuente). Velocidad de marcha normal (cómoda) por década, m/s, de
+# Bohannon y Andrews (2011), Physiotherapy 97:182-189, tal como la reproduce la guía iWalk de la Universidad de Toronto
+# (verificado el 10 dic 2026). Hombres: 1.36, 1.43, 1.43, 1.43, 1.34, 1.26, 0.97; mujeres: 1.34, 1.34, 1.39, 1.31, 1.24,
+# 1.13, 0.94 (20-29 ... 80-99). Se usa el promedio de los dos sexos en el punto medio de cada década, dividido entre el
+# máximo (40-49 años, 1.41 m/s). Antes de los 45 años vale 1 (los 20-39 salen 2-4 % abajo del máximo, dentro del ruido
+# entre estudios; no se castiga a los jóvenes). Entre puntos, recta. Después de 89.5 años sigue la pendiente del último
+# tramo hasta 0. Los hadza (Sayre et al. 2020, 2023) también bajan con la edad pero siguen muy activos; no se encontró una
+# tabla de velocidad por edad para ellos, así que no entran en la cifra.
+VELOCIDAD_MARCHA_TABLA = ((45.0, 1.0), (54.5, 1.37 / 1.41), (64.5, 1.29 / 1.41), (74.5, 1.195 / 1.41), (89.5, 0.955 / 1.41))
+
+
+def velocidad_marcha_relativa(edad_anios):
+    t = VELOCIDAD_MARCHA_TABLA
+    if edad_anios <= t[0][0]:
+        return 1.0
+    for (a0, v0), (a1, v1) in zip(t, t[1:]):
+        if edad_anios <= a1:
+            return v0 + (v1 - v0) * (edad_anios - a0) / (a1 - a0)
+    (a0, v0), (a1, v1) = t[-2], t[-1]
+    return max(0.0, v1 + (v1 - v0) / (a1 - a0) * (edad_anios - a1))
+
+
 class TurtleAgent(Agent):
     """An agent with Maslow's hierarchy of needs and resources."""
     def __init__(self, unique_id, model, age, initial_resources=100, is_trader=False, es_fundador=False):
@@ -5195,6 +5237,12 @@ class TurtleAgent(Agent):
         registrar_perfil_muerte_acumulativo(
             self.model, getattr(self.model, 'sim_id_actual', 1), self, causa)
 
+        if getattr(self.model, 'gestacion_real', False):  # 20261210: muerte en la gestación (el hijo no nace) o lactancia
+            if getattr(self, '_gestacion', None) is not None:
+                self._gest_log('muerte_gestante', 0.0, 0.0)
+            elif getattr(self, '_costo_parto_total', None) is not None:
+                self._gest_log('muerte_lactancia', self._costo_parto_total[0], self._costo_parto_total[1])
+
         self.is_alive = False
         # OPT-4: remover del diccionario para que no participe en calculos
         self.model._agentes_dict.pop(self.unique_id, None)
@@ -6204,6 +6252,12 @@ class TurtleAgent(Agent):
         """
         current_tick = self.model.schedule.steps
 
+        # 20261210 GESTACION_REAL: quien está gestando no entra al sorteo; al cumplirse la gestación, pare.
+        if getattr(self.model, 'gestacion_real', False) and getattr(self, '_gestacion', None) is not None:
+            if current_tick >= self._gestacion['parto']:
+                self._parir_gestacion()
+            return
+
         # 20260801 FIX-AD (sorteo de reproducción restringido a edad reproductiva):
         # con el interruptor encendido, quien está fuera del rango 12-55 años no
         # entra al proceso en absoluto — ni acumula presión, ni participa del
@@ -6248,7 +6302,7 @@ class TurtleAgent(Agent):
         _modo_repro = getattr(self.model, 'hazard_disparo_modo', 'directa')
         # 20261202 (noche): gestación. Quien parió hace menos de GESTACION_DIAS no entra al sorteo (no gasta números al
         # azar: con GESTACION_DIAS = 0 todo queda igual que antes).
-        _g = getattr(self.model, 'gestacion_dias', 0) + getattr(self.model, 'infecundidad_posparto_dias', 0)  # 20261203
+        _g = (0 if getattr(self.model, 'gestacion_real', False) else getattr(self.model, 'gestacion_dias', 0)) + getattr(self.model, 'infecundidad_posparto_dias', 0)  # 20261203; 20261210: con GESTACION_REAL la gestación va antes del parto
         if _g > 0 and self.last_reproduction_tick > 0 and current_tick - self.last_reproduction_tick < _g:
             return
         if getattr(self.model, 'reproduccion_sin_sorteo', False):  # 20261208: sin sorteo, deciden la dote y la pareja
@@ -6314,6 +6368,45 @@ class TurtleAgent(Agent):
                 # Si tuvo éxito, resetear presión
                 self.presion_acumulada_reproduccion = 0.0
 
+    def _concebir(self, partner, disponible, dote_e, disp_s, dote_s):
+        """20261210 GESTACION_REAL (propuesta del usuario): el sorteo es la concepción. La madre aún no paga nada. Con
+        COSTO_PARTO_EN_UMBRAL sus umbrales suben en el costo diario que pagaría hoy (lo que tiene sobre su umbral menos la
+        dote, entre gestación + lactancia, igual que la subida de siempre), para que busque y guarde más. El hijo nace a
+        los GESTACION_DIAS (ver _parir_gestacion); la subida se retira al terminar el cobro de la lactancia."""
+        t = self.model.schedule.steps
+        self._gestacion = {'concepcion': t, 'parto': t + int(self.model.gestacion_dias), 'pareja': partner}
+        if getattr(self.model, 'costo_parto_real', False) and getattr(self.model, 'costo_parto_en_umbral', False):
+            _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
+            _ce0, _cs0 = max(0.0, disponible - dote_e), max(0.0, disp_s - dote_s)
+            _xe, _xs = (getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0))
+            self.umbral_energia_personal += _ce0 / _dias - _xe
+            self.umbral_seguridad_personal += _cs0 / _dias - _xs
+            self._extra_umbral_parto = (_ce0 / _dias, _cs0 / _dias)
+        self._gest_log('concepcion', 0.0, 0.0)
+        self._ultima_causa_fallo_reproduccion = "concepcion"
+        return True
+
+    def _parir_gestacion(self):
+        """20261210 GESTACION_REAL: nace el hijo de la gestación en curso (dote y costo se calculan hoy)."""
+        self._pariendo = True
+        try:
+            self._ejecutar_reproduccion()
+        finally:
+            self._pariendo = False
+            self._gestacion = None
+
+    def _gest_log(self, evento, costo_e, costo_s, hijo=''):
+        """20261210 GESTACION_REAL: un renglón por concepción, parto, fin del cobro o muerte de la madre."""
+        m = self.model
+        g = getattr(self, '_gestacion', None)
+        res = getattr(self, '_reserva_parto', None) if evento == 'parto' else None
+        pag = getattr(self, '_costo_pagado', None) if evento in ('fin_cobro', 'muerte_lactancia') else None
+        _buf_fila(m, f"gestaciones_S{m.sim_id_actual:04d}_{m.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Madre,Evento,Concepcion_Tick,Reserva_E,Reserva_S,Costo_E,Costo_S,Pagado_E,Pagado_S,Hijo",
+                  f"{m.sim_id_actual},{m.schedule.steps},{self.unique_id},{evento},{g['concepcion'] if g else ''},"
+                  f"{f'{res[0]:.6g}' if res else ''},{f'{res[1]:.6g}' if res else ''},{costo_e:.6g},{costo_s:.6g},"
+                  f"{f'{pag[0]:.6g}' if pag else ''},{f'{pag[1]:.6g}' if pag else ''},{hijo}")
+
     def _ejecutar_reproduccion(self):
         """
         Ejecuta la reproducción cuando el hazard acumulado alcanza el umbral.
@@ -6326,7 +6419,12 @@ class TurtleAgent(Agent):
           * Esteem: + (nuevas_crias * energiaminima)
         """
         partner = None
-        if self.model.ReproduccionSexual:
+        _parto_gest = getattr(self, '_pariendo', False)  # 20261210 GESTACION_REAL: parto de una gestación ya iniciada
+        if _parto_gest:
+            partner = self._gestacion.get('pareja')
+            if partner is not None and not partner.is_alive:
+                partner = None
+        elif self.model.ReproduccionSexual:
             # 20261128 (petición del usuario: que la reproducción con pareja funcione según las reglas): la pareja está
             # en la MISMA celda, en edad reproductiva (12-55), sin pasar MaxCrias, no es progenitor, hijo ni hermano, y
             # puede pagar su propia dote. Se elige la que la memoria marca como más prometedora (empates al azar).
@@ -6342,18 +6440,27 @@ class TurtleAgent(Agent):
         # 20261124: REGLA_PARTO = "dote" (ver DEFAULT_PARAMS)
         dote_e = dote_s = None
         if self.model.regla_parto == "dote":
-            disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
+            # 20261210 GESTACION_REAL: al parir, lo disponible se mide sobre el umbral ORIGINAL (sin la subida de la gestación)
+            _sub_e, _sub_s = ((getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0)) if _parto_gest else (0.0, 0.0))
+            disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - (self.umbral_energia_personal - _sub_e))
             dote_e = disponible / (nuevas_crias + 1)
             dote_s = max(0.0, self.satisfactores["Security"]) / (nuevas_crias + 1)
             if getattr(self.model, 'costo_parto_real', False):  # 20261208: la Seguridad como la Energía, sujeta a KillSwitch
                 _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
-                              else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                              else self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
                 dote_s = _disp_s / (nuevas_crias + 1)
-            if dote_e < self.model.energiaminima:
+            if _parto_gest:
+                self._reserva_parto = (self.recursos - (self.umbral_energia_personal - _sub_e),
+                                       self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
+            if dote_e < self.model.energiaminima and not _parto_gest:  # 20261210: un parto ya gestado no se cancela
                 self._ultima_causa_fallo_reproduccion = "dote_insuficiente"
                 self._ahorro_parto = True   # 20261127: ahorro para el parto
                 return False
             self._ahorro_parto = False
+        if getattr(self.model, 'gestacion_real', False) and not _parto_gest:
+            return self._concebir(partner, disponible if dote_e is not None else 0.0, dote_e or 0.0,
+                                  (_disp_s if getattr(self.model, 'costo_parto_real', False) and dote_s is not None else 0.0),
+                                  dote_s or 0.0)
         dote_e_p = dote_s_p = None
         if partner is not None and self.model.regla_parto == "dote":
             dote_e_p, dote_s_p = partner._dote_propia()   # 20261128: la pareja da su propia dote
@@ -6456,11 +6563,17 @@ class TurtleAgent(Agent):
             self.recursos -= dote_e
             if getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
                 _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
+                if _parto_gest:  # 20261210: con GESTACION_REAL se cobra solo en la lactancia
+                    _dias = max(1, int(self.model.infecundidad_posparto_dias))
                 _ce = max(0.0, disponible - dote_e)
                 _cs = max(0.0, _disp_s - dote_s)
                 self._costo_parto_diario = (_ce / _dias, _cs / _dias)
                 self._costo_parto_dias = _dias
-                if getattr(self.model, 'costo_parto_en_umbral', False):  # 20261209: la necesidad sube mientras paga
+                if _parto_gest:
+                    self._costo_parto_total = (_ce, _cs, _dias)
+                    self._costo_pagado = [0.0, 0.0]
+                    self._gest_log('parto', _ce, _cs, hijo=new_agent.unique_id)
+                if getattr(self.model, 'costo_parto_en_umbral', False) and not _parto_gest:  # 20261209: la necesidad sube mientras paga
                     _xe, _xs = (getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0))
                     self.umbral_energia_personal += _ce / _dias - _xe
                     self.umbral_seguridad_personal += _cs / _dias - _xs
@@ -6540,6 +6653,13 @@ class TurtleAgent(Agent):
 
         if getattr(self, '_costo_parto_dias', 0) > 0:  # 20261207 COSTO_PARTO_REAL: cobro diario de gestación y lactancia
             _ce, _cs = self._costo_parto_diario
+            _tot = getattr(self, '_costo_parto_total', None)
+            if _tot is not None:  # 20261210 GESTACION_REAL: pago exponencial decreciente, máximo el día del parto
+                _n = _tot[2]
+                _i = _n - self._costo_parto_dias
+                _r = self.model.gestacion_real_cola ** (1.0 / (_n - 1)) if _n > 1 else 1.0
+                _w = (_r ** _i) * (1.0 - _r) / (1.0 - _r ** _n) if _n > 1 and _r < 1.0 else 1.0 / _n
+                _ce, _cs = _tot[0] * _w, _tot[1] * _w
             _xe, _xs = (getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0))  # 20261209: se cobra sobre el umbral original
             if not self.model.KillSwitch:  # 20261209: sin KillSwitch se cobra solo de lo que tenga sobre su umbral
                 _ce = min(_ce, max(0.0, self.recursos - (self.umbral_energia_personal - _xe)))
@@ -6548,7 +6668,13 @@ class TurtleAgent(Agent):
             _seg_antes = self.satisfactores["Security"]
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _cs)
             self._anotar_salida_seg('parto', _seg_antes)
+            if _tot is not None:
+                self._costo_pagado[0] += _ce
+                self._costo_pagado[1] += _seg_antes - self.satisfactores["Security"]
             self._costo_parto_dias -= 1
+            if _tot is not None and self._costo_parto_dias <= 0:
+                self._gest_log('fin_cobro', _tot[0], _tot[1])
+                self._costo_parto_total = None
             if self._costo_parto_dias <= 0 and getattr(self, '_extra_umbral_parto', None):  # 20261209: fin de la subida
                 self.umbral_energia_personal -= self._extra_umbral_parto[0]
                 self.umbral_seguridad_personal -= self._extra_umbral_parto[1]
@@ -6801,8 +6927,10 @@ class TurtleAgent(Agent):
         """
         # 20261125 (petición del usuario): la baja empieza al terminar la infancia y crece con NeedsGrowthFactor, con la misma
         # ley compuesta diaria que hace crecer los umbrales de las necesidades.
-        if self.model.velocidad_modo == "infancia":
-            return max(self.model.velocidad_piso, (1.0 + self.model.NeedsGrowthFactor) ** -max(0, self.age - self.model.velocidad_edad_inicio_dias))
+        if self.model.velocidad_modo == "infancia":  # 20261210: VELOCIDAD_TASA en lugar de NeedsGrowthFactor
+            return max(self.model.velocidad_piso, (1.0 + self.model.velocidad_tasa) ** -max(0, self.age - self.model.velocidad_edad_inicio_dias))
+        if self.model.velocidad_modo == "marcha":  # 20261210: Bohannon y Andrews (2011), relativa al máximo
+            return max(self.model.velocidad_piso, velocidad_marcha_relativa(self.age / 365.0))
         # Parámetros en días
         edad_dias = self.age
         UMBRAL_65_AÑOS_DIAS = 65 * 365
@@ -7272,7 +7400,7 @@ class TurtleAgent(Agent):
     #  - La memoria guarda todo intercambio de los cuatro satisfactores y se desgasta al ritmo NeedsGrowthFactor.
     # ======================================================================
     def _mem_decaer(self, reg, tick):
-        g = self.model.NeedsGrowthFactor
+        g = self.model.tasa_olvido  # 20261210: TASA_OLVIDO en lugar de NeedsGrowthFactor
         dt = tick - reg[2]
         if dt > 0 and g > 0:
             f = (1.0 + g) ** (-dt)
@@ -7654,7 +7782,8 @@ class TurtleAgent(Agent):
         """
         m_ = self.model
         bono_activo = getattr(m_, 'estima_bono_adaptativo', False) or getattr(m_, 'estima_dias_cruce', 0.0) > 0
-        crece_m = getattr(m_, 'metabolismo_crece', False) and getattr(m_, 'NeedsGrowthFactor', 0.0) > 0
+        crece_m = getattr(m_, 'metabolismo_crece', False) and (getattr(m_, 'NeedsGrowthFactor', 0.0) > 0
+                                                                or getattr(m_, 'metabolismo_crece_pib', False))
         if not bono_activo and not crece_m:
             return
         estados = (self.recursos >= self.umbral_energia_personal,
@@ -7675,7 +7804,7 @@ class TurtleAgent(Agent):
         self._estado_umbrales = estados
         self._estado_estima = estima_ahora
         if crece_m and n_cruces > 0:
-            self.metabolismo *= (1.0 + m_.NeedsGrowthFactor) ** n_cruces
+            self.metabolismo *= m_._g_metabolismo() ** n_cruces  # 20261210: NeedsGrowthFactor o el PIB
             self.n_cruces_umbral += n_cruces
         if ganancia > 0:
             self.satisfactores["Esteem"] = (self.satisfactores["Esteem"] + ganancia)
@@ -10584,6 +10713,12 @@ class MaslowModel(Model):
             _emu = None if _emu.strip().lower() in ('', 'none', 'false') else [float(x) for x in _emu.replace('[', '').replace(']', '').split(',')]
         self.edad_maxima_uniforme = list(_emu) if _emu else None
         self.costo_parto_en_umbral = _b(kwargs.get("COSTO_PARTO_EN_UMBRAL", DEFAULT_PARAMS["COSTO_PARTO_EN_UMBRAL"]))  # 20261209
+        # 20261210: NeedsGrowthFactor separado según lo que representa (ver DEFAULT_PARAMS)
+        self.metabolismo_crece_pib = _b(kwargs.get("METABOLISMO_CRECE_PIB", DEFAULT_PARAMS["METABOLISMO_CRECE_PIB"]))
+        self.velocidad_tasa = float(kwargs.get("VELOCIDAD_TASA", DEFAULT_PARAMS["VELOCIDAD_TASA"]))
+        self.tasa_olvido = float(kwargs.get("TASA_OLVIDO", DEFAULT_PARAMS["TASA_OLVIDO"]))
+        self.gestacion_real = _b(kwargs.get("GESTACION_REAL", DEFAULT_PARAMS["GESTACION_REAL"]))
+        self.gestacion_real_cola = float(kwargs.get("GESTACION_REAL_COLA", DEFAULT_PARAMS["GESTACION_REAL_COLA"]))
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
         _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
@@ -10607,7 +10742,7 @@ class MaslowModel(Model):
         self.velocidad_modo = str(kwargs.get("VELOCIDAD_MODO", DEFAULT_PARAMS["VELOCIDAD_MODO"]))
         self.velocidad_edad_inicio_dias = float(kwargs.get("VELOCIDAD_EDAD_INICIO", DEFAULT_PARAMS["VELOCIDAD_EDAD_INICIO"])) * 365
         self.velocidad_piso = float(kwargs.get("VELOCIDAD_PISO", DEFAULT_PARAMS["VELOCIDAD_PISO"]))
-        if self.velocidad_modo not in ("infancia", "vejez"):
+        if self.velocidad_modo not in ("infancia", "vejez", "marcha"):
             raise ValueError(f"VELOCIDAD_MODO desconocido: {self.velocidad_modo}")
         self.ruleta_rusa_activa = bool(kwargs.get("RULETA_RUSA_ACTIVA", DEFAULT_PARAMS["RULETA_RUSA_ACTIVA"]))
         self.regalos_menores_activos = bool(kwargs.get("REGALOS_MENORES_ACTIVOS", DEFAULT_PARAMS["REGALOS_MENORES_ACTIVOS"]))
@@ -11440,6 +11575,13 @@ class MaslowModel(Model):
             return 1.0 + r
         return 1.0 + self.NeedsGrowthFactor + max(0.0, r)
 
+    def _g_metabolismo(self):
+        """20261210: factor por cruce de umbral del metabolismo. METABOLISMO_CRECE_PIB: 1 + r (r = tasa diaria del PIB per
+        cápita a precios constantes, positiva o negativa, 0 antes del día 730). Si no, 1 + NeedsGrowthFactor."""
+        if self.metabolismo_crece_pib:
+            return (1.0 + self.pib_tasa_anual) ** (1.0 / 365.0) if self.pib_tasa_anual > -1.0 else 1.0
+        return 1.0 + self.NeedsGrowthFactor
+
     def _registrar_pib_per_capita(self, tick, x_nr):
         """
         20261208-09 (usuario): "PIB" del modelo, para reporte y para D1. Producto del día = Energía que los agentes
@@ -11485,9 +11627,12 @@ class MaslowModel(Model):
         # 20261209 (usuario: medir el precio en esfuerzo): agentes distintos que extrajeron hoy, por recurso y en total
         _tr, _tn = self._trab_dia["R"], self._trab_dia["N"]
         cols += [str(len(_tr)), str(len(_tn)), str(len(_tr | _tn))]
+        # 20261210 (usuario): productividad laboral = producto del día a precios constantes ÷ días de trabajo
+        _dt = len(_tr | _tn)
+        cols.append(f"{(e + valor_s['constantes']) / _dt:.6g}" if _dt else '')
         self._trab_dia = {"R": set(), "N": set()}
         enc = "Simulacion_ID,Tick,Vivos,Energia_dia,Seguridad_dia,Precio_seguridad_dia,Precio_seguridad_t0," + ",".join(
-            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('constantes', 'corrientes', 'piramide')) + ",Dias_trabajo_energia,Dias_trabajo_seguridad,Dias_trabajo_total"
+            f"Seguridad_en_energia_{k},PIB_pc_dia_{k},PIB_pc_365d_{k},Tasa_anual_365d_{k}" for k in ('constantes', 'corrientes', 'piramide')) + ",Dias_trabajo_energia,Dias_trabajo_seguridad,Dias_trabajo_total,Productividad_laboral_dia"
         _buf_fila(self, f"pib_per_capita_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv", enc,
                   f"{self.sim_id_actual},{tick},{vivos},{e:.6g},{x_nr:.6g},{precio:.6g},{p0:.6g}," + ",".join(cols))
 
@@ -14907,7 +15052,12 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("COSTO_PARTO_REAL", getattr(model, 'costo_parto_real', False), "True: el excedente que no va a la dote se cobra diario como gestacion y lactancia")
     _reg_param("EXIGENCIA_CASCADA_MENORES", getattr(model, 'exigencia_cascada_menores', False), "True: el menor exige Energia y Seguridad a la cascada y el donador da lo que tenga")
     _reg_param("DEPENDENCIA_INFANTIL_ANIOS", (getattr(model, 'dependencia_infantil_dias', None) or 0) / 365 or None, "Edad de destete en anios: antes no usa parches. None: sin restriccion")
-    _reg_param("UMBRAL_CRECE_PIB", getattr(model, 'umbral_crece_pib', False), "D1: el crecimiento del PIB per capita se suma al crecimiento de los umbrales")
+    _reg_param("UMBRAL_CRECE_PIB", getattr(model, 'umbral_crece_pib', False), "UMBRALES+PIB: la tasa del PIB per capita entra al crecimiento de los umbrales")
+    _reg_param("METABOLISMO_CRECE_PIB", getattr(model, 'metabolismo_crece_pib', False), "True: el metabolismo crece x(1+tasa diaria del PIB per capita) por cruce de umbral")
+    _reg_param("VELOCIDAD_TASA", getattr(model, 'velocidad_tasa', 1e-4), "Tasa diaria de baja de velocidad en el modo infancia (antes NeedsGrowthFactor)")
+    _reg_param("TASA_OLVIDO", getattr(model, 'tasa_olvido', 1e-4), "Tasa diaria de desgaste de la memoria de intercambios (antes NeedsGrowthFactor)")
+    _reg_param("GESTACION_REAL", getattr(model, 'gestacion_real', False), "True: sorteo = concepcion, nace tras la gestacion, costo exponencial en la lactancia")
+    _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
     _reg_param("EDAD_MAXIMA_UNIFORME", getattr(model, 'edad_maxima_uniforme', None), "None: apagado; [a, b]: edad maxima uniforme en anios (Sugarscape 60-100)")
