@@ -6800,10 +6800,11 @@ def _md_a_html(txt):
         t = ln.strip()
         if not t:
             continue
-        t2 = _h.escape(t.lstrip('-* ').strip()) if t[:1] in '-*' else _h.escape(t)
+        es_lista = re.match(r'^[-*]\s+', t) is not None
+        t2 = _h.escape(re.sub(r'^[-*]\s+', '', t)) if es_lista else _h.escape(t)
         t2 = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t2)
         t2 = re.sub(r'`(.+?)`', r'<code>\1</code>', t2)
-        if t[:1] in '-*':
+        if es_lista:
             if not lista: out.append('<ul>'); lista = True
             out.append(f'<li>{t2}</li>')
         else:
@@ -6846,8 +6847,8 @@ def pz_bitacora(raiz):
         return ''
     col = {'hecho': '#C0DD97', 'en curso': '#FAC775', 'pendiente': '#F1EFE8', 'respondida': '#E6F1FB', 'descartado': '#F7C1C1'}
     cuerpo = ''.join(
-        f'<tr><td>{_h.escape(a)}</td><td class="ot">{_md_a_html(b)}</td>'
-        f'<td style="background:{col.get(c.lower(), "#F1EFE8")}">{_h.escape(c)}</td><td class="ot">{_md_a_html(d)}</td></tr>'
+        f'<tr><td>{_h.escape(a)}</td><td class="bt">{_md_a_html(b)}</td>'
+        f'<td style="background:{col.get(c.lower(), "#F1EFE8")}">{_h.escape(c)}</td><td class="bt">{_md_a_html(d)}</td></tr>'
         for a, b, c, d in filas)
     return ('<h3>Solicitudes y preguntas del usuario (más reciente arriba)</h3><table><thead><tr><th>Fecha</th>'
             '<th>Solicitud o pregunta</th><th>Estado</th><th>Respuesta o resultado</th></tr></thead>'
@@ -7079,7 +7080,7 @@ def pz_pizarra(raiz, salida_html=None):
 <style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
 td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
 td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
-div.caja{{background:#F7F6F2;border-radius:8px;padding:6px 14px;margin-bottom:10px;max-width:1100px}}h3{{margin-top:24px}}
+td.bt{{text-align:left;max-width:620px}}td.bt p{{margin:2px 0}}div.caja{{background:#F7F6F2;border-radius:8px;padding:6px 14px;margin-bottom:10px;max-width:1100px}}h3{{margin-top:24px}}
 b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
