@@ -7011,10 +7011,8 @@ def pz_pizarra(raiz, salida_html=None):
         ).to_csv(os.path.join(dsal, 'economia_pilotos.csv'), index=False, encoding='utf-8-sig')
         df = df.drop(columns=_eco)
     df.to_csv(os.path.join(dsal, 'pizarra_pilotos.csv'), index=False, encoding='utf-8-sig')
-    # 20261212 (usuario: "Oculta de la pizarra las simulaciones cómodas"): siguen en el CSV, no en el HTML
-    _n_comoda = int((df['vara'] == 'cómoda').sum()) if len(df) else 0
-    if len(df):
-        df = df[df['vara'] != 'cómoda'].reset_index(drop=True)
+    # 20261212 (usuario: "muestra las que ocultaste y añade un filtro para darme la posibilidad de hacerlo yo"): todas las
+    # filas van al HTML; casillas por rama y por vara las muestran u ocultan en el navegador (sin volver a correr nada).
 
     def color(v, ref, esc):
         if v is None or pd.isna(v): return 'var(--bg-neutral)'
@@ -7058,9 +7056,9 @@ def pz_pizarra(raiz, salida_html=None):
         sub = df[df['rama'] == rama] if len(df) else df
         pr = [x for x in pend if x['rama'] == rama]
         if not len(sub) and not pr: continue
-        cuerpo += f'<tr class="grupo"><td colspan="{7 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
+        cuerpo += f'<tr class="grupo" data-rama="{_h.escape(rama)}"><td colspan="{7 + len(PZ_METRICAS)}">Rama {rama}</td></tr>'
         for x in sorted(pr, key=lambda y: y['piloto']):
-            cuerpo += (f'<tr class="pend"><td>{x["piloto"]}</td><td>{_h.escape(x["vara"])}</td><td>{_h.escape(x["forma"])}</td>'
+            cuerpo += (f'<tr class="pend fil" data-rama="{_h.escape(rama)}" data-vara="{_h.escape(x["vara"])}"><td>{x["piloto"]}</td><td>{_h.escape(x["vara"])}</td><td>{_h.escape(x["forma"])}</td>'
                        f'<td class="ot">{_h.escape(x["otros"])}</td>{vacias}<td>en curso</td>' + '<td></td>' * 2 + '</tr>')
         for i, f in sub.iterrows():
             celdas = ''
@@ -7070,7 +7068,7 @@ def pz_pizarra(raiz, salida_html=None):
                 celdas += f'<td style="background:{color(v, ref, esc)}">{txt}</td>'
             dv = f['distancia']; dtxt = 'extinto' if pd.isna(dv) else f'{dv:.2f}'
             if mejores.get('distancia') == i: dtxt = f'<b class="mej">{dtxt}</b>'
-            cuerpo += (f'<tr><td>{f["piloto"]}</td><td>{_h.escape(f["vara"])}</td><td>{_h.escape(f["forma"])}</td>'
+            cuerpo += (f'<tr class="fil" data-rama="{_h.escape(rama)}" data-vara="{_h.escape(f["vara"])}"><td>{f["piloto"]}</td><td>{_h.escape(f["vara"])}</td><td>{_h.escape(f["forma"])}</td>'
                        f'<td class="ot">{_h.escape(f["otros"])}</td>{celdas}'
                        f'<td style="background:{color(dv, 0, 1) if pd.notna(dv) else "#F7C1C1"}">{dtxt}</td>'
                        f'<td>{"" if pd.isna(f["pobl_final"]) else int(round(f["pobl_final"]))}</td><td>{f["extintas"]}</td>'
@@ -7080,17 +7078,35 @@ def pz_pizarra(raiz, salida_html=None):
         for nom, desc in diseno:
             cuerpo += (f'<tr class="pend"><td>—</td><td colspan="3" class="ot"><b>{_h.escape(nom)}</b>: {_h.escape(desc)}</td>'
                        f'{vacias}<td>diseño</td>' + '<td></td>' * 2 + '</tr>')
-    doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pizarra de pilotos</title>
+    _ramas_f = [r for r in ['bianclada', 'monoanclada', 'desanclada', 'sin motor de muerte']
+                if (len(df) and (df['rama'] == r).any()) or any(x['rama'] == r for x in pend)]
+    _varas_f = sorted(set(df['vara'].dropna().astype(str)) | {x['vara'] for x in pend}) if len(df) else sorted({x['vara'] for x in pend})
+    def _cas(tipo, v):
+        return f'<label class="cas"><input type="checkbox" checked data-{tipo}="{_h.escape(v)}"> {_h.escape(v)}</label>'
+    _filtro = ('<div class="caja filtro"><b>Mostrar ramas:</b> ' + ''.join(_cas('rama', r) for r in _ramas_f)
+               + '<br><b>Mostrar varas:</b> ' + ''.join(_cas('vara', v) for v in _varas_f)
+               + ' <span id="cuenta"></span></div>'
+               + '''<script>document.addEventListener('DOMContentLoaded',function(){
+function aplica(){var r={},v={},n=0;
+document.querySelectorAll('.filtro input[data-rama]').forEach(function(c){r[c.dataset.rama]=c.checked;});
+document.querySelectorAll('.filtro input[data-vara]').forEach(function(c){v[c.dataset.vara]=c.checked;});
+var vis={};document.querySelectorAll('tr.fil').forEach(function(t){var s=r[t.dataset.rama]!==false&&v[t.dataset.vara]!==false;
+t.style.display=s?'':'none';if(s){vis[t.dataset.rama]=1;n++;}});
+document.querySelectorAll('tr.grupo[data-rama]').forEach(function(t){t.style.display=vis[t.dataset.rama]?'':'none';});
+var c=document.getElementById('cuenta');if(c)c.textContent='('+n+' pilotos visibles)';}
+document.querySelectorAll('.filtro input').forEach(function(c){c.addEventListener('change',aplica);});aplica();});</script>''')
+    doc = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pizarra de pilotos</title>
 <style>body{{font-family:system-ui,sans-serif;font-size:13px;margin:16px;color:#2C2C2A}}table{{border-collapse:separate;border-spacing:3px}}
 td,th{{padding:4px 7px;border-radius:6px;vertical-align:top;text-align:center}}th{{font-weight:500;background:#F1EFE8}}
 td.ot{{text-align:left;max-width:260px;color:#5F5E5A}}tr.ref td{{background:#E6F1FB}}tr.grupo td{{font-weight:500;text-align:left;padding-top:14px}}
 td.bt{{text-align:left;max-width:620px}}td.bt p{{margin:2px 0}}div.caja{{background:#F7F6F2;border-radius:8px;padding:6px 14px;margin-bottom:10px;max-width:1100px}}h3{{margin-top:24px}}
-b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
+b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}label.cas{{display:inline-block;margin:4px 10px 4px 0;font-size:15px}}label.cas input{{width:20px;height:20px;vertical-align:middle}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
 PIB, precios, inflación y productividad laboral están en <code>resultados_simulacion/_pizarra/economia_pilotos.csv</code>.
-Ocultos {_n_comoda} pilotos de vara cómoda (siguen en <code>resultados_simulacion/_pizarra/pizarra_pilotos.csv</code>).</p>
+</p>
 {pz_cabecera(raiz)}
+{_filtro}
 <table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
 {ref_row}</thead><tbody>{cuerpo}</tbody></table>{pz_bitacora(raiz)}</body></html>'''
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
