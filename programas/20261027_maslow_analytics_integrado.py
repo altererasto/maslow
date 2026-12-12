@@ -6855,6 +6855,75 @@ def pz_bitacora(raiz):
             f'<tbody>{cuerpo}</tbody></table>')
 
 
+def pz_hoja(raiz, df, salida_xlsx=None):
+    """20261212 (usuario: "Mejor una hoja de cálculo", desde el móvil): la pizarra como .xlsx para subirla a Claude Sheets
+    o Google Sheets, donde cada tabla se filtra por rama, vara o cualquier columna. Hojas: Pilotos (referencia arriba,
+    tabla declarada debajo), Bitácora y Líneas base. Mismos valores que la pizarra HTML."""
+    import re
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+    def plano(s):
+        s = re.sub(r'\*\*(.+?)\*\*', r'\1', str(s)); return re.sub(r'`(.+?)`', r'\1', s)
+    wb = Workbook(); ws = wb.active; ws.title = 'Pilotos'
+    mets = [nom for _, nom, _, _, _ in PZ_METRICAS]
+    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)'] + mets + ['Vara', 'Forma', 'Otras opciones',
+                                                                      'Población final (inicio 100)', 'Semillas extintas']
+    ws.append(['Referencia', '', 0] + [ref for _, _, ref, _, _ in PZ_METRICAS])
+    ws.append(['Fuente', '', ''] + [src for _, _, _, _, src in PZ_METRICAS])
+    ws.append([])
+    ws.append(cols)
+    gris = PatternFill('solid', fgColor='F3F3F3'); azul = PatternFill('solid', fgColor='E6F1FB')
+    for c in ws[1] + ws[2]: c.fill = azul
+    for c in ws[4]: c.fill = gris; c.font = Font(bold=True); c.alignment = Alignment(wrap_text=True, vertical='top')
+    d = df.sort_values('distancia', na_position='last') if len(df) else df
+    for _, f in d.iterrows():
+        ws.append([int(f['piloto']), f['rama'], None if pd.isna(f['distancia']) else round(float(f['distancia']), 3)]
+                  + [None if pd.isna(f[m]) else round(float(f[m]), 3) for m in mets]
+                  + [f['vara'], f['forma'], f['otros'],
+                     None if pd.isna(f['pobl_final']) else int(round(f['pobl_final'])), f['extintas']])
+    n = ws.max_row
+    if n > 4:
+        t = Table(displayName='Pilotos', ref=f'A4:{chr(64 + len(cols))}{n}')
+        t.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=False); ws.add_table(t)
+    for r in ws.iter_rows(min_row=5, min_col=3, max_col=3 + len(mets)):
+        for c in r: c.number_format = '0.00'
+    ws.freeze_panes = 'C5'
+    for col, w in zip('ABCDEFGHIJKLM', [8, 18, 12, 12, 12, 12, 12, 12, 10, 9, 40, 12, 10]): ws.column_dimensions[col].width = w
+    # Bitácora
+    wb2 = wb.create_sheet('Bitácora'); wb2.append(['Fecha', 'Solicitud o pregunta', 'Estado', 'Respuesta o resultado'])
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'bitacora_solicitudes.md')
+    if os.path.exists(fmd):
+        for ln in open(fmd, encoding='utf-8'):
+            if ln.startswith('|') and not ln.startswith('|---') and not ln.lower().startswith('| fecha'):
+                c = [x.strip() for x in ln.strip().strip('|').split('|')]
+                if len(c) >= 4: wb2.append([plano(x) for x in c[:4]])
+    for c in wb2[1]: c.fill = gris; c.font = Font(bold=True)
+    if wb2.max_row > 1:
+        t = Table(displayName='Bitacora', ref=f'A1:D{wb2.max_row}')
+        t.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=False); wb2.add_table(t)
+    for col, w in zip('ABCD', [8, 40, 12, 90]): wb2.column_dimensions[col].width = w
+    for r in wb2.iter_rows(min_row=2):
+        for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+    # Líneas base
+    wb3 = wb.create_sheet('Líneas base')
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    if os.path.exists(fmd):
+        en = False
+        for ln in open(fmd, encoding='utf-8'):
+            if ln.startswith('## '):
+                en = ln.strip().lower().startswith('## líneas base vigentes')
+                if en: wb3.append([ln.strip('# \n')]); wb3['A1'].font = Font(bold=True)
+                continue
+            if en and ln.strip(): wb3.append([plano(re.sub(r'^[-*]\s+', '', ln.strip()))])
+    wb3.column_dimensions['A'].width = 110
+    for r in wb3.iter_rows():
+        for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+    salida_xlsx = salida_xlsx or os.path.join(raiz, '_pizarra', 'pizarra_pilotos.xlsx')
+    wb.save(salida_xlsx)
+    return salida_xlsx
+
+
 def pz_madres(carpetas, salida):
     """20261210 (usuario: medir las muertes maternas por número de parto y por días desde el parto anterior).
     Para cada parto (nacimientos_*.csv, tick > 0): ¿murió quien parió dentro de los 967 días siguientes? (gestación +
@@ -7112,6 +7181,7 @@ PIB, precios, inflación y productividad laboral están en <code>resultados_simu
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
     open(salida_html, 'w', encoding='utf-8').write(doc)
     print(f'Pizarra: {len(df)} pilotos -> {salida_html}')
+    print(f'Hoja de cálculo -> {pz_hoja(raiz, df)}')  # 20261212
     return df
 
 
