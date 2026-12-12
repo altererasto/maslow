@@ -7011,6 +7011,10 @@ def pz_pizarra(raiz, salida_html=None):
         ).to_csv(os.path.join(dsal, 'economia_pilotos.csv'), index=False, encoding='utf-8-sig')
         df = df.drop(columns=_eco)
     df.to_csv(os.path.join(dsal, 'pizarra_pilotos.csv'), index=False, encoding='utf-8-sig')
+    # 20261212 (usuario: "Oculta de la pizarra las simulaciones cómodas"): siguen en el CSV, no en el HTML
+    _n_comoda = int((df['vara'] == 'cómoda').sum()) if len(df) else 0
+    if len(df):
+        df = df[df['vara'] != 'cómoda'].reset_index(drop=True)
 
     def color(v, ref, esc):
         if v is None or pd.isna(v): return 'var(--bg-neutral)'
@@ -7084,7 +7088,8 @@ td.bt{{text-align:left;max-width:620px}}td.bt p{{margin:2px 0}}div.caja{{backgro
 b.mej{{font-size:16px}}small{{color:#5F5E5A}}thead{{position:sticky;top:0;z-index:2;background:#fff}}tr.pend td{{background:#F7F6F2;color:#5F5E5A}}td.vac{{border:1px dashed #D3D1C7}}</style></head><body>
 <p>Cada fila es un piloto (4 semillas, 30 años). Color: verde = cerca de la referencia, ámbar = regular, rojo = lejos.
 <b>Distancia</b> = promedio de lo que se aleja cada métrica, en unidades de su referencia (0 = perfecto). Negritas grandes = mejor de la columna.
-PIB, precios, inflación y productividad laboral están en <code>resultados_simulacion/_pizarra/economia_pilotos.csv</code>.</p>
+PIB, precios, inflación y productividad laboral están en <code>resultados_simulacion/_pizarra/economia_pilotos.csv</code>.
+Ocultos {_n_comoda} pilotos de vara cómoda (siguen en <code>resultados_simulacion/_pizarra/pizarra_pilotos.csv</code>).</p>
 {pz_cabecera(raiz)}
 <table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
 {ref_row}</thead><tbody>{cuerpo}</tbody></table>{pz_bitacora(raiz)}</body></html>'''
