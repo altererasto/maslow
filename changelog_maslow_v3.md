@@ -3443,3 +3443,10 @@ Medido en `_validacion_ronda29` (4 semillas, 30 años, ninguna extinta) y `_madr
 ### 20261211 (3) Resultados de la ronda 30 (sin cambios de código)
 
 Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años, ninguna extinta). Con la dote apartada desaparece el artefacto de la ronda 29: dote mediana de 13.7 a 14.0, 0 dotes en cero y 0 bebés muertos en sus 2 primeros días. Distancias: 157 0.785, 169 0.818, 170 0.716. Muerte antes del año 0.7 % y 2.6 %. Muertes en gestación 2.1 % y 1.6 % de las concepciones. Costo medio 31 a 32 de energía, pagado 58 a 63 %. Nacimientos 458 y 473 contra 498, con la misma fecundidad por mujer y el mismo crecimiento, así que no se recalibró.
+
+### 20261212 MEMORIA_SIN_MUERTOS (decisión del usuario: "los muertos deben quitarse de la lista")
+
+- Hallazgo (leído en el código): la memoria de intercambios no tiene tope y nunca borra renglones, ni siquiera de los muertos. El olvido solo encoge los valores, (1 + TASA_OLVIDO)^(−días sin verse). Los muertos pesaban en tres lugares: (1) entre los 5 candidatos a amigo (se descartan por no estar vivos, pero ocupan lugar y pueden dejar a alguien sin amistad nueva); (2) en la muestra del percentil 90 que fija el umbral de amistad; (3) en la del percentil 10 que fija el umbral de olvido.
+- Simulador: interruptor nuevo `MEMORIA_SIN_MUERTOS` (False por omisión). En `_morir`, si está encendido, el renglón del muerto se borra de la memoria de cada vivo y se invalida su caché del vínculo. Respaldo del código previo en el scratchpad de la sesión (sim_antes_memoria_sin_muertos.py).
+- El usuario pidió no agregar un contador del tamaño de la memoria.
+- Prueba de identidad (170, semilla 1011201, 3000 días): código viejo contra nuevo con el interruptor apagado, 37 archivos iguales byte a byte salvo parametros_simulacion. Encendido corre sin error; con 1 semilla las diferencias (635 contra 652 amistades formadas, 7.96 contra 7.40 amigos por persona al final) no son concluyentes.

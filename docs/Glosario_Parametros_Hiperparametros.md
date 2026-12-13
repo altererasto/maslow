@@ -46,6 +46,7 @@
 | `GESTACION_REAL` | False | Sorteo = concepción. 273 días de gestación sin pagar (sube el umbral de la madre); si muere, el hijo no nace. Al parir, dote y costo se calculan sobre el umbral original y el costo se cobra en los 694 días de lactancia, decreciendo de forma exponencial |
 | `GESTACION_REAL_COLA` | 0.01 | Pago del último día de lactancia ÷ pago del día del parto. **Constante arbitraria, sin fuente** |
 | `GESTACION_DOTE_APARTADA` | False | Con GESTACION_REAL: la dote del hijo y el costo del parto se fijan al concebir. La dote sale de la madre ese día y se entrega al nacer; si la madre muere gestando, se pierde. Regla de diseño (11 dic 2026), no calibración: sin ella la dote se medía al parir y 1 de cada 4 bebés nacía con 0 |
+| `MEMORIA_SIN_MUERTOS` | False | True: cuando alguien muere, su renglón se borra de la memoria de intercambios de todos los vivos. Sin él, los muertos se quedan para siempre: ocupan lugares entre los 5 candidatos a amigo y entran a los percentiles de amistad y olvido. Regla de diseño (12 dic 2026, decisión del usuario), no calibración |
 | `TRANSMUTATION_SWITCH` | True | Permite o no que un habitante compre seguridad a otro con energía (se abre cuando el nivel promedio de los parches no renovables llega a 1) |
 | `MuerteNormal` / `MuerteProb` | False / True | Mecanismo de muerte: curva Kaplan-Meier fija vs. probabilidad dinámica |
 | `ReproduccionSexual` | False | Reproducción sexual (inactivo por defecto — ver §5) |

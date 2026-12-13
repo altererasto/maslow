@@ -1693,6 +1693,10 @@ DEFAULT_PARAMS = {
     # sale de la madre ese día y queda apartada (el feto se nutre en la gestación); se entrega al nacer. Si la madre muere
     # gestando, se pierde con ella. Sin esto la dote se calculaba al parir y 1 de cada 4 bebés nacía con 0 (ronda 29).
     "GESTACION_DOTE_APARTADA": False,
+    # 20261212 (usuario): MEMORIA_SIN_MUERTOS. True: al morir alguien, su renglon se borra de la memoria de
+    # intercambios de todos los vivos (reciprocidad y amistad por valor). Antes los muertos se quedaban para siempre,
+    # ocupaban lugares entre los 5 candidatos a amigo y entraban a la muestra de los percentiles de amistad y olvido.
+    "MEMORIA_SIN_MUERTOS": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -5256,6 +5260,12 @@ class TurtleAgent(Agent):
         if self.pos is not None:
             self.model.grid.remove_agent(self)
         self.model.marcar_cache_como_dirty()
+        if getattr(self.model, 'memoria_sin_muertos', False):  # 20261212: los muertos salen de la memoria de los vivos
+            _uid = self.unique_id
+            for _a in list(self.model._agentes_dict.values()):
+                _m = getattr(_a, 'memoria', None)
+                if _m and _m.pop(_uid, None) is not None:
+                    _a._ver_valor = getattr(_a, '_ver_valor', 0) + 1  # invalida la cache del vinculo
 
         # 🆕 CORRECCIÓN: Registrar edad AL INICIO del tick (antes del incremento)
         # _run_contadores() ya incrementó la edad en +1, debemos restarlo
@@ -10738,6 +10748,7 @@ class MaslowModel(Model):
         self.gestacion_real = _b(kwargs.get("GESTACION_REAL", DEFAULT_PARAMS["GESTACION_REAL"]))
         self.gestacion_real_cola = float(kwargs.get("GESTACION_REAL_COLA", DEFAULT_PARAMS["GESTACION_REAL_COLA"]))
         self.gestacion_dote_apartada = _b(kwargs.get("GESTACION_DOTE_APARTADA", DEFAULT_PARAMS["GESTACION_DOTE_APARTADA"]))
+        self.memoria_sin_muertos = _b(kwargs.get("MEMORIA_SIN_MUERTOS", DEFAULT_PARAMS["MEMORIA_SIN_MUERTOS"]))  # 20261212
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
         _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
@@ -15077,6 +15088,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("TASA_OLVIDO", getattr(model, 'tasa_olvido', 1e-4), "Tasa diaria de desgaste de la memoria de intercambios (antes NeedsGrowthFactor)")
     _reg_param("GESTACION_REAL", getattr(model, 'gestacion_real', False), "True: sorteo = concepcion, nace tras la gestacion, costo exponencial en la lactancia")
     _reg_param("GESTACION_DOTE_APARTADA", getattr(model, 'gestacion_dote_apartada', False), "True: dote y costo se fijan al concebir; la dote se aparta de la madre y se entrega al nacer")
+    _reg_param("MEMORIA_SIN_MUERTOS", getattr(model, 'memoria_sin_muertos', False), "True: el renglon de un muerto se borra de la memoria de todos los vivos")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
