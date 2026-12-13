@@ -3450,3 +3450,10 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 - Simulador: interruptor nuevo `MEMORIA_SIN_MUERTOS` (False por omisión). En `_morir`, si está encendido, el renglón del muerto se borra de la memoria de cada vivo y se invalida su caché del vínculo. Respaldo del código previo en el scratchpad de la sesión (sim_antes_memoria_sin_muertos.py).
 - El usuario pidió no agregar un contador del tamaño de la memoria.
 - Prueba de identidad (170, semilla 1011201, 3000 días): código viejo contra nuevo con el interruptor apagado, 37 archivos iguales byte a byte salvo parametros_simulacion. Encendido corre sin error; con 1 semilla las diferencias (635 contra 652 amistades formadas, 7.96 contra 7.40 amigos por persona al final) no son concluyentes.
+
+### 20261213 Ronda 31: olvido 0 contra 0.00041 en bianclada y sin motor (sin cambios al simulador)
+
+- Pilotos (`ronda31.json`, 4 semillas, 10950 días, todos con MEMORIA_SIN_MUERTOS): 171/172 = 170 + umbral propio + cuidado de los padres, olvido 0 / 0.00041; 173/174 = 159 + gestación real + dote apartada + metabolismo+PIB + velocidad por edad, olvido 0 / 0.00041.
+- Distancias: 171 1.178, 172 1.212 (157 0.785, 170 0.716); 173 1.440, 174 1.393 (159 1.234). Fecundidad 9.1 y 8.9 en la bianclada (umbral propio y cuidado suben la protección del sorteo; REPRO_C −6 queda descalibrado), 12.3 y 11.7 en sin motor.
+- Hallazgo: parpadeo de amistades. 97-98 % de los registros examigo_olvido duran 7 días o menos y el par se vuelve a formar; en el 100 % de los parpadeos revisados (171, semilla 1011201) los deshace el mismo agente que formó la amistad. Pérdidas con más de 30 días de duración: 157 10.2, 164 8.0, 171 17.5, 172 28.2, 173 61.8, 174 100.0 (promedio por semilla). Causa probable (deducida del código, no verificada con instrumento): al hacerse amigos se abre la Estima con signo al azar y el tamaño del intercambio sube con el factor de vínculo; un intercambio malo deja el valor neto bajo el percentil 10 y la depuración semanal deshace la amistad.
+- Analytics: la columna "Otras opciones" de la pizarra ahora nombra dote apartada, muertos fuera de la memoria y "sin olvido".

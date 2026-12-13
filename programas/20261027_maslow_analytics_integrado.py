@@ -6700,13 +6700,15 @@ def pz_describir(ex):
     if ex.get('COSTO_PARTO_REAL') in (True, 'True'): otros.append('costo del parto')
     if ex.get('COSTO_PARTO_EN_UMBRAL') in (True, 'True'): otros.append('costo en el umbral de la madre')  # 20261210
     if ex.get('GESTACION_REAL') in (True, 'True'): otros.append('gestación real')
+    if ex.get('GESTACION_DOTE_APARTADA') in (True, 'True'): otros.append('dote apartada')  # 20261212
+    if ex.get('MEMORIA_SIN_MUERTOS') in (True, 'True'): otros.append('muertos fuera de la memoria')  # 20261212
     _ucp = ex.get('UMBRAL_CRECE_PIB')  # 20261210: D1 se llama UMBRALES+PIB (petición del usuario)
     if _ucp == 'sustituye': otros.append('UMBRALES+PIB (sin constante)')
     elif _ucp in (True, 'True', 'complemento'): otros.append('UMBRALES+PIB (más la constante)')
     if ex.get('METABOLISMO_CRECE_PIB') in (True, 'True'): otros.append('metabolismo+PIB')
     if str(ex.get('VELOCIDAD_MODO')) == 'marcha': otros.append('velocidad por edad (marcha)')
     if ex.get('TASA_OLVIDO') not in (None, 'None', '') and abs(float(ex['TASA_OLVIDO']) - 1e-4) > 1e-12:
-        otros.append('olvido %g/día' % float(ex['TASA_OLVIDO']))
+        otros.append('sin olvido' if float(ex['TASA_OLVIDO']) == 0 else 'olvido %g/día' % float(ex['TASA_OLVIDO']))
     if ex.get('EXIGENCIA_CASCADA_MENORES') in (True, 'True'): otros.append('exigencia en cascada')
     if ex.get('DEPENDENCIA_INFANTIL_ANIOS') not in (None, 'None', ''): otros.append('destete %s' % ex['DEPENDENCIA_INFANTIL_ANIOS'])
     if 'REPRO_C' in ex and not _sin_sorteo and (rama == 'bianclada' or (rama == 'sin motor de muerte' and str(ex.get('MUERTE_PUNTO_CERO')) == 'calibrada')):
