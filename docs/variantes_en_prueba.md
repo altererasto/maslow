@@ -10,6 +10,7 @@ Decisión del usuario (10 dic): las tres ramas vigentes llevan por diseño el mi
 - **Sin motor de muerte: piloto 159** (sin sorteo, distancia 1.23).
 - **Monoanclada: piloto 161** (k para 0.5 %/año, distancia 1.06). Propuesta: pasar al **166** (k para 1 %/año, distancia 0.89, 2.9 hijos por mujer).
 - **Ronda 29 sobre el 157 (medida):** metabolismo+PIB (162) 0.80, velocidad por edad (163) 0.79 y olvido calibrado (164) 0.81 no se distinguen del 157 con 4 semillas. Propuesta: meter 163 y 164 por tener fuente. Gestación real (165) da 0.55, pero por un artefacto: los bebés nacen con dote casi cero y mueren en 2 días. Ya se apartó la dote al concebir (ronda 30): 169 = 0.82 y 170 (los cuatro + dote apartada) = 0.72. Propuesta: confirmar el 170 contra el 157 con 8 semillas más.
+- **14 dic: paquete de amistad y memoria en las cinco líneas base** (daño completo, valor en energía, la muerte cierra la amistad, valor negativo deja de ser amigo, registro semanal del cupo, sin olvido por desgaste, muertos fuera de la memoria). Extras en `programas/utilidades_ofat/lineas_base.json`. Ronda 32 en curso: 175 (157), 176 (159), 177 (161), 178 (166), 179 (170), y corridas de 20,000 días 180 (170) y 181 (159).
 - Cerradas: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142), UMBRALES+PIB como complemento de la constante (150-153).
 
 ## En prueba

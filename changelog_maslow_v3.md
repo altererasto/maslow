@@ -3457,3 +3457,37 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 - Distancias: 171 1.178, 172 1.212 (157 0.785, 170 0.716); 173 1.440, 174 1.393 (159 1.234). Fecundidad 9.1 y 8.9 en la bianclada (umbral propio y cuidado suben la protección del sorteo; REPRO_C −6 queda descalibrado), 12.3 y 11.7 en sin motor.
 - Hallazgo: parpadeo de amistades. 97-98 % de los registros examigo_olvido duran 7 días o menos y el par se vuelve a formar; en el 100 % de los parpadeos revisados (171, semilla 1011201) los deshace el mismo agente que formó la amistad. Pérdidas con más de 30 días de duración: 157 10.2, 164 8.0, 171 17.5, 172 28.2, 173 61.8, 174 100.0 (promedio por semilla). Causa probable (deducida del código, no verificada con instrumento): al hacerse amigos se abre la Estima con signo al azar y el tamaño del intercambio sube con el factor de vínculo; un intercambio malo deja el valor neto bajo el percentil 10 y la depuración semanal deshace la amistad.
 - Analytics: la columna "Otras opciones" de la pizarra ahora nombra dote apartada, muertos fuera de la memoria y "sin olvido".
+
+### 20261214 Ajustes a la amistad y la memoria (decisión del usuario, puntos 1 a 8)
+
+**Pedido del usuario (resumen):** que los ajustes queden en todas las líneas base vivas (157, 159, 161, 166, 170 y sus derivadas) y en los pilotos que salgan de ellas, cada uno con su interruptor apagado por omisión y su prueba de identidad, y encendidos después en los extra de las líneas base.
+
+**Criterio de diseño (punto 3), justificación:** dejar de verse no cuenta, cuenta el valor intercambiado. Por eso se quita el desgaste de la memoria (punto 2) y el olvido deja de ser un parámetro de entrada. Pasa a ser un resultado que se mide: amistades desplazadas por otras con más valor al llenarse el cupo, o que quedaron abajo del corte del 10 % porque el valor de los demás creció, o cuyo valor neto se volvió negativo. Ese resultado se compara con Roberts y Dunbar (2015).
+
+**Reciprocidad (punto 4), sin cambio de código:** la probabilidad (buenas + 1) / (total + 2) conserva la historia completa del par. Con TASA_OLVIDO = 0 ya no hay nada que la encoja.
+
+**Interruptores nuevos (simulador, todos False por omisión):**
+1. `VALOR_DANO_COMPLETO` (punto 1): en el valor neto se anota el monto completo de un intercambio negativo de Social o Estima. El satisfactor de quien recibe sigue con piso 0. Ejemplo: con 2 de Social y un intercambio de −5, el Social queda en 0 y la memoria anota −5. Los conteos de reciprocidad no cambian.
+2. `VALOR_EN_ENERGIA` (punto 5): Social × 0.06·κ y Estima × 0.04·κ antes de sumarse al valor neto. Es la conversión que el usuario definió el 27 nov 2026 para la ruta y que usa el PIB (multiplicar por el peso de la pirámide). El usuario confirmó multiplicar el 14 dic (dividir contradecía la ruta y el PIB). Con κ = 10 un intercambio de Estima pesa 0.44 de uno de Social (antes 0.67).
+3. `AMISTAD_CIERRE_POR_MUERTE` (punto 6): la muerte cierra las amistades del muerto ese día (`examigo_muerte`) y lo quita de la lista de amigos de los vivos. Además registra el inicio de la amistad progenitor-hijo como `amigo_primero` en relaciones_*.csv, que antes no tenía fila de inicio. Hallazgo que lo justifica (medido en la ronda 31 con el Analytics nuevo): sin él, los amigos muertos se quedaban en la lista y aparecían como amistades de más de 5 años "que siguen al final", con lo que los años-amistad salían inflados.
+4. `AMISTAD_SALE_VALOR_NEGATIVO` (punto 7): en la revisión semanal, un amigo con valor neto menor que 0 deja de serlo (`examigo_valor_negativo`). Se revisa antes del corte del 10 %, para que la causa quede bien puesta. Choque con el primer amigo: se revisó. La gracia de 365 días es global (el primer año de la corrida) y solo protege a las amistades iniciales del día 0, tanto en el corte del 10 % como en esta regla. La amistad progenitor-hijo de los nacidos después no tiene gracia, igual que antes con el corte del 10 %. Decisión tomada: la regla respeta exactamente la misma protección que el corte del 10 %.
+5. `REGISTRO_CUPO_SEMANAL` (punto 8): `cupo_semanal_S*.csv`, una fila por semana con el cupo de cada decil, amigos vivos por persona, cuántos llegaron a su cupo, pérdidas por cupo en la semana (al formar y en la revisión) y personas con valor positivo en la memoria. Solo registro.
+
+**Punto 2:** `TASA_OLVIDO` = 0 en los extra de las líneas base. La regla del 90 % / 10 % y el cupo no cambian.
+
+**Punto 6, registro:** se reutiliza relaciones_*.csv (inicio = `amigo` o `amigo_primero`, fin = `examigo_*`), sin archivo duplicado. El Analytics arma la tabla de duraciones.
+
+**Líneas base:** nuevo archivo `programas/utilidades_ofat/lineas_base.json` con el extra original de 157, 159, 161, 166 y 170 y el extra con el paquete (los cinco interruptores, TASA_OLVIDO 0 y MEMORIA_SIN_MUERTOS del 12 dic). Los pilotos nuevos parten de ahí.
+
+**Analytics:** etiquetas de la pizarra (`ajustes de amistad (los cinco)` o cada uno por nombre) y modo nuevo `--amistades NOMBRE=CARPETA ...`. Escribe:
+- duraciones de cada amistad;
+- distribución por tramo (0-7 días = parpadeo, el análogo a un encuentro de una noche según el usuario; 8-30 días; 1-12 meses; 1-5 años; más de 5) y por causa;
+- olvido emergente (tasa anual de pérdida sin muertes, con y sin parpadeos, y vida media);
+- cupo de los primeros 5 años contra los últimos 5;
+- gráficas de supervivencia (Kaplan-Meier), de duración por causa y de evolución del cupo.
+
+**Tesis:** párrafo (e) del paso 10 (valor intercambiado, reciprocidad y olvido emergente) y referencia RobertsDunbar2015 en referencias.bib. Los incisos (a) a (d) todavía describen la medida vieja por contactos (reescritura pendiente de la sección de amistad).
+
+**Prueba de identidad (aprobada):** código viejo contra nuevo con los cinco interruptores apagados (172, semilla 1011201, 3000 días): 37 archivos iguales salvo parametros_simulacion.
+
+**Prueba corta encendida (170 con el paquete, 600 días, 1 semilla):** corre sin error. 113 salidas por valor negativo, 25 por muerte, 0 por corte del 10 %. Ya a los 1.6 años el cupo de los deciles va de 15 a 26 y la gente tiene 3.4 amigos: nadie llega a su cupo. Es lo que el punto 8 pide vigilar.

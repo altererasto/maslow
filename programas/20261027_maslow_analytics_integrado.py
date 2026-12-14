@@ -6702,6 +6702,14 @@ def pz_describir(ex):
     if ex.get('GESTACION_REAL') in (True, 'True'): otros.append('gestación real')
     if ex.get('GESTACION_DOTE_APARTADA') in (True, 'True'): otros.append('dote apartada')  # 20261212
     if ex.get('MEMORIA_SIN_MUERTOS') in (True, 'True'): otros.append('muertos fuera de la memoria')  # 20261212
+    # 20261214: ajustes a la amistad y la memoria (puntos 1, 5, 6, 7 y 8 del usuario)
+    _am = [lbl for k, lbl in (('VALOR_DANO_COMPLETO', 'daño completo en el valor'),
+                              ('VALOR_EN_ENERGIA', 'valor en energía'),
+                              ('AMISTAD_CIERRE_POR_MUERTE', 'la muerte cierra la amistad'),
+                              ('AMISTAD_SALE_VALOR_NEGATIVO', 'valor negativo deja de ser amigo'),
+                              ('REGISTRO_CUPO_SEMANAL', 'registro semanal del cupo')) if ex.get(k) in (True, 'True')]
+    if len(_am) == 5: otros.append('ajustes de amistad (los cinco)')
+    else: otros.extend(_am)
     _ucp = ex.get('UMBRAL_CRECE_PIB')  # 20261210: D1 se llama UMBRALES+PIB (petición del usuario)
     if _ucp == 'sustituye': otros.append('UMBRALES+PIB (sin constante)')
     elif _ucp in (True, 'True', 'complemento'): otros.append('UMBRALES+PIB (más la constante)')
@@ -6924,6 +6932,206 @@ def pz_hoja(raiz, df, salida_xlsx=None):
     salida_xlsx = salida_xlsx or os.path.join(raiz, '_pizarra', 'pizarra_pilotos.xlsx')
     wb.save(salida_xlsx)
     return salida_xlsx
+
+
+AM_CAUSAS = {'examigo_cupo': 'desplazada por cupo', 'examigo_olvido': 'abajo del corte del 10 %',
+             'examigo_valor_negativo': 'valor negativo', 'examigo_muerte': 'muerte'}
+AM_TRAMOS = [(0, 7, '0-7 días (parpadeo)'), (7, 30, '8-30 días'), (30, 365, '1-12 meses'),
+             (365, 5 * 365, '1-5 años'), (5 * 365, 10 ** 9, 'más de 5 años')]
+
+
+def am_duraciones_corrida(d):
+    """20261214 (usuario, punto 6): duración de cada amistad de una corrida, a partir de relaciones_*.csv (se reutiliza
+    el registro que ya existía, sin duplicarlo). Inicio = fila 'amigo' o 'amigo_primero' (progenitor-hijo, solo con
+    AMISTAD_CIERRE_POR_MUERTE); fin = la siguiente fila 'examigo_*' del mismo par. Sin fin = sigue al terminar la corrida
+    (censurada, duración hasta el último día). Fin sin inicio registrado = amistad progenitor-hijo de una corrida sin
+    el registro de inicio: se cuenta aparte y no entra a las duraciones."""
+    fr = glob.glob(os.path.join(d, 'relaciones_*.csv'))
+    if not fr:
+        return None, 0
+    try:
+        dias = int(json.load(open(os.path.join(d, 'resultado.json'), encoding='utf-8')).get('ticks_totales'))
+    except Exception:
+        dias = None
+    r = pd.read_csv(fr[0], encoding='utf-8-sig')
+    r = r[r['tipo'].astype(str).str.startswith(('amigo', 'examigo'))].sort_values('tick', kind='stable')
+    dias = dias or int(r['tick'].max())
+    abiertas, filas, sin_inicio = {}, [], 0
+    for a, b, t, tk in zip(r['source'], r['target'], r['tipo'], r['tick']):
+        par = (min(a, b), max(a, b))
+        if t in ('amigo', 'amigo_primero'):
+            if par not in abiertas:
+                abiertas[par] = (int(tk), t)
+        else:
+            ini = abiertas.pop(par, None)
+            if ini is None:
+                sin_inicio += 1
+                continue
+            filas.append((par[0], par[1], ini[0], int(tk), AM_CAUSAS.get(t, t), int(tk) - ini[0], False, ini[1]))
+    for par, ini in abiertas.items():
+        filas.append((par[0], par[1], ini[0], dias, 'sigue al final', dias - ini[0], True, ini[1]))
+    return pd.DataFrame(filas, columns=['a', 'b', 'inicio', 'fin', 'causa', 'duracion_dias', 'censurada',
+                                        'tipo_inicio']), sin_inicio
+
+
+def am_kaplan_meier(dur, cens):
+    """Curva de supervivencia de Kaplan-Meier: fracción de amistades que siguen después de t días, contando las que
+    seguían al terminar la corrida (censuradas) sin tratarlas como terminadas."""
+    o = np.argsort(dur, kind='stable')
+    dur, cens = np.asarray(dur)[o], np.asarray(cens)[o]
+    n, s, ts, ss = len(dur), 1.0, [0], [1.0]
+    i = 0
+    while i < len(dur):
+        t = dur[i]
+        j = i
+        while j < len(dur) and dur[j] == t:
+            j += 1
+        muertes = int((~cens[i:j]).sum())
+        if muertes and n > 0:
+            s *= 1 - muertes / n
+            ts.append(t); ss.append(s)
+        n -= (j - i)
+        i = j
+    return np.array(ts), np.array(ss)
+
+
+def am_amistades(carpetas, salida):
+    """20261214 (usuario, puntos 2, 6 y 8 y la distribución de duraciones). Para cada piloto:
+      1. amistades_duraciones.csv: una fila por amistad (inicio, fin, causa, duración, censurada).
+      2. amistades_distribucion.csv: cuántas amistades caen en cada tramo de duración (0-7 días = parpadeo, el análogo
+         a un encuentro de una noche), por causa de fin, en promedio por semilla.
+      3. amistades_olvido_emergente.csv: el olvido como resultado. Tasa anual de pérdida = amistades terminadas por
+         cupo, corte del 10 % o valor negativo ÷ años-amistad vividos (sin contar muertes), con y sin los parpadeos.
+         Vida media = ln 2 ÷ tasa. Se compara con Roberts y Dunbar (2015) a mano.
+      4. cupo_inicio_vs_final.csv: del registro semanal del cupo (REGISTRO_CUPO_SEMANAL), los primeros 5 años después
+         de la gracia contra los últimos 5: cupo medio y máximo de los deciles, amigos por persona, fracción que llegó a
+         su cupo, pérdidas por cupo por semana y personas con valor positivo en la memoria.
+      5. amistades_supervivencia.png (Kaplan-Meier, eje de días en escala logarítmica), amistades_duracion_por_causa.png
+         y cupo_evolucion.png."""
+    os.makedirs(salida, exist_ok=True)
+    todas, cupos, resumen_sin = [], [], []
+    for nombre, carpeta in carpetas.items():
+        for d in sorted(glob.glob(os.path.join(carpeta, '*'))):
+            if not os.path.exists(os.path.join(d, 'resultado.json')):
+                continue
+            df, sin = am_duraciones_corrida(d)
+            if df is None:
+                continue
+            df.insert(0, 'corrida', os.path.basename(d)); df.insert(0, 'piloto', nombre)
+            todas.append(df)
+            resumen_sin.append({'piloto': nombre, 'corrida': os.path.basename(d), 'fines_sin_inicio': sin})
+            fc = glob.glob(os.path.join(d, 'cupo_semanal_*.csv'))
+            if fc:
+                c = pd.read_csv(fc[0], encoding='utf-8-sig')
+                c.insert(0, 'corrida', os.path.basename(d)); c.insert(0, 'piloto', nombre)
+                cupos.append(c)
+    if not todas:
+        print('Sin relaciones_*.csv en las carpetas dadas.'); return
+    am = pd.concat(todas, ignore_index=True)
+    am.to_csv(os.path.join(salida, 'amistades_duraciones.csv'), index=False, encoding='utf-8-sig')
+    pd.DataFrame(resumen_sin).to_csv(os.path.join(salida, 'amistades_fines_sin_inicio.csv'), index=False,
+                                     encoding='utf-8-sig')
+    nsem = am.groupby('piloto')['corrida'].nunique()
+
+    # 2. distribución por tramo de duración y causa (promedio por semilla)
+    filas = []
+    for (pil, causa), g in am.groupby(['piloto', 'causa']):
+        f = {'piloto': pil, 'causa': causa, 'total_por_semilla': round(len(g) / nsem[pil], 1)}
+        for lo, hi, et in AM_TRAMOS:
+            f[et] = round(((g['duracion_dias'] > lo if lo else g['duracion_dias'] >= 0) & (g['duracion_dias'] <= hi)).sum()
+                          / nsem[pil], 1)
+        f['mediana_dias'] = float(g['duracion_dias'].median())
+        filas.append(f)
+    pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_distribucion.csv'), index=False, encoding='utf-8-sig')
+
+    # 3. olvido emergente
+    filas = []
+    for pil, g in am.groupby('piloto'):
+        anios = g['duracion_dias'].sum() / 365.0
+        no_muerte = g[(~g['censurada']) & (g['causa'] != 'muerte')]
+        for etiqueta, sel in (('todas', no_muerte), ('sin parpadeos (más de 7 días)', no_muerte[no_muerte['duracion_dias'] > 7])):
+            base = anios if etiqueta == 'todas' else g.loc[g['duracion_dias'] > 7, 'duracion_dias'].sum() / 365.0
+            tasa = len(sel) / base if base > 0 else float('nan')
+            filas.append({'piloto': pil, 'amistades': etiqueta, 'perdidas_por_semilla': round(len(sel) / nsem[pil], 1),
+                          'anios_amistad_por_semilla': round(base / nsem[pil], 1),
+                          'tasa_anual_perdida': round(tasa, 3),
+                          'vida_media_anios': round(math.log(2) / tasa, 2) if tasa and tasa > 0 else float('nan'),
+                          'por_cupo': round((sel['causa'] == 'desplazada por cupo').sum() / nsem[pil], 1),
+                          'por_corte_10': round((sel['causa'] == 'abajo del corte del 10 %').sum() / nsem[pil], 1),
+                          'por_valor_negativo': round((sel['causa'] == 'valor negativo').sum() / nsem[pil], 1)})
+    pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_olvido_emergente.csv'), index=False, encoding='utf-8-sig')
+
+    # 5a. supervivencia (Kaplan-Meier) y 5b. duración por causa
+    pilotos = list(carpetas.keys())
+    colores = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for i, pil in enumerate(pilotos):
+        g = am[am['piloto'] == pil]
+        if g.empty:
+            continue
+        t, s = am_kaplan_meier(g['duracion_dias'].values, g['censurada'].values)
+        ax.step(np.maximum(t, 1), s, where='post', lw=2, color=colores[i % len(colores)], label=pil)
+    ax.set_xscale('log'); ax.set_xlabel('días de amistad (escala logarítmica)')
+    ax.set_ylabel('fracción de amistades que siguen'); ax.axvline(7, color='0.6', lw=1, ls=':')
+    ax.text(7, 0.02, ' 7 días', color='0.4', fontsize=8)
+    ax.set_title('¿Cuánto duran las amistades? (Kaplan-Meier)'); ax.legend(fontsize=8, frameon=False)
+    ax.grid(alpha=0.2); fig.tight_layout(); fig.savefig(os.path.join(salida, 'amistades_supervivencia.png'), dpi=130)
+    plt.close(fig)
+    causas = [c for c in ('desplazada por cupo', 'abajo del corte del 10 %', 'valor negativo', 'muerte')
+              if (am['causa'] == c).any()]
+    fig, axs = plt.subplots(len(pilotos), 1, figsize=(8, 2.4 * len(pilotos)), sharex=True, squeeze=False)
+    bins = np.logspace(0, np.log10(max(2, am['duracion_dias'].max() + 1)), 40)
+    for i, pil in enumerate(pilotos):
+        a = axs[i][0]
+        g = am[(am['piloto'] == pil) & (~am['censurada'])]
+        datos = [np.maximum(g.loc[g['causa'] == c, 'duracion_dias'].values, 1) for c in causas]
+        if any(len(x) for x in datos):
+            a.hist(datos, bins=bins, stacked=True, label=causas, color=colores[:len(causas)],
+                   weights=[np.full(len(x), 1.0 / nsem.get(pil, 1)) for x in datos])
+        a.set_xscale('log'); a.set_ylabel('por semilla'); a.set_title(pil, fontsize=9, loc='left')
+        a.grid(alpha=0.2)
+    axs[0][0].legend(fontsize=8, frameon=False); axs[-1][0].set_xlabel('días que duró la amistad (escala logarítmica)')
+    fig.tight_layout(); fig.savefig(os.path.join(salida, 'amistades_duracion_por_causa.png'), dpi=130); plt.close(fig)
+
+    # 4. cupo semanal
+    if cupos:
+        cu = pd.concat(cupos, ignore_index=True)
+        dc = [c for c in cu.columns if c.startswith('cupo_decil_')]
+        cu[dc] = cu[dc].apply(pd.to_numeric, errors='coerce')
+        cu['cupo_medio'] = cu[dc].mean(axis=1); cu['cupo_maximo'] = cu[dc].max(axis=1)
+        cu['frac_llegaron'] = cu['llegaron_a_cupo'] / cu['vivos'].where(cu['vivos'] > 0)
+        cu['anio'] = cu['tick'] / 365.0
+        med = ['cupo_medio', 'cupo_maximo', 'amigos_promedio', 'frac_llegaron', 'perdidas_cupo_semana',
+               'socios_valor_positivo_promedio']
+        filas = []
+        for pil, g in cu[cu['en_gracia'] == 0].groupby('piloto'):
+            a0, a1 = g['anio'].min(), g['anio'].max()
+            for et, sel in (('primeros 5 años', g[g['anio'] <= a0 + 5]), ('últimos 5 años', g[g['anio'] >= a1 - 5])):
+                f = {'piloto': pil, 'periodo': et, 'desde_anio': round(sel['anio'].min(), 1),
+                     'hasta_anio': round(sel['anio'].max(), 1)}
+                f.update({m: round(sel[m].mean(), 3) for m in med})
+                filas.append(f)
+        pd.DataFrame(filas).to_csv(os.path.join(salida, 'cupo_inicio_vs_final.csv'), index=False, encoding='utf-8-sig')
+        fig, axs = plt.subplots(2, 3, figsize=(13, 6.5), sharex=True)
+        titulos = {'cupo_medio': 'cupo medio de los deciles', 'cupo_maximo': 'cupo del decil más alto',
+                   'amigos_promedio': 'amigos por persona', 'frac_llegaron': 'fracción que llegó a su cupo',
+                   'perdidas_cupo_semana': 'amistades perdidas por cupo (semana)',
+                   'socios_valor_positivo_promedio': 'personas con valor positivo en la memoria'}
+        for k, m in enumerate(med):
+            a = axs[k // 3][k % 3]
+            for i, pil in enumerate(pilotos):
+                g = cu[cu['piloto'] == pil].groupby('tick')[m].mean()
+                if g.empty:
+                    continue
+                y = g.rolling(13, min_periods=1).mean()  # promedio móvil de 13 semanas (un trimestre)
+                a.plot(g.index / 365.0, y.values, lw=1.6, color=colores[i % len(colores)], label=pil)
+            a.set_title(titulos[m], fontsize=9, loc='left'); a.grid(alpha=0.2)
+        for a in axs[1]:
+            a.set_xlabel('años de corrida')
+        axs[0][0].legend(fontsize=7, frameon=False)
+        fig.suptitle('¿Se afloja el cupo con el tiempo? (promedio de semillas, media móvil de 13 semanas)', fontsize=10)
+        fig.tight_layout(); fig.savefig(os.path.join(salida, 'cupo_evolucion.png'), dpi=130); plt.close(fig)
+    print(f'Amistades: {len(am)} filas de {am["corrida"].nunique()} corridas -> {salida}')
 
 
 def pz_madres(carpetas, salida):
@@ -7562,6 +7770,8 @@ if __name__ == "__main__":
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
     parser.add_argument('--madres', nargs='+', default=None, dest='madres', metavar='NOMBRE=CARPETA',
                         help='Muertes maternas por orden de parto y por días desde el parto anterior (usa --salida)')
+    parser.add_argument('--amistades', nargs='+', default=None, dest='amistades', metavar='NOMBRE=CARPETA',
+                        help='Duración de las amistades (parpadeos, supervivencia, olvido emergente) y evolución del cupo')
     parser.add_argument('--pizarra', default=None, dest='pizarra', metavar='RAIZ_RESULTADOS',
                         help='20261206: pizarra de pilotos (cuadrícula pilotos x métricas contra referencia) en figuras/pizarra_pilotos.html')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
@@ -7628,6 +7838,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
+    if args.amistades:
+        am_amistades(dict(x.split('=', 1) for x in args.amistades), salida=args.salida or '_amistades')
+        sys.exit(0)
     if args.madres:
         pz_madres(dict(x.split('=', 1) for x in args.madres), salida=args.salida or '.')
         sys.exit(0)

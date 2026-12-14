@@ -952,8 +952,9 @@ DEFAULT_PARAMS = {
     # CUPO_AMISTAD_ACTIVO: True activa el tope de amigos por agente.
     # CUPO_AMISTAD_DECILES: en cuántos tramos por nivel de contactos se parte
     #   la población para derivar el cupo (10 = deciles). Cada agente hereda el
-    #   promedio de amigos observado en su tramo: "la gente con tu nivel de vida
-    #   social sostiene, en promedio, tantos amigos; ése es tu tope".
+    #   promedio de SOCIOS DISTINTOS de su tramo (FIX-R14; con la amistad por valor,
+    #   personas con valor positivo en la memoria): "la gente con tu nivel de vida
+    #   social maneja, en promedio, tantas relaciones; ése es tu tope".
     # AMISTAD_GRACIA_TICKS / AMISTAD_GRACIA_FRAC: periodo de gracia inicial =
     #   max(AMISTAD_GRACIA_TICKS, AMISTAD_GRACIA_FRAC * MAX_TICKS). Durante la
     #   gracia (a) no se aplica el cupo —para no fijarlo con datos de la fase sin
@@ -1697,6 +1698,25 @@ DEFAULT_PARAMS = {
     # intercambios de todos los vivos (reciprocidad y amistad por valor). Antes los muertos se quedaban para siempre,
     # ocupaban lugares entre los 5 candidatos a amigo y entraban a la muestra de los percentiles de amistad y olvido.
     "MEMORIA_SIN_MUERTOS": False,
+    # 20261214 (usuario, ajustes a la amistad y la memoria). Cada uno con su interruptor, apagado por omisión.
+    # VALOR_DANO_COMPLETO (punto 1): en el valor neto de la amistad se anota el monto completo de un intercambio negativo
+    #   de Social o Estima, sin recortarlo al piso de 0 del satisfactor de quien recibe. El satisfactor sigue con piso 0.
+    #   Los conteos de reciprocidad (buenas y total) no cambian.
+    "VALOR_DANO_COMPLETO": False,
+    # VALOR_EN_ENERGIA (punto 5): el Social y la Estima de cada intercambio se convierten a unidades de energía antes de
+    #   sumarse al valor neto, con la regla del 27 nov 2026 (ruta y PIB): Social × 0.06·κ, Estima × 0.04·κ.
+    "VALOR_EN_ENERGIA": False,
+    # AMISTAD_CIERRE_POR_MUERTE (punto 6, registro completo de cada amistad): al morir alguien, sus amistades se
+    #   cierran ese día con la causa 'examigo_muerte' y el muerto sale de la lista de amigos de los vivos (antes se
+    #   quedaba en la lista, ocupaba cupo y salía después registrado como olvido o cupo). Además se registra el inicio
+    #   de la amistad progenitor-hijo como 'amigo_primero' en relaciones_*.csv (antes no tenía fila de inicio).
+    "AMISTAD_CIERRE_POR_MUERTE": False,
+    # AMISTAD_SALE_VALOR_NEGATIVO (punto 7): en la revisión semanal, un amigo cuyo valor neto es menor que 0 deja de
+    #   serlo, con la causa 'examigo_valor_negativo'. Respeta la misma protección de gracia que el corte del 10 %.
+    "AMISTAD_SALE_VALOR_NEGATIVO": False,
+    # REGISTRO_CUPO_SEMANAL (punto 8): una fila por semana en cupo_semanal_S*.csv con el cupo de cada decil, el
+    #   promedio de amigos por persona, cuántos llegaron a su cupo y las amistades perdidas por cupo esa semana.
+    "REGISTRO_CUPO_SEMANAL": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -5266,6 +5286,9 @@ class TurtleAgent(Agent):
                 _m = getattr(_a, 'memoria', None)
                 if _m and _m.pop(_uid, None) is not None:
                     _a._ver_valor = getattr(_a, '_ver_valor', 0) + 1  # invalida la cache del vinculo
+        if getattr(self.model, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): la muerte cierra sus amistades
+            for _am in list(getattr(self, 'amigos', [])):
+                self.model._disolver_amistad(self, _am, "examigo_muerte")
 
         # 🆕 CORRECCIÓN: Registrar edad AL INICIO del tick (antes del incremento)
         # _run_contadores() ya incrementó la edad en +1, debemos restarlo
@@ -6562,6 +6585,9 @@ class TurtleAgent(Agent):
         # 20261128 (decisión del usuario): el primer amigo es el progenitor (o los dos); la dote es el primer recuerdo
         for _p in new_agent.padres:
             new_agent._hacer_primer_amigo(_p)
+            if getattr(self.model, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): inicio registrado
+                registrar_relacion_acumulativo(self.model, _p.unique_id, new_agent.unique_id, "amigo_primero",
+                                               self.model.sim_id_actual)
 
         self.model.num_crias_actual += 1
         self.model.nacimientos_recientes.append(self.model.schedule.steps)
@@ -7527,20 +7553,28 @@ class TurtleAgent(Agent):
         d = getattr(m, '_dbg_social', None)
         if d is None:
             d = m._dbg_social = {'encuentros': 0, 'social_pos': 0, 'entre_amigos': 0}
+        # 20261214 (usuario): punto 1, el valor neto anota el daño completo (el satisfactor sigue con piso 0); punto 5,
+        # Social y Estima pasan a unidades de energía con su peso de la pirámide (regla del 27 nov: ruta y PIB).
+        _completo = getattr(m, 'valor_dano_completo', False)
+        _conv_s, _conv_e = (0.06 * k, 0.04 * k) if getattr(m, 'valor_en_energia', False) else (1.0, 1.0)
         for rec, dad in ((self, otro), (otro, self)):
             sg = 1 if random.random() < p[rec] else -1
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
-            rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + sg * 0.06 * k * tam)
+            _mov = sg * 0.06 * k * tam
+            rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + _mov)
             rec._mem_registrar(dad, sg > 0)
-            rec._mem_sumar_valor(dad, rec.satisfactores["Social"] - _antes)
+            _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
+            rec._mem_sumar_valor(dad, _dv * _conv_s if _conv_s != 1.0 else _dv)
             rec._enc_tick[dad.unique_id] = sg > 0
             if amigos:
                 se = 1 if random.random() < p[rec] else -1
                 _antes = rec.satisfactores["Esteem"]
-                rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + se * 0.04 * k * tam)
+                _mov = se * 0.04 * k * tam
+                rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + _mov)
                 rec._mem_registrar(dad, se > 0)
-                rec._mem_sumar_valor(dad, rec.satisfactores["Esteem"] - _antes)
+                _dv = _mov if _completo else rec.satisfactores["Esteem"] - _antes
+                rec._mem_sumar_valor(dad, _dv * _conv_e if _conv_e != 1.0 else _dv)
         d['encuentros'] += 1
         d['entre_amigos'] += int(amigos)
         m.total_intercambios_altruistas += 1
@@ -10749,6 +10783,13 @@ class MaslowModel(Model):
         self.gestacion_real_cola = float(kwargs.get("GESTACION_REAL_COLA", DEFAULT_PARAMS["GESTACION_REAL_COLA"]))
         self.gestacion_dote_apartada = _b(kwargs.get("GESTACION_DOTE_APARTADA", DEFAULT_PARAMS["GESTACION_DOTE_APARTADA"]))
         self.memoria_sin_muertos = _b(kwargs.get("MEMORIA_SIN_MUERTOS", DEFAULT_PARAMS["MEMORIA_SIN_MUERTOS"]))  # 20261212
+        # 20261214: ajustes a la amistad y la memoria (ver DEFAULT_PARAMS)
+        self.valor_dano_completo = _b(kwargs.get("VALOR_DANO_COMPLETO", DEFAULT_PARAMS["VALOR_DANO_COMPLETO"]))
+        self.valor_en_energia = _b(kwargs.get("VALOR_EN_ENERGIA", DEFAULT_PARAMS["VALOR_EN_ENERGIA"]))
+        self.amistad_cierre_por_muerte = _b(kwargs.get("AMISTAD_CIERRE_POR_MUERTE", DEFAULT_PARAMS["AMISTAD_CIERRE_POR_MUERTE"]))
+        self.amistad_sale_valor_negativo = _b(kwargs.get("AMISTAD_SALE_VALOR_NEGATIVO", DEFAULT_PARAMS["AMISTAD_SALE_VALOR_NEGATIVO"]))
+        self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
+        self._cupo_perdidas_semana = 0  # amistades perdidas por cupo desde la última fila semanal
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
         _dep = kwargs.get("DEPENDENCIA_INFANTIL_ANIOS", DEFAULT_PARAMS["DEPENDENCIA_INFANTIL_ANIOS"])  # 20261207
@@ -12486,6 +12527,8 @@ class MaslowModel(Model):
         for a in agentes:
             for p in a.padres:
                 a._hacer_primer_amigo(p)
+                if getattr(self, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): inicio registrado
+                    registrar_relacion_acumulativo(self, p.unique_id, a.unique_id, "amigo_primero", self.sim_id_actual)
         sin = [a for a in agentes if not a.amigos]
         random.shuffle(sin)
         pares = [(sin[i], sin[i + 1]) for i in range(0, len(sin) - 1, 2)]
@@ -13439,7 +13482,7 @@ class MaslowModel(Model):
         tipo = getattr(self, 'amistad_olvido_tipo', 'percentil')
         cupo_on = getattr(self, 'cupo_amistad_activo', True)
         # Si ambos mecanismos están inertes, no hay nada que depurar.
-        if tipo == 'ninguno' and not cupo_on:
+        if tipo == 'ninguno' and not cupo_on and not getattr(self, 'amistad_sale_valor_negativo', False):
             return
         if self.schedule.steps % 7 != 0:
             return
@@ -13470,6 +13513,27 @@ class MaslowModel(Model):
             # El olvido va primero: puede que baste para dejar al agente dentro
             # del cupo y evite un recorte forzado.
             # ==================================================================
+
+            # ---------- ETAPA 0 (20261214, punto 7): valor neto negativo ----------
+            # Regla aparte del corte del 10 %: si muchos valores son negativos el corte cae abajo de 0 y un amigo
+            # con valor negativo podría quedar arriba. Misma protección de gracia que la etapa 1 (amistades
+            # iniciales del día 0 durante el primer año). Va antes para que la causa quede como "valor negativo".
+            if getattr(self, 'amistad_sale_valor_negativo', False):
+                a_salir = []
+                for amigo in ag.amigos:
+                    aid = getattr(amigo, 'unique_id', None)
+                    if aid is None:
+                        continue
+                    if en_gracia and ag.amigos_ultimo_encuentro.get(aid) == 0:
+                        continue
+                    if frecuencias.get(aid, 0.0) < 0.0:
+                        a_salir.append(amigo)
+                for amigo in a_salir:
+                    self._disolver_amistad(ag, amigo, "examigo_valor_negativo")
+                    if _diag is not None:
+                        _diag['perdidas'] += 1
+                if a_salir:
+                    frecuencias = self._medida_amistad(ag)
 
             # ---------- ETAPA 1: olvido ----------
             if tipo != 'ninguno':
@@ -13520,6 +13584,32 @@ class MaslowModel(Model):
                             _diag['perdidas'] += 1
                             _diag['perdidas_cupo'] += 1
 
+    def _registrar_cupo_semanal(self):
+        """20261214 (usuario, punto 8): ¿se afloja el cupo con el tiempo? Una fila por semana: cupo de cada decil,
+        promedio de amigos vivos por persona, cuántas personas llegaron a su cupo (amigos >= cupo), amistades perdidas
+        por cupo en la semana (al formar y en la revisión) y el promedio de personas con valor positivo en la memoria,
+        que es de donde sale el cupo."""
+        vivos = [a for a in self.schedule.agents if getattr(a, 'is_alive', False)]
+        n = len(vivos)
+        n_dec = max(1, int(getattr(self, 'cupo_amistad_deciles', 10)))
+        cupos = [self.cupo_por_decil.get(d, '') for d in range(n_dec)] if self.cupo_por_decil else [''] * n_dec
+        amigos_v = [sum(1 for x in getattr(a, 'amigos', []) if getattr(x, 'is_alive', False)) for a in vivos]
+        llenos = 0
+        socios = 0
+        for a, na in zip(vivos, amigos_v):
+            c = self._cupo_de_agente(a)
+            if c is not None and na >= c:
+                llenos += 1
+            socios += self._tamano_social(a)[1]
+        en_gracia = int(self._en_periodo_gracia())
+        enc = ("Simulacion_ID,Inicio,tick,en_gracia,vivos,amigos_promedio,llegaron_a_cupo,perdidas_cupo_semana,"
+               "socios_valor_positivo_promedio," + ",".join(f"cupo_decil_{d + 1}" for d in range(n_dec)))
+        fila = (f"{self.sim_id_actual},{self.sim_start_time},{self.schedule.steps},{en_gracia},{n},"
+                f"{(sum(amigos_v) / n) if n else 0:.4f},{llenos},{self._cupo_perdidas_semana},"
+                f"{(socios / n) if n else 0:.4f}," + ",".join(str(c) for c in cupos))
+        _buf_fila(self, f"cupo_semanal_S{self.sim_id_actual:04d}_{self.sim_start_time}.csv", enc, fila)
+        self._cupo_perdidas_semana = 0
+
     def _disolver_amistad(self, ag, amigo, tipo_registro):
         """
         20260717 FIX-R5: disuelve una amistad de forma simétrica y la registra.
@@ -13544,6 +13634,8 @@ class MaslowModel(Model):
             amigo.amigos_ultimo_encuentro.pop(ag.unique_id, None)
         registrar_relacion_acumulativo(self, ag.unique_id, aid,
                                        tipo_registro, self.sim_id_actual)
+        if tipo_registro == "examigo_cupo":  # 20261214 (punto 8): pérdidas por cupo de la semana
+            self._cupo_perdidas_semana = getattr(self, '_cupo_perdidas_semana', 0) + 1
 
     def _medida_amistad(self, ag):
         """20261128: {id: medida} con que se forma, olvida y recorta la amistad de `ag`: valor neto de Social + Estima
@@ -14022,6 +14114,8 @@ class MaslowModel(Model):
         # antes de que se evalúe su disolución en la siguiente depuración.
         # ======================================================================
         self._depurar_amistades_inactivas()
+        if getattr(self, 'registro_cupo_semanal', False) and self.schedule.steps % 7 == 0:
+            self._registrar_cupo_semanal()  # 20261214 (punto 8)
 
         # 20260716 FIX-K9: registro de contactos por actividad conjunta.
         # Va DESPUÉS del step de todos los agentes (independencia del orden del
@@ -15089,6 +15183,11 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("GESTACION_REAL", getattr(model, 'gestacion_real', False), "True: sorteo = concepcion, nace tras la gestacion, costo exponencial en la lactancia")
     _reg_param("GESTACION_DOTE_APARTADA", getattr(model, 'gestacion_dote_apartada', False), "True: dote y costo se fijan al concebir; la dote se aparta de la madre y se entrega al nacer")
     _reg_param("MEMORIA_SIN_MUERTOS", getattr(model, 'memoria_sin_muertos', False), "True: el renglon de un muerto se borra de la memoria de todos los vivos")
+    _reg_param("VALOR_DANO_COMPLETO", getattr(model, 'valor_dano_completo', False), "True: el valor neto anota el dano completo, sin recortarlo al piso 0 del satisfactor")
+    _reg_param("VALOR_EN_ENERGIA", getattr(model, 'valor_en_energia', False), "True: Social x 0.06k y Estima x 0.04k antes de sumarse al valor neto")
+    _reg_param("AMISTAD_CIERRE_POR_MUERTE", getattr(model, 'amistad_cierre_por_muerte', False), "True: la muerte cierra las amistades del muerto (examigo_muerte)")
+    _reg_param("AMISTAD_SALE_VALOR_NEGATIVO", getattr(model, 'amistad_sale_valor_negativo', False), "True: un amigo con valor neto menor que 0 deja de serlo (examigo_valor_negativo)")
+    _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
