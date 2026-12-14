@@ -1,5 +1,5 @@
 {
- "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'. 14 dic (usuario): CUPO_SOLO_SOBRE_CORTE entra a la línea base de todas las ramas vivas. CUPO_DESPLAZA_SI_VALE_MAS acompaña al cupo sobre el corte: sin él las amistades se intercambian sin fin (54,463 pérdidas por cupo en 1,500 días contra 639).",
+ "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'. 14 dic (usuario): CUPO_SOLO_SOBRE_CORTE entra a la línea base de todas las ramas vivas. CUPO_DESPLAZA_SI_VALE_MAS acompaña al cupo sobre el corte: sin él las amistades se intercambian sin fin (54,463 pérdidas por cupo en 1,500 días contra 639). AMISTAD_MUTUA_POSITIVA (14 dic, usuario: 'De acuerdo'): para formar la amistad el otro también debe tener a quien la forma en positivo.",
  "paquete_amistad_memoria": {
   "MEMORIA_SIN_MUERTOS": true,
   "TASA_OLVIDO": 0.0,
@@ -9,7 +9,8 @@
   "AMISTAD_SALE_VALOR_NEGATIVO": true,
   "REGISTRO_CUPO_SEMANAL": true,
   "CUPO_SOLO_SOBRE_CORTE": true,
-  "CUPO_DESPLAZA_SI_VALE_MAS": true
+  "CUPO_DESPLAZA_SI_VALE_MAS": true,
+  "AMISTAD_MUTUA_POSITIVA": true
  },
  "lineas": {
   "157": {
@@ -59,7 +60,8 @@
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
     "REGISTRO_CUPO_SEMANAL": true,
     "CUPO_SOLO_SOBRE_CORTE": true,
-    "CUPO_DESPLAZA_SI_VALE_MAS": true
+    "CUPO_DESPLAZA_SI_VALE_MAS": true,
+    "AMISTAD_MUTUA_POSITIVA": true
    }
   },
   "159": {
@@ -111,7 +113,8 @@
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
     "REGISTRO_CUPO_SEMANAL": true,
     "CUPO_SOLO_SOBRE_CORTE": true,
-    "CUPO_DESPLAZA_SI_VALE_MAS": true
+    "CUPO_DESPLAZA_SI_VALE_MAS": true,
+    "AMISTAD_MUTUA_POSITIVA": true
    }
   },
   "161": {
@@ -147,7 +150,8 @@
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
     "REGISTRO_CUPO_SEMANAL": true,
     "CUPO_SOLO_SOBRE_CORTE": true,
-    "CUPO_DESPLAZA_SI_VALE_MAS": true
+    "CUPO_DESPLAZA_SI_VALE_MAS": true,
+    "AMISTAD_MUTUA_POSITIVA": true
    }
   },
   "166": {
@@ -183,7 +187,8 @@
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
     "REGISTRO_CUPO_SEMANAL": true,
     "CUPO_SOLO_SOBRE_CORTE": true,
-    "CUPO_DESPLAZA_SI_VALE_MAS": true
+    "CUPO_DESPLAZA_SI_VALE_MAS": true,
+    "AMISTAD_MUTUA_POSITIVA": true
    }
   },
   "170": {
@@ -242,7 +247,8 @@
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
     "REGISTRO_CUPO_SEMANAL": true,
     "CUPO_SOLO_SOBRE_CORTE": true,
-    "CUPO_DESPLAZA_SI_VALE_MAS": true
+    "CUPO_DESPLAZA_SI_VALE_MAS": true,
+    "AMISTAD_MUTUA_POSITIVA": true
    }
   }
  }

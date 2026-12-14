@@ -3524,3 +3524,15 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 
 **Analytics (`pz_pizarra`):** la validación con nombres solo numéricos (175=...) guarda el piloto como 175.0 y la expresión `\D*(\d+)` no lo reconocía, así que la ronda no entraba a la pizarra. Ahora acepta `.0` al final.
 
+### 20261214 Amistad mutua en positivo (interruptor, decisión del usuario)
+
+**Problema (ronda 32, medido):** en la rama sin motor de muerte, miles de amistades se forman y se deshacen en 7 días o menos por valor negativo (176: 13,591 pérdidas por semilla en 30 años). Causa (leída en el código): A forma la amistad con su propia memoria aunque B tenga a A en negativo, y la revisión semanal de B la deshace.
+
+**Cambio:** interruptor `AMISTAD_MUTUA_POSITIVA` (False por omisión) y método `_valor_de`. En `_formar_amistades_netlogo`, un candidato solo entra si además tiene a quien forma la amistad con valor neto mayor que 0 en su memoria. Respaldo: `scratchpad/sim_antes_mutua.py`.
+
+**Identidad:** apagado, 38 archivos iguales salvo parametros_simulacion (159 con su extra de línea base, semilla 1011201, 1,500 días).
+
+**Encendido (una semilla, 1,500 días, no concluyente):** 159: amistades formadas 3,086 → 1,510, pérdidas por valor negativo 1,069 → 52, por cupo 1,532 → 999, población 196 → 198. 170: formadas 929 → 768, valor negativo 110 → 22, cupo 639 → 588, población 77 → 64.
+
+**Decisión del usuario:** va en la línea base de todas las ramas vivas. La ronda 33 (182-187) se detuvo a medias porque no lo llevaba; la ronda 34 (188-194) repite las líneas base con todos los ajustes. Etiqueta: 'amistad mutua en positivo'. Desde hoy el cierre de ronda solo actualiza el Claude Sheet (la pizarra HTML se deja de lado).
+
