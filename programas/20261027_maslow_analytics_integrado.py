@@ -6710,6 +6710,8 @@ def pz_describir(ex):
                               ('REGISTRO_CUPO_SEMANAL', 'registro semanal del cupo')) if ex.get(k) in (True, 'True')]
     if len(_am) == 5: otros.append('ajustes de amistad (los cinco)')
     else: otros.extend(_am)
+    if ex.get('CUPO_SOLO_SOBRE_CORTE') in (True, 'True'): otros.append('cupo solo sobre el corte del 90 %')  # 20261214
+    if ex.get('CUPO_DESPLAZA_SI_VALE_MAS') in (True, 'True'): otros.append('con cupo lleno entra solo si vale más')  # 20261214
     _ucp = ex.get('UMBRAL_CRECE_PIB')  # 20261210: D1 se llama UMBRALES+PIB (petición del usuario)
     if _ucp == 'sustituye': otros.append('UMBRALES+PIB (sin constante)')
     elif _ucp in (True, 'True', 'complemento'): otros.append('UMBRALES+PIB (más la constante)')

@@ -1,5 +1,5 @@
 {
- "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'.",
+ "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'. 14 dic (usuario): CUPO_SOLO_SOBRE_CORTE entra a la línea base de todas las ramas vivas. CUPO_DESPLAZA_SI_VALE_MAS acompaña al cupo sobre el corte: sin él las amistades se intercambian sin fin (54,463 pérdidas por cupo en 1,500 días contra 639).",
  "paquete_amistad_memoria": {
   "MEMORIA_SIN_MUERTOS": true,
   "TASA_OLVIDO": 0.0,
@@ -7,7 +7,9 @@
   "VALOR_EN_ENERGIA": true,
   "AMISTAD_CIERRE_POR_MUERTE": true,
   "AMISTAD_SALE_VALOR_NEGATIVO": true,
-  "REGISTRO_CUPO_SEMANAL": true
+  "REGISTRO_CUPO_SEMANAL": true,
+  "CUPO_SOLO_SOBRE_CORTE": true,
+  "CUPO_DESPLAZA_SI_VALE_MAS": true
  },
  "lineas": {
   "157": {
@@ -55,7 +57,9 @@
     "VALOR_EN_ENERGIA": true,
     "AMISTAD_CIERRE_POR_MUERTE": true,
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
-    "REGISTRO_CUPO_SEMANAL": true
+    "REGISTRO_CUPO_SEMANAL": true,
+    "CUPO_SOLO_SOBRE_CORTE": true,
+    "CUPO_DESPLAZA_SI_VALE_MAS": true
    }
   },
   "159": {
@@ -105,7 +109,9 @@
     "VALOR_EN_ENERGIA": true,
     "AMISTAD_CIERRE_POR_MUERTE": true,
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
-    "REGISTRO_CUPO_SEMANAL": true
+    "REGISTRO_CUPO_SEMANAL": true,
+    "CUPO_SOLO_SOBRE_CORTE": true,
+    "CUPO_DESPLAZA_SI_VALE_MAS": true
    }
   },
   "161": {
@@ -139,7 +145,9 @@
     "VALOR_EN_ENERGIA": true,
     "AMISTAD_CIERRE_POR_MUERTE": true,
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
-    "REGISTRO_CUPO_SEMANAL": true
+    "REGISTRO_CUPO_SEMANAL": true,
+    "CUPO_SOLO_SOBRE_CORTE": true,
+    "CUPO_DESPLAZA_SI_VALE_MAS": true
    }
   },
   "166": {
@@ -173,7 +181,9 @@
     "VALOR_EN_ENERGIA": true,
     "AMISTAD_CIERRE_POR_MUERTE": true,
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
-    "REGISTRO_CUPO_SEMANAL": true
+    "REGISTRO_CUPO_SEMANAL": true,
+    "CUPO_SOLO_SOBRE_CORTE": true,
+    "CUPO_DESPLAZA_SI_VALE_MAS": true
    }
   },
   "170": {
@@ -230,7 +240,9 @@
     "VALOR_EN_ENERGIA": true,
     "AMISTAD_CIERRE_POR_MUERTE": true,
     "AMISTAD_SALE_VALOR_NEGATIVO": true,
-    "REGISTRO_CUPO_SEMANAL": true
+    "REGISTRO_CUPO_SEMANAL": true,
+    "CUPO_SOLO_SOBRE_CORTE": true,
+    "CUPO_DESPLAZA_SI_VALE_MAS": true
    }
   }
  }

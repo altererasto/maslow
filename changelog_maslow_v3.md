@@ -3491,3 +3491,30 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Prueba de identidad (aprobada):** código viejo contra nuevo con los cinco interruptores apagados (172, semilla 1011201, 3000 días): 37 archivos iguales salvo parametros_simulacion.
 
 **Prueba corta encendida (170 con el paquete, 600 días, 1 semilla):** corre sin error. 113 salidas por valor negativo, 25 por muerte, 0 por corte del 10 %. Ya a los 1.6 años el cupo de los deciles va de 15 a 26 y la gente tiene 3.4 amigos: nadie llega a su cupo. Es lo que el punto 8 pide vigilar.
+
+### 20261214 Cupo solo sobre el corte del 90 % (interruptor, decisión del usuario)
+
+**Pedido del usuario:** "si el cupo se afloja, que el cupo de cada grupo deje de contar a todas las personas con valor positivo y cuente solo a las que pasan el corte del 90 %, el mismo que se usa para hacerse amigo. Va con interruptor apagado por omisión y prueba de identidad."
+
+**Motivo:** sin olvido por desgaste, la lista de personas con valor positivo en la memoria solo crece, y con ella el cupo. En la prueba corta del paquete de amistad (170, 600 días) el cupo ya era de 15 a 26 por decil contra 3.4 amigos por persona, y nadie llegaba a su cupo.
+
+**Cambio:** interruptor `CUPO_SOLO_SOBRE_CORTE` (False por omisión). En `_tamano_social`, con la medida por valor, el segundo número (personas que cuentan para el cupo) pasa a ser el de quienes tienen valor neto mayor que `umbral_amistad_actual`. El decil se sigue ordenando por el valor positivo total recibido. El umbral se recalcula antes que el cupo en el mismo paso semanal, así que ambos usan el corte de la misma semana. Con el interruptor encendido, la columna `socios_valor_positivo_promedio` de `cupo_semanal_S*.csv` reporta a los que pasan el corte.
+
+**Lectura metodológica:** con el interruptor encendido el cupo de un decil es el número promedio de candidatos elegibles para amistad de sus integrantes. Acota sobre todo a quienes tienen más candidatos que el promedio de su grupo.
+
+**Etiqueta en la pizarra:** 'cupo solo sobre el corte del 90 %'. Glosario actualizado. Respaldo: `scratchpad/sim_antes_cupo_p90.py`.
+
+**Decisión posterior del usuario (14 dic):** "esto es linea base para todas las ramas vivas". `CUPO_SOLO_SOBRE_CORTE = True` se agregó al paquete y al extra de las cinco líneas base en `lineas_base.json`. La ronda 32 ya corría sin él, así que mide el paquete sin este cambio. La ronda 33 repite las líneas base con él.
+
+### 20261214 Con el cupo lleno, la amistad nueva entra solo si vale más (interruptor)
+
+**Problema medido** (170 con el paquete y CUPO_SOLO_SOBRE_CORTE, semilla 1011201, 1,500 días): el cupo sí acota (3 a 6 por decil contra 3.3 amigos por persona), pero hubo 54,758 amistades formadas y 54,463 perdidas por cupo, contra 363 y 0 sin el cupo nuevo. Son unos 0.6 intercambios por persona al día. Causa (leída en el código, FIX-R8 de `_formar_amistades_netlogo`): A forma la amistad con B porque B está entre lo más valioso de la memoria de A. Si B está en su cupo, suelta a su amigo de menor valor C, aunque A le valga menos que C (A queda excluido de la salida). Al día siguiente C vuelve a formar con B y B suelta a otro.
+
+**Cambio:** interruptor `CUPO_DESPLAZA_SI_VALE_MAS` (False por omisión) y método `_nuevo_amigo_cabe`. Con el cupo vigente (fuera de la gracia), un candidato solo entra si, para cada uno de los dos que ya está en su cupo, el nuevo vale más (valor neto en su propia memoria) que su amigo de menor valor. Si no, se prueba el siguiente de los cinco candidatos.
+
+**Identidad:** con el interruptor apagado, salida igual a la del código anterior con el cupo sobre el corte encendido (38 archivos iguales salvo parametros_simulacion).
+
+**Encendido (misma semilla, 1,500 días, una sola corrida, no concluyente):** 929 amistades formadas, 639 perdidas por cupo, cupo de 4 a 8 por decil contra 4.4 amigos, 39 de 77 personas en su cupo. Población final 77, igual que sin el cupo nuevo, contra 59 con el intercambio sin fin.
+
+**Decisión:** va en la línea base junto con el cupo sobre el corte (autorización general del usuario para el simulador), porque sin él el cupo pedido produce un artefacto. Etiqueta en la pizarra: 'con cupo lleno entra solo si vale más'. Respaldo: `scratchpad/sim_antes_cupo_vale_mas.py`.
+

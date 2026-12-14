@@ -1717,6 +1717,15 @@ DEFAULT_PARAMS = {
     # REGISTRO_CUPO_SEMANAL (punto 8): una fila por semana en cupo_semanal_S*.csv con el cupo de cada decil, el
     #   promedio de amigos por persona, cuántos llegaron a su cupo y las amistades perdidas por cupo esa semana.
     "REGISTRO_CUPO_SEMANAL": False,
+    # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
+    #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
+    #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
+    "CUPO_SOLO_SOBRE_CORTE": False,
+    # 20261214: CUPO_DESPLAZA_SI_VALE_MAS. False (por omisión) = al formarse una amistad, quien ya está en su cupo
+    #   suelta a su amigo de menor valor aunque el nuevo le valga menos (la amistad la decide la memoria de quien la
+    #   forma). True = la amistad solo se forma si, para cada uno de los dos que ya está en su cupo, el nuevo vale más
+    #   que su amigo de menor valor. Evita el intercambio sin fin de amigos que aparece cuando el cupo sí acota.
+    "CUPO_DESPLAZA_SI_VALE_MAS": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
     # piloto de calibración; volver a 0 para producción.
@@ -9940,6 +9949,14 @@ class TurtleAgent(Agent):
                     _diag['no_vivo'] += 1          # 20260717 FIX-N2
                 continue
 
+            # 20261214 (CUPO_DESPLAZA_SI_VALE_MAS): si alguno de los dos ya está en su cupo, el nuevo debe valerle más
+            # que su amigo de menor valor; si no, este candidato no entra y se prueba el siguiente.
+            if (getattr(self.model, 'cupo_desplaza_si_vale_mas', False)
+                    and getattr(self.model, 'cupo_amistad_activo', True)
+                    and not self.model._en_periodo_gracia()
+                    and not self._nuevo_amigo_cabe(posible, self.model)):
+                continue
+
             target_agent = posible
             moda_id = cand_id
             frecuencia = cand_frec
@@ -10152,6 +10169,19 @@ class TurtleAgent(Agent):
                     otro.unique_id != self.unique_id and
                     hasattr(otro, 'contactos')):
                 self._add_contacto(otro.unique_id, reciproco_agente=otro)
+
+    def _nuevo_amigo_cabe(self, otro, modelo):
+        """20261214 (CUPO_DESPLAZA_SI_VALE_MAS): True si la amistad self-otro respeta el cupo de ambos. Para cada uno
+        que ya está en su cupo, el otro debe valerle (valor neto en su memoria) más que su amigo de menor valor."""
+        for x, y in ((self, otro), (otro, self)):
+            cupo = modelo._cupo_de_agente(x)
+            if cupo is None or len(x.amigos) < cupo:
+                continue
+            val = modelo._medida_amistad(x)
+            peor = min((val.get(getattr(am, 'unique_id', -1), 0.0) for am in x.amigos), default=None)
+            if peor is not None and val.get(y.unique_id, 0.0) <= peor:
+                return False
+        return True
 
     def _calcular_candidatos_contactos(self, n=5):
         """
@@ -10789,6 +10819,8 @@ class MaslowModel(Model):
         self.amistad_cierre_por_muerte = _b(kwargs.get("AMISTAD_CIERRE_POR_MUERTE", DEFAULT_PARAMS["AMISTAD_CIERRE_POR_MUERTE"]))
         self.amistad_sale_valor_negativo = _b(kwargs.get("AMISTAD_SALE_VALOR_NEGATIVO", DEFAULT_PARAMS["AMISTAD_SALE_VALOR_NEGATIVO"]))
         self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
+        self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
+        self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
         self._cupo_perdidas_semana = 0  # amistades perdidas por cupo desde la última fila semanal
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
         self.exigencia_cascada_menores = _b(kwargs.get("EXIGENCIA_CASCADA_MENORES", DEFAULT_PARAMS["EXIGENCIA_CASCADA_MENORES"]))  # 20261207
@@ -13649,6 +13681,11 @@ class MaslowModel(Model):
         total recibido y número de personas que le han dado valor positivo; con contactos: largo de la ventana y socios."""
         if getattr(self, 'amistad_medida', 'contactos') == "valor":
             v = [x for x in ag._valores_amistad().values() if x > 0]
+            if getattr(self, 'cupo_solo_sobre_corte', False):
+                # 20261214 (usuario): el decil se sigue ordenando por el valor positivo total, pero solo cuentan como
+                # socios las personas que pasan el corte del 90 % (el mismo umbral con que se forma la amistad).
+                _corte = getattr(self, 'umbral_amistad_actual', 0.0)
+                return float(sum(v)), sum(1 for x in v if x > _corte)
             return float(sum(v)), len(v)
         c = getattr(ag, 'contactos', [])
         return float(len(c)), len(set(c))
@@ -15188,6 +15225,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("AMISTAD_CIERRE_POR_MUERTE", getattr(model, 'amistad_cierre_por_muerte', False), "True: la muerte cierra las amistades del muerto (examigo_muerte)")
     _reg_param("AMISTAD_SALE_VALOR_NEGATIVO", getattr(model, 'amistad_sale_valor_negativo', False), "True: un amigo con valor neto menor que 0 deja de serlo (examigo_valor_negativo)")
     _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
+    _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
+    _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")
     _reg_param("MONOANCLA_K", getattr(model, 'monoancla_k', None), "Rama monoanclada: muerte sigma(D - k), reproduccion sigma(D_repro - k). None: apagado")
