@@ -6681,6 +6681,8 @@ def pz_describir(ex):
         forma = 'Laplace'
     else:
         forma = 'log'
+    if rama == 'sin motor de muerte' and ex.get('REPRODUCCION_SIN_SORTEO') in (True, 'True'):
+        forma = 'no aplica'  # 20261214 (usuario): sin sorteo de muerte ni de reproducción no hay forma del término
     otros = []
     if ex.get('PROTECCION_UMBRAL_PROPIO'): otros.append('umbral propio')
     if ex.get('CUIDADO_PADRES'): otros.append('cuidado padres')

@@ -124,3 +124,11 @@ Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vue
 - **Por qué encaja:** es el "trabajo comandado" de Adam Smith. Nordhaus (1996) midió el precio de la luz en horas de trabajo y encontró una caída enorme en dos siglos (cifra por verificar en la fuente). El modelo produce el mismo fenómeno sin haberlo programado: sale de la tecnología y del agotamiento.
 - **Cuidado de método 1:** en el modelo no hay sector secundario. Energía y Seguridad se extraen de parches, así que las dos son actividades primarias (recolección y minería). El paralelismo es con el abaratamiento en esfuerzo en general, no con la manufactura.
 - **Cuidado de método 2:** la Seguridad se abarata menos que la energía porque se agota. En las sociedades reales también se abaratan menos los bienes escasos. Ese contraste es más fuerte como hallazgo que el abaratamiento general.
+
+## La suerte conspira para vivir (5 dic 2026)
+
+> "Sobre la justificación, pensé justificar diciendo que, de alguna manera, la suerte conspira para vivir."
+> "el punto neutro es la probabilidad de morir cuando eres un agente promedio respecto a todas las varas de todos los factores. Pensemos en sentido contrario, que valores extremos puede alcanzar D por construcción (por los valores de los factores que lo integran)? Identificando esos extremos buscamos su punto medio y lo usamos como punto neutro."
+
+- **Dónde quedó:** main.tex, sección "Ramas del motor demográfico y líneas base", subsección "El punto neutro" (14 dic 2026).
+- **Comentario:** con la forma acotada de los términos, los extremos de D son finitos y su punto medio es D = 0, el agente que está en la vara de cada factor. La frase sostiene que ese agente promedio tenga una probabilidad baja de morir (1 % anual en las ramas con motor). Cuidado de método: el 1 % sigue siendo una decisión de escala, no sale de la dinámica. Se declaró como tal en el cuadro de parámetros de diseño.

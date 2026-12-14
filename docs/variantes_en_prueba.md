@@ -2,16 +2,16 @@
 
 Esta lista se actualiza en cada ronda. Las variantes en diseño o en curso aparecen siempre en las tablas comparativas, aunque todavía no tengan valores (petición del usuario, 8 dic 2026).
 
-## Líneas base vigentes (10 dic 2026)
+## Líneas base vigentes (14 dic 2026)
 
-Decisión del usuario (10 dic): las tres ramas vigentes llevan por diseño el mismo paquete de mecanismos, porque son reglas del modelo y no calibración de una rama: **costo del parto + exigencia en cascada del menor + costo cobrado solo sobre el umbral + subida del umbral de la madre + UMBRALES+PIB sin constante** (la tasa del PIB per cápita sustituye a NeedsGrowthFactor). La herencia gradual de umbrales sigue en todas.
+Decisión del usuario (14 dic): una línea base por rama, cada una con todos los ajustes. Las tres llevan el paquete del 10 dic (**costo del parto + exigencia en cascada del menor + costo cobrado solo sobre el umbral + subida del umbral de la madre + UMBRALES+PIB sin constante**, herencia gradual de umbrales) y el paquete de amistad y memoria del 14 dic (daño completo en el valor, valor en energía, la muerte cierra la amistad, valor negativo deja de ser amigo, registro semanal del cupo, sin olvido por desgaste, muertos fuera de la memoria, cupo solo sobre el corte del 90 %, con cupo lleno entra solo si vale más, amistad mutua en positivo). Extras en `programas/utilidades_ofat/lineas_base.json`.
 
-- **Bianclada: piloto 157** (distancia 0.79).
-- **Sin motor de muerte: piloto 159** (sin sorteo, distancia 1.23).
-- **Monoanclada: piloto 161** (k para 0.5 %/año, distancia 1.06). Propuesta: pasar al **166** (k para 1 %/año, distancia 0.89, 2.9 hijos por mujer).
-- **Ronda 29 sobre el 157 (medida):** metabolismo+PIB (162) 0.80, velocidad por edad (163) 0.79 y olvido calibrado (164) 0.81 no se distinguen del 157 con 4 semillas. Propuesta: meter 163 y 164 por tener fuente. Gestación real (165) da 0.55, pero por un artefacto: los bebés nacen con dote casi cero y mueren en 2 días. Ya se apartó la dote al concebir (ronda 30): 169 = 0.82 y 170 (los cuatro + dote apartada) = 0.72. Propuesta: confirmar el 170 contra el 157 con 8 semillas más.
-- **14 dic: paquete de amistad y memoria en las cinco líneas base** (daño completo, valor en energía, la muerte cierra la amistad, valor negativo deja de ser amigo, registro semanal del cupo, sin olvido por desgaste, muertos fuera de la memoria). Extras en `programas/utilidades_ofat/lineas_base.json`. Ronda 32 en curso: 175 (157), 176 (159), 177 (161), 178 (166), 179 (170), y corridas de 20,000 días 180 (170) y 181 (159). **Además (14 dic, usuario): cupo solo sobre el corte del 90 % (CUPO_SOLO_SOBRE_CORTE) en la línea base de todas las ramas vivas, con la condición de que, con el cupo lleno, la amistad nueva entre solo si vale más (CUPO_DESPLAZA_SI_VALE_MAS), que evita intercambios sin fin.** **Y amistad mutua en positivo (AMISTAD_MUTUA_POSITIVA). La ronda 33 se detuvo; la ronda 34 (188-194) lleva todos los ajustes.** La ronda 32 no lo lleva, así que la ronda 33 repite las cinco líneas base con él.
-- Cerradas: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142), UMBRALES+PIB como complemento de la constante (150-153).
+- **Bianclada: 170 con ajustes de amistad** (157 + gestación real, dote apartada, metabolismo+PIB, velocidad por edad). Ronda 34: piloto 192, y 193 a 20,000 días.
+- **Monoanclada: 166 con ajustes de amistad** (k para 1 %/año de muerte en la vara). Ronda 34: piloto 191.
+- **Sin motor de muerte: 159 con ajustes de amistad** (sin sorteo; solo hambre). Se conserva como línea base de su rama aunque da unos 9 hijos por mujer. Ronda 34: piloto 189, y 194 a 20,000 días.
+- Retiradas el 14 dic: 157 (la reemplaza el 170) y 161 (la reemplaza el 166). Cerradas: 163 (la velocidad por edad ya va en el 170) y 164 (el olvido es 0 por diseño).
+- Las corridas anteriores a los ajustes de amistad ya no cuentan (decisión del usuario, 14 dic).
+- Cerradas antes: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142), UMBRALES+PIB como complemento de la constante (150-153).
 
 ## En prueba
 

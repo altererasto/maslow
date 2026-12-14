@@ -3536,3 +3536,13 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 
 **Decisión del usuario:** va en la línea base de todas las ramas vivas. La ronda 33 (182-187) se detuvo a medias porque no lo llevaba; la ronda 34 (188-194) repite las líneas base con todos los ajustes. Etiqueta: 'amistad mutua en positivo'. Desde hoy el cierre de ronda solo actualiza el Claude Sheet (la pizarra HTML se deja de lado).
 
+### 20261214 Líneas base por rama, limpieza de corridas y tesis
+
+**Decisiones del usuario:** la bianclada es el 170 con los ajustes de amistad, la monoanclada el 166 con los ajustes y la sin motor el 159 con los ajustes. 157 y 161 se retiran, 163 y 164 se cierran. `lineas_base.json` marca cada línea con `vigente`. La ronda 34 se redujo a 189, 191 y 192 (los 188 y 190 se detuvieron y se borraron a medias), más 193 y 194 a 20,000 días.
+
+**Analytics:** `pz_describir` escribe "no aplica" en la forma de la rama sin motor cuando no hay sorteo (REPRODUCCION_SIN_SORTEO).
+
+**Borrado (autorizado por el usuario):** carpetas de la ronda 33 (182-187) y 62 corridas sin `resultado.json` (interrumpidas o fallidas): 20_OFAT_lote_nuevo (19), 21_OFAT_lote_nuevo (9), 09_piloto_20000 (2) y las subcarpetas `_incompletas_interrupcion_20261209` y `_fallidas_error_20261209` de los pilotos 151-161.
+
+**Tesis (main.tex):** sección nueva "Ramas del motor demográfico y líneas base" antes del plan de análisis: las tres ramas, el punto neutro (D = 0 con términos acotados, justificado con "la suerte conspira para vivir"), cuadro de parámetros de diseño declarados y árbol simplificado del diseño en TikZ (se agregó `\usepackage{tikz}` y `\usetikzlibrary{babel}`). Texto del usuario guardado en `docs/ideas_del_autor_para_tesis.md`.
+
