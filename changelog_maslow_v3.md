@@ -3518,3 +3518,9 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 
 **Decisión:** va en la línea base junto con el cupo sobre el corte (autorización general del usuario para el simulador), porque sin él el cupo pedido produce un artefacto. Etiqueta en la pizarra: 'con cupo lleno entra solo si vale más'. Respaldo: `scratchpad/sim_antes_cupo_vale_mas.py`.
 
+### 20261214 Ronda 32 validada; arreglo en la pizarra del Analytics
+
+**Ronda 32 (medida, ninguna extinta, sin clones: 220 filas por corrida de 30 años y 401 en las de 20,000 días):** distancias 175 = 0.82, 176 = 1.19, 177 = 1.08, 178 = 0.85, 179 = 0.81, 180 = 0.96, 181 = 1.31. Cupo flojo (de unos 30 a unos 50 contra 4.5 amigos, nadie llega). Olvido emergente sin parpadeos de 0.4 a 1.4 % por año. En la rama sin motor, miles de parpadeos por valor negativo (176: 13,591 pérdidas por semilla).
+
+**Analytics (`pz_pizarra`):** la validación con nombres solo numéricos (175=...) guarda el piloto como 175.0 y la expresión `\D*(\d+)` no lo reconocía, así que la ronda no entraba a la pizarra. Ahora acepta `.0` al final.
+

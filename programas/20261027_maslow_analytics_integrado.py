@@ -7243,7 +7243,7 @@ def pz_pizarra(raiz, salida_html=None):
             t = pd.read_csv(fn, encoding='utf-8-sig')
             m01 = dict(t[t['franja'] == '0_1'][['piloto', 'prob_anual_nacidos']].values)
         for _, r in res.iterrows():
-            mm = re.fullmatch(r'\D*(\d+)', str(r['piloto']))
+            mm = re.fullmatch(r'\D*(\d+)(?:\.0)?', str(r['piloto']))  # 20261214: nombres numéricos se leen como 175.0
             if not mm:
                 continue
             n = int(mm.group(1))
