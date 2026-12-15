@@ -3566,3 +3566,11 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Encendido (una semilla, 1,500 días, no concluyente):** amistades formadas 768 → 547, pérdidas por cupo 588 → 369, mediana de duración de las desplazadas 10 → 25 días, de 7 días o menos 289 → 112, población 64 → 70. De las 588 pérdidas por cupo sin el cambio, 459 caen en día de recorte semanal: la mayoría venía del recorte cuando el cupo baja.
 
 **Ronda 35:** 195-197 (159, 166, 170; 4 semillas, 10,950 días) y 198-199 (170 y 159, 20,000 días), con el interruptor encendido sobre el extra de la línea base.
+
+### 20261215 Ronda 35 validada (sin desplazamiento al formar)
+
+**Corridas:** 195 (159), 196 (166), 197 (170) con semillas 1011201-04 y 10,950 días; 198 (170) y 199 (159) con 20,000 días; todas con `CUPO_SIN_DESPLAZAR_AL_FORMAR`. Sin extinción; registro semanal del cupo con 1,565 o 2,858 filas sin repetidas: sin clones.
+
+**Medido (contra la ronda 34):** olvido emergente sin parpadeos 22 / 18 / 21 / 19 / 25 % al año (antes 33 / 24 / 26 / 26 / 34). Pérdidas por cupo por semilla 4,132 / 1,748 / 1,574 / 1,890 / 8,126 (antes 8,455 / 2,770 / 2,436 / 3,371 / 14,518). Mediana de la desplazada 28 días (antes 14). Población final media 233 / 93 / 107 / 45 / 221. Puntaje Siler 2.51 / 2.28 / 1.79 / 1.83 / 2.67.
+
+**Lectura (deducida):** lo que queda de pérdidas por cupo viene del recorte semanal cuando el cupo de alguien baja. Se sugirió al usuario que el cupo solo impida entrar. Salidas en `_validacion_ronda35` y `_amistades_ronda35`.

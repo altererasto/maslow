@@ -6,12 +6,11 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Ronda 35: las tres líneas base sin desplazamiento al formar (en curso desde el 14 dic).**
-- Qué es: las líneas base vigentes más `CUPO_SIN_DESPLAZAR_AL_FORMAR` (con el cupo lleno de alguno de los dos, la amistad no se forma). 195 (159), 196 (166), 197 (170) con 4 semillas y 30 años; 198 (170) y 199 (159) con 20,000 días. No es línea base todavía: el usuario pidió probarla.
-- Por qué: en la ronda 34 se perdía del 23 al 34 % de las amistades al año, casi todo por cupo, con mediana de 14 días. La justificación no es acercarse a Roberts y Dunbar (miden otra cosa), sino que la rotación sale del cruce de reglas y que cambiar de amigo no cuesta nada.
-- Prueba previa (medida, una semilla, 1,500 días, 170): pérdidas por cupo 588 → 369, duración mediana 10 → 25 días. La mayoría de las pérdidas por cupo vienen del recorte semanal cuando el cupo baja, que este cambio no toca. Si la ronda 35 lo confirma, la raíz es que el cupo por decil sube y baja de una semana a otra; tocarlo sería un tercer parche sobre el cupo, así que conviene pensarlo antes de parchar.
-- Al terminar: clones y extinción, `--validacion-demografica` (salida `_validacion_ronda35`), `--amistades` (salida `_amistades_ronda35`) comparando contra la ronda 34, hoja y Claude Sheet.
-- Ronda 34 (cerrada, medida): sin extinción ni clones; el 193 (170 a 20,000 días) baja hasta 44 personas (−1.4 % al año). Salidas en `_validacion_ronda34` y `_amistades_ronda34`.
+**A1. Decidir el recorte semanal por cupo (sugerencia del 15 dic, tras la ronda 35).**
+- Ronda 35 (medido; 195-197 con 4 semillas y 30 años, 198-199 con 20,000 días; sin extinción ni clones): sin desplazamiento al formar, el olvido sin parpadeos bajó de 24-34 % a 18-25 % al año, las pérdidas por cupo a la mitad y la mediana de la amistad desplazada de 14 a 28 días. Lo que queda es el recorte semanal cuando el cupo de alguien baja.
+- Sugerencia: que el cupo solo impida entrar y no eche a nadie (quitar el recorte semanal por cupo, con interruptor). Así las amistades solo terminan por muerte o valor negativo. Riesgo a medir: cuántos quedan por encima de su cupo.
+- `CUPO_SIN_DESPLAZAR_AL_FORMAR` todavía no es línea base: falta la decisión del usuario.
+- Ronda 34 y 35: el 170 a 20,000 días baja hasta 44-45 personas (−1.3 % al año). Salidas en `_validacion_ronda34/35` y `_amistades_ronda34/35`.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
