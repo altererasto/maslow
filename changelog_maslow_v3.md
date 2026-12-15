@@ -3554,3 +3554,15 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Medido:** población final media 233 / 93 / 102 / 44 / 215. Puntaje Siler 2.62 / 1.53 / 1.69 / 1.46 / 2.66. Fecundidad total 9.1 / 2.7 / 3.8 / 3.0 / 9.7. Olvido emergente sin parpadeos 33 / 24 / 26 / 26 / 34 % al año, casi todo por cupo (mediana 14 días). Cupo final 5.5 / 6.1 / 6.7 / 3.4 / 4.6 contra 3.9 / 3.9 / 3.9 / 2.6 / 3.2 amigos.
 
 **Lectura (deducida):** el cupo que cuenta solo a quienes pasan el corte del 90 % queda pegado al número de amigos y el último lugar rota. Se sugirió al usuario quitar el desplazamiento al formar. Salidas en `_validacion_ronda34` y `_amistades_ronda34`.
+
+### 20261214 Sin desplazamiento al formar (interruptor, en prueba)
+
+**Problema (ronda 34, medido):** con el cupo sobre el corte del 90 %, se pierde del 23 al 34 % de las amistades al año sin contar parpadeos, casi todo por cupo (mediana 14 días).
+
+**Cambio:** interruptor `CUPO_SIN_DESPLAZAR_AL_FORMAR` (False por omisión) y método `_ambos_con_lugar`. En `_formar_amistades_netlogo`, si alguno de los dos ya está en su cupo (cupo activo y fuera de la gracia), el candidato no entra y se prueba el siguiente. El desplazamiento de FIX-R8 queda sin efecto porque nadie pasa el cupo al formar.
+
+**Identidad:** apagado, 38 archivos iguales salvo parametros_simulacion (170 con su extra de línea base, semilla 1011201, 1,500 días).
+
+**Encendido (una semilla, 1,500 días, no concluyente):** amistades formadas 768 → 547, pérdidas por cupo 588 → 369, mediana de duración de las desplazadas 10 → 25 días, de 7 días o menos 289 → 112, población 64 → 70. De las 588 pérdidas por cupo sin el cambio, 459 caen en día de recorte semanal: la mayoría venía del recorte cuando el cupo baja.
+
+**Ronda 35:** 195-197 (159, 166, 170; 4 semillas, 10,950 días) y 198-199 (170 y 159, 20,000 días), con el interruptor encendido sobre el extra de la línea base.

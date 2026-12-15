@@ -1726,6 +1726,12 @@ DEFAULT_PARAMS = {
     #   forma). True = la amistad solo se forma si, para cada uno de los dos que ya está en su cupo, el nuevo vale más
     #   que su amigo de menor valor. Evita el intercambio sin fin de amigos que aparece cuando el cupo sí acota.
     "CUPO_DESPLAZA_SI_VALE_MAS": False,
+    # 20261214 (usuario: "Probemos tu propuesta"): CUPO_SIN_DESPLAZAR_AL_FORMAR. False (por omisión) = al formarse
+    #   una amistad que pasa el cupo de alguno de los dos, sale su amigo de menor valor (FIX-R8), o, con
+    #   CUPO_DESPLAZA_SI_VALE_MAS, entra solo si vale más. True = si alguno de los dos ya está en su cupo, la amistad no
+    #   se forma y se prueba el siguiente candidato. Un amigo solo se pierde por cupo cuando el cupo baja (recorte
+    #   semanal, uno por semana). Corrige la rotación del último lugar cuando el cupo queda pegado al número de amigos.
+    "CUPO_SIN_DESPLAZAR_AL_FORMAR": False,
     # 20261214 (usuario: "De acuerdo"): AMISTAD_MUTUA_POSITIVA. False (por omisión) = la amistad la decide solo la
     #   memoria de quien la forma. True = además, el otro debe tener a quien la forma con valor neto positivo en su
     #   memoria. Evita el parpadeo de formar con quien te tiene en negativo y que su revisión semanal la deshaga.
@@ -9958,6 +9964,13 @@ class TurtleAgent(Agent):
                     and posible._valor_de(self) <= 0.0):
                 continue
 
+            # 20261214 (CUPO_SIN_DESPLAZAR_AL_FORMAR): si alguno de los dos ya está en su cupo, no se forma.
+            if (getattr(self.model, 'cupo_sin_desplazar_al_formar', False)
+                    and getattr(self.model, 'cupo_amistad_activo', True)
+                    and not self.model._en_periodo_gracia()
+                    and not self._ambos_con_lugar(posible, self.model)):
+                continue
+
             # 20261214 (CUPO_DESPLAZA_SI_VALE_MAS): si alguno de los dos ya está en su cupo, el nuevo debe valerle más
             # que su amigo de menor valor; si no, este candidato no entra y se prueba el siguiente.
             if (getattr(self.model, 'cupo_desplaza_si_vale_mas', False)
@@ -10187,6 +10200,14 @@ class TurtleAgent(Agent):
             return 0.0
         self._mem_decaer(reg, self.model.schedule.steps)
         return reg[3]
+
+    def _ambos_con_lugar(self, otro, modelo):
+        """20261214 (CUPO_SIN_DESPLAZAR_AL_FORMAR): True si ninguno de los dos está ya en su cupo (o no hay cupo)."""
+        for x in (self, otro):
+            cupo = modelo._cupo_de_agente(x)
+            if cupo is not None and len(x.amigos) >= cupo:
+                return False
+        return True
 
     def _nuevo_amigo_cabe(self, otro, modelo):
         """20261214 (CUPO_DESPLAZA_SI_VALE_MAS): True si la amistad self-otro respeta el cupo de ambos. Para cada uno
@@ -10839,6 +10860,7 @@ class MaslowModel(Model):
         self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
+        self.cupo_sin_desplazar_al_formar = _b(kwargs.get("CUPO_SIN_DESPLAZAR_AL_FORMAR", DEFAULT_PARAMS["CUPO_SIN_DESPLAZAR_AL_FORMAR"]))  # 20261214
         self.amistad_mutua_positiva = _b(kwargs.get("AMISTAD_MUTUA_POSITIVA", DEFAULT_PARAMS["AMISTAD_MUTUA_POSITIVA"]))  # 20261214
         self._cupo_perdidas_semana = 0  # amistades perdidas por cupo desde la última fila semanal
         self.costo_parto_real = _b(kwargs.get("COSTO_PARTO_REAL", DEFAULT_PARAMS["COSTO_PARTO_REAL"]))  # 20261207
@@ -15246,6 +15268,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")
+    _reg_param("CUPO_SIN_DESPLAZAR_AL_FORMAR", getattr(model, 'cupo_sin_desplazar_al_formar', False), "True: con el cupo lleno de alguno de los dos, la amistad no se forma; solo se pierde un amigo por cupo cuando el cupo baja")
     _reg_param("AMISTAD_MUTUA_POSITIVA", getattr(model, 'amistad_mutua_positiva', False), "True: para formar la amistad, el otro también debe tener a quien la forma con valor neto positivo")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")

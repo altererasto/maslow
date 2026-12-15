@@ -6,12 +6,12 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Decidir el desplazamiento por cupo (sugerencia del 14 dic, tras la ronda 34).**
-- Medido en la ronda 34 (189, 191, 192 con 4 semillas y 30 años; 193 y 194 con 20,000 días): sin extinción ni clones. Olvido emergente sin parpadeos de 23 a 34 % de las amistades por año, casi todo "desplazada por cupo" con mediana de 14 días. En la ronda 32 era 0.4 a 1.4 %.
-- Deducido: el cupo ahora cuenta solo a quienes pasan el corte del 90 %, así que queda casi igual al número de amigos (3.4 a 6.7 contra 2.6 a 4.7) y el último lugar rota entre conocidos de valor parecido.
-- Sugerencia: con el cupo lleno no desplazar a nadie al formar; solo perder amigos por cupo cuando el cupo baja (recorte semanal). Interruptor apagado por omisión y prueba de identidad.
-- También medido: el 193 (170 a 20,000 días) baja de forma continua hasta 44 personas (crecimiento −1.4 % al año).
-- Salidas: `resultados_simulacion/_validacion_ronda34` y `_amistades_ronda34`.
+**A1. Ronda 35: las tres líneas base sin desplazamiento al formar (en curso desde el 14 dic).**
+- Qué es: las líneas base vigentes más `CUPO_SIN_DESPLAZAR_AL_FORMAR` (con el cupo lleno de alguno de los dos, la amistad no se forma). 195 (159), 196 (166), 197 (170) con 4 semillas y 30 años; 198 (170) y 199 (159) con 20,000 días. No es línea base todavía: el usuario pidió probarla.
+- Por qué: en la ronda 34 se perdía del 23 al 34 % de las amistades al año, casi todo por cupo, con mediana de 14 días. La justificación no es acercarse a Roberts y Dunbar (miden otra cosa), sino que la rotación sale del cruce de reglas y que cambiar de amigo no cuesta nada.
+- Prueba previa (medida, una semilla, 1,500 días, 170): pérdidas por cupo 588 → 369, duración mediana 10 → 25 días. La mayoría de las pérdidas por cupo vienen del recorte semanal cuando el cupo baja, que este cambio no toca. Si la ronda 35 lo confirma, la raíz es que el cupo por decil sube y baja de una semana a otra; tocarlo sería un tercer parche sobre el cupo, así que conviene pensarlo antes de parchar.
+- Al terminar: clones y extinción, `--validacion-demografica` (salida `_validacion_ronda35`), `--amistades` (salida `_amistades_ronda35`) comparando contra la ronda 34, hoja y Claude Sheet.
+- Ronda 34 (cerrada, medida): sin extinción ni clones; el 193 (170 a 20,000 días) baja hasta 44 personas (−1.4 % al año). Salidas en `_validacion_ronda34` y `_amistades_ronda34`.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
