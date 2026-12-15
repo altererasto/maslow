@@ -3578,3 +3578,11 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 ### 20261215 Ronda 36: líneas base sin cupo (en curso)
 
 **Usuario:** "Me parece que el cupo está demás". **Evidencia previa (ronda 32, medido):** el cupo nunca se alcanzó y los amigos se quedaron en 3.7 a 5.4 por persona hasta 54 años. **Ronda 36:** extra de cada línea base con `CUPO_AMISTAD_ACTIVO=False` (sin cambio de código): 200-202 (159, 166, 170; 4 semillas, 10,950 días) y 203-204 (170 y 159, 20,000 días).
+
+### 20261215 Ronda 36 validada (líneas base sin cupo)
+
+**Corridas:** 200 (159), 201 (166), 202 (170) con semillas 1011201-04 y 10,950 días; 203 (170) y 204 (159) con 20,000 días; `CUPO_AMISTAD_ACTIVO=False`. Sin extinción ni clones.
+
+**Medido:** amigos por persona 5.3→4.4 / 4.7→4.5 / 4.6→4.7 / 4.4→3.5 / 5.5→3.8 (primeros contra últimos 5 años), sin crecimiento. Olvido sin parpadeos 1.0 / 0.4 / 0.7 / 0.6 / 1.1 % al año. Pérdidas por valor negativo 345 / 66 / 71 / 93 / 653 por semilla. Población final media 232 / 97 / 99 / 50 / 219. Puntaje Siler 2.44 / 2.50 / 1.53 / 1.56 / 2.60.
+
+**Lectura:** el cupo no hace falta; el corte del 90 % limita el número de amigos.

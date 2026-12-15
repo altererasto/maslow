@@ -6,12 +6,16 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Ronda 36: las tres líneas base sin cupo (en curso desde el 15 dic).**
-- El usuario: "Me parece que el cupo está demás". Evidencia medida a favor: en la ronda 32 el cupo (30 a 53) nunca se alcanzó y los amigos se quedaron en 3.7 a 5.4 por persona incluso a 54 años. El corte del 90 % limita solo el número de amigos.
-- Ronda 36: líneas base con `CUPO_AMISTAD_ACTIVO=False` (interruptor que ya existía, sin cambio de código). 200 (159), 201 (166), 202 (170) con 4 semillas y 30 años; 203 (170) y 204 (159) con 20,000 días.
-- Mirar al terminar: amigos por persona a lo largo del tiempo (si crecen sin parar, el cupo sí hacía falta), olvido emergente, parpadeos, población; comparar con las rondas 34 y 35.
-- Si se confirma: quitar el cupo de las líneas base; `CUPO_SOLO_SOBRE_CORTE`, `CUPO_DESPLAZA_SI_VALE_MAS` y `CUPO_SIN_DESPLAZAR_AL_FORMAR` quedan sin efecto. En la tesis, el límite de Dunbar pasa a ser emergente (lo da el corte del 90 %) y el inciso (d) del paso 10 se reescribe.
-- Rondas 34 y 35 (medido): el 170 a 20,000 días baja hasta 44-45 personas (−1.3 % al año).
+**A1. Amistad de un solo lado (esperando decisión del usuario, 15 dic).**
+- El usuario: "yo puedo considerar a una persona amiga pero no necesariamente es mutuo". Hoy la amistad es siempre de los dos lados (uno decide y se agrega en ambas listas). Apagar `AMISTAD_MUTUA_POSITIVA` no da amistad de un lado y regresan los parpadeos por valor negativo.
+- Recomendado: interruptor de amistad de un solo lado (cada quien agrega y quita solo de su lista; la Estima la da quien considera amigo al otro; padre-hijo y fundadores siguen de los dos lados), prueba de identidad y ronda de las tres líneas base sin cupo.
+
+**A2. Quitar el cupo de las líneas base (confirmado con la ronda 36, medido).**
+- Sin cupo, los amigos por persona se quedan en 3.5 a 5.5, sin crecer, también a 20,000 días. Olvido sin parpadeos 0.4 a 1.1 % al año. El corte del 90 % limita solo (Dunbar emergente).
+- Falta: poner `CUPO_AMISTAD_ACTIVO=False` en `lineas_base.json` (se hará junto con A1) y reescribir el inciso (d) del paso 10 en la tesis. Los interruptores de cupo del 14 dic quedan sin efecto.
+- Salidas: `_validacion_ronda36`, `_amistades_ronda36`.
+
+**A3. El 170 a 20,000 días baja hasta 44-50 personas en las rondas 34, 35 y 36 (−1.3 % al año).** Revisar por qué.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
