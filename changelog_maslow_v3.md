@@ -3586,3 +3586,17 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Medido:** amigos por persona 5.3→4.4 / 4.7→4.5 / 4.6→4.7 / 4.4→3.5 / 5.5→3.8 (primeros contra últimos 5 años), sin crecimiento. Olvido sin parpadeos 1.0 / 0.4 / 0.7 / 0.6 / 1.1 % al año. Pérdidas por valor negativo 345 / 66 / 71 / 93 / 653 por semilla. Población final media 232 / 97 / 99 / 50 / 219. Puntaje Siler 2.44 / 2.50 / 1.53 / 1.56 / 2.60.
 
 **Lectura:** el cupo no hace falta; el corte del 90 % limita el número de amigos.
+
+### 20261215 Amistad de un solo lado (interruptor) y ronda 37
+
+**Usuario:** "yo puedo considerar a una persona amiga pero no necesariamente es mutuo"; después: "probemos ambos". Antes de este cambio la amistad era siempre de los dos lados (quien la forma se agrega en ambas listas).
+
+**Cambio:** `AMISTAD_UNILATERAL` (False por omisión). Formación: solo quien elige agrega al otro. `_disolver_amistad`: solo sale de la lista de quien disuelve. Muerte (con `AMISTAD_CIERRE_POR_MUERTE`): también sale de la lista de quienes lo tenían. Estima en el encuentro y en el beneficio esperado: la da quien considera amigo al otro. Primer amigo: se registra en las dos direcciones. `registrar_relacion_acumulativo` guarda la dirección de amigo/examigo (antes ordenaba los números).
+
+**Identidad:** apagado, 35 archivos iguales salvo parametros_simulacion (159 con su extra y sin cupo, semilla 1011201, 1,500 días), repetida después del cambio en el registro.
+
+**Analytics (`--amistades`):** pares con dirección cuando la corrida tiene AMISTAD_UNILATERAL (leído de parametros_simulacion por renglón); archivo nuevo `amistades_reciprocidad.csv` (fracción de amistades al final que son correspondidas; referencia Almaatouq et al. 2016, cerca de la mitad).
+
+**Prueba (una semilla, 1,500 días, 159 sin cupo, no concluyente):** de dos lados sin regla mutua: 2,308 formadas, 1,747 pérdidas por valor negativo (1,720 en 7 días o menos). De un solo lado: 43 pérdidas por valor negativo, 1,135 amistades dirigidas al final, 83.5 % correspondidas, 5.4 amigos por persona.
+
+**Ronda 37:** 205-207 (159, 166, 170) de dos lados sin regla mutua y 208-210 de un solo lado, todas sin cupo, semillas 1011201-04, 10,950 días.

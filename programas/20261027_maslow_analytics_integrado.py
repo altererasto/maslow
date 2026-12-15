@@ -6959,11 +6959,23 @@ def am_duraciones_corrida(d):
     except Exception:
         dias = None
     r = pd.read_csv(fr[0], encoding='utf-8-sig')
+    # 20261215 (AMISTAD_UNILATERAL): con amistad de un solo lado, A->B y B->A son dos amistades distintas
+    dirigida = False
+    fp = glob.glob(os.path.join(d, 'parametros_simulacion_*.csv'))
+    if fp:
+        try:  # lectura por renglón: las descripciones pueden traer comas
+            for _ln in open(fp[0], encoding='utf-8-sig', errors='ignore'):
+                _c = _ln.split(',')
+                if len(_c) > 2 and _c[1] == 'AMISTAD_UNILATERAL':
+                    dirigida = _c[2].strip() == 'True'
+                    break
+        except Exception:
+            pass
     r = r[r['tipo'].astype(str).str.startswith(('amigo', 'examigo'))].sort_values('tick', kind='stable')
     dias = dias or int(r['tick'].max())
     abiertas, filas, sin_inicio = {}, [], 0
     for a, b, t, tk in zip(r['source'], r['target'], r['tipo'], r['tick']):
-        par = (min(a, b), max(a, b))
+        par = (a, b) if dirigida else (min(a, b), max(a, b))
         if t in ('amigo', 'amigo_primero'):
             if par not in abiertas:
                 abiertas[par] = (int(tk), t)
@@ -7065,6 +7077,24 @@ def am_amistades(carpetas, salida):
                           'por_corte_10': round((sel['causa'] == 'abajo del corte del 10 %').sum() / nsem[pil], 1),
                           'por_valor_negativo': round((sel['causa'] == 'valor negativo').sum() / nsem[pil], 1)})
     pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_olvido_emergente.csv'), index=False, encoding='utf-8-sig')
+
+    # 3b. 20261215 (AMISTAD_UNILATERAL): reciprocidad al final. Entre las amistades que siguen al terminar la corrida,
+    # qué fracción es correspondida (B también tiene a A). Con amistad de dos lados es 1 por construcción.
+    # Referencia: Almaatouq et al. (2016, PLoS ONE): cerca de la mitad de las amistades declaradas son recíprocas.
+    filas = []
+    for pil, g in am.groupby('piloto'):
+        recs, n = [], 0
+        for cor, gc in g[g['censurada']].groupby('corrida'):
+            ab = set(zip(gc['a'], gc['b']))
+            n += len(ab)
+            if ab:
+                recs.append(sum((b, a) in ab or a == b for a, b in ab) / len(ab))
+        dirig = any(((gc['a'] > gc['b']).any()) for _, gc in g.groupby('corrida'))
+        filas.append({'piloto': pil, 'amistad': 'un solo lado' if dirig else 'de los dos lados',
+                      'amistades_al_final_por_semilla': round(n / nsem[pil], 1),
+                      'fraccion_correspondida': round(float(np.mean(recs)), 3) if (recs and dirig) else 1.0,
+                      'ref_almaatouq_2016': 0.5})
+    pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_reciprocidad.csv'), index=False, encoding='utf-8-sig')
 
     # 5a. supervivencia (Kaplan-Meier) y 5b. duración por causa
     pilotos = list(carpetas.keys())

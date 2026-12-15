@@ -1732,6 +1732,13 @@ DEFAULT_PARAMS = {
     #   se forma y se prueba el siguiente candidato. Un amigo solo se pierde por cupo cuando el cupo baja (recorte
     #   semanal, uno por semana). Corrige la rotación del último lugar cuando el cupo queda pegado al número de amigos.
     "CUPO_SIN_DESPLAZAR_AL_FORMAR": False,
+    # 20261215 (usuario: "yo puedo considerar a una persona amiga pero no necesariamente es mutuo"): AMISTAD_UNILATERAL.
+    #   False (por omisión) = la amistad es de los dos lados: quien la forma se agrega en ambas listas y al disolverse
+    #   sale de ambas. True = cada quien tiene su propia lista: al formar, solo quien elige agrega al otro; al disolver
+    #   (valor negativo, olvido, cupo) solo sale de la lista de quien la disuelve; al morir alguien, sale de la lista de
+    #   todos los que lo tenían. La Estima la da quien considera amigo al otro. El primer amigo (progenitor-hijo y
+    #   fundadores) sigue entrando en las dos listas, pero después cada lado sigue sus propias reglas.
+    "AMISTAD_UNILATERAL": False,
     # 20261214 (usuario: "De acuerdo"): AMISTAD_MUTUA_POSITIVA. False (por omisión) = la amistad la decide solo la
     #   memoria de quien la forma. True = además, el otro debe tener a quien la forma con valor neto positivo en su
     #   memoria. Evita el parpadeo de formar con quien te tiene en negativo y que su revisión semanal la deshaga.
@@ -3683,7 +3690,10 @@ def registrar_relacion_acumulativo(model, fuente, destino, tipo, sim_id):
     _enc = "Simulacion_ID,Inicio,source,target,tipo,tick"
     # 20261126: en "padre" se respeta el orden (source = padre, target = hijo). Antes se ordenaba por número y
     # las familias armadas el día 0 entre fundadores quedaban al revés en casi la mitad de los pares.
-    ordenados = [fuente, destino] if tipo == "padre" else sorted([fuente, destino])
+    # 20261215 (AMISTAD_UNILATERAL): la amistad tiene dirección (source considera amigo a target), no se ordena
+    _dir = tipo == "padre" or (getattr(model, 'amistad_unilateral', False)
+                               and str(tipo).startswith(("amigo", "examigo")))
+    ordenados = [fuente, destino] if _dir else sorted([fuente, destino])
     fila = f"{sim_id},{model.sim_start_time},{ordenados[0]},{ordenados[1]},{tipo},{model.schedule.steps}"
     _buf_fila(model, archivo, _enc, fila)
 
@@ -5308,6 +5318,10 @@ class TurtleAgent(Agent):
         if getattr(self.model, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): la muerte cierra sus amistades
             for _am in list(getattr(self, 'amigos', [])):
                 self.model._disolver_amistad(self, _am, "examigo_muerte")
+            if getattr(self.model, 'amistad_unilateral', False):  # 20261215: también quienes lo tenían de amigo
+                for _a in list(self.model._agentes_dict.values()):
+                    if _a is not self and self in getattr(_a, 'amigos', ()):
+                        self.model._disolver_amistad(_a, self, "examigo_muerte")
 
         # 🆕 CORRECCIÓN: Registrar edad AL INICIO del tick (antes del incremento)
         # _run_contadores() ya incrementó la edad en +1, debemos restarlo
@@ -6607,6 +6621,9 @@ class TurtleAgent(Agent):
             if getattr(self.model, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): inicio registrado
                 registrar_relacion_acumulativo(self.model, _p.unique_id, new_agent.unique_id, "amigo_primero",
                                                self.model.sim_id_actual)
+                if getattr(self.model, 'amistad_unilateral', False):  # 20261215: cada lado es una amistad
+                    registrar_relacion_acumulativo(self.model, new_agent.unique_id, _p.unique_id, "amigo_primero",
+                                                   self.model.sim_id_actual)
 
         self.model.num_crias_actual += 1
         self.model.nacimientos_recientes.append(self.model.schedule.steps)
@@ -7586,7 +7603,7 @@ class TurtleAgent(Agent):
             _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
             rec._mem_sumar_valor(dad, _dv * _conv_s if _conv_s != 1.0 else _dv)
             rec._enc_tick[dad.unique_id] = sg > 0
-            if amigos:
+            if (rec in dad.amigos) if getattr(m, 'amistad_unilateral', False) else amigos:  # 20261215: la da quien considera amigo
                 se = 1 if random.random() < p[rec] else -1
                 _antes = rec.satisfactores["Esteem"]
                 _mov = se * 0.04 * k * tam
@@ -7655,7 +7672,8 @@ class TurtleAgent(Agent):
         if tipo == "Social":
             b = (2.0 * p - 1.0) * 0.06 * m.escala_consumo_piramide * tam
         else:
-            b = (2.0 * p - 1.0) * 0.04 * m.escala_consumo_piramide * tam if self._son_amigos(otro) else 0.0
+            _da = (self in otro.amigos) if getattr(m, 'amistad_unilateral', False) else self._son_amigos(otro)  # 20261215
+            b = (2.0 * p - 1.0) * 0.04 * m.escala_consumo_piramide * tam if _da else 0.0
         dar_e = min(tam, self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
         dar_s = min(tam, self._security_vendible(),
                     max(0.0, otro.umbral_seguridad_personal - otro.satisfactores["Security"]))
@@ -9999,9 +10017,10 @@ class TurtleAgent(Agent):
         if not hasattr(self, 'amigos_ultimo_encuentro'):
             self.amigos_ultimo_encuentro = {}
         self.amigos_ultimo_encuentro[target_agent.unique_id] = _tick_ahora
-        if not hasattr(target_agent, 'amigos_ultimo_encuentro'):
-            target_agent.amigos_ultimo_encuentro = {}
-        target_agent.amigos_ultimo_encuentro[self.unique_id] = _tick_ahora
+        if not getattr(self.model, 'amistad_unilateral', False):  # 20261215 (AMISTAD_UNILATERAL)
+            if not hasattr(target_agent, 'amigos_ultimo_encuentro'):
+                target_agent.amigos_ultimo_encuentro = {}
+            target_agent.amigos_ultimo_encuentro[self.unique_id] = _tick_ahora
 
         # 2. Asegurar que el otro también me agregue a mí
         # 🆕 CORRECCIÓN: Verificar que self no esté ya en la lista de amigos del target
@@ -10011,7 +10030,7 @@ class TurtleAgent(Agent):
                 soy_ya_amigo = True
                 break
 
-        if not soy_ya_amigo:
+        if not soy_ya_amigo and not getattr(self.model, 'amistad_unilateral', False):  # 20261215: con AMISTAD_UNILATERAL solo elige quien forma
             target_agent.amigos.append(self)
 
         # 3. Registrar la relación de amistad
@@ -10860,6 +10879,7 @@ class MaslowModel(Model):
         self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
+        self.amistad_unilateral = _b(kwargs.get("AMISTAD_UNILATERAL", DEFAULT_PARAMS["AMISTAD_UNILATERAL"]))  # 20261215
         self.cupo_sin_desplazar_al_formar = _b(kwargs.get("CUPO_SIN_DESPLAZAR_AL_FORMAR", DEFAULT_PARAMS["CUPO_SIN_DESPLAZAR_AL_FORMAR"]))  # 20261214
         self.amistad_mutua_positiva = _b(kwargs.get("AMISTAD_MUTUA_POSITIVA", DEFAULT_PARAMS["AMISTAD_MUTUA_POSITIVA"]))  # 20261214
         self._cupo_perdidas_semana = 0  # amistades perdidas por cupo desde la última fila semanal
@@ -12602,6 +12622,8 @@ class MaslowModel(Model):
                 a._hacer_primer_amigo(p)
                 if getattr(self, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): inicio registrado
                     registrar_relacion_acumulativo(self, p.unique_id, a.unique_id, "amigo_primero", self.sim_id_actual)
+                    if getattr(self, 'amistad_unilateral', False):  # 20261215: cada lado es una amistad
+                        registrar_relacion_acumulativo(self, a.unique_id, p.unique_id, "amigo_primero", self.sim_id_actual)
         sin = [a for a in agentes if not a.amigos]
         random.shuffle(sin)
         pares = [(sin[i], sin[i + 1]) for i in range(0, len(sin) - 1, 2)]
@@ -13700,11 +13722,12 @@ class MaslowModel(Model):
         ag.amigos = [x for x in ag.amigos if getattr(x, 'unique_id', None) != aid]
         if hasattr(ag, 'amigos_ultimo_encuentro'):
             ag.amigos_ultimo_encuentro.pop(aid, None)
-        if hasattr(amigo, 'amigos'):
-            amigo.amigos = [x for x in amigo.amigos
-                            if getattr(x, 'unique_id', None) != ag.unique_id]
-        if hasattr(amigo, 'amigos_ultimo_encuentro'):
-            amigo.amigos_ultimo_encuentro.pop(ag.unique_id, None)
+        if not getattr(self, 'amistad_unilateral', False):  # 20261215: con AMISTAD_UNILATERAL solo sale de un lado
+            if hasattr(amigo, 'amigos'):
+                amigo.amigos = [x for x in amigo.amigos
+                                if getattr(x, 'unique_id', None) != ag.unique_id]
+            if hasattr(amigo, 'amigos_ultimo_encuentro'):
+                amigo.amigos_ultimo_encuentro.pop(ag.unique_id, None)
         registrar_relacion_acumulativo(self, ag.unique_id, aid,
                                        tipo_registro, self.sim_id_actual)
         if tipo_registro == "examigo_cupo":  # 20261214 (punto 8): pérdidas por cupo de la semana
@@ -15269,6 +15292,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")
     _reg_param("CUPO_SIN_DESPLAZAR_AL_FORMAR", getattr(model, 'cupo_sin_desplazar_al_formar', False), "True: con el cupo lleno de alguno de los dos, la amistad no se forma; solo se pierde un amigo por cupo cuando el cupo baja")
+    _reg_param("AMISTAD_UNILATERAL", getattr(model, 'amistad_unilateral', False), "True: cada quien tiene su lista de amigos; la amistad no tiene que ser mutua y la Estima la da quien considera amigo al otro")
     _reg_param("AMISTAD_MUTUA_POSITIVA", getattr(model, 'amistad_mutua_positiva', False), "True: para formar la amistad, el otro también debe tener a quien la forma con valor neto positivo")
     _reg_param("GESTACION_REAL_COLA", getattr(model, 'gestacion_real_cola', 0.01), "Pago del ultimo dia de lactancia / pago del dia del parto")
     _reg_param("REPRODUCCION_SIN_SORTEO", getattr(model, 'reproduccion_sin_sorteo', False), "True: tiene hijo quien tiene edad, pareja y dote, sin probabilidad (Sugarscape)")

@@ -6,9 +6,11 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Amistad de un solo lado (esperando decisión del usuario, 15 dic).**
-- El usuario: "yo puedo considerar a una persona amiga pero no necesariamente es mutuo". Hoy la amistad es siempre de los dos lados (uno decide y se agrega en ambas listas). Apagar `AMISTAD_MUTUA_POSITIVA` no da amistad de un lado y regresan los parpadeos por valor negativo.
-- Recomendado: interruptor de amistad de un solo lado (cada quien agrega y quita solo de su lista; la Estima la da quien considera amigo al otro; padre-hijo y fundadores siguen de los dos lados), prueba de identidad y ronda de las tres líneas base sin cupo.
+**A1. Ronda 37: amistad de dos lados sin regla mutua contra amistad de un solo lado (en curso desde el 15 dic).**
+- El usuario pidió probar ambas y ver cuál se parece más a la literatura. Los parpadeos se consideran razonables (no hay que impedirlos).
+- Ambas sin cupo. 205 (159), 206 (166), 207 (170): de dos lados, sin `AMISTAD_MUTUA_POSITIVA`. 208 (159), 209 (166), 210 (170): `AMISTAD_UNILATERAL`. 4 semillas, 30 años.
+- Comparar contra la literatura: amigos por persona (círculo de apoyo de Dunbar, unos 5), fracción de amistades correspondidas (Almaatouq et al. 2016, cerca de la mitad), duración y pérdida de amistades (Roberts y Dunbar 2015 miden cercanía, no pérdida: usar con cuidado), además de la demografía.
+- Prueba de una semilla (medida, no concluyente): de un solo lado, 83.5 % correspondidas y casi sin parpadeos; de dos lados sin regla mutua, 1,720 parpadeos por valor negativo en 1,500 días.
 
 **A2. Quitar el cupo de las líneas base (confirmado con la ronda 36, medido).**
 - Sin cupo, los amigos por persona se quedan en 3.5 a 5.5, sin crecer, también a 20,000 días. Olvido sin parpadeos 0.4 a 1.1 % al año. El corte del 90 % limita solo (Dunbar emergente).
