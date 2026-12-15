@@ -6,11 +6,12 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Ronda 34: las tres líneas base vigentes con todos los ajustes de amistad.**
-- Qué es: las tres líneas base vigentes con todos los ajustes. 189 (159, sin motor de muerte), 191 (166, monoanclada) y 192 (170, bianclada), con 4 semillas y 30 años cada una. Además 193 (170) y 194 (159) con 20,000 días, para ver el cupo a largo plazo. El 157 y el 161 se quitaron de la ronda el 14 dic, porque dejaron de ser líneas base.
-- Qué lleva: el paquete de amistad y memoria del 14 dic (daño completo en el valor, valor en unidades de energía, la muerte cierra la amistad, valor negativo deja de ser amigo, registro semanal del cupo, sin olvido por desgaste, muertos fuera de la memoria), el cupo que cuenta solo a quienes pasan el corte del 90 %, la regla de que con el cupo lleno el nuevo amigo entra solo si vale más, y la amistad mutua en positivo. Todo está en `programas/utilidades_ofat/lineas_base.json`.
-- Al terminar: revisar que ninguna corrida se haya clonado o extinguido. Después correr la validación demográfica (`--validacion-demografica`, salida `_validacion_ronda34`) y el análisis de amistades (`--amistades`, salida `_amistades_ronda34`). Mirar sobre todo el cupo en 193 y 194 (si ya no se afloja) y si quedan parpadeos (amistades de 7 días o menos). Luego regenerar la hoja (`--pizarra`) y reimportarla al Claude Sheet. El HTML de la pizarra ya no se usa.
-- Las rondas anteriores a estos ajustes ya no cuentan (decisión del usuario, 14 dic). La ronda 33 se detuvo y se borró.
+**A1. Decidir el desplazamiento por cupo (sugerencia del 14 dic, tras la ronda 34).**
+- Medido en la ronda 34 (189, 191, 192 con 4 semillas y 30 años; 193 y 194 con 20,000 días): sin extinción ni clones. Olvido emergente sin parpadeos de 23 a 34 % de las amistades por año, casi todo "desplazada por cupo" con mediana de 14 días. En la ronda 32 era 0.4 a 1.4 %.
+- Deducido: el cupo ahora cuenta solo a quienes pasan el corte del 90 %, así que queda casi igual al número de amigos (3.4 a 6.7 contra 2.6 a 4.7) y el último lugar rota entre conocidos de valor parecido.
+- Sugerencia: con el cupo lleno no desplazar a nadie al formar; solo perder amigos por cupo cuando el cupo baja (recorte semanal). Interruptor apagado por omisión y prueba de identidad.
+- También medido: el 193 (170 a 20,000 días) baja de forma continua hasta 44 personas (crecimiento −1.4 % al año).
+- Salidas: `resultados_simulacion/_validacion_ronda34` y `_amistades_ronda34`.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
@@ -18,12 +19,14 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 - Medido en la ronda 32, sin contar parpadeos: se pierde de 0.4 a 1.4 % de las amistades por año.
 - Roberts y Dunbar (2015) miden caída de la cercanía (cerca de 14 % al año con 0.00041 por día), no pérdida de la amistad, así que no es la misma medida.
 - Con parpadeos (ronda 32, antes de la amistad mutua): 2 a 9 % por año en las ramas con motor y 80 a 96 % en la rama sin motor, donde casi toda la pérdida eran parpadeos por valor negativo.
-- Falta: ver la ronda 34 y decidir si es un problema o una diferencia de medida que se explica en la tesis.
+- Ronda 34 (medido): sin parpadeos 23 a 34 % al año, ya por encima de la referencia, por el desplazamiento del cupo (ver A1).
+- Falta: decidir tras A1.
 
 **B2. Parpadeos de amistad (amistades de 7 días o menos).**
 - El usuario los ve como análogos a un encuentro de una noche y quiere verlos en la distribución de duraciones, que el Analytics ya da.
 - Medido en la ronda 32: en la rama sin motor eran miles por semilla, casi todos por valor negativo. La amistad mutua en positivo los bajó (prueba de una semilla: de 1,069 a 52 pérdidas por valor negativo en 1,500 días).
-- Falta: ver cuántos quedan en la ronda 34 y de dónde vienen.
+- Ronda 34 (medido): las pérdidas por valor negativo bajaron a 53 a 428 por semilla (antes miles). Los parpadeos que quedan son casi todos por cupo (1,068 a 6,472 por semilla).
+- Falta: depende de A1.
 
 ## C. Después de terminar los cambios en las líneas base
 

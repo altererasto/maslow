@@ -3546,3 +3546,11 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 
 **Tesis (main.tex):** sección nueva "Ramas del motor demográfico y líneas base" antes del plan de análisis: las tres ramas, el punto neutro (D = 0 con términos acotados, justificado con "la suerte conspira para vivir"), cuadro de parámetros de diseño declarados y árbol simplificado del diseño en TikZ (se agregó `\usepackage{tikz}` y `\usetikzlibrary{babel}`). Texto del usuario guardado en `docs/ideas_del_autor_para_tesis.md`.
 
+
+### 20261214 Ronda 34 validada (líneas base vigentes con todos los ajustes)
+
+**Corridas:** 189 (159), 191 (166), 192 (170) con semillas 1011201-04 y 10,950 días; 193 (170) y 194 (159) con 20,000 días. Sin extinción. Registro semanal del cupo con 1,565 o 2,858 filas y sin filas repetidas: sin clones.
+
+**Medido:** población final media 233 / 93 / 102 / 44 / 215. Puntaje Siler 2.62 / 1.53 / 1.69 / 1.46 / 2.66. Fecundidad total 9.1 / 2.7 / 3.8 / 3.0 / 9.7. Olvido emergente sin parpadeos 33 / 24 / 26 / 26 / 34 % al año, casi todo por cupo (mediana 14 días). Cupo final 5.5 / 6.1 / 6.7 / 3.4 / 4.6 contra 3.9 / 3.9 / 3.9 / 2.6 / 3.2 amigos.
+
+**Lectura (deducida):** el cupo que cuenta solo a quienes pasan el corte del 90 % queda pegado al número de amigos y el último lugar rota. Se sugirió al usuario quitar el desplazamiento al formar. Salidas en `_validacion_ronda34` y `_amistades_ronda34`.
