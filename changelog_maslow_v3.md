@@ -3574,3 +3574,7 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Medido (contra la ronda 34):** olvido emergente sin parpadeos 22 / 18 / 21 / 19 / 25 % al año (antes 33 / 24 / 26 / 26 / 34). Pérdidas por cupo por semilla 4,132 / 1,748 / 1,574 / 1,890 / 8,126 (antes 8,455 / 2,770 / 2,436 / 3,371 / 14,518). Mediana de la desplazada 28 días (antes 14). Población final media 233 / 93 / 107 / 45 / 221. Puntaje Siler 2.51 / 2.28 / 1.79 / 1.83 / 2.67.
 
 **Lectura (deducida):** lo que queda de pérdidas por cupo viene del recorte semanal cuando el cupo de alguien baja. Se sugirió al usuario que el cupo solo impida entrar. Salidas en `_validacion_ronda35` y `_amistades_ronda35`.
+
+### 20261215 Ronda 36: líneas base sin cupo (en curso)
+
+**Usuario:** "Me parece que el cupo está demás". **Evidencia previa (ronda 32, medido):** el cupo nunca se alcanzó y los amigos se quedaron en 3.7 a 5.4 por persona hasta 54 años. **Ronda 36:** extra de cada línea base con `CUPO_AMISTAD_ACTIVO=False` (sin cambio de código): 200-202 (159, 166, 170; 4 semillas, 10,950 días) y 203-204 (170 y 159, 20,000 días).

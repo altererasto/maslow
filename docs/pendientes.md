@@ -6,11 +6,12 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Decidir el recorte semanal por cupo (sugerencia del 15 dic, tras la ronda 35).**
-- Ronda 35 (medido; 195-197 con 4 semillas y 30 años, 198-199 con 20,000 días; sin extinción ni clones): sin desplazamiento al formar, el olvido sin parpadeos bajó de 24-34 % a 18-25 % al año, las pérdidas por cupo a la mitad y la mediana de la amistad desplazada de 14 a 28 días. Lo que queda es el recorte semanal cuando el cupo de alguien baja.
-- Sugerencia: que el cupo solo impida entrar y no eche a nadie (quitar el recorte semanal por cupo, con interruptor). Así las amistades solo terminan por muerte o valor negativo. Riesgo a medir: cuántos quedan por encima de su cupo.
-- `CUPO_SIN_DESPLAZAR_AL_FORMAR` todavía no es línea base: falta la decisión del usuario.
-- Ronda 34 y 35: el 170 a 20,000 días baja hasta 44-45 personas (−1.3 % al año). Salidas en `_validacion_ronda34/35` y `_amistades_ronda34/35`.
+**A1. Ronda 36: las tres líneas base sin cupo (en curso desde el 15 dic).**
+- El usuario: "Me parece que el cupo está demás". Evidencia medida a favor: en la ronda 32 el cupo (30 a 53) nunca se alcanzó y los amigos se quedaron en 3.7 a 5.4 por persona incluso a 54 años. El corte del 90 % limita solo el número de amigos.
+- Ronda 36: líneas base con `CUPO_AMISTAD_ACTIVO=False` (interruptor que ya existía, sin cambio de código). 200 (159), 201 (166), 202 (170) con 4 semillas y 30 años; 203 (170) y 204 (159) con 20,000 días.
+- Mirar al terminar: amigos por persona a lo largo del tiempo (si crecen sin parar, el cupo sí hacía falta), olvido emergente, parpadeos, población; comparar con las rondas 34 y 35.
+- Si se confirma: quitar el cupo de las líneas base; `CUPO_SOLO_SOBRE_CORTE`, `CUPO_DESPLAZA_SI_VALE_MAS` y `CUPO_SIN_DESPLAZAR_AL_FORMAR` quedan sin efecto. En la tesis, el límite de Dunbar pasa a ser emergente (lo da el corte del 90 %) y el inciso (d) del paso 10 se reescribe.
+- Rondas 34 y 35 (medido): el 170 a 20,000 días baja hasta 44-45 personas (−1.3 % al año).
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
