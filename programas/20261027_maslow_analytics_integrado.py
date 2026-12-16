@@ -6412,7 +6412,64 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     print(dm.pivot(index='franja', columns='piloto', values='anios_agente')[list(carpetas)].reindex(VD_FRANJAS).round(0).to_string())
     print('\nResumen:'); print(dr.set_index('piloto').T.to_string())
     vd_deriva_anual(carpetas, salida)
+    vd_fallos_reproduccion(carpetas, salida)
     return dm, dr
+
+
+def vd_fallos_reproduccion(carpetas, salida, tramo_anios=10):
+    """20261215 (usuario: la causa de cada nacimiento fallido es un resultado, no se afina). Del embudo de reproducción
+    (embudo_reproduccion_*.csv) y, con gestación real, de gestaciones_*.csv. Por piloto y tramo de 10 años, en promedio
+    por semilla y por año: cuántos ganaron el sorteo (o, sin sorteo, cumplieron la semana), cuántos tenían edad fértil,
+    cuántos concibieron o tuvieron hijo, cuántos fallaron y por qué (dote insuficiente, sin pareja, otra; solo con
+    REGISTRO_CAUSA_FALLO_REPRO, si no 'sin registro por causa') y cuántas madres murieron gestando (el hijo no nació).
+    Escribe validacion_fallos_reproduccion.csv."""
+    filas = []
+    for nombre, carpeta in carpetas.items():
+        acum, nsem = {}, 0
+        for d in sorted(glob.glob(os.path.join(carpeta, '*'))):
+            fe = glob.glob(os.path.join(d, 'embudo_reproduccion_*.csv'))
+            if not fe or not os.path.exists(os.path.join(d, 'resultado.json')):
+                continue
+            nsem += 1
+            e = pd.read_csv(fe[0], encoding='utf-8-sig')
+            e['tramo'] = (e['Tick'] // (365 * tramo_anios)).astype(int)
+            con_causa = 'Fallo_Dote_Insuficiente' in e.columns
+            fg = glob.glob(os.path.join(d, 'gestaciones_*.csv'))
+            g = pd.read_csv(fg[0], encoding='utf-8-sig') if fg else None
+            for t, x in e.groupby('tramo'):
+                a = acum.setdefault(t, {'dias': 0, 'gano': 0, 'edad': 0, 'efectivo': 0, 'fallos': 0, 'dote': 0,
+                                        'pareja': 0, 'otra': 0, 'con_causa': True, 'muerte_gestante': 0, 'partos': 0})
+                a['dias'] += len(x); a['gano'] += x['Gano_Sorteo'].sum(); a['edad'] += x['Paso_Filtro_Edad'].sum()
+                a['efectivo'] += x['Nacimiento_Efectivo'].sum(); a['fallos'] += x['Fallo_Otras_Causas'].sum()
+                if con_causa:
+                    a['dote'] += x['Fallo_Dote_Insuficiente'].sum(); a['pareja'] += x['Fallo_Sin_Pareja'].sum()
+                    a['otra'] += x['Fallo_Otra'].sum()
+                else:
+                    a['con_causa'] = False
+                if g is not None and len(g):
+                    gt = g[(g['Tick'] // (365 * tramo_anios)) == t]
+                    a['muerte_gestante'] += int((gt['Evento'] == 'muerte_gestante').sum())
+                    a['partos'] += int((gt['Evento'] == 'parto').sum())
+        for t in sorted(acum):
+            a = acum[t]; anios = a['dias'] / 365.0
+            if anios <= 0:
+                continue
+            por = lambda v: round(v / anios, 2)
+            f = {'piloto': nombre, 'desde_anio': t * tramo_anios, 'hasta_anio': (t + 1) * tramo_anios,
+                 'semillas': nsem, 'anios_corrida_sumados': round(anios, 1),
+                 'ganaron_sorteo_por_anio': por(a['gano']), 'en_edad_fertil_por_anio': por(a['edad']),
+                 'concibieron_o_nacieron_por_anio': por(a['efectivo']), 'fallaron_por_anio': por(a['fallos']),
+                 'frac_fallo': round(a['fallos'] / a['edad'], 3) if a['edad'] else float('nan')}
+            if a['con_causa']:
+                f.update({'fallo_dote_insuficiente_por_anio': por(a['dote']), 'fallo_sin_pareja_por_anio': por(a['pareja']),
+                          'fallo_otra_por_anio': por(a['otra'])})
+            else:
+                f.update({'fallo_dote_insuficiente_por_anio': 'sin registro por causa',
+                          'fallo_sin_pareja_por_anio': 'sin registro por causa', 'fallo_otra_por_anio': 'sin registro por causa'})
+            f.update({'madres_muertas_gestando_por_anio': por(a['muerte_gestante']), 'partos_de_gestacion_por_anio': por(a['partos'])})
+            filas.append(f)
+    if filas:
+        pd.DataFrame(filas).to_csv(os.path.join(salida, 'validacion_fallos_reproduccion.csv'), index=False, encoding='utf-8-sig')
 
 
 def vd_deriva_anual(carpetas, salida):
@@ -6870,6 +6927,99 @@ def pz_bitacora(raiz):
             f'<tbody>{cuerpo}</tbody></table>')
 
 
+def pz_corrida_de_linea(raiz, extra):
+    """20261215: carpeta de una corrida cuyo extra es idéntico al de la línea base (la de número de piloto más alto,
+    prefiriendo las completas sobre las detenidas a mano)."""
+    mejor = None
+    for fj in glob.glob(os.path.join(raiz, '[0-9]*', '*', 'resultado.json')):
+        try:
+            r = json.load(open(fj, encoding='utf-8'))
+        except Exception:
+            continue
+        _sin_reg = lambda e: {k: v for k, v in (e or {}).items() if not k.startswith('REGISTRO_')}
+        if _sin_reg(r.get('extra')) != _sin_reg(extra) or not glob.glob(os.path.join(os.path.dirname(fj), 'parametros_simulacion_*.csv')):
+            continue
+        num = int(re.match(r'(\d+)', os.path.basename(os.path.dirname(os.path.dirname(fj)))).group(1))
+        clave = (not r.get('parcial', False), num)
+        if mejor is None or clave > mejor[0]:
+            mejor = (clave, os.path.dirname(fj))
+    return mejor[1] if mejor else None
+
+
+def pz_hoja_configuracion(raiz, wb, gris):
+    """20261215: hoja Configuración. Un renglón por parámetro del simulador con su valor en cada línea base vigente,
+    leído del parametros_simulacion_*.csv de una corrida con el mismo extra (no se infiere: es lo que el simulador
+    usó). Columnas: parámetro, descripción, valor en cada línea, si la línea lo fija en su extra y si difiere entre
+    líneas."""
+    from openpyxl.styles import Font, Alignment, PatternFill
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+    flb = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'programas', 'utilidades_ofat', 'lineas_base.json')
+    if not os.path.exists(flb):
+        return
+    lb = json.load(open(flb, encoding='utf-8'))
+    vig = [(k, v) for k, v in lb.get('lineas', {}).items() if v.get('vigente')]
+    valores, desc, orden, fuentes = {}, {}, [], []
+    for k, v in vig:
+        d = pz_corrida_de_linea(raiz, v['extra'])
+        fuentes.append(f"{k} ({v.get('rama', '')}): {os.path.relpath(d, raiz) if d else 'sin corrida con este extra'}")
+        if not d:
+            continue
+        fp = glob.glob(os.path.join(d, 'parametros_simulacion_*.csv'))[0]
+        for i, ln in enumerate(open(fp, encoding='utf-8-sig', errors='ignore')):
+            c = ln.rstrip('\n').split(',', 3)
+            if i == 0 or len(c) < 3:
+                continue
+            nom = c[1]
+            if nom not in desc:
+                desc[nom] = c[3] if len(c) > 3 else ''; orden.append(nom)
+            valores.setdefault(nom, {})[k] = c[2]
+        # lo que el simulador no escribe en parametros_simulacion (p. ej. MUERTE_SOLO_ENERGIA) se toma de
+        # parametros_escenario del resultado.json de la misma corrida
+        try:
+            pe = json.load(open(os.path.join(d, 'resultado.json'), encoding='utf-8')).get('parametros_escenario', {})
+        except Exception:
+            pe = {}
+        for nom, val in list(pe.items()) + [(x, y) for x, y in v['extra'].items() if x not in pe]:
+            if nom not in desc:
+                desc[nom] = '(no está en parametros_simulacion; tomado de resultado.json o del extra de la línea)'; orden.append(nom)
+            valores.setdefault(nom, {}).setdefault(k, str(val))
+    # hueco que queda (corrida detenida a mano sin parametros_escenario): valor por omisión de DEFAULT_PARAMS
+    fs = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'programas', '20261015_MaslowSimulacion_optimizado.py')
+    txt = open(fs, encoding='utf-8').read() if os.path.exists(fs) else ''
+    for nom in orden:
+        for k, _ in vig:
+            if k not in valores.get(nom, {}):
+                mm = re.search(r'^\s*"' + re.escape(nom) + r'"\s*:\s*([^,\n]+)', txt, re.M)
+                if mm:
+                    valores.setdefault(nom, {})[k] = mm.group(1).strip() + ' (por omisión)'
+    ws = wb.create_sheet('Configuración')
+    ws.append(['Configuración de las líneas base vigentes, tal como la registró el simulador en cada corrida de referencia'])
+    ws['A1'].font = Font(bold=True)
+    for f in fuentes:
+        ws.append(['Corrida de referencia: ' + f])
+    ws.append([])
+    enc = ['Parámetro', 'Descripción'] + [f"{k} ({v.get('rama', '')})" for k, v in vig] + \
+          ['Fijado en el extra de', 'Difiere entre líneas']
+    ws.append(enc); fila_enc = ws.max_row
+    for c in ws[fila_enc]: c.fill = gris; c.font = Font(bold=True); c.alignment = Alignment(wrap_text=True, vertical='top')
+    amarillo = PatternFill('solid', fgColor='FAEEDA')
+    for nom in orden:
+        vals = [valores[nom].get(k, '') for k, _ in vig]
+        en_extra = ', '.join(k for k, v in vig if nom in v['extra'])
+        difiere = 'sí' if len(set(vals)) > 1 else ''
+        ws.append([nom, desc[nom]] + vals + [en_extra, difiere])
+        if difiere:
+            for c in ws[ws.max_row]: c.fill = amarillo
+    n = ws.max_row
+    if n > fila_enc:
+        t = Table(displayName='Configuracion', ref=f'A{fila_enc}:{chr(64 + len(enc))}{n}')
+        t.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=False); ws.add_table(t)
+    ws.freeze_panes = f'C{fila_enc + 1}'
+    for col, w in zip('ABCDEFG', [34, 70, 16, 16, 16, 18, 12]): ws.column_dimensions[col].width = w
+    for r in ws.iter_rows(min_row=fila_enc + 1):
+        for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+
+
 def pz_hoja(raiz, df, salida_xlsx=None):
     """20261212 (usuario: "Mejor una hoja de cálculo", desde el móvil): la pizarra como .xlsx para subirla a Claude Sheets
     o Google Sheets, donde cada tabla se filtra por rama, vara o cualquier columna. Hojas: Pilotos (referencia arriba,
@@ -6934,6 +7084,8 @@ def pz_hoja(raiz, df, salida_xlsx=None):
     wb3.column_dimensions['A'].width = 110
     for r in wb3.iter_rows():
         for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+    # Configuración (20261215, usuario: "la información de configuración para que yo la estudie")
+    pz_hoja_configuracion(raiz, wb, gris)
     salida_xlsx = salida_xlsx or os.path.join(raiz, '_pizarra', 'pizarra_pilotos.xlsx')
     wb.save(salida_xlsx)
     return salida_xlsx

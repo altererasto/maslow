@@ -3615,3 +3615,10 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
 
 `am_nacimientos_corrida` reconstruye el día de nacimiento de cada agente (muertes, censo final, nacimientos y última foto de agentes, en ese orden de confianza inverso). `am_duraciones_corrida` agrega edad_a_inicio, edad_b_inicio, edad_a_fin y edad_b_fin; `am_amistades` escribe amistades_edades.csv. Sin cambios en el simulador. Comprobado en ronda 37: los otros cinco archivos de salida son idénticos byte a byte y ninguna amistad queda sin edad.
 
+### 20261215 Causa de cada nacimiento fallido (registro) y hoja Configuración
+
+- Simulador: interruptor REGISTRO_CAUSA_FALLO_REPRO (False por omisión). True agrega al embudo de reproducción las columnas Fallo_Dote_Insuficiente, Fallo_Sin_Pareja y Fallo_Otra (el simulador ya contaba las causas pero solo escribía el total). Se registra también MUERTE_SOLO_ENERGIA en parametros_simulacion. Respaldo: scratchpad/sim_antes_causa_fallo.py.
+- Identidad (1,000 días, 170 y 159, semilla 1011201): apagado, los 37 archivos idénticos al código anterior; encendido, todos idénticos salvo el embudo, que coincide en sus 7 columnas originales. En esa prueba todos los fallos fueron por dote insuficiente.
+- Líneas base vigentes: REGISTRO_CAUSA_FALLO_REPRO=True (solo registro).
+- Analytics: vd_fallos_reproduccion escribe validacion_fallos_reproduccion.csv con --validacion-demografica. pz_hoja_configuracion agrega la hoja Configuración (valor de cada parámetro en cada línea base, leído del parametros_simulacion de una corrida con el mismo extra, sin contar los interruptores de solo registro).
+

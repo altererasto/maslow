@@ -1717,6 +1717,10 @@ DEFAULT_PARAMS = {
     # REGISTRO_CUPO_SEMANAL (punto 8): una fila por semana en cupo_semanal_S*.csv con el cupo de cada decil, el
     #   promedio de amigos por persona, cuántos llegaron a su cupo y las amistades perdidas por cupo esa semana.
     "REGISTRO_CUPO_SEMANAL": False,
+    # 20261215 (usuario: registrar la causa de cada nacimiento fallido, como resultado, sin afinar). True: el embudo de
+    # reproducción agrega una columna por causa de fallo (dote insuficiente, sin pareja, otra). Solo registro, no cambia
+    # la conducta. False = el embudo de siempre (solo el total de fallos).
+    "REGISTRO_CAUSA_FALLO_REPRO": False,
     # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
     #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
     #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
@@ -2976,6 +2980,10 @@ def registrar_embudo_reproduccion_acumulativo(model, sim_id):
 
     _edad_str = f"{edad_prom_ganadores:.4f}" if edades_ganadores else "NA"
     fila = f"{sim_id},{model.schedule.steps},{gano},{_edad_str},{paso_edad},{nacio},{total_fallos}"
+    if getattr(model, 'registro_causa_fallo_repro', False):  # 20261215: una columna por causa (solo registro)
+        _enc += ",Fallo_Dote_Insuficiente,Fallo_Sin_Pareja,Fallo_Otra"
+        _d, _p = fallos.get('dote_insuficiente', 0), fallos.get('sin_pareja', 0)
+        fila += f",{_d},{_p},{total_fallos - _d - _p}"
     _buf_fila(model, archivo, _enc, fila)
 
 # ======================================================================
@@ -10877,6 +10885,7 @@ class MaslowModel(Model):
         self.amistad_cierre_por_muerte = _b(kwargs.get("AMISTAD_CIERRE_POR_MUERTE", DEFAULT_PARAMS["AMISTAD_CIERRE_POR_MUERTE"]))
         self.amistad_sale_valor_negativo = _b(kwargs.get("AMISTAD_SALE_VALOR_NEGATIVO", DEFAULT_PARAMS["AMISTAD_SALE_VALOR_NEGATIVO"]))
         self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
+        self.registro_causa_fallo_repro = _b(kwargs.get("REGISTRO_CAUSA_FALLO_REPRO", DEFAULT_PARAMS["REGISTRO_CAUSA_FALLO_REPRO"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
         self.amistad_unilateral = _b(kwargs.get("AMISTAD_UNILATERAL", DEFAULT_PARAMS["AMISTAD_UNILATERAL"]))  # 20261215
@@ -15289,6 +15298,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("AMISTAD_CIERRE_POR_MUERTE", getattr(model, 'amistad_cierre_por_muerte', False), "True: la muerte cierra las amistades del muerto (examigo_muerte)")
     _reg_param("AMISTAD_SALE_VALOR_NEGATIVO", getattr(model, 'amistad_sale_valor_negativo', False), "True: un amigo con valor neto menor que 0 deja de serlo (examigo_valor_negativo)")
     _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
+    _reg_param("REGISTRO_CAUSA_FALLO_REPRO", getattr(model, 'registro_causa_fallo_repro', False), "True: el embudo de reproduccion agrega una columna por causa de fallo (solo registro)")
+    _reg_param("MUERTE_SOLO_ENERGIA", getattr(model, 'muerte_solo_energia', False), "True: solo se muere por falta de energia (sin sorteo de muerte)")
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")
     _reg_param("CUPO_SIN_DESPLAZAR_AL_FORMAR", getattr(model, 'cupo_sin_desplazar_al_formar', False), "True: con el cupo lleno de alguno de los dos, la amistad no se forma; solo se pierde un amigo por cupo cuando el cupo baja")
