@@ -8,6 +8,8 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 **A1. Hecho (15 dic): líneas base con amistad de un solo lado y sin cupo.** Quedan iguales a 208/209/210. Tesis actualizada (paso 10 del Cap. 4, Dunbar en el Marco Teórico, tabla de parámetros). Abierto: la correspondencia medida (83 a 87 %) sigue arriba de la literatura (cerca de 50 %).
 
+**A2b. Amistades de niños (medido el 15 dic en la ronda 37 con amistades_edades.csv).** En 80 a 99 % de las amistades nuevas al menos uno tiene menos de 15 años. En la rama sin motor de muerte (208) la mediana de quien elige es 4 años (un cuarto tiene menos de 1.2 años). La literatura con la que se compara (Dunbar, Almaatouq) mide amistades de adultos, así que la comparación de correspondencia y amigos por persona mezcla cosas distintas. Falta decidir: comparar solo adultos o revisar por qué los bebés forman amistades.
+
 **A3. El 170 a 20,000 días baja hasta 44-50 personas en las rondas 34, 35 y 36 (−1.3 % al año).** Revisar por qué.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)

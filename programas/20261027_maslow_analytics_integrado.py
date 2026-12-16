@@ -6987,8 +6987,41 @@ def am_duraciones_corrida(d):
             filas.append((par[0], par[1], ini[0], int(tk), AM_CAUSAS.get(t, t), int(tk) - ini[0], False, ini[1]))
     for par, ini in abiertas.items():
         filas.append((par[0], par[1], ini[0], dias, 'sigue al final', dias - ini[0], True, ini[1]))
-    return pd.DataFrame(filas, columns=['a', 'b', 'inicio', 'fin', 'causa', 'duracion_dias', 'censurada',
-                                        'tipo_inicio']), sin_inicio
+    out = pd.DataFrame(filas, columns=['a', 'b', 'inicio', 'fin', 'causa', 'duracion_dias', 'censurada',
+                                       'tipo_inicio'])
+    # 20261215 (usuario): edad de cada uno al formar y al romper la amistad. No se registra en relaciones_*.csv,
+    # se reconstruye del día de nacimiento de cada agente (am_nacimientos_corrida).
+    nac = am_nacimientos_corrida(d)
+    for lado in ('a', 'b'):
+        nb = out[lado].map(nac)
+        out['edad_' + lado + '_inicio'] = ((out['inicio'] - nb) / 365.0).round(2)
+        out['edad_' + lado + '_fin'] = ((out['fin'] - nb) / 365.0).round(2)
+    return out, sin_inicio
+
+
+def am_nacimientos_corrida(d):
+    """20261215: día de nacimiento (tick, negativo para los fundadores) de cada agente de una corrida, para saber su
+    edad en cualquier día. Fuentes, en orden de preferencia: muertes_*.csv (Tick - Edad_Dias), censo_final_*.csv
+    (Tick_final - Edad_Dias), nacimientos_*.csv (Tick del hijo) y, para fundadores vivos de corridas detenidas a mano
+    (sin censo final), la última foto de agentes_foto_*.csv (aproximada al día por redondeo de la edad en años).
+    Comprobado en 209 semilla 1011201: las dos primeras fuentes cubren al 100 % de los agentes de relaciones y
+    difieren en 1 día del Tick de nacimientos (el día de nacer cuenta como edad 1)."""
+    nac = {}
+    def _leer(patron):
+        f = glob.glob(os.path.join(d, patron))
+        return pd.read_csv(f[0], encoding='utf-8-sig') if f else None
+    fo = _leer('agentes_foto_*.csv')
+    if fo is not None and len(fo):
+        u = fo.sort_values('Tick').drop_duplicates('Agente_ID', keep='last')
+        nac.update(dict(zip(u['Agente_ID'], (u['Tick'] - u['Edad_Anos'] * 365.0).round())))
+    n = _leer('nacimientos_*.csv')
+    if n is not None and len(n):
+        nac.update(dict(zip(n['Hijo'], n['Tick'] - 1)))
+    for patron, col in (('censo_final_*.csv', 'Tick_final'), ('muertes_*.csv', 'Tick')):
+        m = _leer(patron)
+        if m is not None and len(m):
+            nac.update(dict(zip(m['Agente_ID'], m[col] - m['Edad_Dias'])))
+    return nac
 
 
 def am_kaplan_meier(dur, cens):
@@ -7024,7 +7057,9 @@ def am_amistades(carpetas, salida):
          de la gracia contra los últimos 5: cupo medio y máximo de los deciles, amigos por persona, fracción que llegó a
          su cupo, pérdidas por cupo por semana y personas con valor positivo en la memoria.
       5. amistades_supervivencia.png (Kaplan-Meier, eje de días en escala logarítmica), amistades_duracion_por_causa.png
-         y cupo_evolucion.png."""
+         y cupo_evolucion.png.
+      6. amistades_edades.csv (15 dic): edad de quien elige y del elegido al formar y al romper (por causa), con
+         mediana, cuartiles, diferencia de edad y fracción con algún menor de 15 años."""
     os.makedirs(salida, exist_ok=True)
     todas, cupos, resumen_sin = [], [], []
     for nombre, carpeta in carpetas.items():
@@ -7095,6 +7130,30 @@ def am_amistades(carpetas, salida):
                       'fraccion_correspondida': round(float(np.mean(recs)), 3) if (recs and dirig) else 1.0,
                       'ref_almaatouq_2016': 0.5})
     pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_reciprocidad.csv'), index=False, encoding='utf-8-sig')
+
+    # 3c. 20261215 (usuario): edad al formar y al romper. 'a' es quien eligió (con amistad de un solo lado) o el de menor
+    # número de agente (de dos lados). Se excluye el primer amigo progenitor-hijo porque su edad está fijada al nacer.
+    filas = []
+    amx = am[am['tipo_inicio'] == 'amigo']
+    for pil, g in amx.groupby('piloto'):
+        ea, eb = g['edad_a_inicio'], g['edad_b_inicio']
+        f = {'piloto': pil, 'momento': 'al formar', 'causa': 'todas', 'amistades_por_semilla': round(len(g) / nsem[pil], 1),
+             'sin_edad': int(ea.isna().sum() + eb.isna().sum())}
+        for et, x in (('edad_quien_elige', ea), ('edad_elegido', eb), ('diferencia_edad_abs', (ea - eb).abs())):
+            f[et + '_mediana'] = round(float(x.median()), 1)
+            f[et + '_p25'] = round(float(x.quantile(.25)), 1); f[et + '_p75'] = round(float(x.quantile(.75)), 1)
+        f['frac_algun_menor_15'] = round(float(((ea < 15) | (eb < 15)).mean()), 3)
+        filas.append(f)
+        for causa, gc in g[~g['censurada']].groupby('causa'):
+            fa, fb = gc['edad_a_fin'], gc['edad_b_fin']
+            f = {'piloto': pil, 'momento': 'al romper', 'causa': causa,
+                 'amistades_por_semilla': round(len(gc) / nsem[pil], 1), 'sin_edad': int(fa.isna().sum() + fb.isna().sum())}
+            for et, x in (('edad_quien_elige', fa), ('edad_elegido', fb), ('diferencia_edad_abs', (fa - fb).abs())):
+                f[et + '_mediana'] = round(float(x.median()), 1)
+                f[et + '_p25'] = round(float(x.quantile(.25)), 1); f[et + '_p75'] = round(float(x.quantile(.75)), 1)
+            f['frac_algun_menor_15'] = round(float(((fa < 15) | (fb < 15)).mean()), 3)
+            filas.append(f)
+    pd.DataFrame(filas).to_csv(os.path.join(salida, 'amistades_edades.csv'), index=False, encoding='utf-8-sig')
 
     # 5a. supervivencia (Kaplan-Meier) y 5b. duración por causa
     pilotos = list(carpetas.keys())

@@ -3611,3 +3611,7 @@ Medido: correspondidas 0.87/0.85/0.83 (un lado) contra 1.0 (dos lados); amigos p
 
 Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_base.json` las líneas vigentes 159, 166 y 170 llevan AMISTAD_UNILATERAL=True, CUPO_AMISTAD_ACTIVO=False y AMISTAD_MUTUA_POSITIVA=False; su extra coincide exactamente con el de 208/209/210 (ronda 37). El paquete de amistad y memoria se actualizó igual. Tesis: paso 10 del Cap. 4 (incisos a-e y cierre), Dunbar en el Marco Teórico, resumen del modelo, cierre del día y tabla de parámetros (se quitan las filas del cupo). Referencia nueva Almaatouq2016 en referencias.bib. No se recompiló la tesis (MiKTeX no funciona en esta máquina).
 
+### 20261215 Analytics: edad al formar y al romper las amistades
+
+`am_nacimientos_corrida` reconstruye el día de nacimiento de cada agente (muertes, censo final, nacimientos y última foto de agentes, en ese orden de confianza inverso). `am_duraciones_corrida` agrega edad_a_inicio, edad_b_inicio, edad_a_fin y edad_b_fin; `am_amistades` escribe amistades_edades.csv. Sin cambios en el simulador. Comprobado en ronda 37: los otros cinco archivos de salida son idénticos byte a byte y ninguna amistad queda sin edad.
+
