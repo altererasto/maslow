@@ -10,6 +10,20 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 **A3. El 170 a 20,000 días baja hasta 44-50 personas (revisado el 15 dic, código y datos).** Los nacimientos se desploman después del año 30. Deducido del código: la reproducción es asexual, así que quien gana el sorteo solo falla por dote insuficiente. Los umbrales suben con el PIB por persona (UMBRAL_CRECE_PIB), que se dispara cuando baja la población y sube la tecnología, y a la madre le sobra menos energía para la dote. Desde el 15 dic las líneas base registran la causa de cada fallo (REGISTRO_CAUSA_FALLO_REPRO) y el Analytics la reporta (validacion_fallos_reproduccion.csv) como resultado, sin afinar. Una sola semilla hasta hoy (la misma en 193, 198 y 203).
 
+**A4. Hecho con pendientes (15 dic): ahorro para el parto anticipado (AHORRO_PARTO_ANTICIPADO) en las tres líneas base, con gestación real.** Ver changelog. Falta:
+- **Rama sin motor (159), medido en un piloto de 5 años:** las madres mueren de hambre al gestar y al lactar. Hubo 32 muertes contra 11 con solo gestación real. Causa sin identificar. No conviene correr rondas de la 159 hasta resolverlo.
+- **Menstruación:** pregunta abierta al usuario sobre qué significa que la marca "se reinicie cada 28 días". El interruptor no se ha programado.
+- **Decisión propia por confirmar:** el sobrante del parto se paga al hijo día a día, sin apartarlo.
+
+**A5. Huecos de diseño y muertos que se cuentan (revisión del 15 dic, leído en el código).**
+- Los hijos muertos cuentan en `len(children)`. Eso afecta el divisor de la dote (hijos + 2), la meta de ahorro, MaxCrias y el término de riesgo por hijos (muerte y reproducción).
+- La Energía y la Seguridad de quien muere desaparecen. No hay herencia ni regreso al entorno.
+- La dote apartada se pierde si la madre muere gestando. Lo que se le debe al hijo en la lactancia se pierde si el hijo muere.
+- Los contactos guardan identificadores de muertos. El efecto es menor (solo cuentan en la frecuencia de contacto).
+- Las tres opciones del cupo están encendidas sin efecto.
+- El metabolismo+PIB y la velocidad por edad solo están en la 170, sin razón escrita.
+- Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más: un círculo que se refuerza solo.
+
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
 **B1. El olvido que resulta es mucho menor que en la literatura.**

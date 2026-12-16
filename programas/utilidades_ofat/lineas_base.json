@@ -1,5 +1,5 @@
 {
- "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'. 14 dic (usuario): CUPO_SOLO_SOBRE_CORTE entra a la línea base de todas las ramas vivas. CUPO_DESPLAZA_SI_VALE_MAS acompaña al cupo sobre el corte: sin él las amistades se intercambian sin fin (54,463 pérdidas por cupo en 1,500 días contra 639). AMISTAD_MUTUA_POSITIVA (14 dic, usuario: 'De acuerdo'): para formar la amistad el otro también debe tener a quien la forma en positivo. 14 dic (usuario): líneas base vigentes = 170 (bianclada), 166 (monoanclada) y 159 (sin motor de muerte), cada una con todos los ajustes. 157 y 161 quedan retiradas; 163 y 164 se cierran (velocidad por edad ya va en el 170; el olvido es 0 por diseño). 15 dic (usuario: 'De un solo lado'): las tres líneas vigentes pasan a amistad de un solo lado (AMISTAD_UNILATERAL) y sin cupo (CUPO_AMISTAD_ACTIVO=False, ronda 36: el cupo nunca se alcanzaba). AMISTAD_MUTUA_POSITIVA se apaga (con amistad de un lado no aplica). Quedan iguales a los pilotos 208/209/210 de la ronda 37. Los interruptores de cupo (CUPO_SOLO_SOBRE_CORTE, CUPO_DESPLAZA_SI_VALE_MAS) quedan escritos pero sin efecto. 15 dic (usuario): REGISTRO_CAUSA_FALLO_REPRO entra a las líneas vigentes (solo registro: causa de cada nacimiento fallido; identidad verificada a 1,000 días en 159 y 170).",
+ "_nota": "20261214 (usuario): extra de las líneas base vivas. 'extra_original' es el del piloto; 'extra' le suma el paquete de amistad y memoria (puntos 1-8 del 14 dic) y MEMORIA_SIN_MUERTOS (12 dic). Los pilotos nuevos que salgan de una línea base parten de su 'extra'. 14 dic (usuario): CUPO_SOLO_SOBRE_CORTE entra a la línea base de todas las ramas vivas. CUPO_DESPLAZA_SI_VALE_MAS acompaña al cupo sobre el corte: sin él las amistades se intercambian sin fin (54,463 pérdidas por cupo en 1,500 días contra 639). AMISTAD_MUTUA_POSITIVA (14 dic, usuario: 'De acuerdo'): para formar la amistad el otro también debe tener a quien la forma en positivo. 14 dic (usuario): líneas base vigentes = 170 (bianclada), 166 (monoanclada) y 159 (sin motor de muerte), cada una con todos los ajustes. 157 y 161 quedan retiradas; 163 y 164 se cierran (velocidad por edad ya va en el 170; el olvido es 0 por diseño). 15 dic (usuario: 'De un solo lado'): las tres líneas vigentes pasan a amistad de un solo lado (AMISTAD_UNILATERAL) y sin cupo (CUPO_AMISTAD_ACTIVO=False, ronda 36: el cupo nunca se alcanzaba). AMISTAD_MUTUA_POSITIVA se apaga (con amistad de un lado no aplica). Quedan iguales a los pilotos 208/209/210 de la ronda 37. Los interruptores de cupo (CUPO_SOLO_SOBRE_CORTE, CUPO_DESPLAZA_SI_VALE_MAS) quedan escritos pero sin efecto. 15 dic (usuario): REGISTRO_CAUSA_FALLO_REPRO entra a las líneas vigentes (solo registro: causa de cada nacimiento fallido; identidad verificada a 1,000 días en 159 y 170). 15 dic 2026: gestación real, dote apartada y AHORRO_PARTO_ANTICIPADO en las tres líneas vigentes (usuario: cerrar el hueco del ahorro para el parto).",
  "paquete_amistad_memoria": {
   "MEMORIA_SIN_MUERTOS": true,
   "TASA_OLVIDO": 0.0,
@@ -121,7 +121,10 @@
     "AMISTAD_MUTUA_POSITIVA": false,
     "CUPO_AMISTAD_ACTIVO": false,
     "AMISTAD_UNILATERAL": true,
-    "REGISTRO_CAUSA_FALLO_REPRO": true
+    "REGISTRO_CAUSA_FALLO_REPRO": true,
+    "GESTACION_REAL": true,
+    "GESTACION_DOTE_APARTADA": true,
+    "AHORRO_PARTO_ANTICIPADO": true
    },
    "vigente": true
   },
@@ -200,7 +203,10 @@
     "AMISTAD_MUTUA_POSITIVA": false,
     "CUPO_AMISTAD_ACTIVO": false,
     "AMISTAD_UNILATERAL": true,
-    "REGISTRO_CAUSA_FALLO_REPRO": true
+    "REGISTRO_CAUSA_FALLO_REPRO": true,
+    "GESTACION_REAL": true,
+    "GESTACION_DOTE_APARTADA": true,
+    "AHORRO_PARTO_ANTICIPADO": true
    },
    "vigente": true
   },
@@ -264,7 +270,8 @@
     "AMISTAD_MUTUA_POSITIVA": false,
     "CUPO_AMISTAD_ACTIVO": false,
     "AMISTAD_UNILATERAL": true,
-    "REGISTRO_CAUSA_FALLO_REPRO": true
+    "REGISTRO_CAUSA_FALLO_REPRO": true,
+    "AHORRO_PARTO_ANTICIPADO": true
    },
    "vigente": true
   }

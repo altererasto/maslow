@@ -3622,3 +3622,22 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
 - Líneas base vigentes: REGISTRO_CAUSA_FALLO_REPRO=True (solo registro).
 - Analytics: vd_fallos_reproduccion escribe validacion_fallos_reproduccion.csv con --validacion-demografica. pz_hoja_configuracion agrega la hoja Configuración (valor de cada parámetro en cada línea base, leído del parametros_simulacion de una corrida con el mismo extra, sin contar los interruptores de solo registro).
 
+
+### 20261215 AHORRO_PARTO_ANTICIPADO (cierra el hueco del ahorro para el parto)
+
+- Hueco encontrado (código): la marca de ahorro para el parto (`_ahorro_parto`) solo se encendía después del primer sorteo ganado sin dote suficiente. Medido en la 193 (170, una semilla, 20,000 días): de lo que costaba el parto solo se cobró el 50 %. En 130 de 155 partos la madre tenía menos que el costo.
+- Diseño del usuario, interruptor `AHORRO_PARTO_ANTICIPADO` (False por omisión, solo con GESTACION_REAL):
+  - de los 12 a los 55 años el agente ahorra hasta que (sobrante sobre su umbral)/(hijos + 2) ≥ energiaminima;
+  - esa es la condición para entrar al sorteo, o para reproducirse en la rama sin motor (+2 verificado en el código: `nuevas_crias + 1` con `nuevas_crias = hijos + 1`);
+  - al concebir se aparta una dote fija de energiaminima (Seguridad: hasta energiaminima sin bajar de su umbral) y sigue ahorrando;
+  - al parir se entrega la dote, el ahorro se detiene y el sobrante sobre los umbrales se transfiere al hijo en los 694 días de lactancia (ritmo exponencial de GESTACION_REAL_COLA), aparte de lo que el hijo pida;
+  - el ahorro vuelve al terminar la lactancia.
+- Decisión propia, a revisar con el usuario: el sobrante del parto NO se aparta. Cada día se paga de lo que tenga sobre el umbral y lo que falte se acumula. Primer piloto apartándolo (159, 5 años): las madres quedaban en su umbral y morían en días.
+- Identidad (1,000 días, semilla 1011201, 159, 166 y 170 apagado contra el código anterior): todos los archivos idénticos salvo el renglón nuevo de parametros_simulacion. Repetida en la 170 tras el último cambio: idéntica.
+- Piloto encendido (5 años, una semilla):
+  - transferencia de lactancia pagada al 100 % en las tres ramas;
+  - 166: 11 nacimientos y 76 vivos;
+  - 170: 6 nacimientos y 69 vivos;
+  - 159: 85 nacimientos, 153 vivos y 32 muertes por energía, contra 11 muertes con solo gestación real; 19 madres murieron en la lactancia y 7 gestando. Una madre trazada día a día perdió energía durante toda la gestación con Energía como necesidad activa y la Seguridad en 0, con renovables de sobra en el mundo. Causa sin identificar.
+- Líneas base vigentes 159, 166 y 170: GESTACION_REAL, GESTACION_DOTE_APARTADA y AHORRO_PARTO_ANTICIPADO en True.
+- docs/otras_opciones.md: lista de "otras opciones" por rama, en uso o no y por qué.

@@ -1721,6 +1721,18 @@ DEFAULT_PARAMS = {
     # reproducción agrega una columna por causa de fallo (dote insuficiente, sin pareja, otra). Solo registro, no cambia
     # la conducta. False = el embudo de siempre (solo el total de fallos).
     "REGISTRO_CAUSA_FALLO_REPRO": False,
+    # 20261215 (diseño del usuario, cierra el hueco del ahorro para el parto). AHORRO_PARTO_ANTICIPADO, solo con
+    #   GESTACION_REAL. True: (1) de los 12 a los 55 años el agente ahorra Energía (misma meta de siempre: umbral +
+    #   (hijos + 2) x energiaminima) sin esperar a un intento fallido. (2) Para entrar al sorteo (con motor) o para
+    #   reproducirse (sin motor) debe cumplir (lo que tiene sobre su umbral)/(hijos + 2) >= energiaminima. (3) Al concebir
+    #   se aparta una dote FIJA igual a energiaminima (la de Seguridad, hasta energiaminima sin bajar de su umbral) y sigue
+    #   ahorrando. (4) Al parir se entrega la dote, el ahorro se detiene y lo que tenga sobre sus umbrales (Energía y
+    #   Seguridad) se TRANSFIERE AL HIJO en los INFECUNDIDAD_POSPARTO_DIAS, con el ritmo exponencial de
+    #   GESTACION_REAL_COLA, aparte de lo que el hijo le pida. Cada día se paga de lo que tenga sobre su umbral; lo que no
+    #   alcance se acumula para los días siguientes. No se aparta (piloto del 15 dic: apartarlo dejaba a la madre en su
+    #   umbral y morían en días). Si muere el hijo o el progenitor, termina. (5) El ahorro vuelve al terminar la lactancia.
+    #   No usa la subida de umbral del parto (COSTO_PARTO_EN_UMBRAL) ni el costo del parto que se perdía. False = como antes.
+    "AHORRO_PARTO_ANTICIPADO": False,
     # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
     #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
     #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
@@ -6383,6 +6395,8 @@ class TurtleAgent(Agent):
         _g = (0 if getattr(self.model, 'gestacion_real', False) else getattr(self.model, 'gestacion_dias', 0)) + getattr(self.model, 'infecundidad_posparto_dias', 0)  # 20261203; 20261210: con GESTACION_REAL la gestación va antes del parto
         if _g > 0 and self.last_reproduction_tick > 0 and current_tick - self.last_reproduction_tick < _g:
             return
+        if getattr(self.model, 'ahorro_parto_anticipado', False) and not self._dote_alcanza():
+            return  # 20261215 AHORRO_PARTO_ANTICIPADO: sin el ahorro suficiente no entra al sorteo (ni se reproduce sin motor)
         if getattr(self.model, 'reproduccion_sin_sorteo', False):  # 20261208: sin sorteo, deciden la dote y la pareja
             dispara_repro = self.model.ProbabilidadReproduccion and current_tick % 7 == 0
         elif _modo_repro == 'directa':
@@ -6446,6 +6460,13 @@ class TurtleAgent(Agent):
                 # Si tuvo éxito, resetear presión
                 self.presion_acumulada_reproduccion = 0.0
 
+    def _dote_alcanza(self):
+        """20261215 AHORRO_PARTO_ANTICIPADO: (lo que tiene sobre su umbral de Energía)/(hijos + 2) >= energiaminima."""
+        if self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias:
+            return False
+        disp = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
+        return disp / (len(self.children) + 2) >= self.model.energiaminima
+
     def _concebir(self, partner, disponible, dote_e, disp_s, dote_s):
         """20261210 GESTACION_REAL (propuesta del usuario): el sorteo es la concepción. La madre aún no paga nada. Con
         COSTO_PARTO_EN_UMBRAL sus umbrales suben en el costo diario que pagaría hoy (lo que tiene sobre su umbral menos la
@@ -6453,6 +6474,15 @@ class TurtleAgent(Agent):
         los GESTACION_DIAS (ver _parir_gestacion); la subida se retira al terminar el cobro de la lactancia."""
         t = self.model.schedule.steps
         self._gestacion = {'concepcion': t, 'parto': t + int(self.model.gestacion_dias), 'pareja': partner}
+        if getattr(self.model, 'ahorro_parto_anticipado', False):  # 20261215: dote fija apartada; sigue ahorrando
+            self._gestacion['dote'] = (dote_e, dote_s)
+            self.recursos -= dote_e
+            _seg_antes = self.satisfactores["Security"]
+            self.satisfactores["Security"] -= dote_s
+            self._anotar_salida_seg('parto', _seg_antes)
+            self._gest_log('concepcion', 0.0, 0.0)
+            self._ultima_causa_fallo_reproduccion = "concepcion"
+            return True
         if getattr(self.model, 'gestacion_dote_apartada', False):  # 20261211: dote apartada y costo fijados hoy
             self._gestacion['dote'] = (dote_e, dote_s)
             self._gestacion['costo'] = (max(0.0, disponible - dote_e), max(0.0, disp_s - dote_s))
@@ -6505,7 +6535,8 @@ class TurtleAgent(Agent):
         """
         partner = None
         _parto_gest = getattr(self, '_pariendo', False)  # 20261210 GESTACION_REAL: parto de una gestación ya iniciada
-        _apart = _parto_gest and getattr(self.model, 'gestacion_dote_apartada', False) and 'dote' in self._gestacion  # 20261211
+        _anticip = getattr(self.model, 'ahorro_parto_anticipado', False)  # 20261215 AHORRO_PARTO_ANTICIPADO
+        _apart = _parto_gest and (_anticip or getattr(self.model, 'gestacion_dote_apartada', False)) and 'dote' in self._gestacion  # 20261211
         if _parto_gest:
             partner = self._gestacion.get('pareja')
             if partner is not None and not partner.is_alive:
@@ -6535,10 +6566,20 @@ class TurtleAgent(Agent):
                 _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
                               else self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
                 dote_s = _disp_s / (nuevas_crias + 1)
+            if _anticip and not _parto_gest:  # 20261215: dote fija = energiaminima (Seguridad: hasta energiaminima)
+                if not getattr(self.model, 'costo_parto_real', False):
+                    _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
+                                  else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                if disponible / (nuevas_crias + 1) >= self.model.energiaminima:
+                    dote_e = float(self.model.energiaminima)
+                else:
+                    dote_e = disponible / (nuevas_crias + 1)
+                dote_s = min(float(self.model.energiaminima), _disp_s)
             if _apart:  # 20261211: la dote ya salió de la madre al concebir; el costo es el fijado entonces
                 dote_e, dote_s = self._gestacion['dote']
-                disponible = self._gestacion['costo'][0] + dote_e
-                _disp_s = self._gestacion['costo'][1] + dote_s
+                if 'costo' in self._gestacion:  # 20261215: con AHORRO_PARTO_ANTICIPADO no hay costo fijado
+                    disponible = self._gestacion['costo'][0] + dote_e
+                    _disp_s = self._gestacion['costo'][1] + dote_s
             if _parto_gest:
                 self._reserva_parto = (self.recursos - (self.umbral_energia_personal - _sub_e),
                                        self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
@@ -6658,7 +6699,18 @@ class TurtleAgent(Agent):
         else:
             if not _apart:  # 20261211: con dote apartada ya se descontó al concebir
                 self.recursos -= dote_e
-            if getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
+            if _anticip and _parto_gest:  # 20261215: lo que tiene sobre sus umbrales se irá pagando al hijo en la lactancia
+                _n = max(1, int(self.model.infecundidad_posparto_dias))
+                _fe = max(0.0, self.recursos if self.model.KillSwitch else self.recursos - self.umbral_energia_personal)
+                _fs = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
+                          else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                # no se aparta (piloto del 15 dic: apartarlo dejaba a la madre en su umbral y morían en días); se paga
+                # cada día de lo que tenga sobre su umbral, y lo que no alcance se acumula para los días siguientes
+                self._lactancia = {'hijo': new_agent, 'atraso': [0.0, 0.0], 'n': _n, 'dias': _n}
+                self._costo_parto_total = (_fe, _fs, _n)   # para el registro de gestaciones
+                self._costo_pagado = [0.0, 0.0]
+                self._gest_log('parto', _fe, _fs, hijo=new_agent.unique_id)
+            elif getattr(self.model, 'costo_parto_real', False):  # 20261207 COSTO_PARTO_REAL
                 _dias = max(1, int(self.model.gestacion_dias + self.model.infecundidad_posparto_dias))
                 if _parto_gest:  # 20261210: con GESTACION_REAL se cobra solo en la lactancia
                     _dias = max(1, int(self.model.infecundidad_posparto_dias))
@@ -6777,6 +6829,36 @@ class TurtleAgent(Agent):
                 self.umbral_energia_personal -= self._extra_umbral_parto[0]
                 self.umbral_seguridad_personal -= self._extra_umbral_parto[1]
                 self._extra_umbral_parto = None
+
+        if getattr(self, '_lactancia', None) is not None:  # 20261215 AHORRO_PARTO_ANTICIPADO: transferencia al hijo
+            _l = self._lactancia
+            _h = _l['hijo']
+            if not _h.is_alive:  # el hijo murió: termina la lactancia
+                self._gest_log('fin_cobro', self._costo_parto_total[0], self._costo_parto_total[1])
+                self._lactancia = self._costo_parto_total = None
+            else:
+                _n = _l['n']
+                _i = _n - _l['dias']
+                _r = self.model.gestacion_real_cola ** (1.0 / (_n - 1)) if _n > 1 else 1.0
+                _w = (_r ** _i) * (1.0 - _r) / (1.0 - _r ** _n) if _n > 1 and _r < 1.0 else 1.0 / _n
+                _l['dias'] -= 1
+                _de = self._costo_parto_total[0] * _w + _l['atraso'][0]
+                _ds = self._costo_parto_total[1] * _w + _l['atraso'][1]
+                _pe = min(_de, max(0.0, self.recursos if self.model.KillSwitch else self.recursos - self.umbral_energia_personal))
+                _ps = min(_ds, max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
+                                   else self.satisfactores["Security"] - self.umbral_seguridad_personal))
+                _l['atraso'] = [_de - _pe, _ds - _ps]
+                self.recursos -= _pe
+                _seg_antes = self.satisfactores["Security"]
+                self.satisfactores["Security"] -= _ps
+                self._anotar_salida_seg('parto', _seg_antes)
+                _h.recursos += _pe
+                _h.satisfactores["Security"] += _ps
+                self._costo_pagado[0] += _pe
+                self._costo_pagado[1] += _ps
+                if _l['dias'] <= 0:
+                    self._gest_log('fin_cobro', self._costo_parto_total[0], self._costo_parto_total[1])
+                    self._lactancia = self._costo_parto_total = None
 
         # ======================================================================
         # 20260709 REVERSION OPT-1/OPT-6/OPT-8: restaurar frecuencias originales
@@ -7986,6 +8068,17 @@ class TurtleAgent(Agent):
         20261127 (decisión del usuario, punto 1 del Listado): Energía que necesita para pagar la dote del siguiente hijo
         (regla "dote": excedente / (n + 1) >= energiaminima, con n = hijos que tendría). None si no está ahorrando.
         """
+        if getattr(self.model, 'ahorro_parto_anticipado', False):
+            # 20261215 AHORRO_PARTO_ANTICIPADO: ahorra de los 12 a los 55 años, también gestando; se detiene al parir y
+            # vuelve al terminar la lactancia (INFECUNDIDAD_POSPARTO_DIAS).
+            _t = self.model.schedule.steps
+            if (self.model.regla_parto != "dote" or not (12 * 365 <= self.age <= 55 * 365)
+                    or (self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias)
+                    or (self.last_reproduction_tick > 0
+                        and _t - self.last_reproduction_tick < self.model.infecundidad_posparto_dias)):
+                return None
+            base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
+            return base + (len(self.children) + 2) * self.model.energiaminima
         if not self._ahorro_parto:
             return None
         if self.model.regla_parto != "dote" or self.age > 55 * 365 or (
@@ -10886,6 +10979,8 @@ class MaslowModel(Model):
         self.amistad_sale_valor_negativo = _b(kwargs.get("AMISTAD_SALE_VALOR_NEGATIVO", DEFAULT_PARAMS["AMISTAD_SALE_VALOR_NEGATIVO"]))
         self.registro_cupo_semanal = _b(kwargs.get("REGISTRO_CUPO_SEMANAL", DEFAULT_PARAMS["REGISTRO_CUPO_SEMANAL"]))
         self.registro_causa_fallo_repro = _b(kwargs.get("REGISTRO_CAUSA_FALLO_REPRO", DEFAULT_PARAMS["REGISTRO_CAUSA_FALLO_REPRO"]))
+        # 20261215: solo opera con gestación real (ver DEFAULT_PARAMS)
+        self.ahorro_parto_anticipado = self.gestacion_real and _b(kwargs.get("AHORRO_PARTO_ANTICIPADO", DEFAULT_PARAMS["AHORRO_PARTO_ANTICIPADO"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
         self.amistad_unilateral = _b(kwargs.get("AMISTAD_UNILATERAL", DEFAULT_PARAMS["AMISTAD_UNILATERAL"]))  # 20261215
@@ -15299,6 +15394,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("AMISTAD_SALE_VALOR_NEGATIVO", getattr(model, 'amistad_sale_valor_negativo', False), "True: un amigo con valor neto menor que 0 deja de serlo (examigo_valor_negativo)")
     _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
     _reg_param("REGISTRO_CAUSA_FALLO_REPRO", getattr(model, 'registro_causa_fallo_repro', False), "True: el embudo de reproduccion agrega una columna por causa de fallo (solo registro)")
+    _reg_param("AHORRO_PARTO_ANTICIPADO", getattr(model, 'ahorro_parto_anticipado', False), "True (con gestacion real): ahorra desde los 12 anos; entra al sorteo solo si sobrante/(hijos+2) >= energiaminima; dote fija apartada al concebir; al parir el sobrante se transfiere al hijo en la lactancia")
     _reg_param("MUERTE_SOLO_ENERGIA", getattr(model, 'muerte_solo_energia', False), "True: solo se muere por falta de energia (sin sorteo de muerte)")
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")
