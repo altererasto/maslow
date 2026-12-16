@@ -3607,3 +3607,7 @@ A pedido del usuario se detuvo la ronda 37 (30 años era demasiado para una preg
 
 Medido: correspondidas 0.87/0.85/0.83 (un lado) contra 1.0 (dos lados); amigos por persona 4.0 a 5.4 en ambas; pérdida sin parpadeos 0.3 a 1.1 % al año en ambas; la 159 de dos lados con 14,009 pérdidas por semilla (parpadeos) contra 228 de un lado. Salidas `_amistades_ronda37` y `_validacion_ronda37`.
 
+### 20261215 Líneas base con amistad de un solo lado y sin cupo
+
+Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_base.json` las líneas vigentes 159, 166 y 170 llevan AMISTAD_UNILATERAL=True, CUPO_AMISTAD_ACTIVO=False y AMISTAD_MUTUA_POSITIVA=False; su extra coincide exactamente con el de 208/209/210 (ronda 37). El paquete de amistad y memoria se actualizó igual. Tesis: paso 10 del Cap. 4 (incisos a-e y cierre), Dunbar en el Marco Teórico, resumen del modelo, cierre del día y tabla de parámetros (se quitan las filas del cupo). Referencia nueva Almaatouq2016 en referencias.bib. No se recompiló la tesis (MiKTeX no funciona en esta máquina).
+

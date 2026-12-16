@@ -6,17 +6,7 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## A. En curso
 
-**A1. Elegir la versión de amistad (ronda 37 cerrada el 15 dic con datos parciales, medido).**
-- De un solo lado (208-210): 83 a 87 % de amistades correspondidas (literatura cerca de 50 %), unos 4 a 5 amigos por persona, casi sin parpadeos.
-- De dos lados sin regla mutua (205-207): 100 % correspondidas por construcción, 4.5 a 5.4 amigos por persona, la 159 con unos 14,000 parpadeos por semilla.
-- Ninguna se parece del todo. La de un lado queda más cerca. Falta que el usuario elija; los datos de un lado son parciales (208 a 22 años, 210 una sola semilla a 11 años).
-- La correspondencia de 85 % sigue alta: si se quiere acercar a 50 %, revisar por qué casi todos los que yo elijo también me eligen (el corte del 90 % y el valor se parecen en ambos lados).
-- Salidas: `_validacion_ronda37`, `_amistades_ronda37`. Pruebas futuras de amistad: 5 años y 8 semillas; 30 años solo para validar la versión elegida.
-
-**A2. Quitar el cupo de las líneas base (confirmado con la ronda 36, medido).**
-- Sin cupo, los amigos por persona se quedan en 3.5 a 5.5, sin crecer, también a 20,000 días. Olvido sin parpadeos 0.4 a 1.1 % al año. El corte del 90 % limita solo (Dunbar emergente).
-- Falta: poner `CUPO_AMISTAD_ACTIVO=False` en `lineas_base.json` (se hará junto con A1) y reescribir el inciso (d) del paso 10 en la tesis. Los interruptores de cupo del 14 dic quedan sin efecto.
-- Salidas: `_validacion_ronda36`, `_amistades_ronda36`.
+**A1. Hecho (15 dic): líneas base con amistad de un solo lado y sin cupo.** Quedan iguales a 208/209/210. Tesis actualizada (paso 10 del Cap. 4, Dunbar en el Marco Teórico, tabla de parámetros). Abierto: la correspondencia medida (83 a 87 %) sigue arriba de la literatura (cerca de 50 %).
 
 **A3. El 170 a 20,000 días baja hasta 44-50 personas en las rondas 34, 35 y 36 (−1.3 % al año).** Revisar por qué.
 
