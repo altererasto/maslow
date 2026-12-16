@@ -1733,6 +1733,28 @@ DEFAULT_PARAMS = {
     #   umbral y morían en días). Si muere el hijo o el progenitor, termina. (5) El ahorro vuelve al terminar la lactancia.
     #   No usa la subida de umbral del parto (COSTO_PARTO_EN_UMBRAL) ni el costo del parto que se perdía. False = como antes.
     "AHORRO_PARTO_ANTICIPADO": False,
+    # 20261216 (diseño del usuario, ciclo reproductivo). Con AHORRO_PARTO_ANTICIPADO, además: la primera dote de
+    #   Seguridad es energiaminima x 4/5 (pirámide 5:4:3:2), sin bajar de su umbral; la segunda dote (lo que se transfiere
+    #   en la lactancia) es (satisfactor - su umbral)/(hijos vivos antes del que nace + 1), para Energía y Seguridad.
+    #   Supuesto de diseño, no calibrado: castigo por número de hijos (cantidad contra calidad, Becker).
+    # CICLO_MENSTRUAL (solo con AHORRO_PARTO_ANTICIPADO). True: la meta de ahorro (umbral de Energía + (hijos + 2) x
+    #   energiaminima) se fija al empezar la fase lútea y se recalcula cada 28 días sin concepción (menstruación). No se
+    #   pierde nada: lo ahorrado sigue en la energía del agente. En la gestación la meta queda fija; al terminar la
+    #   lactancia empieza un ciclo nuevo. La condición para entrar al sorteo (o reproducirse sin motor) es energía >= esa
+    #   meta. False = "sin menstruación": la meta se recalcula cada día.
+    "CICLO_MENSTRUAL": False,
+    "CICLO_MENSTRUAL_DIAS": 28,
+    # HIJOS_SOLO_VIVOS. True: los hijos muertos dejan de contar en el término de riesgo (y su mediana de referencia), en
+    #   el tope MaxCrias, en la meta de ahorro y en el divisor de la dote. El premio de Social y Estima del parto (réplica
+    #   de NetLogo) sigue contando todos los nacimientos. False = cuenta a todos los hijos, vivos o muertos.
+    "HIJOS_SOLO_VIVOS": False,
+    # HERENCIA_AL_MORIR. True: al morir, lo que el agente tiene por encima de su último umbral en Energía, Seguridad,
+    #   Social y Estima (más la dote apartada si muere gestando) se reparte en partes iguales entre sus hijos vivos. Sin
+    #   hijos vivos, la Energía va al parche de renovables más cercano y la Seguridad al de no renovables más cercano
+    #   (aunque pase de su máximo); Social y Estima se pierden. False = lo del muerto desaparece.
+    "HERENCIA_AL_MORIR": False,
+    # CONTACTOS_SIN_MUERTOS. True: al morir, el agente sale de la lista de contactos de todos los vivos.
+    "CONTACTOS_SIN_MUERTOS": False,
     # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
     #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
     #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
@@ -4151,7 +4173,7 @@ class TurtleAgent(Agent):
         social_poblacion = [a.satisfactores["Social"] for a in agentes_vivos]
         estima_poblacion = [a.satisfactores["Esteem"] for a in agentes_vivos]
         amistad_poblacion = [len(a.amigos) for a in agentes_vivos]
-        hijos_poblacion = [len(a.children) for a in agentes_vivos]
+        hijos_poblacion = [a._n_hijos() for a in agentes_vivos]
 
         # Calcular densidad local de toda la población
         densidades_poblacion = []
@@ -4220,7 +4242,7 @@ class TurtleAgent(Agent):
         # ======================================================================
 
         # 2. Número de hijos/crías (factor positivo - carga)
-        crias_factor = norm(len(self.children), hijos_poblacion)
+        crias_factor = norm(self._n_hijos(), hijos_poblacion)
 
         # 3. Exceso de densidad sobre umbral (factor positivo - hacinamiento)
         mi_exceso = max(0.0, self.densidad_local - self.density_threshold) if hasattr(self, 'densidad_local') else 0.0
@@ -4404,7 +4426,7 @@ class TurtleAgent(Agent):
         social_poblacion = [a.satisfactores["Social"] for a in poblacion_referencia]
         estima_poblacion = [a.satisfactores["Esteem"] for a in poblacion_referencia]
         amistad_poblacion = [len(a.amigos) for a in poblacion_referencia]
-        hijos_poblacion = [len(a.children) for a in poblacion_referencia]
+        hijos_poblacion = [a._n_hijos() for a in poblacion_referencia]
         edades_poblacion = [a.age for a in poblacion_referencia]
 
         # Calcular exceso de densidad sobre umbral
@@ -4503,7 +4525,7 @@ class TurtleAgent(Agent):
         # ======================================================================
 
         # 8. Número de crías existentes (factor negativo)
-        crias_factor = -norm(len(self.children), hijos_poblacion)
+        crias_factor = -norm(self._n_hijos(), hijos_poblacion)
 
         # 9. Exceso de densidad (factor negativo)
         mi_exceso = max(0.0, self.densidad_local - self.density_threshold) if hasattr(self, 'densidad_local') else 0.0
@@ -5320,6 +5342,9 @@ class TurtleAgent(Agent):
             elif getattr(self, '_costo_parto_total', None) is not None:
                 self._gest_log('muerte_lactancia', self._costo_parto_total[0], self._costo_parto_total[1])
 
+        if getattr(self.model, 'herencia_al_morir', False):  # 20261216: herencia a los hijos vivos o regreso al entorno
+            self._repartir_herencia(causa)
+
         self.is_alive = False
         # OPT-4: remover del diccionario para que no participe en calculos
         self.model._agentes_dict.pop(self.unique_id, None)
@@ -5335,6 +5360,13 @@ class TurtleAgent(Agent):
                 _m = getattr(_a, 'memoria', None)
                 if _m and _m.pop(_uid, None) is not None:
                     _a._ver_valor = getattr(_a, '_ver_valor', 0) + 1  # invalida la cache del vinculo
+        if getattr(self.model, 'contactos_sin_muertos', False):  # 20261216: el muerto sale de los contactos de los vivos
+            _uid = self.unique_id
+            for _a in list(self.model._agentes_dict.values()):
+                _c = getattr(_a, 'contactos', None)
+                if _c and _uid in _c:
+                    _a.contactos = [x for x in _c if x != _uid]
+                    _a._ver_contactos = getattr(_a, '_ver_contactos', 0) + 1  # invalida el conteo del vínculo
         if getattr(self.model, 'amistad_cierre_por_muerte', False):  # 20261214 (punto 6): la muerte cierra sus amistades
             for _am in list(getattr(self, 'amigos', [])):
                 self.model._disolver_amistad(self, _am, "examigo_muerte")
@@ -5393,6 +5425,51 @@ class TurtleAgent(Agent):
             causa,
             probabilidad_muerte_utilizada  # 🆕 AGREGAR ESTE PARÁMETRO
         )
+
+    def _repartir_herencia(self, causa):
+        """20261216 HERENCIA_AL_MORIR (diseño del usuario): lo que tiene sobre su último umbral en cada satisfactor (piso 0
+        con KillSwitch) más la dote apartada si muere gestando, en partes iguales a sus hijos vivos. Sin hijos vivos, la
+        Energía al parche de renovables más cercano y la Seguridad al de no renovables más cercano (aunque pase de su
+        máximo); Social y Estima se pierden. Un renglón por muerte en herencias_S*.csv."""
+        m = self.model
+        ks = m.KillSwitch
+        st = self.satisfactores
+        _sob = lambda v, u: max(0.0, v if ks else v - u)
+        e = _sob(self.recursos, self.umbral_energia_personal)
+        se = _sob(st["Security"], self.umbral_seguridad_personal)
+        so = _sob(st["Social"], self.umbral_social_personal)
+        es = _sob(st["Esteem"], self.umbral_estima_personal)
+        g = getattr(self, '_gestacion', None)
+        if g is not None and 'dote' in g:
+            e += g['dote'][0]
+            se += g['dote'][1]
+        self.recursos -= min(self.recursos, e)
+        hijos = [c for c in self.children if c.is_alive]
+        destino = ''
+        if hijos:
+            k = float(len(hijos))
+            for h in hijos:
+                h.recursos += e / k
+                h.satisfactores["Security"] += se / k
+                h.satisfactores["Social"] += so / k
+                h.satisfactores["Esteem"] += es / k
+            destino = 'hijos'
+        elif self.pos is not None and (e > 0 or se > 0):
+            def _cercano(posiciones):
+                return min(posiciones, key=lambda p: (chebyshev_distance(self.pos, p), p)) if posiciones else None
+            _ren = getattr(m, 'posiciones_renovables', None) or [p for p, c in m.capacidad_maxima_renovable.items() if c > 0]
+            _nr = getattr(m, 'posiciones_no_renovables', None) or [p for p, c in m.capacidad_inicial_no_renovable.items() if c > 0]
+            pr, pn = _cercano(list(_ren)) if e > 0 else None, _cercano(list(_nr)) if se > 0 else None
+            if pr is not None:
+                m.recursos_renovables[pr] = m.recursos_renovables.get(pr, 0.0) + e
+            if pn is not None:
+                m.recursos_no_renovables[pn] = m.recursos_no_renovables.get(pn, 0.0) + se
+            destino = 'parches'
+            so = es = 0.0
+        _buf_fila(m, f"herencias_S{m.sim_id_actual:04d}_{m.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Muerto,Causa,Edad_Dias,Destino,Hijos_Vivos,Energia,Seguridad,Social,Estima,Gestando",
+                  f"{m.sim_id_actual},{m.schedule.steps},{self.unique_id},{causa},{int(self.age)},{destino},{len(hijos)},"
+                  f"{e:.6g},{se:.6g},{so:.6g},{es:.6g},{1 if g is not None else 0}")
 
     def _check_death_resource_exhaustion(self):
         #"""Versión optimizada"""
@@ -5519,7 +5596,7 @@ class TurtleAgent(Agent):
             self._term_muerte_contactos_amigos = 0.0
 
         if self.model.MaxCrias > 0:
-            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor = (self._n_hijos() + 1) / (self.model.MaxCrias + 1)
             self._term_muerte_riesgo = log(max(PISO_LOG, crias_factor))
         else:
             # 20260817: crías (riesgo) recibe el MISMO tratamiento que los 7
@@ -5527,7 +5604,7 @@ class TurtleAgent(Agent):
             # confirmada explícitamente) -- es_riesgo=True usa MAX en vez de
             # MIN para "comoda"/"bandas_comoda"; en "producto_*" no cambia
             # nada (la suma de 3 logs es igual para riesgo que para protección).
-            self._term_muerte_riesgo = self._termino_coetaneidad(len(self.children), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
+            self._term_muerte_riesgo = self._termino_coetaneidad(self._n_hijos(), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
 
         proteccion = (
             self._term_muerte_energy +
@@ -5872,10 +5949,10 @@ class TurtleAgent(Agent):
         # protección en todos los modos (petición del usuario, confirmada
         # explícitamente).
         if self.model.MaxCrias > 0:
-            crias_factor = (len(self.children) + 1) / (self.model.MaxCrias + 1)
+            crias_factor = (self._n_hijos() + 1) / (self.model.MaxCrias + 1)
             term_riesgo = log(max(PISO_LOG, crias_factor))
         else:
-            term_riesgo = self._termino_coetaneidad(len(self.children), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
+            term_riesgo = self._termino_coetaneidad(self._n_hijos(), 'mediana_hijos', 1.0, True, ref_semilla, ref_actual, ref_cohorte)
 
         # 20260811 v3: REVERTIDO a v1 — crías_factor vuelve a ser riesgo
         # (resta), no protección. Ver docstring completo arriba (fundamento
@@ -6460,12 +6537,21 @@ class TurtleAgent(Agent):
                 # Si tuvo éxito, resetear presión
                 self.presion_acumulada_reproduccion = 0.0
 
+    def _n_hijos(self):
+        """20261216 HIJOS_SOLO_VIVOS: número de hijos que cuenta (solo vivos con el interruptor; todos sin él)."""
+        if getattr(self.model, 'hijos_solo_vivos', False):
+            return sum(1 for c in self.children if c.is_alive)
+        return len(self.children)
+
     def _dote_alcanza(self):
         """20261215 AHORRO_PARTO_ANTICIPADO: (lo que tiene sobre su umbral de Energía)/(hijos + 2) >= energiaminima."""
-        if self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias:
+        if self.model.MaxCrias > 0 and self._n_hijos() >= self.model.MaxCrias:
             return False
+        if getattr(self.model, 'ciclo_menstrual', False):  # 20261216: contra la meta fijada en el ciclo
+            _meta = self._meta_energia_parto()
+            return _meta is not None and self.recursos >= _meta
         disp = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
-        return disp / (len(self.children) + 2) >= self.model.energiaminima
+        return disp / (self._n_hijos() + 2) >= self.model.energiaminima
 
     def _concebir(self, partner, disponible, dote_e, disp_s, dote_s):
         """20261210 GESTACION_REAL (propuesta del usuario): el sorteo es la concepción. La madre aún no paga nada. Con
@@ -6560,21 +6646,23 @@ class TurtleAgent(Agent):
             # 20261210 GESTACION_REAL: al parir, lo disponible se mide sobre el umbral ORIGINAL (sin la subida de la gestación)
             _sub_e, _sub_s = ((getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0)) if _parto_gest else (0.0, 0.0))
             disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - (self.umbral_energia_personal - _sub_e))
-            dote_e = disponible / (nuevas_crias + 1)
-            dote_s = max(0.0, self.satisfactores["Security"]) / (nuevas_crias + 1)
+            _nc = self._n_hijos() + 1  # 20261216 HIJOS_SOLO_VIVOS (sin el interruptor, igual a nuevas_crias)
+            dote_e = disponible / (_nc + 1)
+            dote_s = max(0.0, self.satisfactores["Security"]) / (_nc + 1)
             if getattr(self.model, 'costo_parto_real', False):  # 20261208: la Seguridad como la Energía, sujeta a KillSwitch
                 _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
                               else self.satisfactores["Security"] - (self.umbral_seguridad_personal - _sub_s))
-                dote_s = _disp_s / (nuevas_crias + 1)
+                dote_s = _disp_s / (_nc + 1)
             if _anticip and not _parto_gest:  # 20261215: dote fija = energiaminima (Seguridad: hasta energiaminima)
                 if not getattr(self.model, 'costo_parto_real', False):
                     _disp_s = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
                                   else self.satisfactores["Security"] - self.umbral_seguridad_personal)
-                if disponible / (nuevas_crias + 1) >= self.model.energiaminima:
+                if disponible / (_nc + 1) >= self.model.energiaminima:
                     dote_e = float(self.model.energiaminima)
                 else:
-                    dote_e = disponible / (nuevas_crias + 1)
-                dote_s = min(float(self.model.energiaminima), _disp_s)
+                    dote_e = disponible / (_nc + 1)
+                # 20261216 (usuario): la Seguridad en la proporción de la pirámide 5:4:3:2, sin bajar de su umbral
+                dote_s = max(0.0, min(float(self.model.energiaminima) * 4.0 / 5.0, _disp_s))
             if _apart:  # 20261211: la dote ya salió de la madre al concebir; el costo es el fijado entonces
                 dote_e, dote_s = self._gestacion['dote']
                 if 'costo' in self._gestacion:  # 20261215: con AHORRO_PARTO_ANTICIPADO no hay costo fijado
@@ -6701,9 +6789,12 @@ class TurtleAgent(Agent):
                 self.recursos -= dote_e
             if _anticip and _parto_gest:  # 20261215: lo que tiene sobre sus umbrales se irá pagando al hijo en la lactancia
                 _n = max(1, int(self.model.infecundidad_posparto_dias))
-                _fe = max(0.0, self.recursos if self.model.KillSwitch else self.recursos - self.umbral_energia_personal)
+                # 20261216 (usuario): DOTEFINAL = (satisfactor - umbral)/(hijos vivos antes del que nace + 1). Supuesto
+                # de diseño, no calibrado (cantidad contra calidad de los hijos, Becker)
+                _nv = sum(1 for c in self.children if c.is_alive and c is not new_agent) + 1
+                _fe = max(0.0, self.recursos if self.model.KillSwitch else self.recursos - self.umbral_energia_personal) / _nv
                 _fs = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
-                          else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                          else self.satisfactores["Security"] - self.umbral_seguridad_personal) / _nv
                 # no se aparta (piloto del 15 dic: apartarlo dejaba a la madre en su umbral y morían en días); se paga
                 # cada día de lo que tenga sobre su umbral, y lo que no alcance se acumula para los días siguientes
                 self._lactancia = {'hijo': new_agent, 'atraso': [0.0, 0.0], 'n': _n, 'dias': _n}
@@ -8002,7 +8093,7 @@ class TurtleAgent(Agent):
 
     def _dote_propia(self):
         """20261128: dote (Energía, Seguridad) que daría este agente por su siguiente hijo con la regla "dote"."""
-        n = len(self.children) + 1
+        n = self._n_hijos() + 1
         disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
         return disponible / (n + 1), max(0.0, self.satisfactores["Security"]) / (n + 1)
 
@@ -8021,7 +8112,7 @@ class TurtleAgent(Agent):
                 continue
             if not (12 * 365 <= a.age <= 55 * 365):
                 continue
-            if m.MaxCrias > 0 and len(a.children) >= m.MaxCrias:
+            if m.MaxCrias > 0 and a._n_hijos() >= m.MaxCrias:
                 continue
             if _es_padre_hijo(self, a) or _son_hermanos(self, a):
                 continue
@@ -8073,20 +8164,31 @@ class TurtleAgent(Agent):
             # vuelve al terminar la lactancia (INFECUNDIDAD_POSPARTO_DIAS).
             _t = self.model.schedule.steps
             if (self.model.regla_parto != "dote" or not (12 * 365 <= self.age <= 55 * 365)
-                    or (self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias)
+                    or (self.model.MaxCrias > 0 and self._n_hijos() >= self.model.MaxCrias)
                     or (self.last_reproduction_tick > 0
                         and _t - self.last_reproduction_tick < self.model.infecundidad_posparto_dias)):
+                self._ciclo = None  # 20261216: fuera del ciclo (lactancia, edad o tope); al volver empieza uno nuevo
                 return None
             base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
-            return base + (len(self.children) + 2) * self.model.energiaminima
+            _meta = base + (self._n_hijos() + 2) * self.model.energiaminima
+            if getattr(self.model, 'ciclo_menstrual', False):  # 20261216 CICLO_MENSTRUAL
+                _c = getattr(self, '_ciclo', None)
+                if getattr(self, '_gestacion', None) is not None and _c is not None:
+                    return _c['meta']  # en la gestación la meta queda fija
+                if _c is None or _t - _c['inicio'] >= self.model.ciclo_menstrual_dias:
+                    if _c is not None:
+                        self.model._n_menstruaciones = getattr(self.model, '_n_menstruaciones', 0) + 1
+                    _c = self._ciclo = {'inicio': _t, 'meta': _meta}  # fase lútea: empieza un ciclo
+                return _c['meta']
+            return _meta
         if not self._ahorro_parto:
             return None
         if self.model.regla_parto != "dote" or self.age > 55 * 365 or (
-                self.model.MaxCrias > 0 and len(self.children) >= self.model.MaxCrias):
+                self.model.MaxCrias > 0 and self._n_hijos() >= self.model.MaxCrias):
             self._ahorro_parto = False
             return None
         base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
-        meta = base + (len(self.children) + 2) * self.model.energiaminima
+        meta = base + (self._n_hijos() + 2) * self.model.energiaminima
         # 20261127 (corrección tras el piloto 13): el ahorro NO se apaga al alcanzar la meta, sino al nacer el hijo
         # (o al salir de la edad reproductiva). Si se apagaba al alcanzarla, el excedente se gastaba (metabolismo,
         # compra de Seguridad) antes del siguiente sorteo ganado y la dote volvía a fallar: en 10 años de E1 solo
@@ -10981,6 +11083,12 @@ class MaslowModel(Model):
         self.registro_causa_fallo_repro = _b(kwargs.get("REGISTRO_CAUSA_FALLO_REPRO", DEFAULT_PARAMS["REGISTRO_CAUSA_FALLO_REPRO"]))
         # 20261215: solo opera con gestación real (ver DEFAULT_PARAMS)
         self.ahorro_parto_anticipado = self.gestacion_real and _b(kwargs.get("AHORRO_PARTO_ANTICIPADO", DEFAULT_PARAMS["AHORRO_PARTO_ANTICIPADO"]))
+        # 20261216: ciclo reproductivo, hijos vivos, herencia y contactos sin muertos (ver DEFAULT_PARAMS)
+        self.ciclo_menstrual = self.ahorro_parto_anticipado and _b(kwargs.get("CICLO_MENSTRUAL", DEFAULT_PARAMS["CICLO_MENSTRUAL"]))
+        self.ciclo_menstrual_dias = int(kwargs.get("CICLO_MENSTRUAL_DIAS", DEFAULT_PARAMS["CICLO_MENSTRUAL_DIAS"]))
+        self.hijos_solo_vivos = _b(kwargs.get("HIJOS_SOLO_VIVOS", DEFAULT_PARAMS["HIJOS_SOLO_VIVOS"]))
+        self.herencia_al_morir = _b(kwargs.get("HERENCIA_AL_MORIR", DEFAULT_PARAMS["HERENCIA_AL_MORIR"]))
+        self.contactos_sin_muertos = _b(kwargs.get("CONTACTOS_SIN_MUERTOS", DEFAULT_PARAMS["CONTACTOS_SIN_MUERTOS"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
         self.amistad_unilateral = _b(kwargs.get("AMISTAD_UNILATERAL", DEFAULT_PARAMS["AMISTAD_UNILATERAL"]))  # 20261215
@@ -12311,7 +12419,7 @@ class MaslowModel(Model):
             'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in vivos])),
             'mediana_familiares': float(np.median([a._contar_familia_viva() for a in vivos])),
             'mediana_amigos': float(np.median([len(a.amigos) for a in vivos])),
-            'mediana_hijos': float(np.median([len(a.children) for a in vivos])),
+            'mediana_hijos': float(np.median([a._n_hijos() for a in vivos])),
             # 20260815 (petición del usuario — factor de red de amigos):
             # mediana de CONTACTOS con amigos, sin lado de semilla (los
             # fundadores no tienen historial de contactos en el tick 0).
@@ -12339,7 +12447,7 @@ class MaslowModel(Model):
             'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
             'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
             'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
-            'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+            'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
             'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo])),
             # 20260817 (3/3): tamaño de muestra -- ver nota en
             # _actualizar_medianas_poblacion_actual.
@@ -13366,7 +13474,7 @@ class MaslowModel(Model):
         socs      = np.array([a.satisfactores["Social"] for a in agentes], dtype=np.float64)
         ests      = np.array([a.satisfactores["Esteem"] for a in agentes], dtype=np.float64)
         amigos_n  = np.array([len(a.amigos) for a in agentes], dtype=np.float64)
-        hijos_n   = np.array([len(a.children) for a in agentes], dtype=np.float64)
+        hijos_n   = np.array([a._n_hijos() for a in agentes], dtype=np.float64)
 
         # OPT-6: densidades locales (todas de una vez)
         densidades = np.array([getattr(a, 'densidad_local', 0.0) for a in agentes], dtype=np.float64)
@@ -14644,7 +14752,7 @@ class MaslowModel(Model):
             esteem_semilla = [a.satisfactores["Esteem"] for a in agentes_iniciales]
             familiares_semilla = [a._contar_familia_viva() for a in agentes_iniciales]
             amigos_semilla = [len(a.amigos) for a in agentes_iniciales]
-            hijos_semilla = [len(a.children) for a in agentes_iniciales]
+            hijos_semilla = [a._n_hijos() for a in agentes_iniciales]
 
             semilla_satisfactores = {
                 'mediana_energy': float(np.median(recursos_semilla)),
@@ -14687,7 +14795,7 @@ class MaslowModel(Model):
                     'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
                     'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
                     'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
-                    'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+                    'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
                     'n': len(grupo),  # 20260817 (3/3): ver nota en _actualizar_medianas_poblacion_actual.
                 }
             # Si el grupo está vacío, deliberadamente NO se agrega entrada para
@@ -14703,7 +14811,7 @@ class MaslowModel(Model):
                 'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
                 'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
                 'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
-                'mediana_hijos': float(np.median([len(a.children) for a in grupo])),
+                'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
                 'n': len(grupo),
             }
             for nombre_franja, grupo in _grupos_con_franjas_vecinas(agentes_iniciales or []).items()
@@ -14742,7 +14850,7 @@ class MaslowModel(Model):
                     'esteem': a.satisfactores["Esteem"],
                     'familiares': a._contar_familia_viva(),
                     'amigos': len(a.amigos),
-                    'hijos': len(a.children),
+                    'hijos': a._n_hijos(),
                 }
                 for a in agentes_iniciales
             ]
@@ -15395,6 +15503,11 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REGISTRO_CUPO_SEMANAL", getattr(model, 'registro_cupo_semanal', False), "True: escribe cupo_semanal_S*.csv (cupo por decil, amigos, llenos, perdidas por cupo)")
     _reg_param("REGISTRO_CAUSA_FALLO_REPRO", getattr(model, 'registro_causa_fallo_repro', False), "True: el embudo de reproduccion agrega una columna por causa de fallo (solo registro)")
     _reg_param("AHORRO_PARTO_ANTICIPADO", getattr(model, 'ahorro_parto_anticipado', False), "True (con gestacion real): ahorra desde los 12 anos; entra al sorteo solo si sobrante/(hijos+2) >= energiaminima; dote fija apartada al concebir; al parir el sobrante se transfiere al hijo en la lactancia")
+    _reg_param("CICLO_MENSTRUAL", getattr(model, 'ciclo_menstrual', False), "True (con ahorro anticipado): la meta de ahorro se recalcula cada CICLO_MENSTRUAL_DIAS sin concepcion; False = sin menstruacion (cada dia)")
+    _reg_param("CICLO_MENSTRUAL_DIAS", getattr(model, 'ciclo_menstrual_dias', 28), "Dias del ciclo menstrual")
+    _reg_param("HIJOS_SOLO_VIVOS", getattr(model, 'hijos_solo_vivos', False), "True: los hijos muertos no cuentan en riesgo, MaxCrias, meta de ahorro ni dote")
+    _reg_param("HERENCIA_AL_MORIR", getattr(model, 'herencia_al_morir', False), "True: lo que el muerto tiene sobre sus umbrales va a sus hijos vivos; sin hijos, Energia y Seguridad al parche mas cercano")
+    _reg_param("CONTACTOS_SIN_MUERTOS", getattr(model, 'contactos_sin_muertos', False), "True: el muerto sale de la lista de contactos de los vivos")
     _reg_param("MUERTE_SOLO_ENERGIA", getattr(model, 'muerte_solo_energia', False), "True: solo se muere por falta de energia (sin sorteo de muerte)")
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")

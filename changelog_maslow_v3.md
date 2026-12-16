@@ -3641,3 +3641,22 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
   - 159: 85 nacimientos, 153 vivos y 32 muertes por energía, contra 11 muertes con solo gestación real; 19 madres murieron en la lactancia y 7 gestando. Una madre trazada día a día perdió energía durante toda la gestación con Energía como necesidad activa y la Seguridad en 0, con renovables de sobra en el mundo. Causa sin identificar.
 - Líneas base vigentes 159, 166 y 170: GESTACION_REAL, GESTACION_DOTE_APARTADA y AHORRO_PARTO_ANTICIPADO en True.
 - docs/otras_opciones.md: lista de "otras opciones" por rama, en uso o no y por qué.
+
+
+### 20261216 Ciclo reproductivo, herencia y muertos fuera de las cuentas (diseño del usuario)
+
+- Simulador, interruptores nuevos (False por omisión):
+  - `CICLO_MENSTRUAL` (con AHORRO_PARTO_ANTICIPADO) y `CICLO_MENSTRUAL_DIAS` 28: la meta de ahorro (umbral de Energía + (hijos + 2) × energiaminima) se fija al empezar el ciclo y se recalcula cada 28 días sin concepción. No se pierde nada. Queda fija en la gestación; ciclo nuevo al destete. Entra al sorteo (o se reproduce sin motor) solo con energía ≥ esa meta. Decisión propia: en la gestación la meta no se recalcula.
+  - `HIJOS_SOLO_VIVOS`: los hijos muertos dejan de contar en el término de riesgo y su mediana de referencia (muerte y reproducción), MaxCrias, la meta de ahorro, la dote y la elección de pareja. Método nuevo `_n_hijos()`. El premio de Social y Estima del parto y los registros siguen contando todos los nacimientos.
+  - `HERENCIA_AL_MORIR`: lo que el muerto tiene sobre su último umbral (Energía, Seguridad, Social, Estima, más la dote apartada si gestaba) va en partes iguales a sus hijos vivos. Sin hijos vivos, Energía al parche de renovables más cercano y Seguridad al de no renovables más cercano (aunque pase de su máximo), y Social y Estima se pierden. Registro herencias_S*.csv.
+  - `CONTACTOS_SIN_MUERTOS`: el muerto sale de la lista de contactos de los vivos.
+- AHORRO_PARTO_ANTICIPADO (ajuste del diseño): primera dote de Seguridad = energiaminima × 4/5 (pirámide 5:4:3:2), sin bajar de su umbral. Lo transferido en la lactancia (dote final) = (satisfactor − umbral)/(hijos vivos antes del que nace + 1), supuesto de diseño no calibrado (Becker).
+- Identidad (1,000 días, semilla 1011201, 159, 166 y 170 con AHORRO_PARTO_ANTICIPADO y los interruptores nuevos apagados, contra el código anterior): todos los archivos idénticos salvo los cinco renglones nuevos de parametros_simulacion. Respaldo: scratchpad/sim_antes_ciclo.py.
+- Líneas base 159, 166 y 170: los cuatro interruptores en True. 159 y 166: METABOLISMO_CRECE_PIB y VELOCIDAD_MODO marcha. 170: PROTECCION_UMBRAL_PROPIO y CUIDADO_PADRES.
+- Piloto con todo encendido (5 años, una semilla; varios cambios a la vez, así que no se puede atribuir el efecto a uno solo):
+  - 159: 93 nacimientos, 28 muertes (todas por energía), 165 vivos; 16 madres murieron en la lactancia y 3 gestando.
+  - 166: 14 nacimientos, 50 muertes (36 por energía), 64 vivos.
+  - 170: 32 nacimientos, 36 muertes (23 por energía), 96 vivos.
+  - Transferencia de lactancia pagada al 100 % en las tres.
+- Analytics: pz_describir nombra las opciones nuevas. Hojas nuevas "Otras opciones" (de docs/otras_opciones.md, con columna "Qué hace") y "Pendientes" (de docs/pendientes.md), con resumen arriba.
+- Tesis: párrafo del ciclo reproductivo y la herencia en main.tex, con la dote final como supuesto de diseño (Becker y Lewis 1973) y la cita de Mixcoha (2026) como comunicación personal.

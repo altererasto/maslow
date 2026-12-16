@@ -6761,6 +6761,11 @@ def pz_describir(ex):
     if ex.get('GESTACION_REAL') in (True, 'True'): otros.append('gestación real')
     if ex.get('GESTACION_DOTE_APARTADA') in (True, 'True'): otros.append('dote apartada')  # 20261212
     if ex.get('MEMORIA_SIN_MUERTOS') in (True, 'True'): otros.append('muertos fuera de la memoria')  # 20261212
+    # 20261216: ciclo reproductivo, herencia y muertos fuera de las cuentas
+    for _k, _lbl in (('AHORRO_PARTO_ANTICIPADO', 'ahorro anticipado'), ('CICLO_MENSTRUAL', 'ciclo menstrual'),
+                     ('HIJOS_SOLO_VIVOS', 'solo hijos vivos'), ('HERENCIA_AL_MORIR', 'herencia'),
+                     ('CONTACTOS_SIN_MUERTOS', 'contactos sin muertos')):
+        if ex.get(_k) in (True, 'True'): otros.append(_lbl)
     # 20261214: ajustes a la amistad y la memoria (puntos 1, 5, 6, 7 y 8 del usuario)
     _am = [lbl for k, lbl in (('VALOR_DANO_COMPLETO', 'daño completo en el valor'),
                               ('VALOR_EN_ENERGIA', 'valor en energía'),
@@ -7020,6 +7025,100 @@ def pz_hoja_configuracion(raiz, wb, gris):
         for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
 
 
+def _pz_tabla_en_hoja(ws, nombre, fila0, ncols, anchos, gris):
+    from openpyxl.styles import Font, Alignment
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+    for c in ws[fila0]: c.fill = gris; c.font = Font(bold=True); c.alignment = Alignment(wrap_text=True, vertical='top')
+    if ws.max_row > fila0:
+        t = Table(displayName=nombre, ref=f'A{fila0}:{chr(64 + ncols)}{ws.max_row}')
+        t.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=False); ws.add_table(t)
+    for col, w in zip('ABCDEFGH', anchos): ws.column_dimensions[col].width = w
+    for r in ws.iter_rows(min_row=fila0 + 1):
+        for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+    ws.freeze_panes = f'C{fila0 + 1}'
+
+
+def pz_hoja_otras_opciones(raiz, wb, gris):
+    """20261216: hoja Otras opciones, leída de docs/otras_opciones.md (una fila por opción, con su grupo, qué hace, si
+    está encendida en cada línea base y por qué). Un resumen arriba cuenta cuántas están encendidas por rama."""
+    import re
+    from openpyxl.styles import Font, PatternFill
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'otras_opciones.md')
+    if not os.path.exists(fmd):
+        return
+    filas, grupo = [], ''
+    for ln in open(fmd, encoding='utf-8'):
+        if ln.startswith('## '):
+            grupo = ln.strip('# \n'); continue
+        if ln.startswith('|') and not ln.startswith('|---') and not ln.startswith('| Opción'):
+            c = [re.sub(r'\*\*(.+?)\*\*', r'\1', x.strip()) for x in ln.strip().strip('|').split('|')]
+            if len(c) >= 6: filas.append([grupo] + c[:6])
+    ws = wb.create_sheet('Otras opciones')
+    ws.append(['Otras opciones: qué hacen y en qué rama están encendidas (fuente: docs/otras_opciones.md)'])
+    ws['A1'].font = Font(bold=True, size=13)
+    ramas = ['Monoanclada 166', 'Bianclada 170', 'Sin motor 159']
+    ws.append(['Encendidas que actúan'] + [''] * 2 + [sum(1 for f in filas if f[3 + i].startswith('sí') and 'sin efecto' not in f[3 + i]) for i in range(3)])
+    ws.append(['Encendidas sin efecto'] + [''] * 2 + [sum(1 for f in filas if 'sin efecto' in f[3 + i]) for i in range(3)])
+    azul = PatternFill('solid', fgColor='E6F1FB')
+    for r in (2, 3):
+        for c in ws[r]: c.fill = azul
+        ws.cell(r, 1).font = Font(bold=True)
+    for i in range(3):
+        ws.cell(2, 4 + i).font = Font(bold=True, size=14)
+    ws.append([])
+    ws.append(['Grupo', 'Opción', 'Qué hace'] + ramas + ['Por qué'])
+    verde = PatternFill('solid', fgColor='EAF3DE'); ambar = PatternFill('solid', fgColor='FAEEDA')
+    for f in filas:
+        ws.append(f)
+        for i in range(3):
+            c = ws.cell(ws.max_row, 4 + i)
+            if 'sin efecto' in c.value: c.fill = ambar
+            elif c.value.startswith('sí'): c.fill = verde
+    _pz_tabla_en_hoja(ws, 'OtrasOpciones', 5, 7, [16, 34, 40, 14, 14, 14, 50], gris)
+
+
+def pz_hoja_pendientes(raiz, wb, gris):
+    """20261216: hoja Pendientes, leída de docs/pendientes.md: una fila por punto (grupo, clave, tema, estado, detalle).
+    Arriba, cuántos puntos hay abiertos, hechos con pendientes y hechos."""
+    import re
+    from openpyxl.styles import Font, PatternFill
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'pendientes.md')
+    if not os.path.exists(fmd):
+        return
+    items, grupo, cur = [], '', None
+    for ln in open(fmd, encoding='utf-8'):
+        if ln.startswith('## '):
+            grupo = ln.strip('# \n'); cur = None; continue
+        m = re.match(r'^\*\*([A-Z]\d+)\.\s*(.+?)\*\*\s*(.*)$', ln.strip())
+        if m:
+            tema = m.group(2).rstrip('.')
+            low = tema.lower()
+            estado = ('hecho con pendientes' if low.startswith('hecho con pendientes') else
+                      'hecho' if low.startswith('hecho') or grupo.lower().startswith('cerrados') else 'abierto')
+            tema = re.sub(r'^hecho( con pendientes)?\s*(\([^)]*\))?:\s*', '', tema, flags=re.I)
+            cur = [grupo, m.group(1), tema[:1].upper() + tema[1:], estado, m.group(3).strip()]
+            items.append(cur); continue
+        if cur is not None and ln.strip():
+            cur[4] = (cur[4] + '\n' + re.sub(r'\*\*(.+?)\*\*', r'\1', ln.strip())).strip()
+    for it in items:
+        it[4] = re.sub(r'\*\*(.+?)\*\*', r'\1', it[4]); it[4] = re.sub(r'`(.+?)`', r'\1', it[4])
+    ws = wb.create_sheet('Pendientes')
+    ws.append(['Pendientes (fuente: docs/pendientes.md)']); ws['A1'].font = Font(bold=True, size=13)
+    azul = PatternFill('solid', fgColor='E6F1FB')
+    for est in ('abierto', 'hecho con pendientes', 'hecho'):
+        ws.append([est.capitalize(), sum(1 for it in items if it[3] == est)])
+        for c in ws[ws.max_row]: c.fill = azul
+        ws.cell(ws.max_row, 2).font = Font(bold=True, size=14)
+    ws.append([])
+    ws.append(['Grupo', 'Clave', 'Tema', 'Estado', 'Detalle'])
+    fila0 = ws.max_row
+    roja = PatternFill('solid', fgColor='FCEBEB'); ambar = PatternFill('solid', fgColor='FAEEDA'); verde = PatternFill('solid', fgColor='EAF3DE')
+    for it in items:
+        ws.append(it)
+        ws.cell(ws.max_row, 4).fill = {'abierto': roja, 'hecho con pendientes': ambar}.get(it[3], verde)
+    _pz_tabla_en_hoja(ws, 'Pendientes', fila0, 5, [22, 7, 45, 14, 100], gris)
+
+
 def pz_hoja(raiz, df, salida_xlsx=None):
     """20261212 (usuario: "Mejor una hoja de cálculo", desde el móvil): la pizarra como .xlsx para subirla a Claude Sheets
     o Google Sheets, donde cada tabla se filtra por rama, vara o cualquier columna. Hojas: Pilotos (referencia arriba,
@@ -7086,6 +7185,9 @@ def pz_hoja(raiz, df, salida_xlsx=None):
         for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
     # Configuración (20261215, usuario: "la información de configuración para que yo la estudie")
     pz_hoja_configuracion(raiz, wb, gris)
+    # 20261216 (usuario: "integra 'Otras opciones' y 'pendientes' en la Pizarra... al estilo de un dashboard")
+    pz_hoja_otras_opciones(raiz, wb, gris)
+    pz_hoja_pendientes(raiz, wb, gris)
     salida_xlsx = salida_xlsx or os.path.join(raiz, '_pizarra', 'pizarra_pilotos.xlsx')
     wb.save(salida_xlsx)
     return salida_xlsx

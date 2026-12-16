@@ -132,3 +132,13 @@ Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vue
 
 - **Dónde quedó:** main.tex, sección "Ramas del motor demográfico y líneas base", subsección "El punto neutro" (14 dic 2026).
 - **Comentario:** con la forma acotada de los términos, los extremos de D son finitos y su punto medio es D = 0, el agente que está en la vara de cada factor. La frase sostiene que ese agente promedio tenga una probabilidad baja de morir (1 % anual en las ramas con motor). Cuidado de método: el 1 % sigue siendo una decisión de escala, no sale de la dinámica. Se declaró como tal en el cuadro de parámetros de diseño.
+
+## 11. El costo de producir leche y de menstruar (16 dic 2026)
+
+> "Es una demanda energética producir leche y menstruar. Generalmente se prioriza a la cría en lugar de la reproducción. Aunque hay gente bien fértil. Edgar Mixcoha Hernánez. 2026-12-16 Mixcoha, 2026, Whatsaapc"
+
+- **Dónde quedó:** main.tex, junto a la infertilidad de la lactancia (capítulo de metodología), citado como comunicación personal (Mixcoha2026 en referencias.bib).
+- **Por qué encaja:** justifica las dos pausas del ciclo reproductivo, la lactancia de 694 días y el ciclo de 28 días, y que la dote final se entregue al hijo antes de volver a ahorrar.
+- **Cuidado de método 1:** una comunicación personal sostiene la idea, no las cifras. Los 694 días ya vienen de Bongaarts y Kaplan, y los 28 días conviene respaldarlos con una fuente de fisiología reproductiva.
+- **Cuidado de método 2:** "hay gente bien fértil" apunta a la variación entre individuos. En el modelo todos tienen la misma lactancia y el mismo ciclo, así que esa variación no está representada. Conviene decirlo como limitación.
+- **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". Confirmar.

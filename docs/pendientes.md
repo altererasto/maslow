@@ -1,6 +1,6 @@
 # Pendientes (lista viva)
 
-Última actualización: 15 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+Última actualización: 16 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
 
 Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
 
@@ -10,19 +10,15 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 **A3. El 170 a 20,000 días baja hasta 44-50 personas (revisado el 15 dic, código y datos).** Los nacimientos se desploman después del año 30. Deducido del código: la reproducción es asexual, así que quien gana el sorteo solo falla por dote insuficiente. Los umbrales suben con el PIB por persona (UMBRAL_CRECE_PIB), que se dispara cuando baja la población y sube la tecnología, y a la madre le sobra menos energía para la dote. Desde el 15 dic las líneas base registran la causa de cada fallo (REGISTRO_CAUSA_FALLO_REPRO) y el Analytics la reporta (validacion_fallos_reproduccion.csv) como resultado, sin afinar. Una sola semilla hasta hoy (la misma en 193, 198 y 203).
 
-**A4. Hecho con pendientes (15 dic): ahorro para el parto anticipado (AHORRO_PARTO_ANTICIPADO) en las tres líneas base, con gestación real.** Ver changelog. Falta:
-- **Rama sin motor (159), medido en un piloto de 5 años:** las madres mueren de hambre al gestar y al lactar. Hubo 32 muertes contra 11 con solo gestación real. Causa sin identificar. No conviene correr rondas de la 159 hasta resolverlo.
-- **Menstruación:** pregunta abierta al usuario sobre qué significa que la marca "se reinicie cada 28 días". El interruptor no se ha programado.
-- **Decisión propia por confirmar:** el sobrante del parto se paga al hijo día a día, sin apartarlo.
+**A4. Hecho con pendientes (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Falta:
+- **Rama sin motor (159), medido en un piloto de 5 años con todo encendido:** siguen muriendo madres, 16 en la lactancia y 3 gestando, de 28 muertes. Toca investigarlo ahora (decisión del usuario: después de los cambios).
+- **Cifra de los 28 días:** respaldarla con una fuente de fisiología reproductiva en la tesis.
+- **Cita de Mixcoha:** confirmar el apellido ("Hernánez" en el texto) y el medio.
 
-**A5. Huecos de diseño y muertos que se cuentan (revisión del 15 dic, leído en el código).**
-- Los hijos muertos cuentan en `len(children)`. Eso afecta el divisor de la dote (hijos + 2), la meta de ahorro, MaxCrias y el término de riesgo por hijos (muerte y reproducción).
-- La Energía y la Seguridad de quien muere desaparecen. No hay herencia ni regreso al entorno.
-- La dote apartada se pierde si la madre muere gestando. Lo que se le debe al hijo en la lactancia se pierde si el hijo muere.
-- Los contactos guardan identificadores de muertos. El efecto es menor (solo cuentan en la frecuencia de contacto).
+**A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
 - Las tres opciones del cupo están encendidas sin efecto.
-- El metabolismo+PIB y la velocidad por edad solo están en la 170, sin razón escrita.
 - Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más: un círculo que se refuerza solo.
+- Lo que se le debe al hijo en la lactancia se pierde si el hijo muere.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
@@ -41,7 +37,7 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## C. Después de terminar los cambios en las líneas base
 
-**C1. Recalibrar REPRO_C en el 171 y el 172.**
+**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).**
 - El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
 - REPRO_C es la constante del sorteo de reproducción (hoy −6).
 - El usuario pidió hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
