@@ -1,16 +1,17 @@
 # Pendientes (lista viva)
 
-Última actualización: 14 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+Última actualización: 15 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
 
 Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
 
 ## A. En curso
 
-**A1. Ronda 37: amistad de dos lados sin regla mutua contra amistad de un solo lado (en curso desde el 15 dic).**
-- El usuario pidió probar ambas y ver cuál se parece más a la literatura. Los parpadeos se consideran razonables (no hay que impedirlos).
-- Ambas sin cupo. 205 (159), 206 (166), 207 (170): de dos lados, sin `AMISTAD_MUTUA_POSITIVA`. 208 (159), 209 (166), 210 (170): `AMISTAD_UNILATERAL`. 4 semillas, 30 años.
-- Comparar contra la literatura: amigos por persona (círculo de apoyo de Dunbar, unos 5), fracción de amistades correspondidas (Almaatouq et al. 2016, cerca de la mitad), duración y pérdida de amistades (Roberts y Dunbar 2015 miden cercanía, no pérdida: usar con cuidado), además de la demografía.
-- Prueba de una semilla (medida, no concluyente): de un solo lado, 83.5 % correspondidas y casi sin parpadeos; de dos lados sin regla mutua, 1,720 parpadeos por valor negativo en 1,500 días.
+**A1. Elegir la versión de amistad (ronda 37 cerrada el 15 dic con datos parciales, medido).**
+- De un solo lado (208-210): 83 a 87 % de amistades correspondidas (literatura cerca de 50 %), unos 4 a 5 amigos por persona, casi sin parpadeos.
+- De dos lados sin regla mutua (205-207): 100 % correspondidas por construcción, 4.5 a 5.4 amigos por persona, la 159 con unos 14,000 parpadeos por semilla.
+- Ninguna se parece del todo. La de un lado queda más cerca. Falta que el usuario elija; los datos de un lado son parciales (208 a 22 años, 210 una sola semilla a 11 años).
+- La correspondencia de 85 % sigue alta: si se quiere acercar a 50 %, revisar por qué casi todos los que yo elijo también me eligen (el corte del 90 % y el valor se parecen en ambos lados).
+- Salidas: `_validacion_ronda37`, `_amistades_ronda37`. Pruebas futuras de amistad: 5 años y 8 semillas; 30 años solo para validar la versión elegida.
 
 **A2. Quitar el cupo de las líneas base (confirmado con la ronda 36, medido).**
 - Sin cupo, los amigos por persona se quedan en 3.5 a 5.5, sin crecer, también a 20,000 días. Olvido sin parpadeos 0.4 a 1.1 % al año. El corte del 90 % limita solo (Dunbar emergente).

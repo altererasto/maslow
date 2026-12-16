@@ -3600,3 +3600,10 @@ Medido en `_validacion_ronda30` y `_madres_gestacion_dote` (4 semillas, 30 años
 **Prueba (una semilla, 1,500 días, 159 sin cupo, no concluyente):** de dos lados sin regla mutua: 2,308 formadas, 1,747 pérdidas por valor negativo (1,720 en 7 días o menos). De un solo lado: 43 pérdidas por valor negativo, 1,135 amistades dirigidas al final, 83.5 % correspondidas, 5.4 amigos por persona.
 
 **Ronda 37:** 205-207 (159, 166, 170) de dos lados sin regla mutua y 208-210 de un solo lado, todas sin cupo, semillas 1011201-04, 10,950 días.
+
+### 20261215 Ronda 37 detenida y comparada con datos parciales
+
+A pedido del usuario se detuvo la ronda 37 (30 años era demasiado para una pregunta de amistades). Las corridas incompletas (208 x4, 209 semillas 1011203-04, 210 semilla 1011201) recibieron un resultado.json reconstruido con el último día escrito y la marca "parcial": true. 210 semillas 1011202-04 no alcanzaron a escribir datos y quedan fuera. Sin extinción ni filas duplicadas.
+
+Medido: correspondidas 0.87/0.85/0.83 (un lado) contra 1.0 (dos lados); amigos por persona 4.0 a 5.4 en ambas; pérdida sin parpadeos 0.3 a 1.1 % al año en ambas; la 159 de dos lados con 14,009 pérdidas por semilla (parpadeos) contra 228 de un lado. Salidas `_amistades_ronda37` y `_validacion_ronda37`.
+
