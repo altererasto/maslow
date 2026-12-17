@@ -47,3 +47,22 @@ Claude.ai, Gemini, ChatGPT y DeepSeek. Hace falta que el usuario inicie sesión 
 ## Forma propuesta de la bitácora
 
 Por mes, de lo más antiguo a lo más reciente. Cada entrada dice qué se decidió o se probó, por qué y qué resultó, en lenguaje ciudadano. Al final de cada entrada se anota la fuente.
+
+## Actualización (17 dic, tarde)
+
+- **Precisiones del usuario:**
+  - la bitácora va por día cuando haya información para hacerlo;
+  - se incluyen los artefactos y documentos generados en la sesión de Claude Code.
+- **Carpeta Maslow de Drive** (`1ggkoF3m4hWGO9dbAssSjaW_duATUrGts`). Contiene:
+  - las carpetas Resultados, Programas de simulación, Programas de análisis, Tesis y Artículos;
+  - dos zip de respaldo del 8 nov 2026;
+  - el manual de titulación de la maestría.
+- **En Artículos:**
+  - "Línea de Trabajo Futura: Integración de la Crítica Sociológica de Bauman" (7 dic 2025);
+  - "Resumen de antecedentes en investigación aplicada a dinámicas sociales y comportamientos colectivos" (9 ene 2026);
+  - notas sobre Kennedy (2011), Wilensky y Rand, Hagerty y Dyatlov.
+- **Dinámica de opiniones:** las carpetas "Agentes especiales Monopolares/Bipolares" son de otro tema y el usuario quiere llevarlo a Maslow como línea de trabajo futura. Material relacionado:
+  - Stokes et al. 2024, ya descargado en docs/literatura;
+  - las presentaciones del 31 ago 2025 y del 24 nov 2025;
+  - Hegselmann y Krause 2002, y Lorenz 2005, también descargado.
+- **Sesiones en el navegador de la app:** abiertas en Claude.ai, ChatGPT y DeepSeek. Falta Gemini. En Claude.ai las páginas solo se pueden leer, así que cada conversación se abre y se lee una por una.
