@@ -141,4 +141,4 @@ Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vue
 - **Por qué encaja:** justifica las dos pausas del ciclo reproductivo, la lactancia de 694 días y el ciclo de 28 días, y que la dote final se entregue al hijo antes de volver a ahorrar.
 - **Cuidado de método 1:** una comunicación personal sostiene la idea, no las cifras. Los 694 días ya vienen de Bongaarts y Kaplan. Los 28 días quedaron declarados en main.tex como la convención de los libros de texto, usada como supuesto (decisión del usuario, 16 dic).
 - **Cuidado de método 2:** "hay gente bien fértil" apunta a la variación entre individuos. En el modelo todos tienen la misma lactancia y el mismo ciclo, así que esa variación no está representada. Quedó declarado en main.tex (16 dic).
-- **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". Confirmar.
+- **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". El usuario confirmó "Hernández" el 16 dic.

@@ -12,7 +12,7 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 **A4. Hecho con pendientes (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Falta:
 - **Resuelto (16 dic): madres muertas de hambre.** La causa era que el adulto esperaba recibir de otra persona hasta 10 de Energía y recibía casi nada (el otro también ahorra). Corregido con ENERGIA_AGENTE_ESPERADA_REAL. Con eso la población crece mucho más rápido: la recalibración de REPRO_C (C1) pasa a ser lo siguiente.
-- **Cita de Mixcoha:** confirmar el apellido ("Hernánez" en el texto) y el medio.
+- **Resuelto (16 dic): cita de Mixcoha.** El usuario confirmó "Hernández". La referencia ya lo decía así.
 
 **A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
 - Las tres opciones del cupo están encendidas sin efecto.
@@ -37,9 +37,12 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 ## C. Después de terminar los cambios en las líneas base
 
 **C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).**
+- 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 también creció con la corrección de la energía esperada (64 a 122 vivos en 5 años, una semilla, medido) y se queda con su −16 por decisión del usuario.
 - El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
 - REPRO_C es la constante del sorteo de reproducción (hoy −6).
 - El usuario pidió hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
+
+**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. El diseño del lote (escenarios y semillas) se propone al llegar aquí.
 
 ## D. Tesis
 
