@@ -3735,3 +3735,11 @@ Usuario: "usemos solo 55 que es la edad fertil definida en el modelo". Acepta co
 - candidatos nuevos, como la infertilidad posparto con niveles tomados del rango de Kaplan 2000, Tabla 1.
 
 Lo decide el usuario. Todavía no se corre nada.
+
+### 20261217 Bitácora del proyecto por día (de nov 2024 a mar 2026)
+
+`docs/bitacora_proyecto.md` reúne por día lo que se trabajó en el proyecto. Las fuentes son:
+- las preguntas del usuario en ChatGPT (49 conversaciones), DeepSeek (319) y Gemini (1), leídas en el navegador de la app;
+- el changelog y git.
+
+Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
