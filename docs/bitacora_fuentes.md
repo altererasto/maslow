@@ -66,3 +66,12 @@ Por mes, de lo más antiguo a lo más reciente. Cada entrada dice qué se decidi
   - las presentaciones del 31 ago 2025 y del 24 nov 2025;
   - Hegselmann y Krause 2002, y Lorenz 2005, también descargado.
 - **Sesiones en el navegador de la app:** abiertas en Claude.ai, ChatGPT y DeepSeek. Falta Gemini. En Claude.ai las páginas solo se pueden leer, así que cada conversación se abre y se lee una por una.
+
+## Copias editables en Claude Docs (17 dic 2026)
+
+- Factores del OFAT: https://claude.ai/artifact/MMz3o6GRLPGscyLinsrTWo
+- Bitácora del proyecto: https://claude.ai/artifact/X1dCMcifFECMPsVPgXXcYA
+- Fuentes de la bitácora: https://claude.ai/artifact/FBcaYPp8rkuGcV791wks7p
+- Pendientes: https://claude.ai/artifact/RXyn3cVZwMpNEEEqVHWRjH
+- Ideas del autor para la tesis: https://claude.ai/artifact/GkBH9oCoTh3mMJzWWnRvX9
+- Variantes en prueba: https://claude.ai/artifact/RJL8nxADy6qABzFQ4uYomU

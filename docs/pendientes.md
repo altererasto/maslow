@@ -99,7 +99,15 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## F. Necesita permiso del usuario
 
-Nada por ahora.
+**F1. Borrar `docs/literatura/INDICE.md`.** Su contenido ya quedó en la bitácora (17 dic, sección de literatura) y la bibliografía está en `referencias.bib`. Los PDF que faltan están en G1. Falta tu sí para borrarlo.
+
+## G. Bitácora, literatura y documentos (17 dic)
+
+**G1. PDF que faltan.** Siler 1979 y Volk 2013, más 28 referencias sin acceso abierto (lista con DOI en la bitácora, 17 dic). Copiar las citas textuales de los PDF que sí están, solo para los factores del OFAT que queden.
+
+**G2. Conversaciones de DeepSeek a disco.** El archivo maslow_deepseek.json se pidió al navegador, pero no llegó a Descargas: hay que aceptar el cuadro de guardar en el panel del navegador. Después se convierte a `docs/conversaciones/deepseek/`.
+
+**G3. Documentos editables en Claude Docs (17 dic).** Factores del OFAT, bitácora, fuentes de la bitácora, pendientes, ideas del autor y variantes en prueba. Los enlaces están en `docs/bitacora_fuentes.md`. Problema: ahora hay dos copias de cada uno. Regla propuesta: tú editas en Claude Docs, y yo leo ahí y paso los cambios al disco antes de trabajar.
 
 ## Cerrados el 14 dic
 
