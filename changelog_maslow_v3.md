@@ -3753,3 +3753,13 @@ Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
   - **DeepSeek:** pendiente. El navegador pide confirmar dónde guardar el archivo.
 - `docs/bitacora_proyecto.md` queda completa de nov 2024 a dic 2026, con la exportación de Claude.ai, el changelog, git y las notas de memoria. Ahí también queda el estado de la literatura que estaba en `docs/literatura/INDICE.md`.
 - **Tesis (`main.tex`, motor de reproducción):** se agregan los niveles del OFAT de la infertilidad posparto y su cálculo, con Kaplan 2000, Tabla 1, y Bongaarts 1978. Ache: 37.6 − 18.5 = 19.1 meses, 581 días. Hiwi: 45.1 − 18.5 = 26.6 meses, 810 días. El primer borrador decía 594 y 822: era una conversión equivocada y se corrigió en `docs/ofat_factores.md`.
+
+### 20261217 Bitácora y pendientes en un solo archivo; un solo Claude Docs
+
+- **Decisión del usuario:** "Bitácora y Pendientes deben estar en un solo archivo, en Bitácora", y la menor cantidad posible de documentos: un solo Claude Docs y un solo Claude Sheets.
+- **Archivos:** `docs/bitacora_proyecto.md` ahora tiene tres partes: pendientes, bitácora por día y fuentes. Se quitaron `docs/pendientes.md` y `docs/bitacora_fuentes.md`, cuyo contenido pasó completo a la bitácora, y `docs/literatura/INDICE.md`, con permiso del usuario (su contenido ya estaba en la bitácora).
+- **Analytics:** `pz_hoja_pendientes` lee la sección "## Pendientes" de la bitácora, con los grupos en "###". Si esa sección no existe, lee el `docs/pendientes.md` anterior. Probado: salen las mismas claves (A1 a G3) con su estado.
+- **Pendientes:** C0 nuevo, la optimización acotada (solo el simulador) va antes de calibrar.
+- **Literatura:** se agregan Volk y Atkinson 2013 y el manual Sphere 2018, tomados de descargas anteriores de la sesión. Siler 1979 no está entre los archivos subidos.
+- **Conversaciones:** DeepSeek queda en `docs/conversaciones/deepseek/`, con 304 conversaciones y 53 MB. Sin versionar. Se dejaron fuera 5 temas de cursos que no son del proyecto.
+- **Claude Docs:** queda un solo documento, "Proyecto Maslow", con cuatro pestañas. Se borraron los seis documentos sueltos de la tarde.

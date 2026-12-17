@@ -1,4 +1,133 @@
-# Bitácora del proyecto Maslow (reconstruida el 17 dic 2026)
+# Bitácora y pendientes del proyecto Maslow
+
+Un solo archivo con tres partes: los pendientes (lista viva, arriba), la bitácora por día y las fuentes con que se reconstruyó.
+
+Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/VcKiJcetX3BBGjdWWDoeGT), con cuatro pestañas (este archivo, factores del OFAT, ideas del autor y variantes en prueba), y el Claude Sheets "Pizarra de pilotos Maslow" (https://claude.ai/artifact/G4a6AyLiMkmZcHjhek3axf). Antes de trabajar, los cambios hechos ahí se pasan a estos archivos.
+
+## Pendientes (lista viva)
+
+Última actualización: 17 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+
+Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
+
+### A. En curso
+
+**A1. Hecho (15 dic): líneas base con amistad de un solo lado y sin cupo.** La correspondencia (83 a 87 % contra cerca de 50 %) y las amistades de niños se reportan como resultado de los lotes, sin investigar ni ajustar (usuario: evitar la afinación en exceso; los bebés forman amistades por los regalos de satisfactores de alto nivel).
+
+**A3. El 170 a 20,000 días baja hasta 44-50 personas (revisado el 15 dic, código y datos).** Los nacimientos se desploman después del año 30. Deducido del código: la reproducción es asexual, así que quien gana el sorteo solo falla por dote insuficiente. Los umbrales suben con el PIB por persona (UMBRAL_CRECE_PIB), que se dispara cuando baja la población y sube la tecnología, y a la madre le sobra menos energía para la dote. Desde el 15 dic las líneas base registran la causa de cada fallo (REGISTRO_CAUSA_FALLO_REPRO) y el Analytics la reporta (validacion_fallos_reproduccion.csv) como resultado, sin afinar. Una sola semilla hasta hoy (la misma en 193, 198 y 203).
+
+**A4. Hecho con pendientes (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Falta:
+- **Resuelto (16 dic): madres muertas de hambre.** La causa era que el adulto esperaba recibir de otra persona hasta 10 de Energía y recibía casi nada (el otro también ahorra). Corregido con ENERGIA_AGENTE_ESPERADA_REAL. Con eso la población crece mucho más rápido: la recalibración de REPRO_C (C1) pasa a ser lo siguiente.
+- **Resuelto (16 dic): cita de Mixcoha.** El usuario confirmó "Hernández". La referencia ya lo decía así.
+
+**A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
+- **Resuelto (16 dic): opciones del cupo.** Las tres que estaban encendidas sin efecto se apagaron en las líneas base. Identidad verificada a 1,000 días en 159, 166 y 170: solo deja de escribirse cupo_semanal_S*.csv.
+- **Se reporta como resultado (usuario, 16 dic): círculo PIB → umbrales.** Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más. Es una propiedad del modelo, no un error: va al Capítulo 5 como hallazgo, sin ajustar.
+- **No era hueco (revisado en el código el 16 dic): deuda de lactancia.** Lo que falta pagar nunca sale de la madre (se paga día a día de lo que tiene sobre su umbral), así que si el hijo muere se queda con ella. Si muere la madre, la herencia lo reparte entre sus hijos vivos, incluido el lactante. Lo que el hijo ya recibió, si muere, va por herencia a sus hijos vivos o al parche más cercano, no a la madre.
+
+**Nota (usuario, 16 dic): lo que se reporta como resultado puede cambiar en el lote.** Las cifras de A3, A5, B1 y B2 salen de pilotos con configuraciones anteriores. Lo que queda fijo es la regla de no ajustarlas, no las cifras. Las que se reportan son las del lote. Si en el lote algo parece un error de programación y no una propiedad del modelo, se investiga, pero no se afina.
+
+### B. Cambios pendientes en las líneas base (antes de recalibrar)
+
+**B1. El olvido que resulta es mucho menor que en la literatura.**
+- Medido en la ronda 32, sin contar parpadeos: se pierde de 0.4 a 1.4 % de las amistades por año.
+- Roberts y Dunbar (2015) miden caída de la cercanía (cerca de 14 % al año con 0.00041 por día), no pérdida de la amistad, así que no es la misma medida.
+- Con parpadeos (ronda 32, antes de la amistad mutua): 2 a 9 % por año en las ramas con motor y 80 a 96 % en la rama sin motor, donde casi toda la pérdida eran parpadeos por valor negativo.
+- Ronda 34 (medido): sin parpadeos 23 a 34 % al año, ya por encima de la referencia, por el desplazamiento del cupo (ver A1).
+- **Se reporta como resultado (usuario, 16 dic)**, sin ajustar, aclarando que la referencia mide otra cosa.
+
+**B2. Parpadeos de amistad (amistades de 7 días o menos).**
+- El usuario los ve como análogos a un encuentro de una noche y quiere verlos en la distribución de duraciones, que el Analytics ya da.
+- Medido en la ronda 32: en la rama sin motor eran miles por semilla, casi todos por valor negativo. La amistad mutua en positivo los bajó (prueba de una semilla: de 1,069 a 52 pérdidas por valor negativo en 1,500 días).
+- Ronda 34 (medido): las pérdidas por valor negativo bajaron a 53 a 428 por semilla (antes miles). Los parpadeos que quedan son casi todos por cupo (1,068 a 6,472 por semilla).
+- **Se reporta como resultado (usuario, 16 dic)** en la distribución de duraciones. Con el cupo apagado, medir en los lotes cuántos quedan.
+
+### C. Después de terminar los cambios en las líneas base
+
+**Nuevo enfoque (usuario, 17 dic). Sustituye a C1 y a C2 en lo que choquen.**
+
+**Precisiones del usuario (17 dic, segunda respuesta):**
+- **Validar** quiere decir comparar los resultados contra las cifras de la literatura. La distancia sirve para validar rápido y, al mismo tiempo, para buscar algo cercano al óptimo. Las tres ramas se comparan contra la distancia y contra cada cifra que la forma.
+- **Corridas de calibración:**
+  - deben ser suficientes en sentido estadístico;
+  - criterio extra: al final de la corrida, la población es mayor que la inicial.
+  - Medido el 17 dic en 52 pilotos con 4 semillas: el crecimiento varía 0.26 puntos de semilla a semilla en la mediana, y 0.37 en el cuartil alto. Para un margen de ±0.2 puntos con 95 % de confianza se necesitan de 7 a 13 semillas.
+- **Pirámide de edades:** se omite, porque no hay referencia en la literatura.
+- **Métricas nuevas en el Analytics:** hecho el 17 dic. Ver el changelog.
+- **k de la monoanclada:** se expresa como divisor entero equivalente, igual que el 52. Las figuras se hacen con los lotes de k.
+- **Monoanclada:** se elige la de menor distancia o la de mejor validación. El objetivo es comparar dinámicas y resultados.
+- **OFAT, entre lo primero:**
+  - actualizar la lista de factores;
+  - anotar si hay referencias válidas en la literatura para usarlas como insumos y no como factores. Esto va a la tesis.
+  - El usuario decide, con nuestra opinión, si se usan sus factores o la referencia de la literatura.
+  - El OFAT se corre en las tres ramas con los mismos factores: la bianclada y la monoanclada de menor distancia o mejor validación, y la sin motor.
+- **Citas textuales:** cada valor o criterio tomado de la literatura se cita con copia explícita del texto. Las fuentes no están en el repositorio y hay que conseguirlas.
+- **Edad al último hijo (17 dic):** el corte es 55 años, la edad fértil del modelo. Se mide en corridas largas de unos 60 años de las combinaciones finalistas y sirve solo para validar, fuera de la distancia de calibración, que usa 7 cifras.
+- **Dinámica de opiniones (línea futura):** revisar solo lo que usamos, no todo el material.
+- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está al final de este archivo. Claude.ai: el usuario exportará los datos desde la aplicación de escritorio (17 dic) y de ahí se toma lo necesario. La revisión en el navegador se detuvo. ChatGPT y DeepSeek tienen la sesión abierta en el navegador de la app y Gemini no.
+- **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
+- **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
+- **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.
+- **Sin motor:** OFAT, comparado contra la mejor bianclada.
+- **Resultados y análisis de las tres:** demográficos, económicos y de redes, más los que falten.
+- **Optimización:**
+  - etiqueta de git antes de empezar;
+  - las ramas descartadas se conservan, cada interruptor con un comentario que diga por qué está apagado o encendido;
+  - fijar los valores de las líneas base;
+  - juntar las cuentas repetidas;
+  - Analytics después de los lotes;
+  - tesis al final, con un anexo de diseños descartados que sirve de árbol del diseño.
+- **Nuevo alcance de la tesis:** diseño "evolutivo", calibración aproximada y comparación de tres modelos. El texto del autor está en docs/ideas_del_autor_para_tesis.md.
+
+**C0. Optimización acotada, antes de calibrar (usuario, 17 dic).** Va antes de la calibración de la bianclada, de las corridas largas, de los lotes de k y del OFAT. "Acotada" se entiende como la parte del simulador del análisis de optimización (docs/analisis_optimizacion.md, sección 5, punto 1): etiqueta de git, retirar o comentar los interruptores descartados, fijar los valores de las líneas base y juntar las cuentas repetidas, con prueba de identidad en las tres ramas. El Analytics y la tesis siguen después de los lotes. Necesita tu señal para empezar.
+
+**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).** Sustituido por el nuevo enfoque: la ronda 38 se detuvo y se borró el 17 dic.
+- 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (usuario, 16 dic).
+- El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
+- REPRO_C es la constante del sorteo de reproducción (hoy −6).
+- El usuario pidió hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
+
+**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. La 166 (monoanclada) entra con varios valores de MONOANCLA_K, como en las pruebas 129-133 y 146-149 (de 0.1 % a 30 % de muerte anual en la vara). El diseño del lote (escenarios y semillas) se propone al llegar aquí.
+
+### D. Tesis
+
+**D1. Compilar la tesis y revisarla.** MiKTeX no compila en esta máquina ("versión de Windows no soportada"), así que no se ha visto el PDF. Revisar en especial lo agregado el 14 dic: el paso 10 de la amistad (cinco incisos) y la sección nueva "Ramas del motor demográfico y líneas base" (ramas, punto neutro, cuadro de parámetros de diseño, árbol del diseño con TikZ). Se agregó `\usepackage{tikz}` con la biblioteca babel.
+
+**D2. Capítulo 5 con los resultados de las líneas base finales.** Hoy está escrito con el lote OFAT de 2,087 corridas, anterior a todos estos cambios. Esperar la ronda 34. También hay secciones del Capítulo 4 (normalización, fórmula logística) que describen el motor del lote OFAT: la sección nueva dice que, donde haya diferencia, manda ella, pero conviene alinearlas.
+
+**D3. Tabla lado a lado: día del agente, procedimiento en el código y ecuaciones, con referencias empíricas.** Pedida el 1 dic. Los parámetros escondidos ya quedaron declarados en un cuadro aparte (14 dic), pero la tabla lado a lado todavía no existe.
+
+**D4. Árbol del diseño completo.** Se agregó una versión simplificada (ramas principales). Falta la versión completa desde NetLogo, con todas las variantes descartadas, si se quiere en un anexo.
+
+### E. Al final
+
+**E1. Diagrama de flujo o pseudocódigo**, cuando el simulador sea definitivo.
+
+**E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando el usuario dé la señal. El análisis de objetivos y alcances, sin ejecutar nada, está en docs/analisis_optimizacion.md (16 dic).
+
+### F. Necesita permiso del usuario
+
+Nada por ahora.
+
+### G. Bitácora, literatura y documentos (17 dic)
+
+**G1. PDF que faltan.** Siler 1979: no está entre los archivos que subiste a este chat (ahí están Grimm, Jukic, Konner, Karst, Stewart y el informe WHO 924). Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura. Faltan además 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+
+**G3. Un solo Claude Docs y un solo Claude Sheets (usuario, 17 dic).** Este archivo (bitácora, pendientes y fuentes) e ideas del autor van al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
+
+### Cerrados el 14 dic
+
+- Líneas base: 170 (bianclada), 166 (monoanclada) y 159 (sin motor), cada una con todos los ajustes. 157 y 161 retirados, 163 y 164 cerrados.
+- "No aplica" en la columna forma de la rama sin motor sin sorteo.
+- Punto neutro (ya definido el 5 dic: D = 0, el agente en la vara de cada factor) y el texto "la suerte conspira para vivir", ya en la tesis.
+- Parámetros escondidos declarados en la tesis (cuadro de parámetros de diseño).
+- Fecha de la portada: la pone el usuario al final.
+- Borradas la ronda 33 y las corridas interrumpidas.
+
+- Validar la ronda 32 y analizar sus amistades. Hecho, con la hoja actualizada.
+- Validar la ronda 33 y analizar el cupo en el 180, el 181 y el 187. Eliminado: la ronda 33 se detuvo porque no llevaba la amistad mutua, y la reemplaza la ronda 34 (A1). El cupo largo se mira ahora en 193 y 194.
+
+## Bitácora por día
 
 Cada entrada dice, en pocas palabras, qué se hizo o se decidió ese día y de dónde sale.
 
@@ -16,12 +145,12 @@ Sobre lo que se leyó:
 - Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
 - Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
 
-## 2024: antecedentes
+### 2024: antecedentes
 
 - **9 nov 2024 [GPT]:** preguntas sobre esperanza de vida y mortalidad histórica (países en 1965, peste negra). Es el primer interés en la demografía.
 - **19-20 nov 2024 [GPT]:** búsqueda de modelos de agentes sobre el poblamiento de América y traducción de un artículo. Aparece el DOI como concepto nuevo.
 
-## Ene-feb 2025: aprender NetLogo y nace la idea
+### Ene-feb 2025: aprender NetLogo y nace la idea
 
 - **28 ene 2025 [GPT]:** temario de Complejidad II, que empieza con Modelación Basada en Agentes.
 - **30 ene-5 feb [DS]:** primeros ejercicios en NetLogo: ángulos, rebotes y choques de pelotas.
@@ -38,7 +167,7 @@ Sobre lo que se leyó:
 - **26 feb [DS], "3Maslow":** límite a la autorrealización, a lo sumo 1 % de la población.
 - **28 feb [DS]:** cómo se mide la tasa de muertes de un país. Errores de NetLogo.
 
-## Mar-abr 2025: el modelo NetLogo crece
+### Mar-abr 2025: el modelo NetLogo crece
 
 - **1 mar [DS], "7-8Maslow":**
   - tabla de cambios por fecha, que es el inicio de la bitácora de versiones;
@@ -89,7 +218,7 @@ Sobre lo que se leyó:
   - histogramas de la esperanza de vida normalizada en 8 intervalos;
   - cómo calcular los nacimientos desde la tabla.
 
-## May-jun 2025: validación, documentación y primera ponencia
+### May-jun 2025: validación, documentación y primera ponencia
 
 - **1-3 may [GPT]:**
   - columnas vacías en el procesador;
@@ -146,7 +275,7 @@ Sobre lo que se leyó:
   - pirámide de población animada;
   - comparación con un modelo de la literatura.
 
-## Jul-oct 2025: congresos y lecturas
+### Jul-oct 2025: congresos y lecturas
 
 - **1 jul [GPT]:**
   - resumen en inglés;
@@ -164,7 +293,7 @@ Sobre lo que se leyó:
 - **25 oct:** presentación "Maslow-CSMM2025" (Drive).
 - **27-28 oct [DS]:** resumen de Stokes et al. (dinámica de opiniones), que es otro proyecto.
 
-## Nov 2025: paso a Python y proyecto de opiniones
+### Nov 2025: paso a Python y proyecto de opiniones
 
 - **11-24 nov [DS, GPT]:** **dinámica de opiniones** (otro proyecto): réplica de Stokes et al., agentes tercos y monopolares o bipolares, umbral ρ y segregación. Se presentó el 24 nov.
 - **12 nov [CL]:** **base del simulador en Python**: 1,286 líneas y 45 funciones.
@@ -177,7 +306,7 @@ Sobre lo que se leyó:
   - presentación "Maslow Prof. Juan Luis" (Drive).
 - **26 nov-1 dic [DS]:** el analizador muestra si los recursos están al azar o concentrados. Versión para Colab que guarda en Drive.
 
-## Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
+### Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
 
 - **2-3 dic [DS, GPT]:**
   - plantilla de tesis en LaTeX con el logo de la UACM;
@@ -220,7 +349,7 @@ Sobre lo que se leyó:
 - **27-28 dic [DS]:** **panel de control inicial** con los parámetros.
 - **30 dic [DS]:** el analizador detectaba más de las 100 simulaciones hechas.
 
-## Ene 2026: la crisis de mortalidad
+### Ene 2026: la crisis de mortalidad
 
 - **3-5 ene [DS]:** errores del analizador (Tk no funciona en PyCharm) y definición de la esperanza de vida.
 - **6-7 ene [DS, CL]:** causa de muerte y contadores corregidos, con la energía extraída y recibida.
@@ -248,7 +377,7 @@ Sobre lo que se leyó:
 - **29 ene [CL]:** poda mayor y nacimiento de **Rₘ y Rᵣ** (riesgo de muerte y de reproducción).
 - **30 ene [GPT]:** se quita la regla falsa de que P(muerte) + P(reproducción) = 1.
 
-## Feb-mar 2026: Rₘ y Rᵣ, filtros y nube
+### Feb-mar 2026: Rₘ y Rᵣ, filtros y nube
 
 - **1-6 feb [DS, CL]:**
   - estabilización de Rₘ y Rᵣ: signo de los factores, truncamiento y sincronía del registro;
@@ -278,7 +407,7 @@ Sobre lo que se leyó:
   - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
   - presentación "COMECSO-X Maslow" del 26 mar (Drive).
 
-## Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
+### Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
 
 Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del 17 dic), sobre todo "Maslow (no Code)", "Maslow2" y "Maslow3".
 
@@ -329,7 +458,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
   - diseño 2×2 de la extinción;
   - el sorteo de muerte se dispara con probabilidad (FIX-AC).
 
-## Ago 2026: la extinción (Claude Code)
+### Ago 2026: la extinción (Claude Code)
 
 Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
 
@@ -369,7 +498,7 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
 - **18-19 ago [CL]:** población mínima viable en el Analytics y diseño del OFAT en la tesis.
 - **23 ago [CAI]:** qué sirve para la tesis de la recalibración de *Limits to Growth* (Nebel 2023).
 
-## Sep-nov 2026: OFAT, mercado de seguridad y tesis
+### Sep-nov 2026: OFAT, mercado de seguridad y tesis
 
 - **23-28 sep [CL]:**
   - el OFAT del 19 ago se reorganiza y se versiona;
@@ -407,7 +536,7 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
   - consumo según la edad verificado en FAO 2004;
   - comparación por franjas vecinas.
 
-## Dic 2026: motores de probabilidad, calibración y tres modelos
+### Dic 2026: motores de probabilidad, calibración y tres modelos
 
 - **1 dic [CL]:**
   - nueva línea base con franjas vecinas y factor de edad;
@@ -445,7 +574,7 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
   - ajustes a la amistad y la memoria;
   - cupo solo sobre el corte del 90 %;
   - **líneas base por rama**;
-  - el listado de pendientes pasa a `docs/pendientes.md`.
+  - el listado de pendientes pasa a `docs/pendientes.md` (desde el 17 dic, dentro de esta bitácora).
 - **15 dic [CL]:**
   - **amistad de un solo lado** y líneas base sin cupo;
   - causa de cada nacimiento fallido;
@@ -465,7 +594,7 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
 Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en el changelog.
 
 
-## 17 dic 2026: niveles del OFAT tomados de la literatura
+### 17 dic 2026: niveles del OFAT tomados de la literatura
 
 - **Propuesta (Claude, aceptada para explicarse en la tesis y en la bitácora):** donde la literatura da un rango, los niveles del OFAT salen de ese rango y no de multiplicar por 3 o dividir entre 3.
 - **Primer caso, la infertilidad posparto:**
@@ -475,12 +604,81 @@ Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en
   - Con meses de 30.44 días (365.25 ÷ 12), son **581, 810 y 694 días**. El 694 es el valor base del modelo.
   - El primer borrador decía 594 y 822 días: era una conversión equivocada y se corrigió el mismo día.
 
-## 17 dic 2026: literatura reunida (antes `docs/literatura/INDICE.md`)
+### 17 dic 2026: literatura reunida (antes `docs/literatura/INDICE.md`)
 
 Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de autores. Los PDF viven en `docs/literatura/` y no van a git, porque tienen derechos de autor.
 
-- **En disco (17):** RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield).
+- **En disco (19):** RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield), Volk2013, Sphere2018.
 - **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
 - **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
 - **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.
 - **Sin acceso abierto (28), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
+
+## Fuentes de la bitácora
+
+Pedido del usuario (17 dic 2026): reconstruir, en lenguaje ciudadano, la bitácora de todo lo hecho desde el inicio. Este archivo es el inventario de fuentes. La bitácora va en `docs/bitacora_proyecto.md` cuando se escriba.
+
+### 1. En este equipo (revisado el 17 dic)
+
+- `changelog_maslow_v3.md`, con unas 3,700 líneas. Incluye la historia del NetLogo (feb 2025 a feb 2026) y la del Python (desde el 12 nov 2025).
+- `docs/Narrativa_Cambios_del_Simulador_20261015.md`: un resumen narrado de los cambios hasta oct 2026.
+- `docs/ideas_del_autor_para_tesis.md` y `docs/bitacora_solicitudes.md`. Esta última es la bitácora de solicitudes que ya sale en la pizarra.
+- Historial de git del repositorio.
+- Dos conversaciones de Claude Code guardadas: la del 10 dic y la actual, que viene desde noviembre.
+
+### 2. Artefactos de Claude (revisado el 17 dic)
+
+- Pizarra de pilotos Maslow (Claude Sheet).
+- Traspaso: Diseño de Parches (9 oct 2026).
+- Coetaneidad Comparada (17 ago 2026).
+- Probabilidades y satisfactores, corrida nueva contra transmutacion_fix (12 ago 2026).
+- ¿Cuál fue la última configuración estable? (11 ago 2026).
+- Muerte y reproducción: fórmulas activas y propuestas (11 ago 2026).
+- Maslow, estado FIX-AF (7 ago 2026).
+
+### 3. Google Drive (cuenta principal, revisado el 17 dic)
+
+- **Carpeta "Maslow"** (destacada, creada el 26 feb 2025).
+- **Presentaciones:**
+  - 20250324 Maslow, en versión Slides y pptx;
+  - 20251025 Maslow-CSMM2025;
+  - 20251113 Maslow Presentación;
+  - 20251125 Maslow Prof. Juan Luis;
+  - 20260326 COMECSO-X Maslow, en dos copias;
+  - Maslow_ABM_actualizado (26 mar 2026);
+  - Presentación_Modelado_Agentes_Detallado (dic 2024).
+- **Documentos:**
+  - 20260215 Para añadir a la tesis.docx;
+  - Resumen (26 oct 2026);
+  - 20260713 Guia_Escenarios_Simulacion;
+  - HANDOFF_pendientes del 29 jul, 30 jul, 3 ago, 4 ago y 17 ago de 2026.
+- **Versiones del simulador y del Analytics:** del 10 jul 2026 en adelante, útiles para fechar los cambios.
+- **Carpetas de corridas de nov 2025:** "Agentes especiales Monopolares/Bipolares", del 0 al 100 %. Por confirmar si son de este proyecto o de otro modelo de agentes.
+- La segunda cuenta de Drive no tiene nada con "Maslow".
+
+### 4. Conversaciones en otros asistentes (falta el acceso)
+
+Claude.ai, Gemini, ChatGPT y DeepSeek. Hace falta que el usuario inicie sesión en el navegador de la app para leerlas. Solo se leen, no se cambia nada en las cuentas.
+
+### Forma propuesta de la bitácora
+
+Por mes, de lo más antiguo a lo más reciente. Cada entrada dice qué se decidió o se probó, por qué y qué resultó, en lenguaje ciudadano. Al final de cada entrada se anota la fuente.
+
+### Actualización (17 dic, tarde)
+
+- **Precisiones del usuario:**
+  - la bitácora va por día cuando haya información para hacerlo;
+  - se incluyen los artefactos y documentos generados en la sesión de Claude Code.
+- **Carpeta Maslow de Drive** (`1ggkoF3m4hWGO9dbAssSjaW_duATUrGts`). Contiene:
+  - las carpetas Resultados, Programas de simulación, Programas de análisis, Tesis y Artículos;
+  - dos zip de respaldo del 8 nov 2026;
+  - el manual de titulación de la maestría.
+- **En Artículos:**
+  - "Línea de Trabajo Futura: Integración de la Crítica Sociológica de Bauman" (7 dic 2025);
+  - "Resumen de antecedentes en investigación aplicada a dinámicas sociales y comportamientos colectivos" (9 ene 2026);
+  - notas sobre Kennedy (2011), Wilensky y Rand, Hagerty y Dyatlov.
+- **Dinámica de opiniones:** las carpetas "Agentes especiales Monopolares/Bipolares" son de otro tema y el usuario quiere llevarlo a Maslow como línea de trabajo futura. Material relacionado:
+  - Stokes et al. 2024, ya descargado en docs/literatura;
+  - las presentaciones del 31 ago 2025 y del 24 nov 2025;
+  - Hegselmann y Krause 2002, y Lorenz 2005, también descargado.
+- **Sesiones en el navegador de la app:** abiertas en Claude.ai, ChatGPT y DeepSeek. Falta Gemini. En Claude.ai las páginas solo se pueden leer, así que cada conversación se abre y se lee una por una.

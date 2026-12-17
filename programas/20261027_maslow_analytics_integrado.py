@@ -7117,16 +7117,30 @@ def pz_hoja_otras_opciones(raiz, wb, gris):
 
 
 def pz_hoja_pendientes(raiz, wb, gris):
-    """20261216: hoja Pendientes, leída de docs/pendientes.md: una fila por punto (grupo, clave, tema, estado, detalle).
-    Arriba, cuántos puntos hay abiertos, hechos con pendientes y hechos."""
+    """20261216: hoja Pendientes: una fila por punto (grupo, clave, tema, estado, detalle).
+    Arriba, cuántos puntos hay abiertos, hechos con pendientes y hechos.
+    20261217: los pendientes viven en docs/bitacora_proyecto.md, sección "## Pendientes" (grupos con ###).
+    Si existe el docs/pendientes.md anterior y no la sección, se lee ese (grupos con ##)."""
     import re
     from openpyxl.styles import Font, PatternFill
-    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'pendientes.md')
-    if not os.path.exists(fmd):
-        return
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'bitacora_proyecto.md')
+    lineas, marca = [], '## '
+    if os.path.exists(fmd):
+        dentro = False
+        for ln in open(fmd, encoding='utf-8'):
+            if ln.startswith('## '):
+                dentro = ln.startswith('## Pendientes'); continue
+            if dentro:
+                lineas.append(ln)
+        marca = '### '
+    if not lineas:
+        fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'pendientes.md')
+        if not os.path.exists(fmd):
+            return
+        lineas, marca = open(fmd, encoding='utf-8').readlines(), '## '
     items, grupo, cur = [], '', None
-    for ln in open(fmd, encoding='utf-8'):
-        if ln.startswith('## '):
+    for ln in lineas:
+        if ln.startswith(marca):
             grupo = ln.strip('# \n'); cur = None; continue
         m = re.match(r'^\*\*([A-Z]\d+)\.\s*(.+?)\*\*\s*(.*)$', ln.strip())
         if m:
@@ -7142,7 +7156,7 @@ def pz_hoja_pendientes(raiz, wb, gris):
     for it in items:
         it[4] = re.sub(r'\*\*(.+?)\*\*', r'\1', it[4]); it[4] = re.sub(r'`(.+?)`', r'\1', it[4])
     ws = wb.create_sheet('Pendientes')
-    ws.append(['Pendientes (fuente: docs/pendientes.md)']); ws['A1'].font = Font(bold=True, size=13)
+    ws.append(['Pendientes (fuente: ' + os.path.relpath(fmd, os.path.dirname(os.path.dirname(fmd))).replace(os.sep, '/') + ')']); ws['A1'].font = Font(bold=True, size=13)
     azul = PatternFill('solid', fgColor='E6F1FB')
     for est in ('abierto', 'hecho con pendientes', 'hecho'):
         ws.append([est.capitalize(), sum(1 for it in items if it[3] == est)])
