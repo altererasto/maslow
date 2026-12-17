@@ -1,4 +1,4 @@
-# Literatura: estado de los PDF (17 dic 2026)
+# Literatura: estado de los PDF (17 dic 2026, actualizado por la tarde)
 
 Búsqueda en OpenAlex, que indica si cada artículo tiene acceso abierto, y en sitios de los autores. Se descargó solo lo que es de acceso abierto o lo que los propios autores publican.
 
@@ -73,12 +73,12 @@ Búsqueda en OpenAlex, que indica si cada artículo tiene acceso abierto, y en s
 | LeicesterSugarscape | Página web o documento institucional (no es PDF de artículo) |  | Complex Systems: Sugarscape |
 | Kottusch2009 | No encontrado en acceso abierto |  | "Uberlebenszeit ohne Nahrung und Fl"ussigkeit [Survival time without food and dr |
 | Leiter1982 | No encontrado en acceso abierto | 10.1152/ajpendo.1982.242.4.E254 | Survival during fasting may depend on fat as well as protein stores |
-| Stewart1973 | No encontrado en acceso abierto | 10.1136/pgmj.49.569.203 | Features of a successful therapeutic fast of 382 days' duration |
+| Stewart1973 | Descargado (docs/literatura), aportado por el usuario 17 dic | 10.1136/pgmj.49.569.203 | Features of a successful therapeutic fast of 382 days' duration |
 | CAIN1981 | Página web o documento institucional (no es PDF de artículo) |  | Hunger Strike 1981. Chronology of main events |
 | Gurven2007 | Descargado (docs/literatura) | 10.1111/j.1728-4457.2007.00171.x | Longevity Among Hunter-Gatherers: A Cross-Cultural Examination |
 | Volk2013 | No encontrado en acceso abierto | 10.1016/j.evolhumbehav.2012.11.007 | Infant and child death in the human environment of evolutionary adaptation |
-| FAO2004 | Libro: no hay PDF libre |  | Human Energy Requirements. Report of a Joint FAO/WHO/UNU Expert Consultation |
-| Schofield1985 | No encontrado en acceso abierto |  | Predicting basal metabolic rate, new standards and review of previous work |
+| FAO2004 | Descargado de fao.org (FAO Food and Nutrition Technical Report Series 1) |  | Human Energy Requirements. Report of a Joint FAO/WHO/UNU Expert Consultation |
+| Schofield1985 | Sin escaneo. Sus ecuaciones están textuales en FAO 2004, Tabla 5.2, que dice haberlas conservado; se cita por ahí |  | Predicting basal metabolic rate, new standards and review of previous work |
 | Burstedde2001 | Descargado (docs/literatura) | 10.1016/S0378-4371(01)00141-8 | Simulation of pedestrian dynamics using a two-dimensional cellular automaton |
 | Spitz1945 | No encontrado en acceso abierto | 10.1080/00797308.1945.11823126 | Hospitalism: An Inquiry into the Genesis of Psychiatric Conditions in Early Chil |
 | Bowlby1969 | Libro: no hay PDF libre |  | Attachment and Loss, Vol. 1: Attachment |
@@ -88,12 +88,12 @@ Búsqueda en OpenAlex, que indica si cada artículo tiene acceso abierto, y en s
 | Hosmer2013 | Libro: no hay PDF libre |  | Applied Logistic Regression |
 | Siler1979 | No encontrado en acceso abierto | 10.2307/1936612 | A Competing-Risk Model for Animal Mortality |
 | Kaplan2000 | Descargado (docs/literatura) | 10.1002/1520-6505(2000)9:4<156::AID-EVAN5>3.0.CO;2-7 | A Theory of Human Life History Evolution: Diet, Intelligence, and Longevity |
-| Grimm2005 | No encontrado en acceso abierto | 10.1126/science.1116681 | Pattern-Oriented Modeling of Agent-Based Complex Systems: Lessons from Ecology |
+| Grimm2005 | Descargado (docs/literatura), aportado por el usuario 17 dic | 10.1126/science.1116681 | Pattern-Oriented Modeling of Agent-Based Complex Systems: Lessons from Ecology |
 | Putter2007 | No encontrado en acceso abierto | 10.1002/sim.2712 | Tutorial in Biostatistics: Competing Risks and Multi-State Models |
 | KaplanMeier1958 | No encontrado en acceso abierto | 10.1080/01621459.1958.10501452 | Nonparametric Estimation from Incomplete Observations |
 | Shannon1948 | Drive, Artículos | 10.1002/j.1538-7305.1948.tb01338.x | A Mathematical Theory of Communication |
-| Jukic2013 | No encontrado en acceso abierto | 10.1093/humrep/det297 | Length of Human Pregnancy and Contributors to Its Natural Variation |
-| KonnerWorthman1980 | No encontrado en acceso abierto | 10.1126/science.7188727 | Nursing Frequency, Gonadal Function, and Birth Spacing Among !Kung Hunter-Gather |
+| Jukic2013 | Descargado (docs/literatura), aportado por el usuario 17 dic | 10.1093/humrep/det297 | Length of Human Pregnancy and Contributors to Its Natural Variation |
+| KonnerWorthman1980 | Descargado (docs/literatura), aportado por el usuario 17 dic | 10.1126/science.7188727 | Nursing Frequency, Gonadal Function, and Birth Spacing Among !Kung Hunter-Gather |
 | Bongaarts1978 | No encontrado en acceso abierto | 10.2307/1972149 | A Framework for Analyzing the Proximate Determinants of Fertility |
 | Rodriguez2017 | Página web o documento institucional (no es PDF de artículo) |  | Proximate Determinants |
 | Almaatouq2016 | Descargado (docs/literatura) | 10.1371/journal.pone.0151588 | Are you your friends' friend? Poor perception of friendship ties limits the abil |
