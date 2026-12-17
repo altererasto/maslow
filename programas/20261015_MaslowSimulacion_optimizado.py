@@ -880,21 +880,27 @@ DEFAULT_PARAMS = {
     "SDVida": 0,
     "Natalidad": 0,
     "MaxCrias": 0,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque mortalidad normal del NetLogo original (EsperanzaVida, SDVida); la sustituye el motor de probabilidades (MuerteProb).
     "MuerteNormal": False,
     "MuerteProb": True,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E4), no de la línea base.
     "ConcentratedStart": False,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E3), no de la línea base.
     "ConcentratedResources": False,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque las figuras las hace el Analytics.
     "GenerateGraphs": False,
     "NeedsGrowthFactor": 1.0E-4,
     "vision": 30,
     "GridSize": 30,
     "RecursosNoRenovables": 1000,
     "ProbabilidadReproduccion": True,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E2), no de la línea base.
     "KillSwitch": False,  # 20261127: igual que la línea base del lote (revisión de congruencia)
     "UMBRAL_INTERACCIONES": 5,
     "SocialBoost": 20,
     "disminucion": 0.18,  # 20261127: igual que la línea base del lote (revisión de congruencia)
     "energiaminima": 10,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque el modelo es asexual por diseño; la versión sexual viene del NetLogo original.
     "ReproduccionSexual": False,
     "prob_ruleta": 0.1,
     "LIMIT_BY_MAX_TICKS": True,
@@ -964,7 +970,8 @@ DEFAULT_PARAMS = {
     #   amigo —el más frío— cada 7 ticks; evita podas abruptas al terminar la
     #   gracia).
     # ======================================================================
-    "CUPO_AMISTAD_ACTIVO": True,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes True. apagado porque en la ronda 36 el cupo nunca se alcanzaba (15 dic).
+    "CUPO_AMISTAD_ACTIVO": False,
     "CUPO_AMISTAD_DECILES": 10,
     # 20261127 (decisión del usuario, "sí a todo"): gracia FIJA de 365 días en
     #   todas las corridas. Antes era max(90, 0.10 * MAX_TICKS): 365 días en las
@@ -1077,6 +1084,7 @@ DEFAULT_PARAMS = {
     # ======================================================================
     "FACTOR_EMERGENTE": True,
     "REPOSICION_LOGISTICA": True,
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque diseño del 10 oct que no entró a la línea base (la reposición la da REPOSICION_LOGISTICA); motivo no registrado en el changelog.
     "PAQUETES_RENOVABLES": False,
     "METABOLISMO_CRECE": True,
     "REPOSICION_RENOVABLE_G": 1.0,
@@ -1140,6 +1148,7 @@ DEFAULT_PARAMS = {
     # en la evaluación de destino"): con True, al evaluar un destino el agente cuenta cuántos agentes hay HOY en esa celda
     # (lo único que puede ver) y anticipa (a) el bono de la extracción cooperativa si es un parche de Energía o Seguridad
     # y (b) lo que el hacinamiento le quitaría en un día. Ver Agent._anticipar_celda.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque pilotos 30 y 32 (1 dic): bajan muertes de bebés y de 18-30, pero empeoran los niños de 1 a 12 (Seguridad en cero de 12 a 25 % de los días).
     "DESTINO_ANTICIPA_CELDA": False,
     # 20261201 (decisión del usuario, "Adelante"): en la fórmula de muerte, los menores de 12 años solo se evalúan por
     # Energía, Seguridad, Social y familiares vivos; los términos de Estima, amigos y contactos con amigos valen 0 para
@@ -1169,39 +1178,49 @@ DEFAULT_PARAMS = {
     # la mezcla de factores de protección y riesgo y de sus varas. True = motor anclado ("calibrada": c del 1 % anual
     # de Gurven y Kaplan 2007 y REPRO_C). Gestación e infertilidad posparto aplican en ambos. MUERTE_PUNTO_CERO = None
     # se deriva del anclaje; un valor explícito ("logistica", "restar_mitad", "calibrada") manda sobre el anclaje.
+    # 20261217 (optimización acotada): distinto por rama (159 sí, 166 no (monoanclada), 170 sí); el valor por omisión no se usa en las líneas base.
     "ANCLAJE_DEMOGRAFICO": False,
+    # 20261217 (optimización acotada): distinto por rama (159 y 170 "calibrada"; 166 no la usa); el valor por omisión no se usa en las líneas base.
     "MUERTE_PUNTO_CERO": None,
     # 20261204 (usuario: "añade un interruptor para la división por 52"): DIVISION_SEMANAL_52. True = la probabilidad
     # mapeada se divide entre 52 en el sorteo semanal de muerte y de reproducción. False = se usa tal cual cada semana.
     # None = según el modo: False en "calibrada" (ya es semanal), True en los demás. Un valor explícito manda.
     # 20261205 (usuario: "las líneas base no deben dividir por 52 salvo que se justifique con absoluta claridad y
     # firmeza"): False en ambos brazos. σ(D) no trae unidad de tiempo; leerla como anual era una interpretación.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque el usuario (5 dic): no dividir entre 52 salvo justificación firme; σ(D) no trae unidad de tiempo.
     "DIVISION_SEMANAL_52": False,  # antes None (= True en el motor desanclado)
     # 20261204 (punto neutro, camino ii): TERMINO_MODO. "log_piso" = log(max(1e-3, valor/vara)) (histórico, asimétrico:
     # -6.9 en cero, sin tope arriba). "acotado" = (r-1)/(r+1) = tanh(log(r)/2): de -1 a +1 por construcción, 0 en la vara.
+    # 20261217 (optimización acotada): distinto por rama (159 "log_piso", 166 y 170 "acotado"); el valor por omisión no se usa en las líneas base.
     "TERMINO_MODO": "log_piso",
     # 20261204 (camino i): PROTECCION_UMBRAL_PROPIO. True suma 4 términos de protección: cada satisfactor contra el
     # umbral PERSONAL del agente (Maslow directo), en muerte y en reproducción.
+    # 20261217 (optimización acotada): distinto por rama (159 no, 166 sí, 170 sí); el valor por omisión no se usa en las líneas base.
     "PROTECCION_UMBRAL_PROPIO": False,
     # 20261205 (factor del entorno): ABUNDANCIA_LOCAL. True suma un término de protección (muerte) y de promoción
     # (reproducción): Energía renovable en las 9 celdas alrededor del agente / suma de umbrales de Energía de quienes
     # viven en ellas. Recursos y hacinamiento en un solo término. Ver _termino_abundancia_local.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque sustituido por RAZON_LOCAL_ABSOLUTA (5 dic): el hacinamiento ya entra por la Seguridad.
     "ABUNDANCIA_LOCAL": False,
     # 20261205 (4) (usuario: suavizado de Laplace): LAPLACE_SATISFACTORES. True = épsilon 1 (en vez de 1e-6) en las razones
     # de los cuatro satisfactores, (x + 1)/(vara + 1), como ya se hace en los conteos. Un satisfactor en cero deja de
     # caer al piso log(0.001) = -6.9: con vara 16 vale log(1/17) = -2.8.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque descartado el 6 dic (pilotos 93-95, ronda 15); el usuario aclaró que buscaba la forma acotada (TERMINO_MODO).
     "LAPLACE_SATISFACTORES": False,
     # 20261205 (4) (usuario: RAZON_LOCAL_ABSOLUTA, sustituye a ABUNDANCIA_LOCAL). Un término de protección (muerte) y de
     # promoción (reproducción). "global": Energía renovable total del mundo / suma de umbrales de Energía de todos los
     # vivos (igual para todos ese día: pieza absoluta del entorno). "propio": Energía renovable en las 9 celdas cercanas
     # / umbral de Energía del propio agente (definición del glosario). False = sin término.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque ronda 15 (5 dic): el término global casi no varía (−0.7 a −1.0) y el propio cae al piso; no se adoptó.
     "RAZON_LOCAL_ABSOLUTA": False,
     # 20261205 (bebés del brazo LU): CUIDADO_PADRES. Con PROTECCION_UMBRAL_PROPIO, un menor de 12 años toma como sus
     # términos de umbral propio el promedio de los de sus padres vivos: sus necesidades las cubren quienes lo cuidan
     # (Maslow; apego, Bowlby). Sin padres vivos usa los suyos.
+    # 20261217 (optimización acotada): distinto por rama (159 no, 166 sí, 170 sí); el valor por omisión no se usa en las líneas base.
     "CUIDADO_PADRES": False,
     # 20261205 (idea del usuario): PUNTO_NEUTRO_EDAD. Probabilidad cero en la mediana de D de los vecinos de edad
     # (edad ± 2 años); P = 2·max(0, σ(D − m) − 0.5). Ver MaslowModel._p_punto_neutro_edad.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque idea del 5 dic probada en las rondas 13 y 14; no se adoptó (queda como idea para platicar: mediana por vecindad de edad).
     "PUNTO_NEUTRO_EDAD": False,
     "MUERTE_BASE_ANUAL": 0.01,
     "MUERTE_PENDIENTE_B": 1.0,
@@ -1213,6 +1232,7 @@ DEFAULT_PARAMS = {
     # agente se reproduce solo, así que representa a una persona, y por persona nace la mitad de hijos que por mujer.
     # 20261203 (madrugada): -16.0, elegido en la ronda 4 (piloto 51, 30 años): mejor ajuste conjunto (Siler, supervivencia
     # a 15 años 0.59, crecimiento 1.2 %, intervalo 44 meses, primer hijo a los 22 años). None = derivado (como antes).
+    # 20261217 (optimización acotada): distinto por rama (159 −12, 166 −16, 170 −6; se recalibra en la bianclada); el valor por omisión no se usa en las líneas base.
     "REPRO_C": -16.0,
     # 20261202 (noche): gestación. Días mínimos entre dos partos del mismo agente (embarazo humano ~268-280 días;
     # Jukic et al. 2013). Mientras corre, el agente no entra al sorteo de reproducción. 0 = sin gestación (como antes).
@@ -1229,7 +1249,8 @@ DEFAULT_PARAMS = {
     # ("producto_*", "promedio_*"). "fijo" = pesa igual que las otras dos (como hasta hoy). "memoria_viva" = pesa la
     # fracción de la población viva que son fundadores: 1 el día 0, baja conforme mueren y nacen otros, 0 cuando ya no
     # queda ninguno. Sin constante nueva. No afecta a "comoda" (ahí la vara se escoge, no se pondera).
-    "PESO_FUNDADORES": "memoria_viva",   # 20261204 línea base, junto con el promedio de varas (antes "fijo")
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes "memoria_viva". se quitó la memoria viva (6 dic).
+    "PESO_FUNDADORES": 'fijo',   # 20261204 línea base, junto con el promedio de varas (antes "fijo")
     # 20261203 (petición del usuario: "Sí, sigue" con revisar las varas de los bebés): la vara "generación de los padres"
     # por franja de edad usaba a los miembros VIVOS de esa generación que hoy tienen la edad del agente. Para un bebé no
     # hay ninguno (sus padres y coetáneos de sus padres ya son mayores), así que la franja se completaba con niños mayores
@@ -1238,6 +1259,7 @@ DEFAULT_PARAMS = {
     # la movilidad absoluta entre generaciones ("¿estoy mejor que mis padres a mi edad?"). False = como hasta hoy.
     "COHORTE_ANTERIOR_HISTORICA": True,   # 20261204 línea base, junto con el promedio de varas (antes False)
     "INFECUNDIDAD_POSPARTO_DIAS": 694,   # 20261203: línea base (22.8 meses); 0 = sin este plazo
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E10); la base extrae paquetes de hasta energiaminima (13 oct).
     "RENOVABLE_POR_UNIDAD": False,  # 20261013: línea base = paquetes de hasta energiaminima; True = escenario E10 del OFAT
     # ======================================================================
     # ======================================================================
@@ -1250,7 +1272,8 @@ DEFAULT_PARAMS = {
     #   de trabajo, la simulación vuelca lo que tenga y se detiene limpiamente
     #   (sin Ctrl+C, sin perder el buffer en RAM).
     # ======================================================================
-    "FLUSH_CADA_TICKS": 1000,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes 1000. solo escritura a disco, no cambia resultados.
+    "FLUSH_CADA_TICKS": 500,
     "STOP_SIGNAL_FILE": "DETENER.txt",
     # 20260730: interruptores SOLO para el diseño experimental 2x2 que separa
     # el efecto de FIX-Y (protección de muerte) del costo vectorial de
@@ -1259,10 +1282,12 @@ DEFAULT_PARAMS = {
     # (protección apagada, costo vectorial encendido); no tocar para correr
     # el modelo "normal" — solo pasar overrides puntuales al armar las 4
     # celdas del experimento.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque protección artificial de la población retirada en la Tanda 1 (30 jul); con FIX-AE la población sobrevive sin ella.
     "FIX_Y_PROTECCION_ACTIVA": False,      # False = Tanda 1 (apagada). True = línea base previa.
     # 20261128 (decisión del usuario: "Caminar no debe consumir social ni estima ni seguridad, solo energía. El consumo
     # metabólico sí disminuye los cuatro satisfactores"): False. La ruta se evalúa entonces solo con la Energía del paso.
     "FACTOR_EDAD_CONSUMO": True,  # 20261201 línea base (decisión del usuario: "sí"); 20261130: True = consumo de los 4 satisfactores y paso según la edad (Schofield/FAO 2004)
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque caminar cuesta solo Energía (decisión de noviembre); la versión vectorial de la Tanda 1 se retiró.
     "COSTO_MOVIMIENTO_VECTORIAL": False,   # True = Tanda 1 (vectorial). False = solo Energy.
     # 20261128 (decisión del usuario: "El radio amerita su propio OFAT!" y después "Usemos las vecinas de moore, de con
     # Newman y el que le siga en alcance en vez de los radios"): vecindad dentro de la cual dos personas intercambian
@@ -1317,6 +1342,7 @@ DEFAULT_PARAMS = {
     # de referencia que le corresponde demográficamente — no es una
     # inconsistencia, es la asimetría correcta.
     # Default False = comportamiento original (Tanda 1 / FIX-AC), no toca nada.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque la ventana de 12 a 55 años ya se aplica siempre como filtro (2 ago); el interruptor no cambia la base.
     "FIX_AD_REPRO_RESTRINGIDA_EDAD": False,
     # 20260803 FIX-AE (mortalidad por logística sobre razones contra la
     # población semilla): reemplaza el mapeo por cuantiles de MUERTE (no
@@ -1497,7 +1523,8 @@ DEFAULT_PARAMS = {
     # 20261204 (usuario: "sea cómoda gradual entonces para el motor anclado"): None = según el anclaje,
     # "bandas_vecinas" (cómoda) con ANCLAJE_DEMOGRAFICO=True y "promedio_vecinas" con False. Un valor explícito manda.
     # 20261204 (noche, usuario: "cómoda en ambos"): "bandas_vecinas" en los dos brazos. None sigue aceptado (según anclaje).
-    "COETANEIDAD_MODO": "bandas_vecinas",  # antes None (4 dic, noche) y "promedio_vecinas" fijo (4 dic); antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes "bandas_vecinas". cada persona se compara con el promedio de las franjas de edad vecinas (4 dic).
+    "COETANEIDAD_MODO": 'promedio_vecinas',  # antes None (4 dic, noche) y "promedio_vecinas" fijo (4 dic); antes "bandas_vecinas": 20261201 línea base (decisión del usuario: "sí"); antes "bandas_suavizadas" (27 nov)
     # 20260809/10 (decidido con el usuario, sesión nocturna): unificación de
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
@@ -1526,10 +1553,12 @@ DEFAULT_PARAMS = {
     #  - TECNOLOGIA_AGENTE_FIJA: True = nadie adopta tecnología por ninguna vía y T_i se queda en 1. El factor tau de
     #    los parches no renovables (el costo de extraer Seguridad) sigue creciendo.
     "REGLA_PARTO": "dote",  # 20261127: igual que la línea base del lote (revisión de congruencia)
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E17, y E28-E29): sin tecnología del agente.
     "TECNOLOGIA_AGENTE_FIJA": False,
     # 20261125 (petición del usuario): TAU_PARCHES_FIJO: True = tau de cada parche no renovable se queda en 1 (el parche se
     # rellena y sube de nivel igual, pero extraer Seguridad cuesta siempre C0 por unidad). Como T de un agente es el mayor
     # tau que adoptó, tau fijo implica T = 1: la combinación "tau fijo y T creciente" no existe en el modelo.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E18): τ fijo en 1.
     "TAU_PARCHES_FIJO": False,
     # 20261125 (petición del usuario): cinco interruptores más.
     #  - VELOCIDAD_MODO: "infancia" (nuevo) = la velocidad baja desde VELOCIDAD_EDAD_INICIO (33.5 años en la línea base),
@@ -1540,7 +1569,8 @@ DEFAULT_PARAMS = {
     #    (factor 0.1 para todos, multiplicadores 1.0). El signo de la Estima dentro de la red no cambia.
     #  - TRANSMISION_TECNOLOGIA: canales por los que la tecnología pasa entre agentes ("descendencia,regalo,comercio";
     #    "" = solo se adopta extrayendo uno mismo).
-    "VELOCIDAD_MODO": "infancia",
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes "infancia". velocidad de marcha por edad, Bohannon y Andrews 2011 (16 dic).
+    "VELOCIDAD_MODO": 'marcha',
     # 20261125 (petición del usuario): edad (años) desde la que empieza la baja de velocidad en el modo "infancia".
     "VELOCIDAD_EDAD_INICIO": 33.5,
     # 20261125 (decisión del usuario: "No uses piso, debe llegar a cero eventualmente"): piso de la velocidad en el modo
@@ -1632,6 +1662,7 @@ DEFAULT_PARAMS = {
     # función. No apaga FIX-AF (reproducción), que sigue con su propio
     # interruptor independiente. Default False = no cambia el comportamiento
     # de siempre.
+    # 20261217 (optimización acotada): distinto por rama (solo 159 (rama sin motor de muerte)); el valor por omisión no se usa en las líneas base.
     "MUERTE_SOLO_ENERGIA": False,
     # 20261206 (rama sin motor de probabilidad): EDAD_MAXIMA_UNIFORME. None = apagado. [a, b] = cada agente recibe
     # una edad máxima al azar, uniforme entre a y b años, y muere al cumplirla (regla de Sugarscape, Epstein y
@@ -1641,17 +1672,20 @@ DEFAULT_PARAMS = {
     # umbral) que no va a la dote se gasta como costo de gestación y lactancia; igual la Seguridad sobre su umbral. El
     # costo se cobra en partes iguales cada día durante GESTACION_DIAS + INFECUNDIDAD_POSPARTO_DIAS. Solo lo paga quien
     # da a luz (la pareja sigue pagando solo su dote). False = comportamiento anterior.
-    "COSTO_PARTO_REAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "COSTO_PARTO_REAL": True,
     # 20261209 (usuario: "el costo del parto debiera tener efecto sobre los umbrales de la madre"): mientras paga el
     # costo del parto, los umbrales de Energía y Seguridad de quien dio a luz suben en el costo diario, para que salga a
     # buscar más. El cobro sin KillSwitch se hace sobre su umbral ORIGINAL. Al terminar el periodo la subida se retira.
     # Solo actúa con COSTO_PARTO_REAL. False = apagado.
-    "COSTO_PARTO_EN_UMBRAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "COSTO_PARTO_EN_UMBRAL": True,
     # 20261207 (propuesta del usuario, exigencia en cascada): un menor de 12 años que busca Energía o Seguridad va con
     # sus padres y les exige; el donador da lo que tenga (sin pedir excedente ni candado del mercado de Seguridad),
     # hasta lo que le falta al menor para su umbral, sin el tope del vínculo. Si nadie del escalón tiene nada, pasa al
     # siguiente (hermanos, otros familiares, amigos, extraños). False = comportamiento anterior.
-    "EXIGENCIA_CASCADA_MENORES": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "EXIGENCIA_CASCADA_MENORES": True,
     # 20261207: edad de destete en años (Sellen 2001: ~2.5, por verificar). Antes de esa edad el menor no usa parches
     # del terreno para Energía ni Seguridad: solo la cascada de personas. None = sin restricción.
     "DEPENDENCIA_INFANTIL_ANIOS": None,
@@ -1659,17 +1693,20 @@ DEFAULT_PARAMS = {
     # constante de reproducción: muerte P = σ(D − k); reproducción P = σ(D_repro − k), con D_repro = protección −
     # riesgo + dilución (la fórmula desanclada de siempre). Solo actúa fuera de MUERTE_PUNTO_CERO = "calibrada".
     # k = 0 reproduce la desanclada. None = apagado.
+    # 20261217 (optimización acotada): distinto por rama (solo 166 (8.551); en los lotes se corre con varios valores); el valor por omisión no se usa en las líneas base.
     "MONOANCLA_K": None,
     # 20261208 (usuario: quitar la constante de reproducción en la rama sin motor de muerte): reproducción al estilo
     # Sugarscape, sin sorteo. Cada semana (la misma cadencia del sorteo), quien está en edad fértil (12-55), ya pasó la
     # gestación y la infertilidad posparto, encuentra pareja y puede pagar la dote, tiene un hijo. REPRO_C, la pendiente
     # y la probabilidad de reproducción no se usan. False = sorteo de siempre.
+    # 20261217 (optimización acotada): distinto por rama (solo 159 (rama sin motor de muerte)); el valor por omisión no se usa en las líneas base.
     "REPRODUCCION_SIN_SORTEO": False,
     # 20261208 (D1, propuesta del usuario): la tasa de crecimiento del PIB per cápita (pib_tasa_anual, de 365 días
     # contra los 365 anteriores) se suma como tasa complementaria al crecimiento de los umbrales: cuando un umbral crece
     # (necesidad cubierta ayer y hoy) se multiplica por 1 + NeedsGrowthFactor + r, con r la tasa diaria equivalente,
     # (1 + tasa)^(1/365) − 1, y solo si es positiva. Antes del día 730 r = 0. Sin constante nueva. False = apagado.
-    "UMBRAL_CRECE_PIB": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False. los umbrales siguen al PIB per cápita (9 dic).
+    "UMBRAL_CRECE_PIB": 'sustituye',
     # 20261210 (usuario: separar NeedsGrowthFactor según lo que representa). Cuatro parámetros nuevos:
     #  - METABOLISMO_CRECE_PIB: con METABOLISMO_CRECE, el metabolismo crece ×(1 + r) por cada cruce hacia arriba de un
     #    umbral, con r la tasa diaria del PIB per cápita a precios constantes (positiva o negativa, como los umbrales con
@@ -1685,42 +1722,53 @@ DEFAULT_PARAMS = {
     #    COSTO_PARTO_EN_UMBRAL); el hijo nace al final y el costo se cobra en los INFECUNDIDAD_POSPARTO_DIAS de la
     #    lactancia, decreciendo de forma exponencial (máximo en el parto). Si la madre muere en la gestación, el hijo no
     #    nace. GESTACION_REAL_COLA = cociente entre el pago del último día y el del primero (constante arbitraria).
-    "METABOLISMO_CRECE_PIB": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "METABOLISMO_CRECE_PIB": True,
     "VELOCIDAD_TASA": 1.0E-4,
-    "TASA_OLVIDO": 1.0E-4,
-    "GESTACION_REAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes 1.0E-4. 0 = sin desgaste de la memoria por diseño (14 dic); 4.1e-4 (Roberts y Dunbar 2015) queda como factor del OFAT.
+    "TASA_OLVIDO": 0.0,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "GESTACION_REAL": True,
     "GESTACION_REAL_COLA": 0.01,
     # 20261211 (decisión del usuario, ronda 29): con GESTACION_REAL, la dote del hijo y el costo se fijan al CONCEBIR. La dote
     # sale de la madre ese día y queda apartada (el feto se nutre en la gestación); se entrega al nacer. Si la madre muere
     # gestando, se pierde con ella. Sin esto la dote se calculaba al parir y 1 de cada 4 bebés nacía con 0 (ronda 29).
-    "GESTACION_DOTE_APARTADA": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "GESTACION_DOTE_APARTADA": True,
     # 20261212 (usuario): MEMORIA_SIN_MUERTOS. True: al morir alguien, su renglon se borra de la memoria de
     # intercambios de todos los vivos (reciprocidad y amistad por valor). Antes los muertos se quedaban para siempre,
     # ocupaban lugares entre los 5 candidatos a amigo y entraban a la muestra de los percentiles de amistad y olvido.
-    "MEMORIA_SIN_MUERTOS": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "MEMORIA_SIN_MUERTOS": True,
     # 20261214 (usuario, ajustes a la amistad y la memoria). Cada uno con su interruptor, apagado por omisión.
     # VALOR_DANO_COMPLETO (punto 1): en el valor neto de la amistad se anota el monto completo de un intercambio negativo
     #   de Social o Estima, sin recortarlo al piso de 0 del satisfactor de quien recibe. El satisfactor sigue con piso 0.
     #   Los conteos de reciprocidad (buenas y total) no cambian.
-    "VALOR_DANO_COMPLETO": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "VALOR_DANO_COMPLETO": True,
     # VALOR_EN_ENERGIA (punto 5): el Social y la Estima de cada intercambio se convierten a unidades de energía antes de
     #   sumarse al valor neto, con la regla del 27 nov 2026 (ruta y PIB): Social × 0.06·κ, Estima × 0.04·κ.
-    "VALOR_EN_ENERGIA": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "VALOR_EN_ENERGIA": True,
     # AMISTAD_CIERRE_POR_MUERTE (punto 6, registro completo de cada amistad): al morir alguien, sus amistades se
     #   cierran ese día con la causa 'examigo_muerte' y el muerto sale de la lista de amigos de los vivos (antes se
     #   quedaba en la lista, ocupaba cupo y salía después registrado como olvido o cupo). Además se registra el inicio
     #   de la amistad progenitor-hijo como 'amigo_primero' en relaciones_*.csv (antes no tenía fila de inicio).
-    "AMISTAD_CIERRE_POR_MUERTE": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "AMISTAD_CIERRE_POR_MUERTE": True,
     # AMISTAD_SALE_VALOR_NEGATIVO (punto 7): en la revisión semanal, un amigo cuyo valor neto es menor que 0 deja de
     #   serlo, con la causa 'examigo_valor_negativo'. Respeta la misma protección de gracia que el corte del 10 %.
-    "AMISTAD_SALE_VALOR_NEGATIVO": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "AMISTAD_SALE_VALOR_NEGATIVO": True,
     # REGISTRO_CUPO_SEMANAL (punto 8): una fila por semana en cupo_semanal_S*.csv con el cupo de cada decil, el
     #   promedio de amigos por persona, cuántos llegaron a su cupo y las amistades perdidas por cupo esa semana.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque solo registro del cupo; el cupo está apagado (16 dic).
     "REGISTRO_CUPO_SEMANAL": False,
     # 20261215 (usuario: registrar la causa de cada nacimiento fallido, como resultado, sin afinar). True: el embudo de
     # reproducción agrega una columna por causa de fallo (dote insuficiente, sin pareja, otra). Solo registro, no cambia
     # la conducta. False = el embudo de siempre (solo el total de fallos).
-    "REGISTRO_CAUSA_FALLO_REPRO": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "REGISTRO_CAUSA_FALLO_REPRO": True,
     # 20261215 (diseño del usuario, cierra el hueco del ahorro para el parto). AHORRO_PARTO_ANTICIPADO, solo con
     #   GESTACION_REAL. True: (1) de los 12 a los 55 años el agente ahorra Energía (misma meta de siempre: umbral +
     #   (hijos + 2) x energiaminima) sin esperar a un intento fallido. (2) Para entrar al sorteo (con motor) o para
@@ -1732,7 +1780,8 @@ DEFAULT_PARAMS = {
     #   alcance se acumula para los días siguientes. No se aparta (piloto del 15 dic: apartarlo dejaba a la madre en su
     #   umbral y morían en días). Si muere el hijo o el progenitor, termina. (5) El ahorro vuelve al terminar la lactancia.
     #   No usa la subida de umbral del parto (COSTO_PARTO_EN_UMBRAL) ni el costo del parto que se perdía. False = como antes.
-    "AHORRO_PARTO_ANTICIPADO": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "AHORRO_PARTO_ANTICIPADO": True,
     # 20261216 (diseño del usuario, ciclo reproductivo). Con AHORRO_PARTO_ANTICIPADO, además: la primera dote de
     #   Seguridad es energiaminima x 4/5 (pirámide 5:4:3:2), sin bajar de su umbral; la segunda dote (lo que se transfiere
     #   en la lactancia) es (satisfactor - su umbral)/(hijos vivos antes del que nace + 1), para Energía y Seguridad.
@@ -1742,39 +1791,47 @@ DEFAULT_PARAMS = {
     #   pierde nada: lo ahorrado sigue en la energía del agente. En la gestación la meta queda fija; al terminar la
     #   lactancia empieza un ciclo nuevo. La condición para entrar al sorteo (o reproducirse sin motor) es energía >= esa
     #   meta. False = "sin menstruación": la meta se recalcula cada día.
-    "CICLO_MENSTRUAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "CICLO_MENSTRUAL": True,
     "CICLO_MENSTRUAL_DIAS": 28,
     # HIJOS_SOLO_VIVOS. True: los hijos muertos dejan de contar en el término de riesgo (y su mediana de referencia), en
     #   el tope MaxCrias, en la meta de ahorro y en el divisor de la dote. El premio de Social y Estima del parto (réplica
     #   de NetLogo) sigue contando todos los nacimientos. False = cuenta a todos los hijos, vivos o muertos.
-    "HIJOS_SOLO_VIVOS": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "HIJOS_SOLO_VIVOS": True,
     # HERENCIA_AL_MORIR. True: al morir, lo que el agente tiene por encima de su último umbral en Energía, Seguridad,
     #   Social y Estima (más la dote apartada si muere gestando) se reparte en partes iguales entre sus hijos vivos. Sin
     #   hijos vivos, la Energía va al parche de renovables más cercano y la Seguridad al de no renovables más cercano
     #   (aunque pase de su máximo); Social y Estima se pierden. False = lo del muerto desaparece.
-    "HERENCIA_AL_MORIR": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "HERENCIA_AL_MORIR": True,
     # CONTACTOS_SIN_MUERTOS. True: al morir, el agente sale de la lista de contactos de todos los vivos.
-    "CONTACTOS_SIN_MUERTOS": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "CONTACTOS_SIN_MUERTOS": True,
     # 20261216 (investigación de las madres que mueren en la 159). ENERGIA_AGENTE_ESPERADA_REAL. True: cuando un adulto
     #   evalúa ir con otra persona por Energía, espera recibir lo que interact() le daría de verdad: a lo más el factor del
     #   vínculo x energiaminima, sin bajar a la otra persona de su umbral ni de su meta de ahorro, y hasta lo que le falta.
     #   False = espera la mitad de lo que el otro tiene sobre su umbral, hasta energiaminima (sobrestima: con el ahorro
     #   anticipado casi nadie puede dar, y la madre persigue a otra persona en vez de ir al parche).
-    "ENERGIA_AGENTE_ESPERADA_REAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "ENERGIA_AGENTE_ESPERADA_REAL": True,
     # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
     #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
     #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque sin efecto con el cupo apagado (16 dic).
     "CUPO_SOLO_SOBRE_CORTE": False,
     # 20261214: CUPO_DESPLAZA_SI_VALE_MAS. False (por omisión) = al formarse una amistad, quien ya está en su cupo
     #   suelta a su amigo de menor valor aunque el nuevo le valga menos (la amistad la decide la memoria de quien la
     #   forma). True = la amistad solo se forma si, para cada uno de los dos que ya está en su cupo, el nuevo vale más
     #   que su amigo de menor valor. Evita el intercambio sin fin de amigos que aparece cuando el cupo sí acota.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque sin efecto con el cupo apagado (16 dic).
     "CUPO_DESPLAZA_SI_VALE_MAS": False,
     # 20261214 (usuario: "Probemos tu propuesta"): CUPO_SIN_DESPLAZAR_AL_FORMAR. False (por omisión) = al formarse
     #   una amistad que pasa el cupo de alguno de los dos, sale su amigo de menor valor (FIX-R8), o, con
     #   CUPO_DESPLAZA_SI_VALE_MAS, entra solo si vale más. True = si alguno de los dos ya está en su cupo, la amistad no
     #   se forma y se prueba el siguiente candidato. Un amigo solo se pierde por cupo cuando el cupo baja (recorte
     #   semanal, uno por semana). Corrige la rotación del último lugar cuando el cupo queda pegado al número de amigos.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque probado en la ronda 35 (15 dic); sin efecto con el cupo apagado.
     "CUPO_SIN_DESPLAZAR_AL_FORMAR": False,
     # 20261215 (usuario: "yo puedo considerar a una persona amiga pero no necesariamente es mutuo"): AMISTAD_UNILATERAL.
     #   False (por omisión) = la amistad es de los dos lados: quien la forma se agrega en ambas listas y al disolverse
@@ -1782,10 +1839,12 @@ DEFAULT_PARAMS = {
     #   (valor negativo, olvido, cupo) solo sale de la lista de quien la disuelve; al morir alguien, sale de la lista de
     #   todos los que lo tenían. La Estima la da quien considera amigo al otro. El primer amigo (progenitor-hijo y
     #   fundadores) sigue entrando en las dos listas, pero después cada lado sigue sus propias reglas.
-    "AMISTAD_UNILATERAL": False,
+    # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
+    "AMISTAD_UNILATERAL": True,
     # 20261214 (usuario: "De acuerdo"): AMISTAD_MUTUA_POSITIVA. False (por omisión) = la amistad la decide solo la
     #   memoria de quien la forma. True = además, el otro debe tener a quien la forma con valor neto positivo en su
     #   memoria. Evita el parpadeo de formar con quien te tiene en negativo y que su revisión semanal la deshaga.
+    # 20261217 (optimización acotada): apagado en las tres líneas base porque con amistad de un solo lado (AMISTAD_UNILATERAL) no aplica (15 dic).
     "AMISTAD_MUTUA_POSITIVA": False,
     # 20260716 INSTRUMENTO: 0 = desactivado. k > 0 = volcar diagnóstico de
     # contactos cada k ticks (una fila por agente vivo). Usar 50 en la corrida
@@ -12434,28 +12493,16 @@ class MaslowModel(Model):
                 }
             return
 
-        self.medianas_poblacion_actual = {
-            'mediana_energy': float(np.median([a.recursos for a in vivos])),
-            'mediana_security': float(np.median([a.satisfactores["Security"] for a in vivos])),
-            'mediana_social': float(np.median([a.satisfactores["Social"] for a in vivos])),
-            'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in vivos])),
-            'mediana_familiares': float(np.median([a._contar_familia_viva() for a in vivos])),
-            'mediana_amigos': float(np.median([len(a.amigos) for a in vivos])),
-            'mediana_hijos': float(np.median([a._n_hijos() for a in vivos])),
-            # 20260815 (petición del usuario — factor de red de amigos):
-            # mediana de CONTACTOS con amigos, sin lado de semilla (los
-            # fundadores no tienen historial de contactos en el tick 0).
-            'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in vivos])),
-            # 20260817 (3/3) — tamaño de muestra detrás de esta mediana, para
-            # el diagnóstico de "vara ganadora" (ver _termino_coetaneidad y
-            # changelog_maslow_v3.md sección "20260817"). No participa en
-            # ningún cálculo de la fórmula, solo diagnóstico.
-            'n': len(vivos),
-        }
+        # 20261217 (optimización acotada): mismas 8 medianas de _medianas_de_grupo (antes repetidas aquí). Ahí están las
+        # notas de mediana_contactos_amigos (20260815, sin lado de semilla) y de 'n' (20260817, solo diagnóstico).
+        self.medianas_poblacion_actual = self._medianas_de_grupo(vivos)
 
     @staticmethod
-    def _medianas_de_grupo(grupo):
+    def _medianas_de_grupo(grupo, con_contactos=True):
         """
+        20261217 (optimización acotada): única fuente de estas medianas. La usan también la población actual, la
+        semilla y sus franjas de edad (antes cada una repetía las mismas líneas). con_contactos=False omite
+        'mediana_contactos_amigos', que la semilla no tiene (los fundadores no traen historial de contactos).
         20260816 — mismas 8 cantidades (las 7 de siempre + contactos con
         amigos), calculadas sobre un grupo arbitrario de agentes VIVOS. Se
         extrae aparte para no duplicar la fórmula entre
@@ -12470,7 +12517,8 @@ class MaslowModel(Model):
             'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
             'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
             'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
-            'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo])),
+            **({'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo]))}
+               if con_contactos else {}),
             # 20260817 (3/3): tamaño de muestra -- ver nota en
             # _actualizar_medianas_poblacion_actual.
             'n': len(grupo),
@@ -14768,24 +14816,8 @@ class MaslowModel(Model):
         # armada, no una población recién creada sin vínculos.
         # ======================================================================
         if agentes_iniciales:
-            recursos_semilla = [a.recursos for a in agentes_iniciales]
-            security_semilla = [a.satisfactores["Security"] for a in agentes_iniciales]
-            social_semilla = [a.satisfactores["Social"] for a in agentes_iniciales]
-            esteem_semilla = [a.satisfactores["Esteem"] for a in agentes_iniciales]
-            familiares_semilla = [a._contar_familia_viva() for a in agentes_iniciales]
-            amigos_semilla = [len(a.amigos) for a in agentes_iniciales]
-            hijos_semilla = [a._n_hijos() for a in agentes_iniciales]
-
-            semilla_satisfactores = {
-                'mediana_energy': float(np.median(recursos_semilla)),
-                'mediana_security': float(np.median(security_semilla)),
-                'mediana_social': float(np.median(social_semilla)),
-                'mediana_esteem': float(np.median(esteem_semilla)),
-                'mediana_familiares': float(np.median(familiares_semilla)),
-                'mediana_amigos': float(np.median(amigos_semilla)),
-                'mediana_hijos': float(np.median(hijos_semilla)),
-                'n': len(agentes_iniciales),  # 20260817 (3/3): ver nota en _actualizar_medianas_poblacion_actual.
-            }
+            # 20261217 (optimización acotada): las medianas salen de _medianas_de_grupo, sin contactos con amigos.
+            semilla_satisfactores = self._medianas_de_grupo(agentes_iniciales, con_contactos=False)
         else:
             # Caso extremo sin agentes iniciales: valores neutros de respaldo.
             semilla_satisfactores = {
@@ -14810,32 +14842,14 @@ class MaslowModel(Model):
         for nombre_franja, lo, hi in _FRANJAS_EDAD_DIAS:
             grupo = [a for a in agentes_iniciales if lo <= a.age < hi] if agentes_iniciales else []
             if grupo:
-                semilla_satisfactores_por_franja[nombre_franja] = {
-                    'mediana_energy': float(np.median([a.recursos for a in grupo])),
-                    'mediana_security': float(np.median([a.satisfactores["Security"] for a in grupo])),
-                    'mediana_social': float(np.median([a.satisfactores["Social"] for a in grupo])),
-                    'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
-                    'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
-                    'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
-                    'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
-                    'n': len(grupo),  # 20260817 (3/3): ver nota en _actualizar_medianas_poblacion_actual.
-                }
+                semilla_satisfactores_por_franja[nombre_franja] = self._medianas_de_grupo(grupo, con_contactos=False)
             # Si el grupo está vacío, deliberadamente NO se agrega entrada para
             # esta franja — el respaldo (mediana de toda la semilla) se resuelve
             # en el punto de consulta, no aquí, para que quede explícito.
         # 20261129 (modo "bandas_vecinas"): mismas medianas, pero cada franja de fundadores completada con las
         # franjas vecinas hasta N_MIN_FRANJA_VECINAS personas. Solo la usa ese modo.
         semilla_satisfactores_por_franja_vecinas = {
-            nombre_franja: {
-                'mediana_energy': float(np.median([a.recursos for a in grupo])),
-                'mediana_security': float(np.median([a.satisfactores["Security"] for a in grupo])),
-                'mediana_social': float(np.median([a.satisfactores["Social"] for a in grupo])),
-                'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
-                'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
-                'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
-                'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
-                'n': len(grupo),
-            }
+            nombre_franja: self._medianas_de_grupo(grupo, con_contactos=False)
             for nombre_franja, grupo in _grupos_con_franjas_vecinas(agentes_iniciales or []).items()
         }
         # 20260804 (2/2): NOTA — semilla_satisfactores_por_franja queda calculada

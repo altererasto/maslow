@@ -69,3 +69,29 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 1. **Comprobado:** en la base vigente de la bianclada (170) `REPRO_C` es −6, pero `DEFAULT_PARAMS` tiene −16. Al limpiar el simulador, lo que es igual en las tres bases pasa a ser el valor por omisión, como pediste. `REPRO_C` no es igual en las tres, así que se queda en cada base.
 2. **Sin decidir:** con cuántas semillas se corre el OFAT. Con el ruido medido (desviación de 0.26 puntos de crecimiento), 12 semillas por nivel detectan diferencias de unos 0.2 puntos. Con 30 factores y 3 ramas, eso son cerca de 1,100 corridas por cada nivel probado.
 3. **Por hacer:** copiar el texto exacto de cada fuente desde su PDF. No hay que hacerlo para los factores que salgan.
+
+## Dónde está cada dato en su fuente (17 dic 2026)
+
+Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí la fuente, en paráfrasis. La frase exacta para la tesis se copia de esa página: la tesis puede citar textual, pero aquí no se transcriben pasajes, para no copiar textos con derechos de autor. **Comprobado:** cada página y cada cifra se leyeron en el texto extraído del PDF.
+
+| Factor o cifra | Fuente y página | Qué dice | Nota |
+|---|---|---|---|
+| **Infertilidad posparto (581, 694 y 810 días)** | Kaplan et al. 2000, p. 3 (p. 158 de la revista), Tabla 1 | Columna "Interbirth Interval (months)": Ache 37.6, Hiwi 45.1, promedio de forrajeros 41.3. La nota a aclara que es el intervalo después de un hijo que sobrevive | La resta de 18.5 meses viene de Bongaarts 1978, que no está en disco (falta el PDF) |
+| **Regalos a menores (E19)** | Kaplan et al. 2000, p. 6 y Figura 3 | Los niños forrajeros consumen más energía de la que producen durante la infancia. Los adultos producen el excedente que los mantiene | Lo de "hasta cerca de los 18 años" sale de la figura, no de una frase. Conviene citar la figura |
+| **Comparación con el grupo de referencia (E6, E26)** | Ferrer-Carbonell 2005, p. 4 (resumen) | Con el panel alemán GSOEP, el ingreso del grupo de referencia pesa en la felicidad casi lo mismo que el ingreso propio | |
+| **Amistad de un solo lado (E34)** | Almaatouq et al. 2016, p. 2 (introducción) | La gente espera que casi todas sus amistades sean recíprocas, pero en realidad solo cerca de la mitad lo son | |
+| **Hacinamiento, 3.5 m² (E11)** | Sphere 2018, p. 289 del PDF (norma de alojamiento, indicador de espacio vital) | Mínimo de 3.5 m² de espacio vital por persona, sin contar cocina, baño ni sanitario | En la p. 285 está la razón entre espacio cubierto y lote (1:2) |
+| **Velocidad de marcha (E25)** | Bohannon y Andrews 2011, por la tabla de iWalk (descargada en la sesión, 2 páginas) | Velocidad normal de marcha por década de edad, por ejemplo 1.13 m/s de 70 a 79 años y 0.94 de 80 a 99 | Es una tabla secundaria que cita el metaanálisis. Falta el PDF del artículo original |
+| **Hacinamiento que frena el paso (E32, 40 %)** | Burstedde et al. 2001, p. 4 | Solo da la velocidad media de un peatón, cerca de 1.3 m/s, para fijar la escala de tiempo del modelo | **No respalda el 40 %.** Ese valor sigue sin fuente |
+| **Gestación (273 días)** | Jukic et al. 2013, p. 1 (resumen) | La mediana de la ovulación al parto fue de 268 días, con un rango de 37 días | **Diferencia:** el modelo usa 273. Si la gestación cuenta desde la concepción, Jukic da 268 |
+| **Infertilidad por lactancia** | Konner y Worthman 1980 (Science), 6 páginas | El amamantamiento frecuente entre los !Kung suprime la función ovárica y espacia los nacimientos | Es un escaneo sin texto extraíble. La página se busca a mano |
+| **Consumo por edad (E30)** | FAO 2004, Tabla 5.2 (ecuaciones de Schofield) | Ecuaciones del metabolismo basal por edad y sexo | Se cita por FAO 2004 porque Schofield 1985 no está disponible |
+| **Forma de la curva de muerte (puntaje Siler)** | Siler 1979, p. 2 del PDF (p. 750 de la revista), resumen | Modelo de riesgos competidos con tres componentes: uno que baja en la infancia, uno constante en la madurez y el de Gompertz en la vejez | El 0.2335 de muerte antes del año que usa la distancia sale de la curva de Siler ajustada, no de una tabla |
+| **Supervivencia a 15 años (0.55 a 0.60)** | Gurven y Kaplan 2007, p. 6, Tabla 2 | En promedio sobreviven a los 15 años el 57 % de los niños entre cazadores-recolectores, el 64 % entre forrajeros-horticultores y el 67 % entre cazadores-recolectores aculturados | |
+| **Mortalidad infantil de referencia** | Volk y Atkinson 2013, p. 2 | Mortalidad antes del año de 26.8 % en promedio en el entorno de adaptación evolutiva, y antes de la pubertad de 48.8 % | Sirve para validar el 0.2335 de Siler |
+| **Memoria de intercambios (TASA_OLVIDO 4.1e-4)** | Roberts y Dunbar 2015 | **No se puede citar todavía.** El PDF guardado con ese nombre es otro artículo: Gray, Parkinson y Dunbar, sobre la risa y la intimacidad | Falta conseguir el artículo correcto |
+
+Pendientes de esta revisión:
+- conseguir el PDF correcto de Roberts y Dunbar 2015 y el de Bongaarts 1978;
+- buscar una fuente para el 40 % de frenado por hacinamiento;
+- decidir 268 o 273 días de gestación.

@@ -79,7 +79,15 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
   - tesis al final, con un anexo de diseños descartados que sirve de árbol del diseño.
 - **Nuevo alcance de la tesis:** diseño "evolutivo", calibración aproximada y comparación de tres modelos. El texto del autor está en docs/ideas_del_autor_para_tesis.md.
 
-**C0. Optimización acotada, antes de calibrar (usuario, 17 dic).** Va antes de la calibración de la bianclada, de las corridas largas, de los lotes de k y del OFAT. "Acotada" se entiende como la parte del simulador del análisis de optimización (docs/analisis_optimizacion.md, sección 5, punto 1): etiqueta de git, retirar o comentar los interruptores descartados, fijar los valores de las líneas base y juntar las cuentas repetidas, con prueba de identidad en las tres ramas. El Analytics y la tesis siguen después de los lotes. Necesita tu señal para empezar.
+**C0. Optimización acotada, antes de calibrar (usuario, 17 dic: "adelante mientras reviso OFAT").** Alcance definido por el usuario:
+- etiqueta de git antes de empezar;
+- no quitar ramas de experimentos descartados: cada interruptor lleva junto un comentario con la razón por la que está apagado o encendido;
+- dejar fijo el valor que usan las líneas base;
+- juntar las cuentas repetidas, como las varias medianas de hijos;
+- Analytics después de los lotes: solo las salidas que usen el Capítulo 5 y la pizarra; las de rondas cerradas se archivan;
+- tesis al final: Capítulo 4 alineado con las líneas base finales, Capítulo 5 con los lotes, anexo de diseños probados y descartados (árbol de diseño), y orden de la raíz del repositorio (restos de pandoc, copias en base64).
+
+Hecho el 17 dic en el simulador: etiqueta `pre-optimizacion-acotada-20261217`; 26 valores por omisión iguales a las tres líneas base; 59 interruptores comentados (26 cambiados, 24 apagados en las tres, 9 distintos por rama); las medianas de la semilla, de sus franjas y de la población actual salen de una sola función. Falta: el registro `perfil_vivos_por_edad` cuenta los hijos muertos y la fórmula no (HIJOS_SOLO_VIVOS); se dejó así porque cambiarlo cambia una salida. Prueba de identidad (medida): las tres ramas a 1,000 días con la semilla 7001 dan los mismos archivos que antes del cambio (34 en la 159 y 39 en la 166 y la 170). También salen idénticas corriendo solo con lo propio de cada rama, lo que comprueba que los nuevos valores por omisión son los de las líneas base. Siguen el Analytics (después de los lotes) y la tesis (al final).
 
 **C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).** Sustituido por el nuevo enfoque: la ronda 38 se detuvo y se borró el 17 dic.
 - 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (usuario, 16 dic).
@@ -111,7 +119,7 @@ Nada por ahora.
 
 ### G. Bitácora, literatura y documentos (17 dic)
 
-**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subió el usuario el 17 dic). Faltan 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subió el usuario el 17 dic). La página de cada dato está en la pestaña Factores del OFAT. **El PDF guardado como Roberts y Dunbar 2015 es otro artículo** (Gray, Parkinson y Dunbar, sobre la risa): falta el correcto, y también Bongaarts 1978. El 40 % de frenado por hacinamiento sigue sin fuente. Jukic 2013 da 268 días de gestación y el modelo usa 273. Faltan 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
 
 **G3. Un solo Claude Docs y un solo Claude Sheets (usuario, 17 dic).** Este archivo (bitácora, pendientes y fuentes) e ideas del autor van al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
 

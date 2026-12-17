@@ -3763,3 +3763,25 @@ Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
 - **Literatura:** se agregan Volk y Atkinson 2013 y el manual Sphere 2018, tomados de descargas anteriores de la sesión. Siler 1979 lo subió el usuario y quedó como Siler1979.pdf.
 - **Conversaciones:** DeepSeek queda en `docs/conversaciones/deepseek/`, con 304 conversaciones y 53 MB. Sin versionar. Se dejaron fuera 5 temas de cursos que no son del proyecto.
 - **Claude Docs:** queda un solo documento, "Proyecto Maslow", con cuatro pestañas. Se borraron los seis documentos sueltos de la tarde.
+
+### 20261217 Optimización acotada del simulador (sin cambio de resultados)
+
+**Pedido del usuario:** "adelante mientras reviso OFAT". El alcance lo definió el usuario: etiqueta de git, no quitar ramas de experimentos descartados y comentar junto a cada interruptor por qué está apagado o encendido, fijar el valor de las líneas base y juntar las cuentas repetidas. El Analytics va después de los lotes y la tesis al final.
+
+- **Etiqueta de git:** `pre-optimizacion-acotada-20261217`.
+- **Valores por omisión:** `DEFAULT_PARAMS` toma los 26 valores que usan las tres líneas base vigentes (159, 166 y 170). Por ejemplo, gestación real, ciclo menstrual, herencia al morir, amistad de un solo lado, cupo apagado, `COETANEIDAD_MODO` "promedio_vecinas", `UMBRAL_CRECE_PIB` "sustituye", `VELOCIDAD_MODO` "marcha" y `TASA_OLVIDO` 0. Cada uno lleva un comentario con el valor anterior.
+- **Comentarios:** 59 interruptores tienen un renglón "20261217 (optimización acotada)":
+  - 26 son los valores que cambiaron;
+  - 24 están apagados en las tres líneas base, y el comentario dice por qué. Algunos son escenarios del OFAT, otros diseños descartados con el piloto que los descartó, y otros quedan sin efecto con el cupo apagado. De `PAQUETES_RENOVABLES` el changelog no registra el motivo.
+  - 9 son distintos por rama, con el valor que usa cada una.
+- **Cuentas repetidas:** las medianas de Energía, Seguridad, Social, Estima, familiares, amigos e hijos se escribían cinco veces: la población actual, la semilla, la semilla por franja, la semilla por franjas vecinas y la función común. Ahora todas usan `_medianas_de_grupo`. La semilla no lleva contactos con amigos (`con_contactos=False`), como antes.
+- **No se tocó:** `perfil_vivos_por_edad` cuenta todos los hijos (`len(children)`) y la fórmula cuenta solo los vivos (`_n_hijos`, con HIJOS_SOLO_VIVOS). Unificarlo cambiaría ese archivo de salida, así que queda anotado para decidir.
+- **Prueba de identidad (medida):** las tres ramas a 1,000 días con la semilla 7001, en procesos separados, con el código anterior y con el nuevo.
+  - Con la configuración completa de cada línea base: 34 archivos iguales en la 159 y 39 en la 166 y la 170.
+  - Con solo las claves propias de cada rama (lo demás sale de los nuevos valores por omisión, sin la base del lanzador): también idénticos. Las claves propias son 159 `ANCLAJE_DEMOGRAFICO`, `MUERTE_PUNTO_CERO`, `MUERTE_SOLO_ENERGIA`, `REPRODUCCION_SIN_SORTEO` y `REPRO_C`; 166 `CUIDADO_PADRES`, `MONOANCLA_K`, `PROTECCION_UMBRAL_PROPIO` y `TERMINO_MODO`; 170 `ANCLAJE_DEMOGRAFICO`, `CUIDADO_PADRES`, `MUERTE_PUNTO_CERO`, `PROTECCION_UMBRAL_PROPIO`, `REPRO_C` y `TERMINO_MODO`.
+- **Pendiente:** `BASE` del lanzador OFAT (`OFAT_lanzador_1547.py`) todavía tiene `COETANEIDAD_MODO="bandas_vecinas"`. Las líneas base lo sobrescriben, pero el lanzador del OFAT nuevo debe partir de los valores por omisión.
+
+**Literatura (17 dic):** en `docs/ofat_factores.md` va la página de cada dato en su PDF. Hallazgos:
+- `docs/literatura/RobertsDunbar2015.pdf` es otro artículo (Gray, Parkinson y Dunbar, sobre la risa).
+- Burstedde 2001 no respalda el 40 % de frenado.
+- Jukic 2013 da 268 días de gestación y el modelo usa 273.
