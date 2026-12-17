@@ -3660,3 +3660,17 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
   - Transferencia de lactancia pagada al 100 % en las tres.
 - Analytics: pz_describir nombra las opciones nuevas. Hojas nuevas "Otras opciones" (de docs/otras_opciones.md, con columna "Qué hace") y "Pendientes" (de docs/pendientes.md), con resumen arriba.
 - Tesis: párrafo del ciclo reproductivo y la herencia en main.tex, con la dote final como supuesto de diseño (Becker y Lewis 1973) y la cita de Mixcoha (2026) como comunicación personal.
+
+
+### 20261216 ENERGIA_AGENTE_ESPERADA_REAL (causa de las madres muertas de hambre en la 159)
+
+- Investigación (piloto de 5 años de la 159 con todo encendido): de 28 muertes, 19 eran madres en lactancia o gestación, todas por energía y con Seguridad en 0. Traza día a día de la madre 4: con Energía como necesidad activa (meta de ahorro 50) elegía cada día ir con el agente 18 en vez de a un parche renovable a 1 o 2 casillas. No extrajo energía de parches entre los días 148 y 300 y murió en el 325.
+- Causa (código): al evaluar a otra persona como fuente de Energía, el adulto esperaba recibir min(energiaminima, 0.5 × lo que el otro tiene sobre su umbral), hasta 10. interact() en realidad pasa a lo más el factor del vínculo × energiaminima (1 a 2), sin bajar al otro de su umbral NI de su meta de ahorro. Con el ahorro anticipado casi todos los adultos tienen meta, así que casi nadie puede dar. La sobreestimación ya existía antes, pero el ahorro la volvió mortal: la necesidad de Energía no se apaga y la Seguridad se agota porque nunca la busca.
+- Interruptor `ENERGIA_AGENTE_ESPERADA_REAL` (False por omisión): el adulto espera exactamente lo que interact() le daría (factor del vínculo × energiaminima, el excedente regalable del otro y lo que le falta; con KillSwitch, lo que le falta hasta lo que el otro tiene). El factor del vínculo se extrajo a `_factor_intercambio()` sin cambios.
+- Identidad (1,000 días, semilla 1011201, 159, 166 y 170 apagado contra el código anterior): idénticos salvo el renglón nuevo de parametros_simulacion. Respaldo: scratchpad/sim_antes_eval_agente.py.
+- Contraste (5 años, una semilla, líneas base con el interruptor encendido contra apagado):
+  - 159: muertes 28 → 1, madres muertas 19 → 0, nacimientos 93 → 123, vivos 165 → 222;
+  - 166: muertes 50 → 7, nacimientos 14 → 29, vivos 64 → 122;
+  - 170: muertes 36 → 3, nacimientos 32 → 78, vivos 96 → 175.
+- Líneas base 159, 166 y 170: ENERGIA_AGENTE_ESPERADA_REAL en True. La población ahora crece mucho más rápido, así que la recalibración de REPRO_C es lo siguiente.
+- Tesis: los 28 días se declaran como la convención de los libros de texto, usada como supuesto, y se declara que todos los agentes tienen el mismo ciclo, gestación y lactancia (sin diferencia de fertilidad entre personas).

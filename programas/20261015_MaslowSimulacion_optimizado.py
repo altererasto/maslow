@@ -1755,6 +1755,12 @@ DEFAULT_PARAMS = {
     "HERENCIA_AL_MORIR": False,
     # CONTACTOS_SIN_MUERTOS. True: al morir, el agente sale de la lista de contactos de todos los vivos.
     "CONTACTOS_SIN_MUERTOS": False,
+    # 20261216 (investigación de las madres que mueren en la 159). ENERGIA_AGENTE_ESPERADA_REAL. True: cuando un adulto
+    #   evalúa ir con otra persona por Energía, espera recibir lo que interact() le daría de verdad: a lo más el factor del
+    #   vínculo x energiaminima, sin bajar a la otra persona de su umbral ni de su meta de ahorro, y hasta lo que le falta.
+    #   False = espera la mitad de lo que el otro tiene sobre su umbral, hasta energiaminima (sobrestima: con el ahorro
+    #   anticipado casi nadie puede dar, y la madre persigue a otra persona en vez de ir al parche).
+    "ENERGIA_AGENTE_ESPERADA_REAL": False,
     # 20261214 (usuario): CUPO_SOLO_SOBRE_CORTE. False (por omisión) = el cupo de cada decil es el promedio de personas
     #   que le han dado valor positivo a sus integrantes. True = solo cuenta a las personas cuyo valor neto supera el
     #   corte del 90 % (umbral_amistad_actual, el mismo con que se forma la amistad). Para usarse si el cupo se afloja.
@@ -7361,17 +7367,7 @@ class TurtleAgent(Agent):
         # hermanos=1.75x que ahora también existe en _evaluar_destino (ver
         # ahí) -- las dos funciones se mantienen unificadas en 4 niveles,
         # no 3.
-        factor = 0.1
-        if _es_padre_hijo(self, vecino):  # 20261128: uno o dos progenitores
-            factor = 0.2
-        elif _son_hermanos(self, vecino):
-            factor = max(factor, 0.175)
-        elif vecino in self.amigos:
-            factor = max(factor, 0.15)
-        if not self.model.vinculo_activo:
-            factor = 0.1
-        elif self.model.vinculo_modo == "emergente":
-            factor = self._factor_vinculo(vecino)
+        factor = self._factor_intercambio(vecino)  # 20261216: extraído a una función, sin cambios
 
         # 3. INTERCAMBIO REAL DE SATISFACTORES
         # ======================================================================
@@ -7799,6 +7795,21 @@ class TurtleAgent(Agent):
         m._anotar_social_estima(otro, self, otro.satisfactores["Social"] - _s0[otro], otro.satisfactores["Esteem"] - _e0[otro])
         self.actuo_este_tick = True
         otro.actuo_este_tick = True
+
+    def _factor_intercambio(self, vecino):
+        """Factor del vínculo que interact() usa para el tope de lo que pasa en un intercambio (x energiaminima)."""
+        factor = 0.1
+        if _es_padre_hijo(self, vecino):  # 20261128: uno o dos progenitores
+            factor = 0.2
+        elif _son_hermanos(self, vecino):
+            factor = max(factor, 0.175)
+        elif vecino in self.amigos:
+            factor = max(factor, 0.15)
+        if not self.model.vinculo_activo:
+            factor = 0.1
+        elif self.model.vinculo_modo == "emergente":
+            factor = self._factor_vinculo(vecino)
+        return factor
 
     def _excedente_energia_regalable(self):
         """20261128: Energía que este agente puede regalar sin bajar de su umbral (ni de su meta de ahorro para el parto)."""
@@ -8753,6 +8764,16 @@ class TurtleAgent(Agent):
                 # Estimación conservadora: 50% del excedente del donador
                 excedente = max(0, agente_destino.recursos - agente_destino.umbral_energia_personal)
                 beneficio = min(self.model.energiaminima, excedente * 0.5)
+                if getattr(self.model, 'energia_agente_esperada_real', False) and self.age >= 12 * 365:
+                    # 20261216: lo que espera recibir es lo que interact() le daría de verdad: a lo más el factor del
+                    # vínculo × energiaminima, sin bajar al otro de su umbral ni de su meta de ahorro, hasta lo que le falta
+                    _meta = self._meta_energia_parto()
+                    _falta = max(0.0, max(self.umbral_energia_personal, _meta or 0.0) - self.recursos)
+                    if self.model.KillSwitch:
+                        beneficio = min(_falta, max(0.0, agente_destino.recursos))
+                    else:
+                        beneficio = min(self._factor_intercambio(agente_destino) * self.model.energiaminima,
+                                        agente_destino._excedente_energia_regalable(), _falta)
 
             elif tipo_satisfactor == "Security":
                 # 20260810 (decidido con el usuario — Task "evaluación del
@@ -11089,6 +11110,7 @@ class MaslowModel(Model):
         self.hijos_solo_vivos = _b(kwargs.get("HIJOS_SOLO_VIVOS", DEFAULT_PARAMS["HIJOS_SOLO_VIVOS"]))
         self.herencia_al_morir = _b(kwargs.get("HERENCIA_AL_MORIR", DEFAULT_PARAMS["HERENCIA_AL_MORIR"]))
         self.contactos_sin_muertos = _b(kwargs.get("CONTACTOS_SIN_MUERTOS", DEFAULT_PARAMS["CONTACTOS_SIN_MUERTOS"]))
+        self.energia_agente_esperada_real = _b(kwargs.get("ENERGIA_AGENTE_ESPERADA_REAL", DEFAULT_PARAMS["ENERGIA_AGENTE_ESPERADA_REAL"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
         self.cupo_desplaza_si_vale_mas = _b(kwargs.get("CUPO_DESPLAZA_SI_VALE_MAS", DEFAULT_PARAMS["CUPO_DESPLAZA_SI_VALE_MAS"]))  # 20261214
         self.amistad_unilateral = _b(kwargs.get("AMISTAD_UNILATERAL", DEFAULT_PARAMS["AMISTAD_UNILATERAL"]))  # 20261215
@@ -15508,6 +15530,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("HIJOS_SOLO_VIVOS", getattr(model, 'hijos_solo_vivos', False), "True: los hijos muertos no cuentan en riesgo, MaxCrias, meta de ahorro ni dote")
     _reg_param("HERENCIA_AL_MORIR", getattr(model, 'herencia_al_morir', False), "True: lo que el muerto tiene sobre sus umbrales va a sus hijos vivos; sin hijos, Energia y Seguridad al parche mas cercano")
     _reg_param("CONTACTOS_SIN_MUERTOS", getattr(model, 'contactos_sin_muertos', False), "True: el muerto sale de la lista de contactos de los vivos")
+    _reg_param("ENERGIA_AGENTE_ESPERADA_REAL", getattr(model, 'energia_agente_esperada_real', False), "True: al evaluar a otra persona como fuente de Energia, el adulto espera lo que interact le daria (factor x energiaminima, sin bajarla de su umbral ni meta)")
     _reg_param("MUERTE_SOLO_ENERGIA", getattr(model, 'muerte_solo_energia', False), "True: solo se muere por falta de energia (sin sorteo de muerte)")
     _reg_param("CUPO_SOLO_SOBRE_CORTE", getattr(model, 'cupo_solo_sobre_corte', False), "True: el cupo cuenta solo a quienes pasan el corte del 90 % de la amistad; False: a todos los de valor positivo")
     _reg_param("CUPO_DESPLAZA_SI_VALE_MAS", getattr(model, 'cupo_desplaza_si_vale_mas', False), "True: con el cupo lleno, la amistad nueva solo entra si vale más que el amigo de menor valor, para cada uno de los dos")

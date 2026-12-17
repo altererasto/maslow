@@ -55,6 +55,7 @@ Los valores se leyeron de `programas/utilidades_ofat/lineas_base.json` y, para l
 |---|---|---|---|---|---|
 | Muertos fuera de la memoria (MEMORIA_SIN_MUERTOS) | El muerto se borra de la memoria de los vivos | sí | sí | sí | Corrección del 12 dic. |
 | Contactos sin muertos (CONTACTOS_SIN_MUERTOS), nuevo | El muerto sale de la lista de contactos de los vivos | sí | sí | sí | Pedido el 16 dic. |
+| Energía esperada de otra persona (ENERGIA_AGENTE_ESPERADA_REAL), nuevo | Al pedir Energía a otra persona, espera lo que de verdad le daría | sí | sí | sí | Corrige la causa de las madres muertas de hambre en la 159 (16 dic). |
 | Sin olvido (TASA_OLVIDO = 0) | La cercanía no decae con el tiempo | sí | sí | sí | La referencia de Roberts y Dunbar mide otra cosa. |
 | Daño completo en el valor (VALOR_DANO_COMPLETO) | El valor anota el daño entero | sí | sí | sí | Ajustes de amistad del 14 dic. |
 | Valor en energía (VALOR_EN_ENERGIA) | Social y Estima se convierten a energía en el valor | sí | sí | sí | Igual. |
