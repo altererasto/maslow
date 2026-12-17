@@ -1,6 +1,6 @@
 # Pendientes (lista viva)
 
-Última actualización: 16 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+Última actualización: 17 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
 
 Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
 
@@ -38,7 +38,22 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## C. Después de terminar los cambios en las líneas base
 
-**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).**
+**Nuevo enfoque (usuario, 17 dic). Sustituye a C1 y a C2 en lo que choquen.** Las respuestas a las dudas están pendientes.
+- **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
+- **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
+- **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.
+- **Sin motor:** OFAT, comparado contra la mejor bianclada.
+- **Resultados y análisis de las tres:** demográficos, económicos y de redes, más los que falten.
+- **Optimización:**
+  - etiqueta de git antes de empezar;
+  - las ramas descartadas se conservan, cada interruptor con un comentario que diga por qué está apagado o encendido;
+  - fijar los valores de las líneas base;
+  - juntar las cuentas repetidas;
+  - Analytics después de los lotes;
+  - tesis al final, con un anexo de diseños descartados que sirve de árbol del diseño.
+- **Nuevo alcance de la tesis:** diseño "evolutivo", calibración aproximada y comparación de tres modelos. El texto del autor está en docs/ideas_del_autor_para_tesis.md.
+
+**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).** Sustituido por el nuevo enfoque: la ronda 38 se detuvo y se borró el 17 dic.
 - 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (usuario, 16 dic).
 - El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
 - REPRO_C es la constante del sorteo de reproducción (hoy −6).

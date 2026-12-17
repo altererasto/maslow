@@ -142,3 +142,14 @@ Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vue
 - **Cuidado de método 1:** una comunicación personal sostiene la idea, no las cifras. Los 694 días ya vienen de Bongaarts y Kaplan. Los 28 días quedaron declarados en main.tex como la convención de los libros de texto, usada como supuesto (decisión del usuario, 16 dic).
 - **Cuidado de método 2:** "hay gente bien fértil" apunta a la variación entre individuos. En el modelo todos tienen la misma lactancia y el mismo ciclo, así que esa variación no está representada. Quedó declarado en main.tex (16 dic).
 - **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". El usuario confirmó "Hernández" el 16 dic.
+
+## Nuevo alcance y enfoque de la tesis (17 dic 2026)
+
+Texto del autor, textual:
+
+> "Con lo anterior, cambiamos el alcance y enfoque de la tesis. Ahora comprende el diseño "evolutivo" de una sociedad artificial basada en la teoría de necesidades de Maslow, usando modelado basado en agentes; la calibración aproximada de ese modelo con datos obtenidos de la literatura y su comparación con un dos modelos adicionales: el monoaclado también con motor de probabilidades de reproducción y muerte  y el sin_motor cuya dinámica poblacional resulta puramente de la relación entre satisfacción de necesidades y consumo de recursos."
+
+- **Dónde va:** Introducción (objetivo y alcance), Resumen y el cierre del Capítulo 4.
+- **Por qué encaja:** el "diseño evolutivo" lo documenta el árbol de diseño (anexo de diseños probados y descartados). La "calibración aproximada" es honesta, porque se ajustan pocos parámetros a pocas cifras de la literatura.
+- **Cuidado de método:** la sin_motor no es "puramente" necesidades contra recursos. También la mueven reglas fijas, como la dote, la gestación, la lactancia y la edad fértil. Conviene decir "sin sorteo de probabilidades".
+- **Nota:** el texto dice "un dos modelos" y "monoaclado". Al pasarlo a la tesis se escribe "dos modelos" y "monoanclado".
