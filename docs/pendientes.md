@@ -38,7 +38,25 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## C. Después de terminar los cambios en las líneas base
 
-**Nuevo enfoque (usuario, 17 dic). Sustituye a C1 y a C2 en lo que choquen.** Las respuestas a las dudas están pendientes.
+**Nuevo enfoque (usuario, 17 dic). Sustituye a C1 y a C2 en lo que choquen.**
+
+**Precisiones del usuario (17 dic, segunda respuesta):**
+- **Validar** quiere decir comparar los resultados contra las cifras de la literatura. La distancia sirve para validar rápido y, al mismo tiempo, para buscar algo cercano al óptimo. Las tres ramas se comparan contra la distancia y contra cada cifra que la forma.
+- **Corridas de calibración:**
+  - deben ser suficientes en sentido estadístico;
+  - criterio extra: al final de la corrida, la población es mayor que la inicial.
+  - Medido el 17 dic en 52 pilotos con 4 semillas: el crecimiento varía 0.26 puntos de semilla a semilla en la mediana, y 0.37 en el cuartil alto. Para un margen de ±0.2 puntos con 95 % de confianza se necesitan de 7 a 13 semillas.
+- **Pirámide de edades:** se omite, porque no hay referencia en la literatura.
+- **Métricas nuevas en el Analytics:** hecho el 17 dic. Ver el changelog.
+- **k de la monoanclada:** se expresa como divisor entero equivalente, igual que el 52. Las figuras se hacen con los lotes de k.
+- **Monoanclada:** se elige la de menor distancia o la de mejor validación. El objetivo es comparar dinámicas y resultados.
+- **OFAT, entre lo primero:**
+  - actualizar la lista de factores;
+  - anotar si hay referencias válidas en la literatura para usarlas como insumos y no como factores. Esto va a la tesis.
+  - El usuario decide, con nuestra opinión, si se usan sus factores o la referencia de la literatura.
+  - El OFAT se corre en las tres ramas con los mismos factores: la bianclada y la monoanclada de menor distancia o mejor validación, y la sin motor.
+- **Citas textuales:** cada valor o criterio tomado de la literatura se cita con copia explícita del texto. Las fuentes no están en el repositorio y hay que conseguirlas.
+- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está en `docs/bitacora_fuentes.md`. Falta que el usuario inicie sesión en Claude.ai, Gemini, ChatGPT y DeepSeek en el navegador de la app.
 - **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
 - **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
 - **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.

@@ -1,0 +1,49 @@
+# Bitácora del proyecto Maslow: fuentes para reconstruirla
+
+Pedido del usuario (17 dic 2026): reconstruir, en lenguaje ciudadano, la bitácora de todo lo hecho desde el inicio. Este archivo es el inventario de fuentes. La bitácora va en `docs/bitacora_proyecto.md` cuando se escriba.
+
+## 1. En este equipo (revisado el 17 dic)
+
+- `changelog_maslow_v3.md`, con unas 3,700 líneas. Incluye la historia del NetLogo (feb 2025 a feb 2026) y la del Python (desde el 12 nov 2025).
+- `docs/Narrativa_Cambios_del_Simulador_20261015.md`: un resumen narrado de los cambios hasta oct 2026.
+- `docs/pendientes.md`, `docs/ideas_del_autor_para_tesis.md` y `docs/bitacora_solicitudes.md`. Esta última es la bitácora de solicitudes que ya sale en la pizarra.
+- Historial de git del repositorio.
+- Dos conversaciones de Claude Code guardadas: la del 10 dic y la actual, que viene desde noviembre.
+
+## 2. Artefactos de Claude (revisado el 17 dic)
+
+- Pizarra de pilotos Maslow (Claude Sheet).
+- Traspaso: Diseño de Parches (9 oct 2026).
+- Coetaneidad Comparada (17 ago 2026).
+- Probabilidades y satisfactores, corrida nueva contra transmutacion_fix (12 ago 2026).
+- ¿Cuál fue la última configuración estable? (11 ago 2026).
+- Muerte y reproducción: fórmulas activas y propuestas (11 ago 2026).
+- Maslow, estado FIX-AF (7 ago 2026).
+
+## 3. Google Drive (cuenta principal, revisado el 17 dic)
+
+- **Carpeta "Maslow"** (destacada, creada el 26 feb 2025).
+- **Presentaciones:**
+  - 20250324 Maslow, en versión Slides y pptx;
+  - 20251025 Maslow-CSMM2025;
+  - 20251113 Maslow Presentación;
+  - 20251125 Maslow Prof. Juan Luis;
+  - 20260326 COMECSO-X Maslow, en dos copias;
+  - Maslow_ABM_actualizado (26 mar 2026);
+  - Presentación_Modelado_Agentes_Detallado (dic 2024).
+- **Documentos:**
+  - 20260215 Para añadir a la tesis.docx;
+  - Resumen (26 oct 2026);
+  - 20260713 Guia_Escenarios_Simulacion;
+  - HANDOFF_pendientes del 29 jul, 30 jul, 3 ago, 4 ago y 17 ago de 2026.
+- **Versiones del simulador y del Analytics:** del 10 jul 2026 en adelante, útiles para fechar los cambios.
+- **Carpetas de corridas de nov 2025:** "Agentes especiales Monopolares/Bipolares", del 0 al 100 %. Por confirmar si son de este proyecto o de otro modelo de agentes.
+- La segunda cuenta de Drive no tiene nada con "Maslow".
+
+## 4. Conversaciones en otros asistentes (falta el acceso)
+
+Claude.ai, Gemini, ChatGPT y DeepSeek. Hace falta que el usuario inicie sesión en el navegador de la app para leerlas. Solo se leen, no se cambia nada en las cuentas.
+
+## Forma propuesta de la bitácora
+
+Por mes, de lo más antiguo a lo más reciente. Cada entrada dice qué se decidió o se probó, por qué y qué resultó, en lenguaje ciudadano. Al final de cada entrada se anota la fuente.

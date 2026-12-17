@@ -3701,3 +3701,14 @@ Usuario: "Borra las corridas incompletas, no solo las más recientes, todas las 
 **Se conserva:** las siete corridas parciales de la ronda 37 (208 x4, 209 semillas 1011203-04, 210 semilla 1011201), marcadas con "parcial": true. Se usaron para decidir la amistad de un solo lado. Los lotes detenidos `20_OFAT_lote_nuevo` y `21_OFAT_lote_nuevo` también se conservan: cada corrida de ellos está completa, aunque el lote no lo esté.
 
 **Lotes OFAT detenidos borrados (usuario: "Bórralos", 17 dic).** `20_OFAT_lote_nuevo` (unas 113 corridas, 2.4 GB, código anterior a la revisión de congruencia del 27 nov) y `21_OFAT_lote_nuevo` (1,797 de 4,890 corridas, detenido el 29 nov). Las dos usaban líneas base anteriores a la calibración de motores del 3 dic y ni la tesis ni el Analytics los leen. `OFAT_lanzador_1547.py` todavía apunta a la carpeta 21 como salida por omisión; los lotes nuevos (C2) deben usar una carpeta nueva.
+
+### 20261217 Analytics: edad media al último hijo, intervalo por agente y distancia de calibración
+
+Usuario: "Faltan dos métricas en el Analytics, añádelos". Solo cambia el Analytics, el simulador no se toca.
+- `VD_KAPLAN2000` suma `intervalo_meses_agente=82.6` (41.3 meses por mujer x 2, porque cada agente tiene la mitad de hijos que una mujer).
+- `vd_validacion_demografica` agrega `edad_ultimo_hijo_media` y `edad_ultimo_hijo_n`. Se cuentan solo progenitores con la carrera reproductiva completa: murieron con `VD_EDAD_FIN_FERTIL` años o más, o seguían vivos con esa edad al final de la corrida. Se fijó en 45. Con 55 nadie calificaba en corridas de 30 años (medido en el piloto 207: el progenitor mayor llega a 53). La definición exacta de Kaplan 2000 está por verificar.
+- `edad_primer_hijo_media` ya existía como media.
+- `PZ_METRICAS` suma tres cifras: intervalo (82.6), edad al primer hijo (19.7) y edad al último hijo (39.0). Cada una se escala por su referencia, igual que las demás.
+- La columna `distancia` sigue con las 5 cifras históricas (`PZ_N_HISTORICAS`), para no reescribir la historia de la pizarra. La nueva `distancia_calibracion` usa las 8 y queda vacía si falta alguna, como en los pilotos anteriores al 17 dic. La hoja de la pizarra muestra las dos.
+- Prueba en el piloto 207 (4 semillas): intervalo medio de 73.0 meses, edad media al primer hijo de 17.8, al último de 42.9 (n = 27) y fecundidad de 3.84.
+- No se regeneró la pizarra. Las cifras nuevas aparecen al validar de nuevo cada piloto.

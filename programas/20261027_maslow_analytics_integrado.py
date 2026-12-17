@@ -6182,7 +6182,13 @@ def hc_comparar_hacinamiento(carpetas, salida):
 # supervivencia a 15 años dejan de ser validación (salen de la misma curva). Las independientes son la fecundidad
 # (intervalo, edades al primer hijo), el crecimiento de la población y la robustez entre semillas.
 VD_SILER_HG = dict(a1=0.422, b1=1.131, a2=0.013, a3=1.47e-4, b3=0.086)
-VD_KAPLAN2000 = dict(l15=0.60, edad_primer_hijo=19.7, edad_ultimo_hijo=39.0, intervalo_meses=41.3)
+VD_KAPLAN2000 = dict(l15=0.60, edad_primer_hijo=19.7, edad_ultimo_hijo=39.0, intervalo_meses=41.3,
+                     intervalo_meses_agente=82.6)
+# 20261217 (usuario): el intervalo POR AGENTE es el doble del de una mujer (41.3 x 2 = 82.6 meses, ~83), porque cada
+# agente tiene la mitad de hijos que una mujer (2.85 = 5.7 / 2). Edad al último hijo: media entre progenitores que
+# llegaron vivos al fin de la edad fértil del modelo (VD_EDAD_FIN_FERTIL), para no contar carreras cortadas por la
+# muerte o por el fin de la corrida (Kaplan et al. 2000 la miden en mujeres que sobreviven al periodo fértil).
+VD_EDAD_FIN_FERTIL = 45.0  # 17 dic: con 55 nadie califica en corridas de 30 años (medido en 207: el mayor llega a 53); 45 = fin del periodo fértil humano (por verificar la definición exacta en Kaplan 2000). Muestra chica: ver edad_ultimo_hijo_n
 # 20261202 (noche): Gurven y Kaplan (2007), p. 347: promedio de forrajeros TFR = 5.7 hijos por mujer, l15 = 0.55,
 # crecimiento observado ~1 % anual. Cada agente se reproduce solo y representa a una persona: por persona nacen la mitad
 # de hijos que por mujer, así que la fecundidad total esperada POR AGENTE es 5.7 / 2 = 2.85.
@@ -6274,6 +6280,7 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     for nombre, c in carpetas.items():
         expo, muertes, muertes_f, nac, pob, perf = [], [], [], [], [], []
         nacidos = []
+        muertes_edad, fin_dia = [], {}  # 20261217
         for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
             d = os.path.dirname(rj)
             sem = json.load(open(rj, encoding='utf-8'))['semilla']
@@ -6302,6 +6309,10 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
             if fn:
                 n = pd.read_csv(fn[0]); n['semilla'] = sem
                 nac.append(n)
+                # 20261217: edad de muerte de cada agente y día final, para la edad media al último hijo
+                _mu = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])[['Agente_ID', 'Edad_Anos']].copy()
+                _mu['semilla'] = sem; muertes_edad.append(_mu)
+                fin_dia[sem] = int(json.load(open(rj, encoding='utf-8')).get('dias', e['Tick'].max()))
                 # 20261202 (noche): mortalidad SOLO de los nacidos en la simulación (sin fundadores, que empiezan sin
                 # familia y todos iguales). Exposición exacta: de su nacimiento a su muerte o al último día, por franja.
                 fin = int(json.load(open(rj, encoding='utf-8')).get('dias', e['Tick'].max()))
@@ -6370,7 +6381,20 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                         intervalo_media_meses=N['intervalo_meses'].mean(), ref_intervalo_meses=VD_KAPLAN2000['intervalo_meses'],
                         edad_primer_hijo_media=prim['edad_padre'].mean(), ref_edad_primer_hijo=VD_KAPLAN2000['edad_primer_hijo'],
                         edad_al_parir_p95=N['edad_padre'].quantile(0.95), ref_edad_ultimo_hijo=VD_KAPLAN2000['edad_ultimo_hijo'],
-                        nacimientos_por_anio_agente_12_65=len(N[N['Tick'] >= desde_dia]) / fert if fert else np.nan)
+                        nacimientos_por_anio_agente_12_65=len(N[N['Tick'] >= desde_dia]) / fert if fert else np.nan,
+                        ref_intervalo_meses_agente=VD_KAPLAN2000['intervalo_meses_agente'])
+            # 20261217 (usuario: añadir la edad media al último hijo): carreras reproductivas completas, es decir,
+            # progenitores que murieron con VD_EDAD_FIN_FERTIL años o más, o que seguían vivos con esa edad al final.
+            if muertes_edad and N['edad_padre'].notna().any():
+                U = (N[N['edad_padre'].notna()].groupby(['semilla', 'Padre'])
+                     .agg(ult_tick=('Tick', 'max'), ult_edad=('edad_padre', 'max')).reset_index())
+                MU = pd.concat(muertes_edad).drop_duplicates(['semilla', 'Agente_ID'])
+                U = U.merge(MU.rename(columns={'Agente_ID': 'Padre', 'Edad_Anos': 'edad_muerte'}), on=['semilla', 'Padre'], how='left')
+                U['edad_fin'] = U['edad_muerte'].where(U['edad_muerte'].notna(),
+                                                       U['ult_edad'] + (U['semilla'].map(fin_dia) - U['ult_tick']) / 365)
+                comp = U[U['edad_fin'] >= VD_EDAD_FIN_FERTIL]
+                fila.update(edad_ultimo_hijo_media=comp['ult_edad'].mean() if len(comp) else np.nan,
+                            edad_ultimo_hijo_n=len(comp))
             # 20261202 (noche): fecundidad total por agente = suma de las tasas por edad del progenitor x ancho de franja
             # (12-18: 6 años, 18-30: 12, 30-45: 15, 45-55: 10), desde el día `desde_dia`. Meta: 5.7 / 2 = 2.85.
             Nd = N[(N['Tick'] >= desde_dia) & N['edad_padre'].notna()]
@@ -6688,7 +6712,12 @@ PZ_METRICAS = [  # (columna en validacion_resumen, nombre, referencia, escala de
     ('crecimiento_pct', 'Crecimiento %/año', 1.0, 1.0, 'Gurven y Kaplan 2007 (~1 %/año)'),
     ('fecundidad_total_por_agente', 'Fecundidad (hijos por mujer)', 2.85, 2.85, 'Kaplan et al. 2000'),
     ('muerte_0_1', 'Muerte antes del año (nacidos)', 0.2335, 0.2335, 'Siler'),
+    # 20261217 (usuario): tres cifras más para la distancia de calibración de la bianclada
+    ('intervalo_media_meses', 'Intervalo entre nacimientos (meses, por agente)', 82.6, 82.6, 'Kaplan et al. 2000 (41.3 por mujer)'),
+    ('edad_primer_hijo_media', 'Edad media al primer hijo', 19.7, 19.7, 'Kaplan et al. 2000'),
+    ('edad_ultimo_hijo_media', 'Edad media al último hijo', 39.0, 39.0, 'Kaplan et al. 2000'),
 ]
+PZ_N_HISTORICAS = 5  # 20261217: la columna 'distancia' sigue con las 5 primeras, para no reescribir la historia
 
 
 def pz_config(carpeta):
@@ -7131,10 +7160,10 @@ def pz_hoja(raiz, df, salida_xlsx=None):
         s = re.sub(r'\*\*(.+?)\*\*', r'\1', str(s)); return re.sub(r'`(.+?)`', r'\1', s)
     wb = Workbook(); ws = wb.active; ws.title = 'Pilotos'
     mets = [nom for _, nom, _, _, _ in PZ_METRICAS]
-    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)'] + mets + ['Vara', 'Forma', 'Otras opciones',
+    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)', 'Distancia de calibración (8 cifras)'] + mets + ['Vara', 'Forma', 'Otras opciones',
                                                                       'Población final (inicio 100)', 'Semillas extintas']
-    ws.append(['Referencia', '', 0] + [ref for _, _, ref, _, _ in PZ_METRICAS])
-    ws.append(['Fuente', '', ''] + [src for _, _, _, _, src in PZ_METRICAS])
+    ws.append(['Referencia', '', 0, 0] + [ref for _, _, ref, _, _ in PZ_METRICAS])
+    ws.append(['Fuente', '', '', ''] + [src for _, _, _, _, src in PZ_METRICAS])
     ws.append([])
     ws.append(cols)
     gris = PatternFill('solid', fgColor='F3F3F3'); azul = PatternFill('solid', fgColor='E6F1FB')
@@ -7142,7 +7171,9 @@ def pz_hoja(raiz, df, salida_xlsx=None):
     for c in ws[4]: c.fill = gris; c.font = Font(bold=True); c.alignment = Alignment(wrap_text=True, vertical='top')
     d = df.sort_values('distancia', na_position='last') if len(df) else df
     for _, f in d.iterrows():
-        ws.append([int(f['piloto']), f['rama'], None if pd.isna(f['distancia']) else round(float(f['distancia']), 3)]
+        _dc = f.get('distancia_calibracion', float('nan'))
+        ws.append([int(f['piloto']), f['rama'], None if pd.isna(f['distancia']) else round(float(f['distancia']), 3),
+                   None if pd.isna(_dc) else round(float(_dc), 3)]
                   + [None if pd.isna(f[m]) else round(float(f[m]), 3) for m in mets]
                   + [f['vara'], f['forma'], f['otros'],
                      None if pd.isna(f['pobl_final']) else int(round(f['pobl_final'])), f['extintas']])
@@ -7150,7 +7181,7 @@ def pz_hoja(raiz, df, salida_xlsx=None):
     if n > 4:
         t = Table(displayName='Pilotos', ref=f'A4:{chr(64 + len(cols))}{n}')
         t.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=False); ws.add_table(t)
-    for r in ws.iter_rows(min_row=5, min_col=3, max_col=3 + len(mets)):
+    for r in ws.iter_rows(min_row=5, min_col=3, max_col=4 + len(mets)):
         for c in r: c.number_format = '0.00'
     ws.freeze_panes = 'C5'
     for col, w in zip('ABCDEFGHIJKLM', [8, 18, 12, 12, 12, 12, 12, 12, 10, 9, 40, 12, 10]): ws.column_dimensions[col].width = w
@@ -7611,13 +7642,17 @@ def pz_pizarra(raiz, salida_html=None):
         (fila['pib_constantes_pct'], fila['inflacion_pct'], fila['dias_producto_pct'], fila['dias_energia_pct'],
          fila['dias_seguridad_pct'], fila['productividad_laboral_pct'],
          fila['productividad_laboral_nivel'], fila['comercio_pct'], fila['comercio_parte_pct']) = pz_economia(os.path.join(raiz, x['carpeta']))
-        dist = []
-        for col, nom, ref, esc, _ in PZ_METRICAS:
+        dist = []; dist_cal = []  # 20261217: distancia histórica (5 cifras) y de calibración (todas)
+        for i_m, (col, nom, ref, esc, _) in enumerate(PZ_METRICAS):
             v = x.get(col)
             fila[nom] = v
             if v is not None and pd.notna(v) and ext < sem:
-                dist.append(min(abs(float(v) - ref) / esc, 3.0))
+                t_ = min(abs(float(v) - ref) / esc, 3.0)
+                dist_cal.append(t_)
+                if i_m < PZ_N_HISTORICAS: dist.append(t_)
         fila['distancia'] = (sum(dist) / len(dist)) if dist and ext < sem else float('nan')
+        # solo con TODAS las cifras medidas; si falta alguna (pilotos anteriores al 17 dic), queda vacía
+        fila['distancia_calibracion'] = (sum(dist_cal) / len(dist_cal)) if len(dist_cal) == len(PZ_METRICAS) else float('nan')
         tabla.append(fila)
     df = pd.DataFrame(tabla)
     dsal = os.path.join(raiz, '_pizarra'); os.makedirs(dsal, exist_ok=True)
