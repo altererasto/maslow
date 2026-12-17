@@ -2,7 +2,7 @@
 
 Un solo archivo con tres partes: los pendientes (lista viva, arriba), la bitácora por día y las fuentes con que se reconstruyó.
 
-Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/VcKiJcetX3BBGjdWWDoeGT), con tres pestañas (este archivo con los textos del autor por día, factores del OFAT y variantes en prueba), y el Claude Sheets "Pizarra de pilotos Maslow" (https://claude.ai/artifact/G4a6AyLiMkmZcHjhek3axf). Antes de trabajar, los cambios hechos ahí se pasan a estos archivos.
+Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/VcKiJcetX3BBGjdWWDoeGT), con una sola pestaña (este archivo, con los textos del autor, los factores del OFAT y la lista de variantes por día), y el Claude Sheets "Pizarra de pilotos Maslow" (https://claude.ai/artifact/G4a6AyLiMkmZcHjhek3axf). Antes de trabajar, los cambios hechos ahí se pasan a estos archivos.
 
 ## Pendientes (lista viva)
 
@@ -154,432 +154,329 @@ Sobre lo que se leyó:
 - Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
 - Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
 
-### 2024: antecedentes
+**Orden:** la entrada más reciente va primero y la más antigua al final (pedido del usuario, 17 dic).
 
-- **9 nov 2024 [GPT]:** preguntas sobre esperanza de vida y mortalidad histórica (países en 1965, peste negra). Es el primer interés en la demografía.
-- **19-20 nov 2024 [GPT]:** búsqueda de modelos de agentes sobre el poblamiento de América y traducción de un artículo. Aparece el DOI como concepto nuevo.
+**Hashtags:** al final de cada entrada, para encontrar temas relacionados con la búsqueda del navegador o del documento: #mortalidad #reproduccion #amistad #memoria #seguridad #hacinamiento #recursos #economia #calibracion #ramas #ofat #literatura #tesis #analytics #netlogo #python #autor (textos del autor, con ✍). Se pusieron por palabras clave, así que pueden sobrar o faltar algunos.
 
-### Ene-feb 2025: aprender NetLogo y nace la idea
+### Ramas vivas y en diseño (anotación, al 17 dic 2026)
 
-- **28 ene 2025 [GPT]:** temario de Complejidad II, que empieza con Modelación Basada en Agentes.
-- **30 ene-5 feb [DS]:** primeros ejercicios en NetLogo: ángulos, rebotes y choques de pelotas.
-- **7 y 12 feb [DS]:** ejercicios con modelos de infección y de lobos y ovejas.
-- **10 feb [DS], "1 Maslow":** pregunta por modelos de agentes que simulen comunidades y comercio. **Es el primer registro del proyecto.**
-- **11 feb [DS]:** el usuario propone su modelo y pide el pseudocódigo.
-- **13-15 feb [DS]:**
-  - primer código, con tortugas que tienen energía, seguridad, social, estima y autorrealización;
-  - parches con recursos renovables (verdes) y no renovables;
-  - la regla: cada tortuga busca primero energía.
-- **16 feb [DS], "2 Maslow":** protocolo de investigación: título, preguntas, objetivos e impacto científico y social.
-- **17-18 feb [DS, GPT]:** cómo hacer que las tortugas se reproduzcan y qué es la tasa de natalidad. Errores de NetLogo (MEMBER?, MEAN de una lista vacía).
-- **20-22 feb [DS, GPT]:** búsqueda del parche más cercano. Tareas paralelas de sistemas dinámicos (plano fase).
-- **26 feb [DS], "3Maslow":** límite a la autorrealización, a lo sumo 1 % de la población.
-- **28 feb [DS]:** cómo se mide la tasa de muertes de un país. Errores de NetLogo.
+#### Líneas base vigentes
 
-### Mar-abr 2025: el modelo NetLogo crece
+- **Bianclada: 170 con ajustes de amistad** (157 + gestación real, dote apartada, metabolismo+PIB, velocidad por edad). Ronda 37: piloto 210 (igual a la línea base).
+- **Monoanclada: 166 con ajustes de amistad** (k para 1 %/año de muerte en la vara). Ronda 37: piloto 209 (igual a la línea base).
+- **Sin motor de muerte: 159 con ajustes de amistad** (sin sorteo; solo hambre). Se conserva como línea base de su rama aunque da unos 9 hijos por mujer. Ronda 37: piloto 208 (igual a la línea base).
 
-- **1 mar [DS], "7-8Maslow":**
-  - tabla de cambios por fecha, que es el inicio de la bitácora de versiones;
-  - "donadoras": tortugas con social y estima llenos que donan.
-- **2-3 mar [DS], "11-13Maslow":**
-  - las tortugas que extraen juntas se reconocen e intercambian estima;
-  - la estima solo se recibe de donadoras;
-  - búsqueda aleatoria cuando los recursos están concentrados.
-- **5 mar [DS], "19-20Maslow":** el usuario vuelve a una versión que funciona para rehacer los cambios en orden, y compara versiones procedimiento por procedimiento.
-- **6 mar [DS], "21Maslow":** las tortugas morían desde el año 0. Se corrige para que mueran desde el año 1.
-- **7 mar [DS, GPT], "22-26Maslow":**
-  - más de la mitad moría justo después del día 365;
-  - la muerte se evalúa cada 365 días y los nacimientos cada 7.
-- **13-21 mar [DS]:** apuntes de grafos (diámetro, excentricidad, mundo pequeño) y NetworkX para las redes del modelo.
-- **24-27 mar [DS], "26-27Maslow":**
-  - parches con recursos negativos;
-  - recursos no renovables en semicírculo;
-  - resumen de las cinco necesidades de Maslow (1943).
-- **28 mar [DS]:** después de 10,000 días no se formaban contactos entre tortugas del mismo parche. Se agregan mensajes de depuración.
-- **5-8 abr [DS]:**
-  - análisis de redes con renormalización y componentes conectados;
-  - juego del caos y fractales, con la idea de medir la dimensión fractal de las trayectorias.
-- **9 abr [DS]:** satisfactores negativos. Según la cabecera del código fuente, este día hubo una **poda mayor**: de 1,651 a 873 líneas.
-- **10 abr [DS], "29-30Maslow":** con recursos concentrados todas morían al empezar el año 11.
-- **11 abr [DS], "31-34Maslow":**
-  - morían demasiado rápido y se recuerda que las tasas son anuales;
-  - top 5 de parches más visitados;
-  - resumen de artículos.
-- **12-13 abr [DS], "37-40Maslow":**
-  - el reporte `datos_simulacion.csv` con sus parámetros;
-  - **entropía espacial** (Shannon 1948, Batty 1974) para la tesis.
-- **14-15 abr [DS, GPT], "41-49Maslow":**
-  - cuánta energía se intercambia entre tortugas;
-  - gráficas de fractalidad contra entropía;
-  - historial de cambios generado desde los archivos;
-  - primer análisis en Python de las salidas de NetLogo (Colab).
-- **16 abr [GPT]:** qué análisis de ciencias de la complejidad aplicar a los datos de varias simulaciones.
-- **17 abr [DS]:** formato del campo de edad de los muertos.
-- **18-21 abr [GPT]:**
-  - programa en Python que lee varias simulaciones de NetLogo;
-  - los intercambios que no son simétricos ni al azar también cuentan, en valor absoluto;
-  - dimensión fractal por dos métodos.
-- **22-26 abr [GPT], "0Maslow":**
-  - tabla de estadísticos demográficos por simulación;
-  - gráficas que se eligen por variable;
-  - corrección del usuario sobre cómo se calcula el número de muertos y la esperanza de vida.
-- **27-30 abr [GPT], "0-1Maslow":**
-  - histogramas de la esperanza de vida normalizada en 8 intervalos;
-  - cómo calcular los nacimientos desde la tabla.
+#### En diseño
 
-### May-jun 2025: validación, documentación y primera ponencia
+| Variante | Qué es |
+|---|---|
+| D3. Necesidades que crecen con el umbral | El consumo de los satisfactores con carga psicológica crece en proporción a lo recibido (segundo orden) |
+| D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con UMBRALES+PIB |
 
-- **1-3 may [GPT]:**
-  - columnas vacías en el procesador;
-  - natalidad mal calculada (el denominador era muy chico);
-  - la mortalidad pasa a evaluarse cada 7 días;
-  - una sola esperanza de vida y una sola natalidad.
-- **4-5 may [GPT], "2Maslow":** índice de documentación con la compilación de versiones, en Word.
-- **6 may [GPT]:**
-  - se quitan las variables sin uso (esperanza de vida baja y alta);
-  - **espera de 9 meses entre reproducciones**.
-- **7 may [GPT]:** las tortugas vivían más de 200 años. Había inconsistencias entre semanas y días.
-- **8 may [GPT]:** se confirma que no existe "buscar-social": lo social se intercambia dentro de los otros procedimientos.
-- **9-12 may [GPT]:**
-  - conteo acumulado de muertes por causa;
-  - "Model too large" en NetLogo;
-  - el procesador de Python en Colab.
-- **13 may [GPT], "2-3Maslow":** las tortugas iniciales no tenían padre. **A las menores de 16 años se les asigna uno.**
-- **14 may [GPT], "3-4Maslow":**
-  - palabras clave de la teoría (jerárquica, secuencial, decreciente, multimotivación…);
-  - esquema de las dinámicas principal y secundarias del código.
-- **15 may [GPT], "4-8Maslow":**
-  - se separan los chats: uno para NetLogo y otro para Python;
-  - bitácora de cambios del programa NetLogo desde el 21 feb 2025.
-- **16 may [GPT]:**
-  - la probabilidad de muerte se calcula cada 7 días con el interruptor MuerteProb;
-  - todas morían antes del día 7 por un descuento fijo de energía; se corrige;
-  - análisis de redes integrado al procesador;
-  - cómo define Maslow la autorrealización.
-- **18 may [GPT]:** **cómo validar el modelo** y qué variables se validan más fácil.
-- **22-25 may [GPT]:**
-  - registro del origen y destino de cada cambio de energía;
-  - intercambio ajustado por un factor de vínculo de 1 a 4;
-  - se apaga el cálculo de entropía y fractalidad, sin borrarlo.
-- **26 may [GPT]:**
-  - guía de validación;
-  - búsqueda de la localidad más pequeña de la Ciudad de México con datos censales, para comparar.
-- **26-28 may [GPT], "11-12Maslow":** programa que compara la simulación con los datos censales de localidades de la Ciudad de México.
-- **30-31 may [GPT], "13-14Maslow":** se comparan dos versiones del analizador y se agregan series de tiempo y estacionariedad.
-- **16 jun [GPT]:** cómo apagar gráficas y monitores de NetLogo para ahorrar cómputo, y procedimientos sin uso.
-- **18-21 jun [GPT]:**
-  - revisión línea por línea de búsqueda, intercambio, reproducción y muerte;
-  - las tortugas elegían destino pero no caminaban;
-  - mecanismo de donación de energía.
-- **19-22 jun [GPT]:**
-  - **ponencia académica**;
-  - traducción de Maslow (1943) y su "teoría de campo";
-  - línea de tiempo de teorías de motivación;
-  - estructura introducción, antecedentes, metodología, resultados, conclusiones.
-- **23 jun [GPT]:** **ruleta rusa** desde los 100 años con MuerteProb, y una división entre cero en la probabilidad de muerte.
-- **24 jun [DS]:** referencias APA de Gompertz (1825) y Maslow (1943).
-- **24-27 jun [GPT]:**
-  - tabla de **reglas de interacción** (familia, tortuga-parche, tiempo), resumida para una diapositiva;
-  - criterios de muerte y reproducción;
-  - pirámide de población animada;
-  - comparación con un modelo de la literatura.
+#### Otras opciones ya probadas
 
-### Jul-oct 2025: congresos y lecturas
+D1 (UMBRALES+PIB) y D2 (PIB del modelo) ya están en las tres bases. Descartadas: vara cómoda (archivada 6 dic), vara suma, destete, edad máxima, Laplace, memoria viva, división entre 52, punto neutro por edad y, el 17 dic, el frenado por hacinamiento. El detalle está en cada día y en el árbol de diseño de la tesis.
 
-- **1 jul [GPT]:**
-  - resumen en inglés;
-  - el congreso COMECSO X y si la ponencia tiene cabida;
-  - eje "Metodología de las Ciencias Sociales".
-- **3 jul [GPT]:**
-  - **observación del usuario:** los recursos se agotan después del pico de población, lo que va contra la intuición;
-  - idea de ecuaciones diferenciales para la dinámica de la población.
-- **4-19 jul [GPT]:** otro evento y la ubicación del trabajo en los ejes temáticos de COMECSO.
-- **26-28 ago [GPT]:**
-  - artículo demográfico (crecimiento logístico a largo plazo);
-  - búsqueda de modelos de agentes que usen a Maslow;
-  - ficha de lectura para la maestría.
-- **16 oct [GPT]:** texto de traspaso de lo revisado a una nueva conversación.
-- **25 oct:** presentación "Maslow-CSMM2025" (Drive).
-- **27-28 oct [DS]:** resumen de Stokes et al. (dinámica de opiniones), que es otro proyecto.
+### 17 dic 2026: literatura reunida (antes `docs/literatura/INDICE.md`)
 
-### Nov 2025: paso a Python y proyecto de opiniones
+Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de autores. Los PDF viven en `docs/literatura/` y no van a git, porque tienen derechos de autor.
 
-- **11-24 nov [DS, GPT]:** **dinámica de opiniones** (otro proyecto): réplica de Stokes et al., agentes tercos y monopolares o bipolares, umbral ρ y segregación. Se presentó el 24 nov.
-- **12 nov [CL]:** **base del simulador en Python**: 1,286 líneas y 45 funciones.
-- **13 nov [GPT, DS]:**
-  - la versión de NetLogo genera archivos de intercambios de energía y de relaciones;
-  - presentación "Maslow Presentación" (Drive).
-- **25 nov [DS]:**
-  - se acuerda que **MaslowAnalytics.py procesa las salidas de MaslowSimulacion.py**;
-  - revisión línea por línea de la simulación;
-  - presentación "Maslow Prof. Juan Luis" (Drive).
-- **26 nov-1 dic [DS]:** el analizador muestra si los recursos están al azar o concentrados. Versión para Colab que guarda en Drive.
+- **En disco (20):** Siler1979, RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield), Volk2013, Sphere2018.
+- **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
+- **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
+- **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.
+- **Sin acceso abierto (28), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
 
-### Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
+#mortalidad #amistad #hacinamiento #ramas #literatura
 
-- **2-3 dic [DS, GPT]:**
-  - plantilla de tesis en LaTeX con el logo de la UACM;
-  - revisión de los requisitos de la tesis según el manual de titulación;
-  - simulaciones bien identificadas en los archivos.
-- **4 dic [DS]:**
-  - validación demográfica con datos censales;
-  - **amistades** llevadas de NetLogo a Python.
-- **5 dic [DS]:** revisión de por qué la población no crece lo esperado.
-- **6 dic [DS, CL]:**
-  - tabla de validación demográfica;
-  - Kaplan-Meier y amistad al estilo NetLogo.
-- **7 dic [DS]:**
-  - ¿cómo usar "¿Qué hay de malo en la felicidad?" de Bauman y *Growing Artificial Societies* (Epstein y Axtell)?;
-  - línea futura sobre Bauman (Drive).
-- **8 dic [DS]:**
-  - **el espacio físico como recurso**;
-  - **Gini** para satisfactores materiales y otro indicador para los no materiales.
-- **9-10 dic [DS]:**
-  - especificación "F&F" (fundadores);
-  - **normalización por máximos** [CL];
-  - esperanza de vida en el tiempo por simulación.
-- **11-14 dic [DS, CL]:**
-  - dispersión de la **edad inicial**;
-  - Gini y coeficiente de variación;
-  - columnas duplicadas en el analizador.
-- **15-18 dic [DS, CL]:**
-  - tres propuestas sencillas para incorporar el espacio;
-  - se elige **densidad de población como factor de estrés**;
-  - normalizar la duración (0 a 1);
-  - menú y diseño experimental (+1,023 líneas) [CL].
-- **19-20 dic [DS]:**
-  - revisión del LaTeX de la tesis y reescritura de main.tex;
-  - 100 simulaciones en bloques de 10 con edad inicial de 5 a 95 años.
-- **21-23 dic [DS]:** solo corría el primer bloque. Cómo apagar la ruleta rusa.
-- **26-27 dic [DS]:**
-  - lluvia de ideas para la introducción ("Maslow y Macondo");
-  - escenario de ultrarricos y pobreza masiva;
-  - **intermediación con margen**, que dio origen al mercado de Seguridad.
-- **27-28 dic [DS]:** **panel de control inicial** con los parámetros.
-- **30 dic [DS]:** el analizador detectaba más de las 100 simulaciones hechas.
+### 17 dic 2026: factores del OFAT (antes pestaña y `docs/ofat_factores.md`)
 
-### Ene 2026: la crisis de mortalidad
+- **Propuesta (Claude, aceptada para explicarse en la tesis y en la bitácora):** donde la literatura da un rango, los niveles del OFAT salen de ese rango y no de multiplicar por 3 o dividir entre 3.
+- **Primer caso, la infertilidad posparto:**
+  - Kaplan et al. (2000, Tabla 1) dan intervalos entre nacimientos de 37.6 meses (Ache), 45.1 (Hiwi) y 41.3 en promedio.
+  - En el marco de Bongaarts (1978), el intervalo es la infertilidad posparto más 18.5 meses fijos: 7.5 de espera a la concepción, 2 de pérdidas y 9 de gestación.
+  - Por eso la infertilidad queda en 19.1 meses (Ache), 26.6 (Hiwi) y 22.8 (promedio).
+  - Con meses de 30.44 días (365.25 ÷ 12), son **581, 810 y 694 días**. El 694 es el valor base del modelo.
+  - El primer borrador decía 594 y 822 días: era una conversión equivocada y se corrigió el mismo día.
 
-- **3-5 ene [DS]:** errores del analizador (Tk no funciona en PyCharm) y definición de la esperanza de vida.
-- **6-7 ene [DS, CL]:** causa de muerte y contadores corregidos, con la energía extraída y recibida.
-- **8 ene [DS, GPT]:**
-  - **se adopta el motor de búsqueda de recursos de NetLogo en Python**;
-  - comparación de cómo se intercambia Seguridad en cada versión.
-- **9-11 ene [DS]:** revisión de 10 simulaciones de prueba con contadores en cero.
-- **12 ene [DS, CL]:** motor NetLogo en Python (+577 líneas). Por la tarde, **extinción masiva**.
-- **13-16 ene [DS]:**
-  - el 95 % moría antes del día 1,000;
-  - ¿tienen padres los menores de 15 al inicio?;
-  - morían en masa antes del día 210.
-- **17-22 ene [DS, GPT, CL]:**
-  - **rediseño de mortalidad y reproducción**;
-  - comparación con NetLogo;
-  - **el usuario detecta que evaluar la muerte cada 7 días acumula el riesgo** y pide que se acumule a propósito;
-  - se desactiva el factor de crías en la muerte.
-- **22-23 ene [GPT]:** no había amigos en los archivos; nacían 43 antes del día 35 y luego casi ninguno.
-- **25 ene [GPT]:** gráfica de edad contra población y el "atractor demográfico infantil".
-- **26 ene [GPT]:** factor φ en el riesgo, calibrado con tres corridas (φ = 4).
-- **27-28 ene [GPT, DS, CL]:**
-  - no se reproducían;
-  - arquitectura en cascada, que dio vidas cortas;
-  - la reproducción se evalúa al final de cada paso.
-- **29 ene [CL]:** poda mayor y nacimiento de **Rₘ y Rᵣ** (riesgo de muerte y de reproducción).
-- **30 ene [GPT]:** se quita la regla falsa de que P(muerte) + P(reproducción) = 1.
+#### Niveles tomados de la literatura (arriba) y lista de factores con las marcas del usuario
 
-### Feb-mar 2026: Rₘ y Rᵣ, filtros y nube
+OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto a la línea base y mide qué pasa. Ahora se corre en las tres ramas: bianclada (170), monoanclada (166) y sin motor de muerte (159), con los mismos factores.
 
-- **1-6 feb [DS, CL]:**
-  - estabilización de Rₘ y Rᵣ: signo de los factores, truncamiento y sincronía del registro;
-  - el reporte de probabilidades se genera con la misma cadencia que el cálculo.
-- **10-11 feb [DS]:**
-  - registro de factores cada 7 días;
-  - la regeneración de renovables seguía fija como en NetLogo.
-- **12-15 feb [DS]:**
-  - **filtros duros protectores** de la muerte;
-  - la condición pasa de "y" a "o";
-  - "están muriendo más y no nacen".
-- **14 feb [DS]:** diagrama de flujo de NetLogo y de Python.
-- **16 feb [DS]:** revisión de la **narrativa** del programa contra el código.
-- **17-18 feb [DS]:**
-  - qué partes del código entran en la tesis;
-  - integración de los archivos LaTeX;
-  - el factor de edad.
-- **19 feb [DS]:**
-  - bug de la regeneración (tasa = 1 − NeedsGrowthFactor);
-  - encabezados con los parámetros usados.
-- **15-17 mar [CL]:** infraestructura para Google Cloud.
-- **17-18 mar [GEM]:** ajuste de Gompertz a la caída de la población (de 100 a 0).
-- **20 mar [DS]:** varias instancias del simulador en una máquina virtual de Google Cloud.
-- **23 mar [DS]:** el analizador integrado no leía las salidas del simulador optimizado.
-- **24 mar [GPT, DS, GEM]:**
-  - actualización de la presentación con resultados;
-  - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
-  - presentación "COMECSO-X Maslow" del 26 mar (Drive).
+#### Cómo leer esta lista
 
-### Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
+- **Comprobado:** lo que leí en el código o en `programas/utilidades_ofat/lineas_base.json`, y las cifras de Kaplan et al. 2000, que leí en el PDF.
+- **Sin cita textual todavía:** las fuentes de la columna Literatura que salen de comentarios del código o de la bitácora. Antes de la tesis hay que copiar el texto exacto del PDF. Los que no tengo están en la bitácora (pendientes, grupo G), con su DOI.
+- **Idea central (propuesta mía):** donde la literatura da un rango, los niveles del OFAT deberían salir de ese rango y no de multiplicar por 3 o dividir entre 3. Por ejemplo, el intervalo entre nacimientos va de 37.6 meses (Ache) a 45.1 (Hiwi) en Kaplan 2000, Tabla 1. Así cada nivel tiene una razón y se evita afinar de más. Donde no hay rango en la literatura, el factor es un interruptor (encendido o apagado) y no lleva valor.
 
-Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del 17 dic), sobre todo "Maslow (no Code)", "Maslow2" y "Maslow3".
+#### A. Factores que siguen y no cambian de sentido
 
-- **8 mar [CAI]:** interpretación de los resultados del programa de análisis.
-- **15 mar [CAI]:** "necesito hacer algunos cientos de simulaciones"; una sola tardaba demasiado en la laptop HP de 8 GB. Se decide usar una **máquina virtual de Google Cloud**.
-- **16-19 mar [CAI]:**
-  - errores de procesos paralelos en la nube;
-  - se pedían de 100 a 1,000 simulaciones y solo corrían unas 30;
-  - revisión de la configuración de la máquina.
-- **20 mar [CAI]:** el analizador integrado se adapta al simulador optimizado del 17 mar.
-- **21-23 mar [CAI]:** sesiones de más en la máquina virtual; cómo saber cuántas simulaciones corren y cómo ver su salida.
-- **24-26 mar [CAI]:**
-  - el analizador lee los archivos por simulación;
-  - la presentación de COMECSO se ajusta a 20 minutos;
-  - cómo se calcula la esperanza de vida del archivo de salida.
-- **31 mar-6 abr [CAI]:** se repetían días en una misma sesión. Programa que lee la bitácora de avance.
-- **11 abr [CAI]:** las simulaciones tardaban demasiado. Se detienen recuperando lo generado y se apaga el cobro de Google Cloud.
-- **14 abr [CAI]:** ¿el analizador procesa todos los archivos?
-- **26-27 abr [CAI]:** revisión y completado de la tesis con los resultados del análisis.
-- **14 may [CAI]:** correcciones del usuario: el número de réplicas en "4.1.1 Tamaño muestral" no coincidía con los datos.
-- **6 jul [CAI]:** "He olvidado lo que he trabajado y necesito retomar". Resumen de cada programa y lista de cambios.
-- **7-10 jul [CAI]:**
-  - optimizaciones para acelerar las simulaciones (OPT-1 en adelante);
-  - el usuario cuestiona la conclusión de que fueron inútiles.
-- **11-12 jul [CAI]:**
-  - diseño de escenarios con edad objetivo de 5 y 25 años ("la dinámica con adultos puede ser más rica");
-  - E2 con KillSwitch encendido, porque E1 se corrió apagado.
-- **13 jul [CAI]:** guía de análisis con carpetas por escenario.
-- **15 jul [CAI]:** el ERP (error relativo de predicción) se calculaba sin la referencia censal cargada.
-- **16-17 jul [CAI], "Maslow2":** una sola tabla integra los reportes de E1 con 5 y 25 años. Se pide un texto más claro.
-- **18 jul [CAI]:**
-  - la lista de amigos se ordena por el último contacto;
-  - "Amigo nuevo desplaza viejo" puede borrar un vínculo sano, así que se desplaza al menos sano;
-  - **el cupo de amistades (Dunbar)**.
-- **19-21 jul [CAI]:**
-  - corrida completa de prueba;
-  - **preocupación por crecimiento exponencial**;
-  - medición de la energía y la seguridad del sistema.
-- **22-23 jul [CAI]:** ¿se activa el cupo de Dunbar? Se recuerda la idea de "los lobos de la isla" (Isle Royale, Vucetich) para el equilibrio.
-- **29-30 jul [CAI]:**
-  - **qué postulados de Maslow no cumple el simulador** (*A Preface to Motivation Theory*);
-  - la autorrealización falta del todo;
-  - un reinicio de las computadoras detuvo E1 y E2.
-- **30-31 jul [CAI], "Maslow3", [CL]:**
-  - se retoma con el HANDOFF de pendientes;
-  - **empieza el trabajo en Claude Code**;
-  - Tanda 1 del HANDOFF;
-  - diseño 2×2 de la extinción;
-  - el sorteo de muerte se dispara con probabilidad (FIX-AC).
+| Factor (escenario viejo) | Qué cambia | Base vigente (170 / 166 / 159) | Prueba propuesta | Literatura para el valor | ¿Se corre? |
+|---|---|---|---|---|---|
+| **Concentración de recursos** (E3) | Los recursos quedan en una zona | Repartidos en las tres | Concentrados | Ninguna: es un interruptor | Sí |
+| **Concentración de personas** (E4) | La población empieza junta | Repartida en las tres | Junta | Ninguna: es un interruptor | Sí |
+| **Recursos y personas concentrados** (E5) | E3 y E4 juntos | Repartidos | Ambos juntos | Ninguna | Sí |
+| **Hacinamiento que resta Seguridad y Social** (E11) | El amontonamiento ya no resta | Resta | No resta | Sphere 2018: 3.5 m² cubiertos por persona (en el código; falta cita textual) | Sí |
+| **Hacinamiento que frena el paso** (E32) | El amontonamiento ya no frena | Frena: la velocidad baja hasta quedar en 40 % de la normal | No frena | **Sin fuente.** El 0.4 lo propuso DeepSeek el 18 dic 2025 al programar la densidad como estrés; tu pedido de ese día no traía el valor. Burstedde 2001 no lo respalda. Candidata: el diagrama de velocidad contra densidad de peatones (Weidmann 1993), sin revisar | Sí → **sale (17 dic)**: se quitó el frenado de la base. Weidmann 1993 relaciona la velocidad con personas por m², y el modelo no le da m² a la celda, así que no hay número traducible |
+| **KillSwitch** (E2) | Se puede quitar toda la Energía a otro | Apagado | Encendido | Ninguna: es un interruptor | Sí |
+| **Unidad de extracción** (E10) | Se toma solo lo que falta, no un paquete de 10 | Paquete | Solo lo que falta | Ninguna | Sí |
+| **Dotación de los fundadores** (E12/E13) | Recursos con que empiezan los 100 iniciales | ×1 | ×3 y ×1/3 | Ninguna. Sin rango, propongo dejarlo en interruptor o en un solo nivel | Sí |
+| **Dotación de los nacidos** (E14/E15) | Recursos con que nace cada hijo | ×1 | ×3 y ×1/3 | Igual que el anterior | Sí |
+| **Tecnología que rinde** (E17) | T se queda en 1 | T crece | T fijo | Ninguna | Sí |
+| **τ, costo creciente de los parches** (E18) | τ se queda en 1 | τ crece | τ fijo | Ninguna | Sí |
+| **Regalos a menores** (E19) | Familiares y conocidos ya no regalan a los menores de 12 | Regalan | No regalan | Kaplan 2000: los niños forrajeros reciben más de lo que producen hasta cerca de los 18 años (en el PDF, por citar textual) | Sí |
+| **Compraventa de Seguridad** (E20) | No se puede comprar Seguridad | Se puede | No se puede | Ninguna | Sí |
+| **Recargo por demanda** (E21) | El vendedor no sube el precio al ser elegido | Sube | No sube | Ninguna | Sí |
+| **Elección por costo total** (E22) | Se elige el vendedor más cercano | Por costo total | Por distancia | Ninguna | Sí |
+| **Cantidad de renovables** (E28/E29) | Recursos renovables y su reposición | ×1 | ×0.5 y ×2 | Ninguna. Sin rango | Sí |
+| **Extracción cooperativa** (E31) | Cada quien saca solo lo suyo | Cooperativa | Individual | Ninguna | Sí |
+| **Vecindad de intercambio** (E37/E38) | Alcance de los encuentros | Moore (8 vecinos) | von Neumann (4) y Moore 2 (24) | Ninguna. Son las tres vecindades usuales en autómatas celulares | Sí |
 
-### Ago 2026: la extinción (Claude Code)
+#### B. Factores que siguen, pero la base cambió y hay que redefinirlos
 
-Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
+| Factor (escenario viejo) | Por qué cambia | Base vigente (170 / 166 / 159) | Prueba propuesta | Literatura para el valor | ¿Se corre? |
+|---|---|---|---|---|---|
+| **Comparación por edad** (E6, E26) | La base ya no es la de noviembre | `promedio_vecinas` en las tres | Con toda la población (`comoda`) y por grupos de edad sin suavizar (`bandas_comoda`) | Ferrer-Carbonell 2005, ya descargado: la gente se compara con su grupo de referencia (por citar textual) | No, la vara vigente y de todas las líneas base es promedio_vecinas |
+| **Crecimiento de necesidades** (E8, E9, E36) | El 10 dic NeedsGrowthFactor se separó en cuatro: umbrales, metabolismo, velocidad y olvido. En la base, umbrales y metabolismo ya siguen al PIB per cápita en las tres | El factor solo queda para lo que no se separó | Probar **umbrales con PIB contra sin PIB** (`UMBRAL_CRECE_PIB`) y **metabolismo con PIB contra sin PIB** | Ninguna para el factor. La tasa es la del PIB del propio modelo | La tasa base es el PIB como ya se ha definido. El contraste será con tasa de crecimiento cero. Sirve como **modelo nulo**: muestra cuánto de lo que pasa en la simulación se debe a que las necesidades crecen. En la tesis conviene escribirlo así, "contraste sin crecimiento, fuera de la teoría", para que nadie lo lea como una alternativa a Maslow |
+| **Memoria de intercambios** (nuevo, salió de E8) | Ahora es su propio parámetro, `TASA_OLVIDO` | 0 en las tres (sin desgaste) | 4.1e-4 diario | **Roberts y Dunbar 2015**, PDF correcto en disco desde el 17 dic: la cercanía con los amigos baja y la de la familia sube en 18 meses (p. 11). El 10.7 % en 9 meses no está escrito en el texto (ver la tabla de fuentes) | No, el mecanismo vigente "0 en las tres (sin desgaste)" es el único a probar |
+| **Velocidad por edad** (E25) | La base usa la velocidad de marcha por edad | `marcha` en las tres | `infancia` (regla de noviembre) | Bohannon y Andrews 2011 (en el código) | No, el mecanismo vigente "`marcha` en las tres" es el único a probar |
+| **Herencia de umbrales** (E33) | La base es `gradual` | Gradual | Umbrales fijos al nacer | Ninguna | No, el mecanismo vigente "Gradual" es el único a probar |
+| **Regla del parto** (E16) | La base cobra el parto en la gestación (`GESTACION_REAL`, dote apartada) | Dote apartada | Regla original | Ninguna | No, el mecanismo vigente "Dote apartada" es el único a probar |
+| **Consumo diario** (E30) | La base usa consumo por edad (Schofield 1985 y FAO 2004) | 0.18 por edad | 0.05 (hambre lenta) | Schofield 1985 y FAO 2004 (en el código). Sin rango para el valor alterno | No, el mecanismo vigente "0.18 por edad" es el único a probar |
+| **Olvido de amistades** (E34) | En la base nueva la amistad es de un solo lado (`AMISTAD_UNILATERAL`) y el cupo está apagado | Percentil | Plazo fijo de 365 días | Almaatouq 2016, ya descargado: casi la mitad de las amistades no son recíprocas (por citar textual) | No, el mecanismo vigente "Percentil" es el único a probar |
 
-- **1-2 ago [CL]:**
-  - el sorteo de reproducción solo entre quienes están en edad fértil (FIX-AD);
-  - arregla el embudo pero no evita la extinción.
-- **3-4 ago [CL, CAI]:**
-  - mortalidad por una curva logística contra la población semilla (FIX-AE);
-  - por primera vez la población sobrevive sin protección artificial;
-  - **91 % de las muertes ocurrían entre los 5 y los 18 años**;
-  - el usuario pide anclar las referencias a la población semilla y a la viva.
-- **5-6 ago [CL]:**
-  - reproducción por logística (FIX-AF);
-  - la validación larga crece de forma explosiva y se detiene a mano.
-- **7-8 ago [CL]:** compraventa de Seguridad verificada contra el NetLogo original.
-- **10 ago [CL]:**
-  - control de versiones con git;
-  - renovables en "paquetes" (rendimientos acelerados);
-  - extinción a los 688 días, analizada.
-- **11-12 ago [CL]:**
-  - evaluación directa, sin acumular;
-  - P(reproducción) = 1 − P(muerte);
-  - Social y Estima separados de la Energía;
-  - Social nunca era la necesidad activa.
-- **13-14 ago [CL]:** cascada de cuidado para menores de 12 (padres, hermanos, amigos, extraños) y bono al donador.
-- **15 ago [CL]:**
-  - **bug del vector de edades compartido entre semillas** (cada semilla pasa a su propio proceso);
-  - variantes de la comparación por edad.
-- **16 ago [CL]:**
-  - "referencia más cómoda" y "cohorte anterior";
-  - **primera corrida que no se extingue en 30 años**;
-  - población mínima viable.
-- **17 ago [CL]:**
-  - bandas de edad suavizadas;
-  - `bandas_comoda` queda como línea base;
-  - Tanda 2 (vínculos, trayectos, ponderación jerárquica).
-- **18-19 ago [CL]:** población mínima viable en el Analytics y diseño del OFAT en la tesis.
-- **23 ago [CAI]:** qué sirve para la tesis de la recalibración de *Limits to Growth* (Nebel 2023).
+#### C. Escenarios que ya no son factor
 
-### Sep-nov 2026: OFAT, mercado de seguridad y tesis
+| Escenario viejo | Por qué sale |
+|---|---|
+| **Solo muerte por hambre** (E7) | Ahora es la rama sin motor de muerte (159). No se puede variar dentro de sí misma |
+| **Ruleta rusa desde los 100 años** (E24) | En corridas de 30 años casi nadie llega a 100. No cambia nada medible. Si se quiere, va en las corridas largas |
+| **Cupo de amistades, Dunbar** (E35) | Está apagado en las tres bases (`CUPO_AMISTAD_ACTIVO` False). Propongo que entre como factor **encendido** contra la base apagada, con Dunbar como fuente, o que salga |
 
-- **23-28 sep [CL]:**
-  - el OFAT del 19 ago se reorganiza y se versiona;
-  - reportes por escenario;
-  - corrección del malentendido sobre el valor p y la potencia estadística.
-- **2-4 oct [CL]:**
-  - guía de análisis;
-  - **compraventa de Seguridad corregida y mercado con vendedor guardaespaldas**;
-  - las 180 corridas anteriores deben repetirse.
-- **9-10 oct [CAI]:** revisión del bono por donación desarrollado en Claude Code.
-- **13 oct [MEM]:** interruptores de τ y del recargo. Hallazgo: la seguridad colapsa en corridas de 20,000 días.
-- **15 oct [MEM]:** se lanza el **OFAT definitivo**, con 1,547 corridas.
-- **27 oct [MEM]:** preguntas P21-P30, una por cada escenario E2-E11 contra E1.
-- **1 nov [MEM]:** el OFAT queda completo: 2,087 corridas en 8 bloques (A-H).
-- **4 nov [CAI]:** **guía de estilo de redacción** del autor, a partir de sus propios mensajes.
-- **8-11 nov [CAI]:** correcciones del usuario a la tesis (`tesis_con_correcciones.docx`).
-- **14 nov [MEM]:** se quita "Actores Teóricos" del Marco Teórico. Tabla teoría contra implementación.
-- **17 nov [CAI]:** **todo el proyecto pasa de la computadora vieja (LapChica, usuario alter) a LapGrande**.
-- **18-19 nov [CL]:** homofilia por necesidad (P39) en LapGrande.
-- **20 nov [MEM]:** Capítulo 5 con las 2,087 corridas, y Capítulo 4 alineado al lote.
-- **23-24 nov [CL]:** preguntas corregidas, muertes adultas y revisión completa del simulador (REV-1 a REV-7).
-- **25 nov [CAI, CL]:**
-  - lo que la tesis dejó para "más adelante" se lleva al simulador;
-  - la dote pasa a la base;
-  - la velocidad baja desde los 33.5 años;
-  - vínculo emergente.
-- **26-27 nov [CL]:**
-  - escenarios E27-E35;
-  - consumo de 0.18 en proporción 5:4:3:2;
-  - herencia de umbrales;
-  - la línea base se extingue en 30-45 años.
-- **28 nov [CL]:** Social y Estima sin tope; rediseño del intercambio.
-- **29-30 nov [CL]:**
-  - por qué casi ningún niño llega a los 15 años;
-  - consumo según la edad verificado en FAO 2004;
-  - comparación por franjas vecinas.
+#### D. Candidatos nuevos (mecanismos agregados desde noviembre)
+
+| Factor | Qué cambia | Base vigente | Prueba propuesta | Literatura para el valor | ¿Se corre? |
+|---|---|---|---|---|---|
+| **Infertilidad posparto** | Días sin poder concebir tras el parto | 694 días | Niveles por el rango de Kaplan 2000: intervalo de 37.6 meses (Ache) y de 45.1 (Hiwi), contra 41.3 en promedio. Equivale a **581 y 810 días**. Cálculo: según Bongaarts 1978, el intervalo es la infertilidad posparto más 18.5 meses fijos (espera a la concepción, pérdidas y gestación). Ache: 37.6 − 18.5 = 19.1 meses; Hiwi: 45.1 − 18.5 = 26.6 meses. Con meses de 30.44 días (365.25 ÷ 12), son 581 y 810 días. La base de 694 sale igual del promedio: (41.3 − 18.5) × 30.44 = 694. Corrige el 594 y 822 del primer borrador, que estaba mal convertido | **Kaplan et al. 2000, Tabla 1**, Bongaarts 1978 y Konner y Worthman 1980 (los tres en docs/literatura) | No, la base vigente es la única a probar |
+| **Gestación de 273 días** | Gestación real contra parto inmediato | Gestación real | Sin gestación | Jukic et al. 2013, en docs/literatura: mediana de 268 días de la ovulación al parto (p. 1) | No, la base vigente es la única a probar |
+| **Ciclo menstrual** | Fertilidad por ciclo contra fertilidad continua | Encendido | Apagado | Falta referencia | No, la base vigente es la única a probar. Ya habíamos dicho que 28 días es la referencia común |
+| **Herencia al morir** | Los bienes del muerto pasan a sus hijos | Encendida | Apagada | Smith y Fretwell 1974, y Clutton-Brock 1991, sobre inversión parental (faltan los PDF) | Sí |
+| **Edad de inicio** | Edad de los 100 iniciales (12, 33.5 y 55 años) | Se usaban como réplicas | Dejarlo como réplica, no como factor | Ninguna | Deben ser factor |
+
+#### Lo que queda abierto
+
+1. **Comprobado:** en la base vigente de la bianclada (170) `REPRO_C` es −6, pero `DEFAULT_PARAMS` tiene −16. Al limpiar el simulador, lo que es igual en las tres bases pasa a ser el valor por omisión, como pediste. `REPRO_C` no es igual en las tres, así que se queda en cada base.
+2. **Semillas:** 32 por nivel, sin confirmación (sección "Cuántas semillas").
+3. **Por hacer:** copiar el texto exacto de cada fuente desde su PDF. No hay que hacerlo para los factores que salgan.
+
+#### Cuántas semillas (decisión del autor, 17 dic)
+
+- **Diseño:** cada configuración se corre una sola vez con las semillas 1 a 32, las mismas en todos los niveles y en la línea base. **Sin corridas de confirmación.**
+- **Cómo se reporta:** cada diferencia contra la línea base, con su margen (por ejemplo, −0.45 ± 0.18 puntos de crecimiento anual), sin clasificarla como "efecto" o "no efecto".
+- **Justificación (va en main.tex, sección de tamaño muestral):** el error típico de la diferencia entre dos promedios de n semillas es σ × √(2/n). Con el ruido medido del crecimiento anual (σ = 0.37 puntos, el peor caso en 52 pilotos con 4 semillas) y n = 32, el error típico es 0.09 puntos y el margen al 95 % es 1.96 × 0.09 ≈ 0.18 puntos. Con eso se distingue del azar cualquier diferencia de 0.2 puntos o más, la quinta parte de la meta de 1 % de la bianclada.
+- **La regla de "al menos 30"** no justifica el número por sí sola: solo hace que el promedio se comporte como una campana, para poder usar la fórmula.
+- **Pendiente:** recalcular el margen con el ruido de las líneas base finales cuando corran.
+- **Tamaño:** 26 configuraciones (25 niveles más la base) × 3 ramas × 32 semillas = 2,496 corridas. El frenado por hacinamiento (E32) sale del OFAT porque se quitó de la base (ver abajo). El cupo de amistades (E35) también queda fuera.
+
+#### Dónde está cada dato en su fuente (17 dic 2026)
+
+Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí la fuente, en paráfrasis. La frase exacta para la tesis se copia de esa página: la tesis puede citar textual, pero aquí no se transcriben pasajes, para no copiar textos con derechos de autor. **Comprobado:** cada página y cada cifra se leyeron en el texto extraído del PDF.
+
+| Factor o cifra | Fuente y página | Qué dice | Nota |
+|---|---|---|---|
+| **Infertilidad posparto (581, 694 y 810 días)** | Kaplan et al. 2000, p. 3 (p. 158 de la revista), Tabla 1 | Columna "Interbirth Interval (months)": Ache 37.6, Hiwi 45.1, promedio de forrajeros 41.3. La nota a aclara que es el intervalo después de un hijo que sobrevive | La resta de 18.5 meses viene de Bongaarts 1978, que no está en disco (falta el PDF) |
+| **Regalos a menores (E19)** | Kaplan et al. 2000, p. 6 y Figura 3 | Los niños forrajeros consumen más energía de la que producen durante la infancia. Los adultos producen el excedente que los mantiene | Lo de "hasta cerca de los 18 años" sale de la figura, no de una frase. Conviene citar la figura |
+| **Comparación con el grupo de referencia (E6, E26)** | Ferrer-Carbonell 2005, p. 4 (resumen) | Con el panel alemán GSOEP, el ingreso del grupo de referencia pesa en la felicidad casi lo mismo que el ingreso propio | No, la vara vigente y de todas las líneas base es promedio_vecinas |
+| **Amistad de un solo lado (E34)** | Almaatouq et al. 2016, p. 2 (introducción) | La gente espera que casi todas sus amistades sean recíprocas, pero en realidad solo cerca de la mitad lo son | No, el mecanismo vigente "Percentil" es el único a probar |
+| **Hacinamiento, 3.5 m² (E11)** | Sphere 2018, p. 289 del PDF (norma de alojamiento, indicador de espacio vital) | Mínimo de 3.5 m² de espacio vital por persona, sin contar cocina, baño ni sanitario | En la p. 285 está la razón entre espacio cubierto y lote (1:2) |
+| **Velocidad de marcha (E25)** | Bohannon y Andrews 2011, por la tabla de iWalk (descargada en la sesión, 2 páginas) | Velocidad normal de marcha por década de edad, por ejemplo 1.13 m/s de 70 a 79 años y 0.94 de 80 a 99 | Es una tabla secundaria que cita el metaanálisis. Falta el PDF del artículo original |
+| **Hacinamiento que frena el paso (E32, 40 %)** | Burstedde et al. 2001, p. 4 | Solo da la velocidad media de un peatón, cerca de 1.3 m/s, para fijar la escala de tiempo del modelo | **No respalda el 40 %.** Origen rastreado: el 0.4 lo propuso DeepSeek el 18 dic 2025 (`docs/conversaciones/deepseek/2025-12-18_MaslowSimulation_Espacio2.md`), sin fuente |
+| **Gestación (273 días)** | Jukic et al. 2013, p. 1 (resumen). PDF en disco (el que subiste el 17 dic es idéntico) | La mediana de la ovulación al parto fue de 268 días, con un rango de 37 días | **Diferencia:** el modelo usa 273. Si la gestación cuenta desde la concepción, Jukic da 268 |
+| **Infertilidad por lactancia** | Konner y Worthman 1980 (Science), 6 páginas | El amamantamiento frecuente entre los !Kung suprime la función ovárica y espacia los nacimientos | Es un escaneo sin texto extraíble. La página se busca a mano |
+| **Consumo por edad (E30)** | FAO 2004, Tabla 5.2 (ecuaciones de Schofield) | Ecuaciones del metabolismo basal por edad y sexo | Se cita por FAO 2004 porque Schofield 1985 no está disponible |
+| **Forma de la curva de muerte (puntaje Siler)** | Siler 1979, p. 2 del PDF (p. 750 de la revista), resumen | Modelo de riesgos competidos con tres componentes: uno que baja en la infancia, uno constante en la madurez y el de Gompertz en la vejez | El 0.2335 de muerte antes del año que usa la distancia sale de la curva de Siler ajustada, no de una tabla |
+| **Supervivencia a 15 años (0.55 a 0.60)** | Gurven y Kaplan 2007, p. 6, Tabla 2 | En promedio sobreviven a los 15 años el 57 % de los niños entre cazadores-recolectores, el 64 % entre forrajeros-horticultores y el 67 % entre cazadores-recolectores aculturados | |
+| **Mortalidad infantil de referencia** | Volk y Atkinson 2013, p. 2 | Mortalidad antes del año de 26.8 % en promedio en el entorno de adaptación evolutiva, y antes de la pubertad de 48.8 % | Sirve para validar el 0.2335 de Siler |
+| **Memoria de intercambios (TASA_OLVIDO 4.1e-4)** | Roberts y Dunbar 2015, Hum Nat 26:426-450, p. 11 del PDF (lo subiste el 17 dic) | La cercanía emocional con los amigos bajó en 18 meses y la de la familia subió. De los amigos del círculo íntimo, 48.6 % seguía ahí al final, contra 70.3 % de los familiares | **El 10.7 % en 9 meses no aparece escrito.** Quizá se leyó de la Figura 1. Como el factor salió del OFAT (la base es 0), solo hace falta si la tesis menciona el 4.1e-4. El PDF equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf` |
+
+Pendientes de esta revisión:
+
+- Bongaarts 1978 (sin PDF) y el original de Bohannon y Andrews 2011;
+- frenado por hacinamiento: quitado de la base el 17 dic (decisión del usuario si no había dato traducible);
+- gestación: el usuario pidió 28 × 9 = 252 días; por confirmar, porque queda por debajo de Jukic (268 desde la ovulación).
+
+#mortalidad #reproduccion #amistad #seguridad #hacinamiento #recursos #ofat #calibracion #ramas #tesis #literatura #economia #memoria
+
+### 8-15 dic 2026: lista viva de variantes (antes `docs/variantes_en_prueba.md`)
+
+- **8 dic:** el usuario pide enlistar las variantes en prueba y en diseño y mostrarlas siempre, sin valores, al final de cada tabla comparativa ("Así puedo seguirlas pensando").
+- **14-15 dic:** una línea base por rama. Retiradas la 157 (la reemplaza la 170) y la 161 (la reemplaza la 166). Cerradas la 163 (la velocidad por edad ya va en la 170) y la 164 (el olvido es 0 por diseño). Las corridas anteriores a los ajustes de amistad ya no cuentan. Cerradas antes: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142) y UMBRALES+PIB como complemento de la constante (150-153).
+- **Variantes en prueba hasta el 15 dic (pilotos):**
+
+  | Variante | Rama | Qué lleva | Pilotos |
+  |---|---|---|---|
+  | Bianclada | con motor | forma acotada, vara promedio, c para 1 %/año, b = 1, REPRO_C −6 | 116 |
+  | Bianclada + costo del parto + exigencia | con motor | 116 + COSTO_PARTO_REAL + EXIGENCIA_CASCADA_MENORES (con KillSwitch) | 145 |
+  | Monoanclada | con motor | una sola k para muerte y reproducción, en rejilla fija | 129-133, 146-149 |
+  | Sin motor de muerte, con sorteo | sin motor | solo hambre; sorteo de reproducción con REPRO_C | 115 |
+  | Sin motor, sorteo sin constante | sin motor | sorteo σ(protección − riesgo + dilución), forma log o acotada | 141, 142 |
+  | Sin motor, sin sorteo | sin motor | Sugarscape: edad, pareja y dote | 139 |
+  | Sin motor + costo del parto + exigencia | sin motor | con sorteo (143) y sin sorteo (144), con KillSwitch | 143, 144 |
+  | Desanclada | con motor | en observación: la log da fecundidad 15 (112); la acotada se extingue (120-122) | 112, 120-122 |
+
+#mortalidad #reproduccion #amistad #calibracion #ramas #economia #memoria
 
 ### Dic 2026: motores de probabilidad, calibración y tres modelos
 
-- **1 dic [CL]:**
-  - nueva línea base con franjas vecinas y factor de edad;
-  - hacinamiento según Sphere, en la misma celda;
-  - celda como regla de Sugarscape.
-- **2 dic [CL]:**
-  - **motor de probabilidades sin la división entre 52**;
-  - vara compuesta y logística calibrada;
-  - primera ronda de calibración nocturna.
-- **3 dic [CL, MEM]:**
-  - motores calibrados en la base: REPRO_C −16, infertilidad posparto de 694 días, menores básica;
-  - rondas 5 y 6.
-- **4 dic [MEM]:** el usuario pide un motor emergente, sin anclaje forzado a Siler o a Gurven; el anclaje queda como interruptor.
-- **5 dic [MEM]:** textos del autor.
+- **17 dic [CL]:**
+  - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
+  - limpieza de corridas;
+  - edad al último hijo (corte en 55, solo para validar);
+  - literatura descargada;
+  - borrador del OFAT;
+  - esta bitácora.
 
-  ✍ **Edgar, 5 dic: El diseño del simulador como evolución** (tachado: ya está en la tesis: "El diseño como proceso evolutivo")
+  ✍ **Edgar, 17 dic: Nuevo alcance y enfoque de la tesis**
 
-  ~~*"En algún lugar de la tesis, quizá en la introducción, debemos señalar que el mecanismo de diseño del simulador ha sido análogo a la evolución: han prosperado los modelos que simultáneamente tienen más sobrevivencia y congruencia con las condiciones humanas y del entorno. Y para eso necesitamos añadir un diagrama como árbol de la vida que muestre los diversos brazos probados desde que inicie en Netlogo"*~~
+  *"Con lo anterior, cambiamos el alcance y enfoque de la tesis. Ahora comprende el diseño "evolutivo" de una sociedad artificial basada en la teoría de necesidades de Maslow, usando modelado basado en agentes; la calibración aproximada de ese modelo con datos obtenidos de la literatura y su comparación con un dos modelos adicionales: el monoaclado también con motor de probabilidades de reproducción y muerte  y el sin_motor cuya dinámica poblacional resulta puramente de la relación entre satisfacción de necesidades y consumo de recursos."*
 
-  **Dónde:** en la introducción (1.3 Descripción del Modelo) o en una sección nueva de Metodología sobre el proceso de diseño (cerca de 4.6 Dilema Epistemológico).
+  **Dónde va:** Introducción (objetivo y alcance), Resumen y el cierre del Capítulo 4.
 
-  **Figura:** `figuras/arbol_evolutivo_brazos.html`.
+  **Por qué encaja:** el "diseño evolutivo" lo documenta el árbol de diseño (anexo de diseños probados y descartados). La "calibración aproximada" es honesta, porque se ajustan pocos parámetros a pocas cifras de la literatura.
 
-  **Cuidado de método:** es selección artificial, porque elige el diseñador y no la naturaleza. La viabilidad fue criterio de selección, así que no puede reportarse como resultado emergente.
+  **Cuidado de método:** la sin_motor no es "puramente" necesidades contra recursos. También la mueven reglas fijas, como la dote, la gestación, la lactancia y la edad fértil. Conviene decir "sin sorteo de probabilidades".
 
-  ✍ **Edgar, 5 dic: La suerte conspira para vivir** (tachado: ya está en la tesis: "El punto neutro")
+  **Nota:** el texto dice "un dos modelos" y "monoaclado". Al pasarlo a la tesis se escribe "dos modelos" y "monoanclado".
 
-  ~~*"Sobre la justificación, pensé justificar diciendo que, de alguna manera, la suerte conspira para vivir."*~~
+  #mortalidad #reproduccion #recursos #ofat #calibracion #ramas #tesis #literatura #autor
 
-  ~~*"el punto neutro es la probabilidad de morir cuando eres un agente promedio respecto a todas las varas de todos los factores. Pensemos en sentido contrario, que valores extremos puede alcanzar D por construcción (por los valores de los factores que lo integran)? Identificando esos extremos buscamos su punto medio y lo usamos como punto neutro."*~~
+- **16 dic [CL, MEM]:**
+  - ciclo reproductivo, herencia y muertos fuera de las cuentas;
+  - energía esperada real;
+  - **monoanclada: barrido de k**.
 
-  **Dónde quedó:** main.tex, sección "Ramas del motor demográfico y líneas base", subsección "El punto neutro" (14 dic 2026).
+  ✍ **Edgar, 16 dic: El costo de producir leche y de menstruar** (tachado: ya está en la tesis: junto a la infertilidad de la lactancia)
 
-  **Comentario:** con la forma acotada de los términos, los extremos de D son finitos y su punto medio es D = 0, el agente que está en la vara de cada factor. La frase sostiene que ese agente promedio tenga una probabilidad baja de morir (1 % anual en las ramas con motor). Cuidado de método: el 1 % sigue siendo una decisión de escala, no sale de la dinámica. Se declaró como tal en el cuadro de parámetros de diseño.
+  ~~*"Es una demanda energética producir leche y menstruar. Generalmente se prioriza a la cría en lugar de la reproducción. Aunque hay gente bien fértil. Edgar Mixcoha Hernánez. 2026-12-16 Mixcoha, 2026, Whatsaapc"*~~
+
+  **Dónde quedó:** main.tex, junto a la infertilidad de la lactancia (capítulo de metodología), citado como comunicación personal (Mixcoha2026 en referencias.bib).
+
+  **Por qué encaja:** justifica las dos pausas del ciclo reproductivo, la lactancia de 694 días y el ciclo de 28 días, y que la dote final se entregue al hijo antes de volver a ahorrar.
+
+  **Cuidado de método 1:** una comunicación personal sostiene la idea, no las cifras. Los 694 días ya vienen de Bongaarts y Kaplan. Los 28 días quedaron declarados en main.tex como la convención de los libros de texto, usada como supuesto (decisión del usuario, 16 dic).
+
+  **Cuidado de método 2:** "hay gente bien fértil" apunta a la variación entre individuos. En el modelo todos tienen la misma lactancia y el mismo ciclo, así que esa variación no está representada. Quedó declarado en main.tex (16 dic).
+
+  **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". El usuario confirmó "Hernández" el 16 dic.
+
+  #mortalidad #reproduccion #calibracion #ramas #tesis #literatura #autor
+
+- **15 dic [CL]:**
+  - **amistad de un solo lado** y líneas base sin cupo;
+  - causa de cada nacimiento fallido;
+  - ahorro anticipado para el parto.
+
+  #reproduccion #amistad
+- **14 dic [CL]:**
+  - ajustes a la amistad y la memoria;
+  - cupo solo sobre el corte del 90 %;
+  - **líneas base por rama**;
+  - el listado de pendientes pasa a `docs/pendientes.md` (desde el 17 dic, dentro de esta bitácora).
+
+  #amistad #ramas #memoria
+- **11-13 dic [CL]:**
+  - dote apartada al concebir;
+  - los muertos salen de la memoria;
+  - olvido 0 contra 0.00041.
+
+  #mortalidad #memoria
+- **10 dic [CL]:** NeedsGrowthFactor separado en cuatro parámetros, gestación real y productividad laboral.
+
+  ✍ **Edgar, 10 dic: El abaratamiento en esfuerzo y los bienes secundarios**
+
+  *"uuuuuuuuuf! eso tendría su paralelismo en las sociedades reales con la disminución continua del costo de los bienes secundarios con el avance tecnológico"*
+
+  Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vuelve más barato medido en días de trabajo (energía −2.3 a −2.6 %/año, Seguridad −0.7 a −1.1 %/año).
+
+  **Dónde:** en la discusión de resultados (Capítulo 5), junto a la productividad laboral.
+
+  **Por qué encaja:** es el "trabajo comandado" de Adam Smith. Nordhaus (1996) midió el precio de la luz en horas de trabajo y encontró una caída enorme en dos siglos (cifra por verificar en la fuente). El modelo produce el mismo fenómeno sin haberlo programado: sale de la tecnología y del agotamiento.
+
+  **Cuidado de método 1:** en el modelo no hay sector secundario. Energía y Seguridad se extraen de parches, así que las dos son actividades primarias (recolección y minería). El paralelismo es con el abaratamiento en esfuerzo en general, no con la manufactura.
+
+  **Cuidado de método 2:** la Seguridad se abarata menos que la energía porque se agota. En las sociedades reales también se abaratan menos los bienes escasos. Ese contraste es más fuerte como hallazgo que el abaratamiento general.
+
+  #reproduccion #seguridad #recursos #calibracion #ramas #tesis #economia #autor
+
+- **9 dic [CL, MEM]:**
+  - PIB real y precios en días de trabajo;
+  - el costo del parto en el umbral de la madre;
+  - el usuario espera de la monoanclada "una tabla para cada valor de k".
+
+  #reproduccion #calibracion #ramas #economia
+- **8 dic [CL]:**
+  - reproducción sin sorteo (rama sin motor);
+  - **PIB per cápita** y umbrales que siguen al PIB.
+
+  ✍ **Edgar, 8 dic: Hipótesis de viabilidad de las ramas con motor de probabilidad**
+
+  Planteada por el autor antes de ver los resultados de la monoanclada:
+
+  *"Hipótesis: en las ramas con motor de probabilidad existen valores de sus constantes con los que la población evita la extinción."*
+
+  **Monoanclada** (una sola constante, la escala k):
+
+  Prueba: ronda 22, pilotos 129-133. Cinco niveles de k, fijados antes de correr, de 0.5 % a 10 % de muerte anual en la vara, con 4 semillas y 30 años cada uno.
+
+  Resultado: confirmada en la rejilla probada. Ninguna de las 20 corridas se extinguió.
+
+  Pendiente: encontrar los límites del rango viable ampliando la rejilla a 0.1 %, 0.25 %, 20 % y 30 % (ronda 25, pilotos 146-149, en curso).
+
+  **Bianclada** (antes "anclada": ordenada c, pendiente b y constante de reproducción):
+
+  Prueba: rondas 18, 19 y 21, pilotos 106-108, 116-118 y 125-128. Combinaciones de b (1, 2 y 3) y de la constante de reproducción (−5 a −8), con 4 semillas y 30 años.
+
+  Resultado: confirmada. Ninguna corrida se extinguió. Con b = 1 y REPRO_C −6 (piloto 116), la población queda prácticamente estable (−0.03 %/año).
+
+  Diferencia con la monoanclada: aquí las constantes se buscan para acercarse a la literatura (1 %/año, Siler). En la monoanclada, k se recorre sin ajustarla.
+
+  **Avisos de método:**
+
+  En la bianclada, sobrevivir fue un criterio para elegir las constantes, así que no puede reportarse como resultado emergente. En la monoanclada sí puede, porque la rejilla se fijó antes de correr.
+
+  "Evitar la extinción" se probó solo en 30 años. Varios pilotos que sobreviven decrecen (129: −0.9 %/año; 108: −1.6 %/año). Con esa tasa no se extinguen en 30 años, pero sí más adelante. Conviene decir "no se extinguió en 30 años" o probar horizontes más largos.
+
+  Hay otra rama, la desanclada acotada (120-122), que se extinguió siempre. Es la monoanclada con k = 0, así que sirve de contraejemplo: no cualquier valor de la constante evita la extinción.
+
+  ✍ **Edgar, 8 dic: Contexto: entre cazadores-recolectores y primeros agricultores**
+
+  *"A modo de contexto, conceptualmente, se puede entender que el conjunto de modelos desarrollados al realizar este trabajo situan a los agentes en una dinámica de transición entre grupos sociales de cazadores- recolectores y de los primeros agricultures, pues se estima que son sociedades complejas libres del conjunto de necesidades artificiales de las sociedades modernas. El desarrollo de un modelo exige del modelador identificar las diferentes "capas" del fenómeno que pretende "replicar", en este caso, el autor desmonta el complejo conjunto de necesidades culturalmente creadas y las simplifica usando la fácilmente comprensible "teoría de Maslow" del comportamiento humano. Con el reto adicional de identificar y programar las relaciones que cotidianamente se dan por ciertas en y entre los conjuntos "individuos" y "entorno"."*
+
+  **Dónde:** en 1.3 Descripción del Modelo, o al inicio de 3.6 (Metodología de Modelado Basado en Agentes) como justificación del alcance.
+
+  **Por qué encaja:** las referencias de validación ya son de cazadores-recolectores (Gurven y Kaplan 2007, Kaplan et al. 2000); el simulador tiene renovables, no renovables, cultivo y eras tecnológicas, que se pueden leer como el paso a la agricultura.
+
+  **Cuidado de método 1:** la idea de sociedades "libres de necesidades artificiales" tiene un antecedente que conviene citar: la "sociedad opulenta original" de Sahlins (1972). También tiene críticas, porque esas sociedades tenían prestigio, intercambio y desigualdad. Conviene decir "con menos necesidades creadas" en vez de "libres de ellas".
+
+  **Cuidado de método 2:** el modelo no reproduce esas sociedades. Usa sus datos demográficos como referencia. Se puede decir "se sitúa en" o "toma como referencia", no "replica".
+
+  **Estilo (R1-R4):** al redactar, partir la segunda frase y evitar las comillas de ironía en "replicar" y "capas".
+
+  #mortalidad #reproduccion #recursos #calibracion #ramas #tesis #literatura #economia #autor
+
+- **7 dic [CL]:**
+  - rondas 18 a 21;
+  - costo real del parto, exigencia en cascada;
+  - **rama monoanclada**.
+
+  ✍ **Para la tesis, 7 dic: Decisiones de diseño que deben mencionarse en la tesis**
+
+  **4.1.3 Coetaneidad: modos de comparación.** La vara cómoda (la comparación más favorable de las tres) se adoptó en agosto de 2026 porque fue la primera sin extinción a 30 años, y se congeló el 6 de diciembre de 2026. La vara suma se descartó el 7 de diciembre de 2026: en las rondas 18 y 19 dio peor ajuste que el promedio. Queda la vara promedio. Párrafo sugerido para que el autor lo reescriba: *"La comparación más favorable (vara cómoda) se adoptó por viabilidad y no por fundamento teórico. Tras probar el promedio y la suma de las tres varas, se conservó el promedio, que trata a los tres grupos de comparación por igual y dio el mejor ajuste demográfico de las dos."*
+
+  **Proceso de diseño (la del 5 dic):** el árbol de ramas y la razón de cada cierre.
+
+  #mortalidad #reproduccion #calibracion #ramas #tesis #autor
+
 - **6 dic [MEM]:**
   - plan de ramas: la vara cómoda se archiva;
   - varas combinadas y rama sin motor de muerte en paralelo;
@@ -638,155 +535,630 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
   **Dónde:** en 4.6, sobre los límites del ajuste.
 
   **Regla vigente (7 dic):** las constantes de la rama anclada sí pueden moverse cuantas veces haga falta (ordenada al origen y pendiente). El aviso de optimización recurrente aplica a los mecanismos.
-- **7 dic [CL]:**
-  - rondas 18 a 21;
-  - costo real del parto, exigencia en cascada;
-  - **rama monoanclada**.
 
-  ✍ **Para la tesis, 7 dic: Decisiones de diseño que deben mencionarse en la tesis**
+  #mortalidad #seguridad #recursos #calibracion #ramas #tesis #literatura #analytics #autor
 
-  **4.1.3 Coetaneidad: modos de comparación.** La vara cómoda (la comparación más favorable de las tres) se adoptó en agosto de 2026 porque fue la primera sin extinción a 30 años, y se congeló el 6 de diciembre de 2026. La vara suma se descartó el 7 de diciembre de 2026: en las rondas 18 y 19 dio peor ajuste que el promedio. Queda la vara promedio. Párrafo sugerido para que el autor lo reescriba: *"La comparación más favorable (vara cómoda) se adoptó por viabilidad y no por fundamento teórico. Tras probar el promedio y la suma de las tres varas, se conservó el promedio, que trata a los tres grupos de comparación por igual y dio el mejor ajuste demográfico de las dos."*
+- **5 dic [MEM]:** textos del autor.
 
-  **Proceso de diseño (la del 5 dic):** el árbol de ramas y la razón de cada cierre.
-- **8 dic [CL]:**
-  - reproducción sin sorteo (rama sin motor);
-  - **PIB per cápita** y umbrales que siguen al PIB.
+  ✍ **Edgar, 5 dic: El diseño del simulador como evolución** (tachado: ya está en la tesis: "El diseño como proceso evolutivo")
 
-  ✍ **Edgar, 8 dic: Hipótesis de viabilidad de las ramas con motor de probabilidad**
+  ~~*"En algún lugar de la tesis, quizá en la introducción, debemos señalar que el mecanismo de diseño del simulador ha sido análogo a la evolución: han prosperado los modelos que simultáneamente tienen más sobrevivencia y congruencia con las condiciones humanas y del entorno. Y para eso necesitamos añadir un diagrama como árbol de la vida que muestre los diversos brazos probados desde que inicie en Netlogo"*~~
 
-  Planteada por el autor antes de ver los resultados de la monoanclada:
+  **Dónde:** en la introducción (1.3 Descripción del Modelo) o en una sección nueva de Metodología sobre el proceso de diseño (cerca de 4.6 Dilema Epistemológico).
 
-  *"Hipótesis: en las ramas con motor de probabilidad existen valores de sus constantes con los que la población evita la extinción."*
+  **Figura:** `figuras/arbol_evolutivo_brazos.html`.
 
-  **Monoanclada** (una sola constante, la escala k):
+  **Cuidado de método:** es selección artificial, porque elige el diseñador y no la naturaleza. La viabilidad fue criterio de selección, así que no puede reportarse como resultado emergente.
 
-  Prueba: ronda 22, pilotos 129-133. Cinco niveles de k, fijados antes de correr, de 0.5 % a 10 % de muerte anual en la vara, con 4 semillas y 30 años cada uno.
+  ✍ **Edgar, 5 dic: La suerte conspira para vivir** (tachado: ya está en la tesis: "El punto neutro")
 
-  Resultado: confirmada en la rejilla probada. Ninguna de las 20 corridas se extinguió.
+  ~~*"Sobre la justificación, pensé justificar diciendo que, de alguna manera, la suerte conspira para vivir."*~~
 
-  Pendiente: encontrar los límites del rango viable ampliando la rejilla a 0.1 %, 0.25 %, 20 % y 30 % (ronda 25, pilotos 146-149, en curso).
+  ~~*"el punto neutro es la probabilidad de morir cuando eres un agente promedio respecto a todas las varas de todos los factores. Pensemos en sentido contrario, que valores extremos puede alcanzar D por construcción (por los valores de los factores que lo integran)? Identificando esos extremos buscamos su punto medio y lo usamos como punto neutro."*~~
 
-  **Bianclada** (antes "anclada": ordenada c, pendiente b y constante de reproducción):
+  **Dónde quedó:** main.tex, sección "Ramas del motor demográfico y líneas base", subsección "El punto neutro" (14 dic 2026).
 
-  Prueba: rondas 18, 19 y 21, pilotos 106-108, 116-118 y 125-128. Combinaciones de b (1, 2 y 3) y de la constante de reproducción (−5 a −8), con 4 semillas y 30 años.
+  **Comentario:** con la forma acotada de los términos, los extremos de D son finitos y su punto medio es D = 0, el agente que está en la vara de cada factor. La frase sostiene que ese agente promedio tenga una probabilidad baja de morir (1 % anual en las ramas con motor). Cuidado de método: el 1 % sigue siendo una decisión de escala, no sale de la dinámica. Se declaró como tal en el cuadro de parámetros de diseño.
 
-  Resultado: confirmada. Ninguna corrida se extinguió. Con b = 1 y REPRO_C −6 (piloto 116), la población queda prácticamente estable (−0.03 %/año).
+  #netlogo #calibracion #ramas #tesis #autor
 
-  Diferencia con la monoanclada: aquí las constantes se buscan para acercarse a la literatura (1 %/año, Siler). En la monoanclada, k se recorre sin ajustarla.
+- **4 dic [MEM]:** el usuario pide un motor emergente, sin anclaje forzado a Siler o a Gurven; el anclaje queda como interruptor.
 
-  **Avisos de método:**
+  #mortalidad #literatura
+- **3 dic [CL, MEM]:**
+  - motores calibrados en la base: REPRO_C −16, infertilidad posparto de 694 días, menores básica;
+  - rondas 5 y 6.
 
-  En la bianclada, sobrevivir fue un criterio para elegir las constantes, así que no puede reportarse como resultado emergente. En la monoanclada sí puede, porque la rejilla se fijó antes de correr.
+  #reproduccion #calibracion
+- **2 dic [CL]:**
+  - **motor de probabilidades sin la división entre 52**;
+  - vara compuesta y logística calibrada;
+  - primera ronda de calibración nocturna.
 
-  "Evitar la extinción" se probó solo en 30 años. Varios pilotos que sobreviven decrecen (129: −0.9 %/año; 108: −1.6 %/año). Con esa tasa no se extinguen en 30 años, pero sí más adelante. Conviene decir "no se extinguió en 30 años" o probar horizontes más largos.
+  #calibracion
+- **1 dic [CL]:**
+  - nueva línea base con franjas vecinas y factor de edad;
+  - hacinamiento según Sphere, en la misma celda;
+  - celda como regla de Sugarscape.
 
-  Hay otra rama, la desanclada acotada (120-122), que se extinguió siempre. Es la monoanclada con k = 0, así que sirve de contraejemplo: no cualquier valor de la constante evita la extinción.
-
-  ✍ **Edgar, 8 dic: Contexto: entre cazadores-recolectores y primeros agricultores**
-
-  *"A modo de contexto, conceptualmente, se puede entender que el conjunto de modelos desarrollados al realizar este trabajo situan a los agentes en una dinámica de transición entre grupos sociales de cazadores- recolectores y de los primeros agricultures, pues se estima que son sociedades complejas libres del conjunto de necesidades artificiales de las sociedades modernas. El desarrollo de un modelo exige del modelador identificar las diferentes "capas" del fenómeno que pretende "replicar", en este caso, el autor desmonta el complejo conjunto de necesidades culturalmente creadas y las simplifica usando la fácilmente comprensible "teoría de Maslow" del comportamiento humano. Con el reto adicional de identificar y programar las relaciones que cotidianamente se dan por ciertas en y entre los conjuntos "individuos" y "entorno"."*
-
-  **Dónde:** en 1.3 Descripción del Modelo, o al inicio de 3.6 (Metodología de Modelado Basado en Agentes) como justificación del alcance.
-
-  **Por qué encaja:** las referencias de validación ya son de cazadores-recolectores (Gurven y Kaplan 2007, Kaplan et al. 2000); el simulador tiene renovables, no renovables, cultivo y eras tecnológicas, que se pueden leer como el paso a la agricultura.
-
-  **Cuidado de método 1:** la idea de sociedades "libres de necesidades artificiales" tiene un antecedente que conviene citar: la "sociedad opulenta original" de Sahlins (1972). También tiene críticas, porque esas sociedades tenían prestigio, intercambio y desigualdad. Conviene decir "con menos necesidades creadas" en vez de "libres de ellas".
-
-  **Cuidado de método 2:** el modelo no reproduce esas sociedades. Usa sus datos demográficos como referencia. Se puede decir "se sitúa en" o "toma como referencia", no "replica".
-
-  **Estilo (R1-R4):** al redactar, partir la segunda frase y evitar las comillas de ironía en "replicar" y "capas".
-- **9 dic [CL, MEM]:**
-  - PIB real y precios en días de trabajo;
-  - el costo del parto en el umbral de la madre;
-  - el usuario espera de la monoanclada "una tabla para cada valor de k".
-- **10 dic [CL]:** NeedsGrowthFactor separado en cuatro parámetros, gestación real y productividad laboral.
-
-  ✍ **Edgar, 10 dic: El abaratamiento en esfuerzo y los bienes secundarios**
-
-  *"uuuuuuuuuf! eso tendría su paralelismo en las sociedades reales con la disminución continua del costo de los bienes secundarios con el avance tecnológico"*
-
-  Comentario del usuario al resultado de la ronda 28: en la bianclada, todo se vuelve más barato medido en días de trabajo (energía −2.3 a −2.6 %/año, Seguridad −0.7 a −1.1 %/año).
-
-  **Dónde:** en la discusión de resultados (Capítulo 5), junto a la productividad laboral.
-
-  **Por qué encaja:** es el "trabajo comandado" de Adam Smith. Nordhaus (1996) midió el precio de la luz en horas de trabajo y encontró una caída enorme en dos siglos (cifra por verificar en la fuente). El modelo produce el mismo fenómeno sin haberlo programado: sale de la tecnología y del agotamiento.
-
-  **Cuidado de método 1:** en el modelo no hay sector secundario. Energía y Seguridad se extraen de parches, así que las dos son actividades primarias (recolección y minería). El paralelismo es con el abaratamiento en esfuerzo en general, no con la manufactura.
-
-  **Cuidado de método 2:** la Seguridad se abarata menos que la energía porque se agota. En las sociedades reales también se abaratan menos los bienes escasos. Ese contraste es más fuerte como hallazgo que el abaratamiento general.
-- **11-13 dic [CL]:**
-  - dote apartada al concebir;
-  - los muertos salen de la memoria;
-  - olvido 0 contra 0.00041.
-- **14 dic [CL]:**
-  - ajustes a la amistad y la memoria;
-  - cupo solo sobre el corte del 90 %;
-  - **líneas base por rama**;
-  - el listado de pendientes pasa a `docs/pendientes.md` (desde el 17 dic, dentro de esta bitácora).
-- **15 dic [CL]:**
-  - **amistad de un solo lado** y líneas base sin cupo;
-  - causa de cada nacimiento fallido;
-  - ahorro anticipado para el parto.
-- **16 dic [CL, MEM]:**
-  - ciclo reproductivo, herencia y muertos fuera de las cuentas;
-  - energía esperada real;
-  - **monoanclada: barrido de k**.
-
-  ✍ **Edgar, 16 dic: El costo de producir leche y de menstruar** (tachado: ya está en la tesis: junto a la infertilidad de la lactancia)
-
-  ~~*"Es una demanda energética producir leche y menstruar. Generalmente se prioriza a la cría en lugar de la reproducción. Aunque hay gente bien fértil. Edgar Mixcoha Hernánez. 2026-12-16 Mixcoha, 2026, Whatsaapc"*~~
-
-  **Dónde quedó:** main.tex, junto a la infertilidad de la lactancia (capítulo de metodología), citado como comunicación personal (Mixcoha2026 en referencias.bib).
-
-  **Por qué encaja:** justifica las dos pausas del ciclo reproductivo, la lactancia de 694 días y el ciclo de 28 días, y que la dote final se entregue al hijo antes de volver a ahorrar.
-
-  **Cuidado de método 1:** una comunicación personal sostiene la idea, no las cifras. Los 694 días ya vienen de Bongaarts y Kaplan. Los 28 días quedaron declarados en main.tex como la convención de los libros de texto, usada como supuesto (decisión del usuario, 16 dic).
-
-  **Cuidado de método 2:** "hay gente bien fértil" apunta a la variación entre individuos. En el modelo todos tienen la misma lactancia y el mismo ciclo, así que esa variación no está representada. Quedó declarado en main.tex (16 dic).
-
-  **Nota:** en la cita el apellido aparece como "Hernánez" y el medio como "Whatsaapc". En la referencia se escribió "Hernández" y "WhatsApp". El usuario confirmó "Hernández" el 16 dic.
-- **17 dic [CL]:**
-  - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
-  - limpieza de corridas;
-  - edad al último hijo (corte en 55, solo para validar);
-  - literatura descargada;
-  - borrador del OFAT;
-  - esta bitácora.
-
-  ✍ **Edgar, 17 dic: Nuevo alcance y enfoque de la tesis**
-
-  *"Con lo anterior, cambiamos el alcance y enfoque de la tesis. Ahora comprende el diseño "evolutivo" de una sociedad artificial basada en la teoría de necesidades de Maslow, usando modelado basado en agentes; la calibración aproximada de ese modelo con datos obtenidos de la literatura y su comparación con un dos modelos adicionales: el monoaclado también con motor de probabilidades de reproducción y muerte  y el sin_motor cuya dinámica poblacional resulta puramente de la relación entre satisfacción de necesidades y consumo de recursos."*
-
-  **Dónde va:** Introducción (objetivo y alcance), Resumen y el cierre del Capítulo 4.
-
-  **Por qué encaja:** el "diseño evolutivo" lo documenta el árbol de diseño (anexo de diseños probados y descartados). La "calibración aproximada" es honesta, porque se ajustan pocos parámetros a pocas cifras de la literatura.
-
-  **Cuidado de método:** la sin_motor no es "puramente" necesidades contra recursos. También la mueven reglas fijas, como la dote, la gestación, la lactancia y la edad fértil. Conviene decir "sin sorteo de probabilidades".
-
-  **Nota:** el texto dice "un dos modelos" y "monoaclado". Al pasarlo a la tesis se escribe "dos modelos" y "monoanclado".
+  #hacinamiento
 
 Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en el changelog. Los párrafos con ✍ son textos del autor, copiados textuales (antes `docs/ideas_del_autor_para_tesis.md`), con el comentario de método debajo. Los tachados ya están en la tesis.
 
+### Sep-nov 2026: OFAT, mercado de seguridad y tesis
 
-### 17 dic 2026: niveles del OFAT tomados de la literatura
+- **29-30 nov [CL]:**
+  - por qué casi ningún niño llega a los 15 años;
+  - consumo según la edad verificado en FAO 2004;
+  - comparación por franjas vecinas.
+- **28 nov [CL]:** Social y Estima sin tope; rediseño del intercambio.
+- **26-27 nov [CL]:**
+  - escenarios E27-E35;
+  - consumo de 0.18 en proporción 5:4:3:2;
+  - herencia de umbrales;
+  - la línea base se extingue en 30-45 años.
 
-- **Propuesta (Claude, aceptada para explicarse en la tesis y en la bitácora):** donde la literatura da un rango, los niveles del OFAT salen de ese rango y no de multiplicar por 3 o dividir entre 3.
-- **Primer caso, la infertilidad posparto:**
-  - Kaplan et al. (2000, Tabla 1) dan intervalos entre nacimientos de 37.6 meses (Ache), 45.1 (Hiwi) y 41.3 en promedio.
-  - En el marco de Bongaarts (1978), el intervalo es la infertilidad posparto más 18.5 meses fijos: 7.5 de espera a la concepción, 2 de pérdidas y 9 de gestación.
-  - Por eso la infertilidad queda en 19.1 meses (Ache), 26.6 (Hiwi) y 22.8 (promedio).
-  - Con meses de 30.44 días (365.25 ÷ 12), son **581, 810 y 694 días**. El 694 es el valor base del modelo.
-  - El primer borrador decía 594 y 822 días: era una conversión equivocada y se corrigió el mismo día.
+  #mortalidad #ofat
+- **25 nov [CAI, CL]:**
+  - lo que la tesis dejó para "más adelante" se lleva al simulador;
+  - la dote pasa a la base;
+  - la velocidad baja desde los 33.5 años;
+  - vínculo emergente.
 
-### 17 dic 2026: literatura reunida (antes `docs/literatura/INDICE.md`)
+  #tesis
+- **23-24 nov [CL]:** preguntas corregidas, muertes adultas y revisión completa del simulador (REV-1 a REV-7).
 
-Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de autores. Los PDF viven en `docs/literatura/` y no van a git, porque tienen derechos de autor.
+  #mortalidad
+- **20 nov [MEM]:** Capítulo 5 con las 2,087 corridas, y Capítulo 4 alineado al lote.
 
-- **En disco (20):** Siler1979, RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield), Volk2013, Sphere2018.
-- **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
-- **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
-- **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.
-- **Sin acceso abierto (28), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
+  #tesis
+- **18-19 nov [CL]:** homofilia por necesidad (P39) en LapGrande.
+- **17 nov [CAI]:** **todo el proyecto pasa de la computadora vieja (LapChica, usuario alter) a LapGrande**.
+- **14 nov [MEM]:** se quita "Actores Teóricos" del Marco Teórico. Tabla teoría contra implementación.
+- **8-11 nov [CAI]:** correcciones del usuario a la tesis (`tesis_con_correcciones.docx`).
+
+  #tesis
+- **4 nov [CAI]:** **guía de estilo de redacción** del autor, a partir de sus propios mensajes.
+- **1 nov [MEM]:** el OFAT queda completo: 2,087 corridas en 8 bloques (A-H).
+
+  #ofat
+- **27 oct [MEM]:** preguntas P21-P30, una por cada escenario E2-E11 contra E1.
+
+  #ofat
+- **15 oct [MEM]:** se lanza el **OFAT definitivo**, con 1,547 corridas.
+
+  #ofat
+- **13 oct [MEM]:** interruptores de τ y del recargo. Hallazgo: la seguridad colapsa en corridas de 20,000 días.
+
+  #seguridad
+- **9-10 oct [CAI]:** revisión del bono por donación desarrollado en Claude Code.
+- **2-4 oct [CL]:**
+  - guía de análisis;
+  - **compraventa de Seguridad corregida y mercado con vendedor guardaespaldas**;
+  - las 180 corridas anteriores deben repetirse.
+
+  #seguridad
+- **23-28 sep [CL]:**
+  - el OFAT del 19 ago se reorganiza y se versiona;
+  - reportes por escenario;
+  - corrección del malentendido sobre el valor p y la potencia estadística.
+
+  #ofat
+
+### Ago 2026: la extinción (Claude Code)
+
+Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
+
+- **23 ago [CAI]:** qué sirve para la tesis de la recalibración de *Limits to Growth* (Nebel 2023).
+
+  #calibracion #tesis
+- **18-19 ago [CL]:** población mínima viable en el Analytics y diseño del OFAT en la tesis.
+
+  #ofat #tesis #analytics
+- **17 ago [CL]:**
+  - bandas de edad suavizadas;
+  - `bandas_comoda` queda como línea base;
+  - Tanda 2 (vínculos, trayectos, ponderación jerárquica).
+- **16 ago [CL]:**
+  - "referencia más cómoda" y "cohorte anterior";
+  - **primera corrida que no se extingue en 30 años**;
+  - población mínima viable.
+
+  #mortalidad #literatura
+- **15 ago [CL]:**
+  - **bug del vector de edades compartido entre semillas** (cada semilla pasa a su propio proceso);
+  - variantes de la comparación por edad.
+- **13-14 ago [CL]:** cascada de cuidado para menores de 12 (padres, hermanos, amigos, extraños) y bono al donador.
+
+  #amistad
+- **11-12 ago [CL]:**
+  - evaluación directa, sin acumular;
+  - P(reproducción) = 1 − P(muerte);
+  - Social y Estima separados de la Energía;
+  - Social nunca era la necesidad activa.
+
+  #mortalidad #reproduccion
+- **10 ago [CL]:**
+  - control de versiones con git;
+  - renovables en "paquetes" (rendimientos acelerados);
+  - extinción a los 688 días, analizada.
+
+  #mortalidad #recursos
+- **7-8 ago [CL]:** compraventa de Seguridad verificada contra el NetLogo original.
+
+  #netlogo #seguridad
+- **5-6 ago [CL]:**
+  - reproducción por logística (FIX-AF);
+  - la validación larga crece de forma explosiva y se detiene a mano.
+
+  #reproduccion
+- **3-4 ago [CL, CAI]:**
+  - mortalidad por una curva logística contra la población semilla (FIX-AE);
+  - por primera vez la población sobrevive sin protección artificial;
+  - **91 % de las muertes ocurrían entre los 5 y los 18 años**;
+  - el usuario pide anclar las referencias a la población semilla y a la viva.
+
+  #mortalidad #literatura
+- **1-2 ago [CL]:**
+  - el sorteo de reproducción solo entre quienes están en edad fértil (FIX-AD);
+  - arregla el embudo pero no evita la extinción.
+
+  #mortalidad #reproduccion
+
+### Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
+
+Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del 17 dic), sobre todo "Maslow (no Code)", "Maslow2" y "Maslow3".
+
+- **30-31 jul [CAI], "Maslow3", [CL]:**
+  - se retoma con el HANDOFF de pendientes;
+  - **empieza el trabajo en Claude Code**;
+  - Tanda 1 del HANDOFF;
+  - diseño 2×2 de la extinción;
+  - el sorteo de muerte se dispara con probabilidad (FIX-AC).
+
+  #mortalidad
+- **29-30 jul [CAI]:**
+  - **qué postulados de Maslow no cumple el simulador** (*A Preface to Motivation Theory*);
+  - la autorrealización falta del todo;
+  - un reinicio de las computadoras detuvo E1 y E2.
+- **22-23 jul [CAI]:** ¿se activa el cupo de Dunbar? Se recuerda la idea de "los lobos de la isla" (Isle Royale, Vucetich) para el equilibrio.
+
+  #amistad
+- **19-21 jul [CAI]:**
+  - corrida completa de prueba;
+  - **preocupación por crecimiento exponencial**;
+  - medición de la energía y la seguridad del sistema.
+
+  #seguridad
+- **18 jul [CAI]:**
+  - la lista de amigos se ordena por el último contacto;
+  - "Amigo nuevo desplaza viejo" puede borrar un vínculo sano, así que se desplaza al menos sano;
+  - **el cupo de amistades (Dunbar)**.
+
+  #amistad
+- **16-17 jul [CAI], "Maslow2":** una sola tabla integra los reportes de E1 con 5 y 25 años. Se pide un texto más claro.
+- **15 jul [CAI]:** el ERP (error relativo de predicción) se calculaba sin la referencia censal cargada.
+
+  #literatura
+- **13 jul [CAI]:** guía de análisis con carpetas por escenario.
+
+  #ofat
+- **11-12 jul [CAI]:**
+  - diseño de escenarios con edad objetivo de 5 y 25 años ("la dinámica con adultos puede ser más rica");
+  - E2 con KillSwitch encendido, porque E1 se corrió apagado.
+
+  #ofat
+- **7-10 jul [CAI]:**
+  - optimizaciones para acelerar las simulaciones (OPT-1 en adelante);
+  - el usuario cuestiona la conclusión de que fueron inútiles.
+- **6 jul [CAI]:** "He olvidado lo que he trabajado y necesito retomar". Resumen de cada programa y lista de cambios.
+
+  #ramas
+- **14 may [CAI]:** correcciones del usuario: el número de réplicas en "4.1.1 Tamaño muestral" no coincidía con los datos.
+- **26-27 abr [CAI]:** revisión y completado de la tesis con los resultados del análisis.
+
+  #tesis
+- **14 abr [CAI]:** ¿el analizador procesa todos los archivos?
+- **11 abr [CAI]:** las simulaciones tardaban demasiado. Se detienen recuperando lo generado y se apaga el cobro de Google Cloud.
+- **31 mar-6 abr [CAI]:** se repetían días en una misma sesión. Programa que lee la bitácora de avance.
+
+  #ramas
+- **24-26 mar [CAI]:**
+  - el analizador lee los archivos por simulación;
+  - la presentación de COMECSO se ajusta a 20 minutos;
+  - cómo se calcula la esperanza de vida del archivo de salida.
+- **21-23 mar [CAI]:** sesiones de más en la máquina virtual; cómo saber cuántas simulaciones corren y cómo ver su salida.
+- **20 mar [CAI]:** el analizador integrado se adapta al simulador optimizado del 17 mar.
+- **16-19 mar [CAI]:**
+  - errores de procesos paralelos en la nube;
+  - se pedían de 100 a 1,000 simulaciones y solo corrían unas 30;
+  - revisión de la configuración de la máquina.
+- **15 mar [CAI]:** "necesito hacer algunos cientos de simulaciones"; una sola tardaba demasiado en la laptop HP de 8 GB. Se decide usar una **máquina virtual de Google Cloud**.
+- **8 mar [CAI]:** interpretación de los resultados del programa de análisis.
+
+  #ramas
+
+### Feb-mar 2026: Rₘ y Rᵣ, filtros y nube
+
+- **24 mar [GPT, DS, GEM]:**
+  - actualización de la presentación con resultados;
+  - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
+  - presentación "COMECSO-X Maslow" del 26 mar (Drive).
+- **23 mar [DS]:** el analizador integrado no leía las salidas del simulador optimizado.
+- **20 mar [DS]:** varias instancias del simulador en una máquina virtual de Google Cloud.
+- **17-18 mar [GEM]:** ajuste de Gompertz a la caída de la población (de 100 a 0).
+
+  #mortalidad
+- **15-17 mar [CL]:** infraestructura para Google Cloud.
+- **19 feb [DS]:**
+  - bug de la regeneración (tasa = 1 − NeedsGrowthFactor);
+  - encabezados con los parámetros usados.
+- **17-18 feb [DS]:**
+  - qué partes del código entran en la tesis;
+  - integración de los archivos LaTeX;
+  - el factor de edad.
+
+  #tesis
+- **16 feb [DS]:** revisión de la **narrativa** del programa contra el código.
+
+  #ramas
+- **14 feb [DS]:** diagrama de flujo de NetLogo y de Python.
+
+  #netlogo #python #ramas
+- **12-15 feb [DS]:**
+  - **filtros duros protectores** de la muerte;
+  - la condición pasa de "y" a "o";
+  - "están muriendo más y no nacen".
+
+  #mortalidad
+- **10-11 feb [DS]:**
+  - registro de factores cada 7 días;
+  - la regeneración de renovables seguía fija como en NetLogo.
+
+  #netlogo #recursos
+- **1-6 feb [DS, CL]:**
+  - estabilización de Rₘ y Rᵣ: signo de los factores, truncamiento y sincronía del registro;
+  - el reporte de probabilidades se genera con la misma cadencia que el cálculo.
+
+### Ene 2026: la crisis de mortalidad
+
+- **30 ene [GPT]:** se quita la regla falsa de que P(muerte) + P(reproducción) = 1.
+
+  #mortalidad #reproduccion
+- **29 ene [CL]:** poda mayor y nacimiento de **Rₘ y Rᵣ** (riesgo de muerte y de reproducción).
+
+  #mortalidad #reproduccion
+- **27-28 ene [GPT, DS, CL]:**
+  - no se reproducían;
+  - arquitectura en cascada, que dio vidas cortas;
+  - la reproducción se evalúa al final de cada paso.
+
+  #reproduccion
+- **26 ene [GPT]:** factor φ en el riesgo, calibrado con tres corridas (φ = 4).
+
+  #calibracion
+- **25 ene [GPT]:** gráfica de edad contra población y el "atractor demográfico infantil".
+- **22-23 ene [GPT]:** no había amigos en los archivos; nacían 43 antes del día 35 y luego casi ninguno.
+
+  #amistad
+- **17-22 ene [DS, GPT, CL]:**
+  - **rediseño de mortalidad y reproducción**;
+  - comparación con NetLogo;
+  - **el usuario detecta que evaluar la muerte cada 7 días acumula el riesgo** y pide que se acumule a propósito;
+  - se desactiva el factor de crías en la muerte.
+
+  #netlogo #mortalidad #reproduccion
+- **13-16 ene [DS]:**
+  - el 95 % moría antes del día 1,000;
+  - ¿tienen padres los menores de 15 al inicio?;
+  - morían en masa antes del día 210.
+- **12 ene [DS, CL]:** motor NetLogo en Python (+577 líneas). Por la tarde, **extinción masiva**.
+
+  #netlogo #python #mortalidad
+- **9-11 ene [DS]:** revisión de 10 simulaciones de prueba con contadores en cero.
+- **8 ene [DS, GPT]:**
+  - **se adopta el motor de búsqueda de recursos de NetLogo en Python**;
+  - comparación de cómo se intercambia Seguridad en cada versión.
+
+  #netlogo #python #seguridad #recursos
+- **6-7 ene [DS, CL]:** causa de muerte y contadores corregidos, con la energía extraída y recibida.
+
+  #mortalidad
+- **3-5 ene [DS]:** errores del analizador (Tk no funciona en PyCharm) y definición de la esperanza de vida.
+
+### Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
+
+- **30 dic [DS]:** el analizador detectaba más de las 100 simulaciones hechas.
+- **27-28 dic [DS]:** **panel de control inicial** con los parámetros.
+- **26-27 dic [DS]:**
+  - lluvia de ideas para la introducción ("Maslow y Macondo");
+  - escenario de ultrarricos y pobreza masiva;
+  - **intermediación con margen**, que dio origen al mercado de Seguridad.
+
+  #seguridad #ofat
+- **21-23 dic [DS]:** solo corría el primer bloque. Cómo apagar la ruleta rusa.
+- **19-20 dic [DS]:**
+  - revisión del LaTeX de la tesis y reescritura de main.tex;
+  - 100 simulaciones en bloques de 10 con edad inicial de 5 a 95 años.
+
+  #tesis
+- **15-18 dic [DS, CL]:**
+  - tres propuestas sencillas para incorporar el espacio;
+  - se elige **densidad de población como factor de estrés**;
+  - normalizar la duración (0 a 1);
+  - menú y diseño experimental (+1,023 líneas) [CL].
+
+  #hacinamiento
+- **11-14 dic [DS, CL]:**
+  - dispersión de la **edad inicial**;
+  - Gini y coeficiente de variación;
+  - columnas duplicadas en el analizador.
+- **9-10 dic [DS]:**
+  - especificación "F&F" (fundadores);
+  - **normalización por máximos** [CL];
+  - esperanza de vida en el tiempo por simulación.
+- **8 dic [DS]:**
+  - **el espacio físico como recurso**;
+  - **Gini** para satisfactores materiales y otro indicador para los no materiales.
+
+  #recursos
+- **7 dic [DS]:**
+  - ¿cómo usar "¿Qué hay de malo en la felicidad?" de Bauman y *Growing Artificial Societies* (Epstein y Axtell)?;
+  - línea futura sobre Bauman (Drive).
+- **6 dic [DS, CL]:**
+  - tabla de validación demográfica;
+  - Kaplan-Meier y amistad al estilo NetLogo.
+
+  #netlogo #amistad #literatura
+- **5 dic [DS]:** revisión de por qué la población no crece lo esperado.
+- **4 dic [DS]:**
+  - validación demográfica con datos censales;
+  - **amistades** llevadas de NetLogo a Python.
+
+  #netlogo #python #amistad
+- **2-3 dic [DS, GPT]:**
+  - plantilla de tesis en LaTeX con el logo de la UACM;
+  - revisión de los requisitos de la tesis según el manual de titulación;
+  - simulaciones bien identificadas en los archivos.
+
+  #tesis
+
+### Nov 2025: paso a Python y proyecto de opiniones
+
+- **26 nov-1 dic [DS]:** el analizador muestra si los recursos están al azar o concentrados. Versión para Colab que guarda en Drive.
+
+  #recursos
+- **25 nov [DS]:**
+  - se acuerda que **MaslowAnalytics.py procesa las salidas de MaslowSimulacion.py**;
+  - revisión línea por línea de la simulación;
+  - presentación "Maslow Prof. Juan Luis" (Drive).
+
+  #analytics
+- **13 nov [GPT, DS]:**
+  - la versión de NetLogo genera archivos de intercambios de energía y de relaciones;
+  - presentación "Maslow Presentación" (Drive).
+
+  #netlogo
+- **12 nov [CL]:** **base del simulador en Python**: 1,286 líneas y 45 funciones.
+
+  #python
+- **11-24 nov [DS, GPT]:** **dinámica de opiniones** (otro proyecto): réplica de Stokes et al., agentes tercos y monopolares o bipolares, umbral ρ y segregación. Se presentó el 24 nov.
+
+### Jul-oct 2025: congresos y lecturas
+
+- **27-28 oct [DS]:** resumen de Stokes et al. (dinámica de opiniones), que es otro proyecto.
+- **25 oct:** presentación "Maslow-CSMM2025" (Drive).
+- **16 oct [GPT]:** texto de traspaso de lo revisado a una nueva conversación.
+- **26-28 ago [GPT]:**
+  - artículo demográfico (crecimiento logístico a largo plazo);
+  - búsqueda de modelos de agentes que usen a Maslow;
+  - ficha de lectura para la maestría.
+- **4-19 jul [GPT]:** otro evento y la ubicación del trabajo en los ejes temáticos de COMECSO.
+- **3 jul [GPT]:**
+  - **observación del usuario:** los recursos se agotan después del pico de población, lo que va contra la intuición;
+  - idea de ecuaciones diferenciales para la dinámica de la población.
+
+  #recursos
+- **1 jul [GPT]:**
+  - resumen en inglés;
+  - el congreso COMECSO X y si la ponencia tiene cabida;
+  - eje "Metodología de las Ciencias Sociales".
+
+### May-jun 2025: validación, documentación y primera ponencia
+
+- **24-27 jun [GPT]:**
+  - tabla de **reglas de interacción** (familia, tortuga-parche, tiempo), resumida para una diapositiva;
+  - criterios de muerte y reproducción;
+  - pirámide de población animada;
+  - comparación con un modelo de la literatura.
+
+  #netlogo #mortalidad #reproduccion #recursos #literatura
+- **24 jun [DS]:** referencias APA de Gompertz (1825) y Maslow (1943).
+
+  #mortalidad #literatura
+- **23 jun [GPT]:** **ruleta rusa** desde los 100 años con MuerteProb, y una división entre cero en la probabilidad de muerte.
+
+  #mortalidad
+- **19-22 jun [GPT]:**
+  - **ponencia académica**;
+  - traducción de Maslow (1943) y su "teoría de campo";
+  - línea de tiempo de teorías de motivación;
+  - estructura introducción, antecedentes, metodología, resultados, conclusiones.
+- **18-21 jun [GPT]:**
+  - revisión línea por línea de búsqueda, intercambio, reproducción y muerte;
+  - las tortugas elegían destino pero no caminaban;
+  - mecanismo de donación de energía.
+
+  #netlogo #mortalidad #reproduccion
+- **16 jun [GPT]:** cómo apagar gráficas y monitores de NetLogo para ahorrar cómputo, y procedimientos sin uso.
+
+  #netlogo
+- **30-31 may [GPT], "13-14Maslow":** se comparan dos versiones del analizador y se agregan series de tiempo y estacionariedad.
+- **26-28 may [GPT], "11-12Maslow":** programa que compara la simulación con los datos censales de localidades de la Ciudad de México.
+
+  #ramas
+- **26 may [GPT]:**
+  - guía de validación;
+  - búsqueda de la localidad más pequeña de la Ciudad de México con datos censales, para comparar.
+- **22-25 may [GPT]:**
+  - registro del origen y destino de cada cambio de energía;
+  - intercambio ajustado por un factor de vínculo de 1 a 4;
+  - se apaga el cálculo de entropía y fractalidad, sin borrarlo.
+- **18 may [GPT]:** **cómo validar el modelo** y qué variables se validan más fácil.
+- **16 may [GPT]:**
+  - la probabilidad de muerte se calcula cada 7 días con el interruptor MuerteProb;
+  - todas morían antes del día 7 por un descuento fijo de energía; se corrige;
+  - análisis de redes integrado al procesador;
+  - cómo define Maslow la autorrealización.
+
+  #mortalidad
+- **15 may [GPT], "4-8Maslow":**
+  - se separan los chats: uno para NetLogo y otro para Python;
+  - bitácora de cambios del programa NetLogo desde el 21 feb 2025.
+
+  #netlogo #python #ramas
+- **14 may [GPT], "3-4Maslow":**
+  - palabras clave de la teoría (jerárquica, secuencial, decreciente, multimotivación…);
+  - esquema de las dinámicas principal y secundarias del código.
+- **13 may [GPT], "2-3Maslow":** las tortugas iniciales no tenían padre. **A las menores de 16 años se les asigna uno.**
+
+  #netlogo
+- **9-12 may [GPT]:**
+  - conteo acumulado de muertes por causa;
+  - "Model too large" en NetLogo;
+  - el procesador de Python en Colab.
+
+  #netlogo #python #mortalidad
+- **8 may [GPT]:** se confirma que no existe "buscar-social": lo social se intercambia dentro de los otros procedimientos.
+- **7 may [GPT]:** las tortugas vivían más de 200 años. Había inconsistencias entre semanas y días.
+
+  #netlogo
+- **6 may [GPT]:**
+  - se quitan las variables sin uso (esperanza de vida baja y alta);
+  - **espera de 9 meses entre reproducciones**.
+
+  #reproduccion
+- **4-5 may [GPT], "2Maslow":** índice de documentación con la compilación de versiones, en Word.
+- **1-3 may [GPT]:**
+  - columnas vacías en el procesador;
+  - natalidad mal calculada (el denominador era muy chico);
+  - la mortalidad pasa a evaluarse cada 7 días;
+  - una sola esperanza de vida y una sola natalidad.
+
+  #mortalidad
+
+### Mar-abr 2025: el modelo NetLogo crece
+
+- **27-30 abr [GPT], "0-1Maslow":**
+  - histogramas de la esperanza de vida normalizada en 8 intervalos;
+  - cómo calcular los nacimientos desde la tabla.
+
+  #reproduccion #ramas
+- **22-26 abr [GPT], "0Maslow":**
+  - tabla de estadísticos demográficos por simulación;
+  - gráficas que se eligen por variable;
+  - corrección del usuario sobre cómo se calcula el número de muertos y la esperanza de vida.
+
+  #mortalidad
+- **18-21 abr [GPT]:**
+  - programa en Python que lee varias simulaciones de NetLogo;
+  - los intercambios que no son simétricos ni al azar también cuentan, en valor absoluto;
+  - dimensión fractal por dos métodos.
+
+  #netlogo #python #ramas
+- **17 abr [DS]:** formato del campo de edad de los muertos.
+
+  #mortalidad
+- **16 abr [GPT]:** qué análisis de ciencias de la complejidad aplicar a los datos de varias simulaciones.
+- **14-15 abr [DS, GPT], "41-49Maslow":**
+  - cuánta energía se intercambia entre tortugas;
+  - gráficas de fractalidad contra entropía;
+  - historial de cambios generado desde los archivos;
+  - primer análisis en Python de las salidas de NetLogo (Colab).
+
+  #netlogo #python
+- **12-13 abr [DS], "37-40Maslow":**
+  - el reporte `datos_simulacion.csv` con sus parámetros;
+  - **entropía espacial** (Shannon 1948, Batty 1974) para la tesis.
+
+  #tesis
+- **11 abr [DS], "31-34Maslow":**
+  - morían demasiado rápido y se recuerda que las tasas son anuales;
+  - top 5 de parches más visitados;
+  - resumen de artículos.
+
+  #recursos
+- **10 abr [DS], "29-30Maslow":** con recursos concentrados todas morían al empezar el año 11.
+
+  #recursos
+- **9 abr [DS]:** satisfactores negativos. Según la cabecera del código fuente, este día hubo una **poda mayor**: de 1,651 a 873 líneas.
+- **5-8 abr [DS]:**
+  - análisis de redes con renormalización y componentes conectados;
+  - juego del caos y fractales, con la idea de medir la dimensión fractal de las trayectorias.
+- **28 mar [DS]:** después de 10,000 días no se formaban contactos entre tortugas del mismo parche. Se agregan mensajes de depuración.
+
+  #netlogo #recursos
+- **24-27 mar [DS], "26-27Maslow":**
+  - parches con recursos negativos;
+  - recursos no renovables en semicírculo;
+  - resumen de las cinco necesidades de Maslow (1943).
+
+  #recursos
+- **13-21 mar [DS]:** apuntes de grafos (diámetro, excentricidad, mundo pequeño) y NetworkX para las redes del modelo.
+- **7 mar [DS, GPT], "22-26Maslow":**
+  - más de la mitad moría justo después del día 365;
+  - la muerte se evalúa cada 365 días y los nacimientos cada 7.
+
+  #mortalidad #reproduccion
+- **6 mar [DS], "21Maslow":** las tortugas morían desde el año 0. Se corrige para que mueran desde el año 1.
+
+  #netlogo
+- **5 mar [DS], "19-20Maslow":** el usuario vuelve a una versión que funciona para rehacer los cambios en orden, y compara versiones procedimiento por procedimiento.
+- **2-3 mar [DS], "11-13Maslow":**
+  - las tortugas que extraen juntas se reconocen e intercambian estima;
+  - la estima solo se recibe de donadoras;
+  - búsqueda aleatoria cuando los recursos están concentrados.
+
+  #netlogo #recursos
+- **1 mar [DS], "7-8Maslow":**
+  - tabla de cambios por fecha, que es el inicio de la bitácora de versiones;
+  - "donadoras": tortugas con social y estima llenos que donan.
+
+  #netlogo
+
+### Ene-feb 2025: aprender NetLogo y nace la idea
+
+- **28 feb [DS]:** cómo se mide la tasa de muertes de un país. Errores de NetLogo.
+
+  #netlogo #mortalidad
+- **26 feb [DS], "3Maslow":** límite a la autorrealización, a lo sumo 1 % de la población.
+- **20-22 feb [DS, GPT]:** búsqueda del parche más cercano. Tareas paralelas de sistemas dinámicos (plano fase).
+
+  #recursos
+- **17-18 feb [DS, GPT]:** cómo hacer que las tortugas se reproduzcan y qué es la tasa de natalidad. Errores de NetLogo (MEMBER?, MEAN de una lista vacía).
+
+  #netlogo
+- **16 feb [DS], "2 Maslow":** protocolo de investigación: título, preguntas, objetivos e impacto científico y social.
+- **13-15 feb [DS]:**
+  - primer código, con tortugas que tienen energía, seguridad, social, estima y autorrealización;
+  - parches con recursos renovables (verdes) y no renovables;
+  - la regla: cada tortuga busca primero energía.
+
+  #netlogo #seguridad #recursos
+- **11 feb [DS]:** el usuario propone su modelo y pide el pseudocódigo.
+- **10 feb [DS], "1 Maslow":** pregunta por modelos de agentes que simulen comunidades y comercio. **Es el primer registro del proyecto.**
+- **7 y 12 feb [DS]:** ejercicios con modelos de infección y de lobos y ovejas.
+- **30 ene-5 feb [DS]:** primeros ejercicios en NetLogo: ángulos, rebotes y choques de pelotas.
+
+  #netlogo
+- **28 ene 2025 [GPT]:** temario de Complejidad II, que empieza con Modelación Basada en Agentes.
+
+### 2024: antecedentes
+
+- **19-20 nov 2024 [GPT]:** búsqueda de modelos de agentes sobre el poblamiento de América y traducción de un artículo. Aparece el DOI como concepto nuevo.
+- **9 nov 2024 [GPT]:** preguntas sobre esperanza de vida y mortalidad histórica (países en 1965, peste negra). Es el primer interés en la demografía.
+
+  #mortalidad
 
 ## Fuentes de la bitácora
 

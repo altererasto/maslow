@@ -6930,15 +6930,25 @@ def _md_a_html(txt):
     return '\n'.join(out)
 
 
+
+def _md_variantes(raiz):
+    """20261217 (usuario): docs/variantes_en_prueba.md se juntó con la bitácora. Las secciones "Líneas base vigentes"
+    y "En diseño" están en la anotación de ramas de docs/bitacora_proyecto.md. Si no existe, usa el archivo viejo."""
+    d = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs')
+    for f in ('bitacora_proyecto.md', 'variantes_en_prueba.md'):
+        if os.path.exists(os.path.join(d, f)):
+            return os.path.join(d, f)
+    return os.path.join(d, 'variantes_en_prueba.md')
+
 def pz_cabecera(raiz):
     """20261210: arriba de la pizarra, la sección "Líneas base vigentes" de docs/variantes_en_prueba.md."""
-    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    fmd = _md_variantes(raiz)  # 20261217: la lista vive en la bitácora (anotación de ramas)
     if not os.path.exists(fmd):
         return ''
     txt, en = [], False
     for ln in open(fmd, encoding='utf-8'):
-        if ln.startswith('## '):
-            en = ln.strip().lower().startswith('## líneas base vigentes')
+        if ln.startswith('#'):
+            en = ln.strip('# \n').lower().startswith('líneas base vigentes')
             if en: txt.append('**' + ln.strip('# \n') + '**')
             continue
         if en: txt.append(ln.rstrip())
@@ -7226,12 +7236,12 @@ def pz_hoja(raiz, df, salida_xlsx=None):
         for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
     # Líneas base
     wb3 = wb.create_sheet('Líneas base')
-    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    fmd = _md_variantes(raiz)  # 20261217: la lista vive en la bitácora (anotación de ramas)
     if os.path.exists(fmd):
         en = False
         for ln in open(fmd, encoding='utf-8'):
-            if ln.startswith('## '):
-                en = ln.strip().lower().startswith('## líneas base vigentes')
+            if ln.startswith('#'):
+                en = ln.strip('# \n').lower().startswith('líneas base vigentes')
                 if en: wb3.append([ln.strip('# \n')]); wb3['A1'].font = Font(bold=True)
                 continue
             if en and ln.strip(): wb3.append([plano(re.sub(r'^[-*]\s+', '', ln.strip()))])
@@ -7729,11 +7739,11 @@ def pz_pizarra(raiz, salida_html=None):
                 ra, va, fo, ot = pz_describir(pl.get('extra', {}))
                 pend.append({'piloto': int(mm.group(1)), 'rama': ra, 'vara': va, 'forma': fo, 'otros': ot})
     diseno = []
-    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'variantes_en_prueba.md')
+    fmd = _md_variantes(raiz)  # 20261217: la lista vive en la bitácora (anotación de ramas)
     if os.path.exists(fmd):
         _en = False
         for ln in open(fmd, encoding='utf-8'):
-            if ln.startswith('## '): _en = ln.strip().lower().startswith('## en diseño')
+            if ln.startswith('#'): _en = ln.strip('# \n').lower().startswith('en diseño')
             elif _en and ln.startswith('| D'):
                 c = [x.strip() for x in ln.strip().strip('|').split('|')]
                 diseno.append((c[0], c[1] if len(c) > 1 else ''))

@@ -1884,7 +1884,11 @@ DEFAULT_PARAMS = {
     "DENSITY_PENALTY_SOCIAL_MAX": 20.0,
     # Factor de reducción de velocidad en áreas densas (0-1)
     # 1.0 = velocidad normal, 0.1 = muy lento
-    "DENSITY_SPEED_REDUCTION_MAX": 0.4,
+    # 20261217 (decisión del usuario: anclarlo a Weidmann 1993 o quitarlo si no hay dato traducible): 1.0 = sin frenado
+    # por hacinamiento en las tres líneas base; antes 0.4. El 0.4 no tenía fuente (lo propuso DeepSeek el 18 dic 2025).
+    # Weidmann relaciona la velocidad de marcha con personas por m², y el modelo no le da m² a la celda (main.tex,
+    # "Un agente por celda"), así que no hay número traducible. Se deja el parámetro para poder volver a probarlo.
+    "DENSITY_SPEED_REDUCTION_MAX": 1.0,
 }
 
 # ======================================================================
@@ -3575,7 +3579,12 @@ def registrar_perfil_vivos_por_edad_acumulativo(model, sim_id):
         return
     archivo = f"perfil_vivos_por_edad_S{sim_id:04d}_{model.sim_start_time}.csv"
     _enc = ("Simulacion_ID,Tick,Franja,N_Agentes,"
-            "Mediana_Energy,Mediana_Security,Mediana_Social,Mediana_Esteem,Mediana_Hijos")
+            "Mediana_Energy,Mediana_Security,Mediana_Social,Mediana_Esteem,Mediana_Hijos,"
+            "Mediana_Hijos_Vivos,Mediana_Hijos_Muertos")
+    # 20261217 (usuario): Mediana_Hijos sigue contando todos los hijos nacidos (se compara con la
+    # fecundidad de la literatura, que cuenta nacidos). Se agregan al final, sin cambiar esa columna,
+    # los hijos vivos y los muertos. Ojo: son medianas, así que Mediana_Hijos menos Mediana_Hijos_Muertos
+    # no tiene por qué dar Mediana_Hijos_Vivos; por eso van las dos.
 
     agentes_vivos = model.get_agentes_vivos()
     for nombre, lo, hi in _FRANJAS_EDAD_DIAS:
@@ -3588,8 +3597,12 @@ def registrar_perfil_vivos_por_edad_acumulativo(model, sim_id):
         med_social = float(np.median([a.satisfactores["Social"] for a in grupo]))
         med_esteem = float(np.median([a.satisfactores["Esteem"] for a in grupo]))
         med_hijos = float(np.median([len(a.children) for a in grupo]))
+        _vivos_h = [sum(1 for c in a.children if c.is_alive) for a in grupo]
+        med_hijos_vivos = float(np.median(_vivos_h))
+        med_hijos_muertos = float(np.median([len(a.children) - v for a, v in zip(grupo, _vivos_h)]))
         fila = (f"{sim_id},{model.schedule.steps},{nombre},{n},"
-                f"{med_energy:.4f},{med_security:.4f},{med_social:.4f},{med_esteem:.4f},{med_hijos:.4f}")
+                f"{med_energy:.4f},{med_security:.4f},{med_social:.4f},{med_esteem:.4f},{med_hijos:.4f},"
+                f"{med_hijos_vivos:.4f},{med_hijos_muertos:.4f}")
         _buf_fila(model, archivo, _enc, fila)
 
 # ======================================================================
