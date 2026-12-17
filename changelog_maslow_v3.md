@@ -3688,3 +3688,14 @@ Solo la 170 (bianclada). La 159 (sin motor) no tiene sorteo y la 166 (monoanclad
 **Ronda 38 (lanzada):** 211-215 = extra vigente de la 170 con REPRO_C −6 (control), −7, −8, −9 y −10. Semillas 1011201-04, 10,950 días, 7 procesos, cada corrida en su propio proceso (`resultados_simulacion/ronda38.json`). Criterio fijado antes de ver los resultados: la menor distancia de la pizarra (la misma de todas las rondas), sin extinción. **Corregido el mismo día, antes de tener resultados:** la distancia incluye crecimiento, supervivencia a 15, Siler y muerte antes del año, que la tesis reserva como validación. El criterio pasa a ser solo la fecundidad por agente más cercana a 2.85, sin extinción, como dice la tesis (Grimm et al. 2005). Método completo en docs/metodo_calibracion.md y en el apéndice "Método de calibración paso a paso" de main.tex.
 
 **Ronda 38 detenida (usuario: "Detén las simulaciones").** Se detuvieron el lanzador y sus 7 procesos; no quedó ningún proceso de la ronda. Ninguna corrida terminó (0 resultado.json). Siete corridas habían arrancado (211 x4, 212 x3) y 213-215 no empezaron. Las carpetas 211-215 se borraron el 17 dic con autorización del usuario ("Sí, bórralas"). El plan ronda38.json se conserva para relanzar. Al relanzar se pueden reusar los números 211-215.
+
+### 20261217 Limpieza de corridas incompletas no usadas
+
+Usuario: "Borra las corridas incompletas, no solo las más recientes, todas las incompletas que no usemos". Revisión de las 3,196 carpetas de corrida de `resultados_simulacion`. Ninguna tenía `resultado.json` truncado sin marca (corridas con población viva y menos días de los pedidos: 0).
+
+**Borrado:**
+- `21_OFAT_lote_nuevo/G_OFAT_fundadores/E13_edad12.0_semilla1131221`: carpeta a medias que quedó fuera de la limpieza del 14 dic (solo `.lock` y la tabla de tiempo real).
+- `210_ronda37_170_un_lado/E1r210_edad12.0_semilla1011202` y las consolas de las semillas 1011202 a 1011204, que nunca escribieron datos (el registro de la ronda 37 ya las dejaba fuera).
+- Carpetas 211-215 de la ronda 38 (anotado arriba).
+
+**Se conserva:** las siete corridas parciales de la ronda 37 (208 x4, 209 semillas 1011203-04, 210 semilla 1011201), marcadas con "parcial": true. Se usaron para decidir la amistad de un solo lado. Los lotes detenidos `20_OFAT_lote_nuevo` y `21_OFAT_lote_nuevo` también se conservan: cada corrida de ellos está completa, aunque el lote no lo esté.
