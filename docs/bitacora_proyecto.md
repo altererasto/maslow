@@ -111,7 +111,7 @@ Nada por ahora.
 
 ### G. Bitácora, literatura y documentos (17 dic)
 
-**G1. PDF que faltan.** Siler 1979: no está entre los archivos que subiste a este chat (ahí están Grimm, Jukic, Konner, Karst, Stewart y el informe WHO 924). Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura. Faltan además 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subió el usuario el 17 dic). Faltan 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
 
 **G3. Un solo Claude Docs y un solo Claude Sheets (usuario, 17 dic).** Este archivo (bitácora, pendientes y fuentes) e ideas del autor van al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
 
@@ -608,7 +608,7 @@ Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en
 
 Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de autores. Los PDF viven en `docs/literatura/` y no van a git, porque tienen derechos de autor.
 
-- **En disco (19):** RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield), Volk2013, Sphere2018.
+- **En disco (20):** Siler1979, RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield), Volk2013, Sphere2018.
 - **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
 - **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
 - **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.

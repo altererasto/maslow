@@ -3760,6 +3760,6 @@ Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
 - **Archivos:** `docs/bitacora_proyecto.md` ahora tiene tres partes: pendientes, bitácora por día y fuentes. Se quitaron `docs/pendientes.md` y `docs/bitacora_fuentes.md`, cuyo contenido pasó completo a la bitácora, y `docs/literatura/INDICE.md`, con permiso del usuario (su contenido ya estaba en la bitácora).
 - **Analytics:** `pz_hoja_pendientes` lee la sección "## Pendientes" de la bitácora, con los grupos en "###". Si esa sección no existe, lee el `docs/pendientes.md` anterior. Probado: salen las mismas claves (A1 a G3) con su estado.
 - **Pendientes:** C0 nuevo, la optimización acotada (solo el simulador) va antes de calibrar.
-- **Literatura:** se agregan Volk y Atkinson 2013 y el manual Sphere 2018, tomados de descargas anteriores de la sesión. Siler 1979 no está entre los archivos subidos.
+- **Literatura:** se agregan Volk y Atkinson 2013 y el manual Sphere 2018, tomados de descargas anteriores de la sesión. Siler 1979 lo subió el usuario y quedó como Siler1979.pdf.
 - **Conversaciones:** DeepSeek queda en `docs/conversaciones/deepseek/`, con 304 conversaciones y 53 MB. Sin versionar. Se dejaron fuera 5 temas de cursos que no son del proyecto.
 - **Claude Docs:** queda un solo documento, "Proyecto Maslow", con cuatro pestañas. Se borraron los seis documentos sueltos de la tarde.
