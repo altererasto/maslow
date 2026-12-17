@@ -78,7 +78,7 @@ Búsqueda en OpenAlex, que indica si cada artículo tiene acceso abierto, y en s
 | Gurven2007 | Descargado (docs/literatura) | 10.1111/j.1728-4457.2007.00171.x | Longevity Among Hunter-Gatherers: A Cross-Cultural Examination |
 | Volk2013 | No encontrado en acceso abierto | 10.1016/j.evolhumbehav.2012.11.007 | Infant and child death in the human environment of evolutionary adaptation |
 | FAO2004 | Descargado de fao.org (FAO Food and Nutrition Technical Report Series 1) |  | Human Energy Requirements. Report of a Joint FAO/WHO/UNU Expert Consultation |
-| Schofield1985 | Sin escaneo. Sus ecuaciones están textuales en FAO 2004, Tabla 5.2, que dice haberlas conservado; se cita por ahí |  | Predicting basal metabolic rate, new standards and review of previous work |
+| Schofield1985 | Sin escaneo. Ecuaciones textuales en FAO 2004, Tabla 5.2. Hay además una reseña en alemán (Karst 1987, Die Nahrung 31(2):188, `Karst1987_resena_Schofield1985.pdf`): 114 estudios, 7,393 personas de 0 a 80 años, 6 grupos de edad por sexo, solo el peso como variable |  | Predicting basal metabolic rate, new standards and review of previous work |
 | Burstedde2001 | Descargado (docs/literatura) | 10.1016/S0378-4371(01)00141-8 | Simulation of pedestrian dynamics using a two-dimensional cellular automaton |
 | Spitz1945 | No encontrado en acceso abierto | 10.1080/00797308.1945.11823126 | Hospitalism: An Inquiry into the Genesis of Psychiatric Conditions in Early Chil |
 | Bowlby1969 | Libro: no hay PDF libre |  | Attachment and Loss, Vol. 1: Attachment |
