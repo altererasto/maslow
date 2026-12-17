@@ -3712,3 +3712,9 @@ Usuario: "Faltan dos métricas en el Analytics, añádelos". Solo cambia el Anal
 - La columna `distancia` sigue con las 5 cifras históricas (`PZ_N_HISTORICAS`), para no reescribir la historia de la pizarra. La nueva `distancia_calibracion` usa las 8 y queda vacía si falta alguna, como en los pilotos anteriores al 17 dic. La hoja de la pizarra muestra las dos.
 - Prueba en el piloto 207 (4 semillas): intervalo medio de 73.0 meses, edad media al primer hijo de 17.8, al último de 42.9 (n = 27) y fecundidad de 3.84.
 - No se regeneró la pizarra. Las cifras nuevas aparecen al validar de nuevo cada piloto.
+
+### 20261217 Literatura descargada; intervalo tras hijo vivo (Kaplan 2000, Tabla 1)
+
+- `docs/literatura/`: 11 PDF de acceso abierto o publicados por los propios autores (entre ellos Kaplan et al. 2000 y Gurven y Kaplan 2007). Los PDF no van a git (.gitignore). `docs/literatura/INDICE.md` dice dónde está cada una de las 95 referencias: descargada, en Drive (carpeta Maslow/Artículos), libro o página web, o no encontrada en acceso abierto (con su DOI). Siler 1979 no descargó, porque el servidor de Berkeley no respondió.
+- Kaplan et al. 2000, Tabla 1 (p. 158), leída en el PDF. Nota a: el intervalo es el que sigue a un hijo que sobrevive. Nota b: solo define la edad al último hijo de los chimpancés. Para los humanos no da definición. La media de forrajeros (19.7, 39.0 y 41.3) pondera igual a Ache, Hiwi y !Kung (nota c).
+- Analytics: `intervalo_sobrevive_media_meses` y `intervalo_sobrevive_n`, con los intervalos en que el hijo anterior seguía vivo cuando nació el siguiente. Esa cifra reemplaza al intervalo simple en `PZ_METRICAS`. Piloto 207: 72.6 meses (201 intervalos), contra 73.0 del intervalo simple.

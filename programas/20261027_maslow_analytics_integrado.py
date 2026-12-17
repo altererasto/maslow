@@ -6310,7 +6310,7 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                 n = pd.read_csv(fn[0]); n['semilla'] = sem
                 nac.append(n)
                 # 20261217: edad de muerte de cada agente y día final, para la edad media al último hijo
-                _mu = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])[['Agente_ID', 'Edad_Anos']].copy()
+                _mu = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])[['Agente_ID', 'Edad_Anos', 'Tick']].copy()
                 _mu['semilla'] = sem; muertes_edad.append(_mu)
                 fin_dia[sem] = int(json.load(open(rj, encoding='utf-8')).get('dias', e['Tick'].max()))
                 # 20261202 (noche): mortalidad SOLO de los nacidos en la simulación (sin fundadores, que empiezan sin
@@ -6393,6 +6393,15 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                 U['edad_fin'] = U['edad_muerte'].where(U['edad_muerte'].notna(),
                                                        U['ult_edad'] + (U['semilla'].map(fin_dia) - U['ult_tick']) / 365)
                 comp = U[U['edad_fin'] >= VD_EDAD_FIN_FERTIL]
+                # 20261217: Kaplan et al. 2000, Tabla 1, nota a: el intervalo es el que sigue a un hijo que sobrevive.
+                # Aquí: intervalos en que el hijo anterior seguía vivo cuando nació el siguiente.
+                if 'Hijo' in N.columns:
+                    _N2 = N.copy(); _N2['hijo_previo'] = _N2.groupby(['semilla', 'Padre'])['Hijo'].shift()
+                    _mt = MU[['semilla', 'Agente_ID', 'Tick']].rename(columns={'Agente_ID': 'hijo_previo', 'Tick': 'muere_previo'})
+                    _N2 = _N2.merge(_mt, on=['semilla', 'hijo_previo'], how='left')
+                    _sv = _N2[_N2['intervalo_meses'].notna() & (_N2['muere_previo'].isna() | (_N2['muere_previo'] > _N2['Tick']))]
+                    fila.update(intervalo_sobrevive_media_meses=_sv['intervalo_meses'].mean() if len(_sv) else np.nan,
+                                intervalo_sobrevive_n=len(_sv))
                 fila.update(edad_ultimo_hijo_media=comp['ult_edad'].mean() if len(comp) else np.nan,
                             edad_ultimo_hijo_n=len(comp))
             # 20261202 (noche): fecundidad total por agente = suma de las tasas por edad del progenitor x ancho de franja
@@ -6713,7 +6722,7 @@ PZ_METRICAS = [  # (columna en validacion_resumen, nombre, referencia, escala de
     ('fecundidad_total_por_agente', 'Fecundidad (hijos por mujer)', 2.85, 2.85, 'Kaplan et al. 2000'),
     ('muerte_0_1', 'Muerte antes del año (nacidos)', 0.2335, 0.2335, 'Siler'),
     # 20261217 (usuario): tres cifras más para la distancia de calibración de la bianclada
-    ('intervalo_media_meses', 'Intervalo entre nacimientos (meses, por agente)', 82.6, 82.6, 'Kaplan et al. 2000 (41.3 por mujer)'),
+    ('intervalo_sobrevive_media_meses', 'Intervalo entre nacimientos tras hijo vivo (meses, por agente)', 82.6, 82.6, 'Kaplan et al. 2000, Tabla 1 (41.3 por mujer)'),
     ('edad_primer_hijo_media', 'Edad media al primer hijo', 19.7, 19.7, 'Kaplan et al. 2000'),
     ('edad_ultimo_hijo_media', 'Edad media al último hijo', 39.0, 39.0, 'Kaplan et al. 2000'),
 ]

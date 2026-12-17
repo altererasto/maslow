@@ -42,3 +42,4 @@ main_docx_b64.txt
 main_para_drive.md
 pandoc_err*.txt
 pandoc_*.log
+docs/literatura/*.pdf
