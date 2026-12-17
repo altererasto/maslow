@@ -1568,6 +1568,8 @@ Dos precisiones de método. Primera, en el modelo cada agente se reproduce solo 
 
 El tablero reporta, para cada configuración y desde el día 365 (el primer año se excluye porque todos los fundadores empiezan con casi los mismos satisfactores), la probabilidad anual de morir por franja de edad con todas las causas y separada en la fórmula y la falta de Energía, un puntaje de ajuste a Siler (la raíz del promedio de los cuadrados de $\ln(q_{\text{modelo}}/q_{\text{referencia}})$, que vale 0.69 cuando el modelo da en promedio el doble o la mitad), la supervivencia a los 15 años, la fecundidad total por agente, el intervalo entre nacimientos de un mismo agente, la edad al primer hijo, el crecimiento anual y el coeficiente de variación de la población final entre semillas. También reporta la mediana de cada término de la fórmula entre quienes murieron en el sorteo, para saber qué factor pesó más en esas muertes. Las causas de muerte no se comparan con las de los cazadores-recolectores, porque entre ellos las enfermedades causan más de la mitad de las muertes en todos los grupos salvo los Ache antes del contacto \cite{Gurven2007} y el modelo no tiene enfermedades.
 
+\paragraph{Método de calibración.} Se calibra un solo parámetro contra una sola meta. Solo se ajusta lo que no tiene un dato directo en la literatura, y hoy eso es únicamente el intercepto de la reproducción $c_r$ de la rama bianclada, cuya meta es una fecundidad de 2.85 hijos por agente. La monoanclada no se calibra: se reporta con varios valores de su pendiente. La rama sin motor no tiene sorteo y por lo tanto no tiene intercepto. La configuración y la meta se fijan antes de correr. Se prueba una rejilla de valores de $c_r$ con paso de una unidad alrededor de la primera estimación, con cuatro semillas independientes de 30~años cada una, y se elige el valor cuya fecundidad media queda más cerca de la meta sin que se extinga ninguna semilla. No se refina más allá del paso de la rejilla, para no afinar en exceso. La calibración se hace una sola vez, al terminar los cambios en las líneas base. El resto de las medidas del tablero (el ajuste a Siler, la supervivencia a los 15~años, el crecimiento, la muerte antes del año y la edad al primer hijo) no intervienen en la elección y quedan como validación. El procedimiento paso a paso está en el Apéndice~\ref{ap:metodo_calibracion}.
+
 \paragraph{Rondas de calibración (2 y 3 de diciembre de 2026).} Se corrieron cuatro rondas, todas con la escena E1, fundadores de 12~años y semillas independientes, cada una en su propio proceso. La Tabla~\ref{tab:rondas_calibracion} resume la configuración elegida (piloto 51) y las que la precedieron. Todas usan la fórmula de muerte calibrada con $b = 1$ y $q_0 = 1$\,\%, sin parámetros ajustados. Lo que cambia es el intercepto de la reproducción $c_r$ y la infertilidad posterior al parto.
 
 \begin{table}[htbp]
@@ -2420,6 +2422,25 @@ Este apéndice está pensado como guía de estudio. Cada técnica se presenta en
 % ====================
 % APÉNDICE B: CONTROL DE CAMBIOS
 % ====================
+\chapter{Método de calibración paso a paso}
+\label{ap:metodo_calibracion}
+
+Este apéndice detalla el método resumido en el Capítulo~4. Solo se calibra el intercepto de la reproducción $c_r$ de la rama bianclada.
+
+\begin{enumerate}
+\item \textbf{Configuración fija.} Se parte de la configuración vigente de la línea base y solo cambia $c_r$.
+\item \textbf{Meta y criterio previos.} Antes de correr se anotan en el registro de cambios la meta (2.85 hijos por agente, la mitad de los 5.7 hijos por mujer de los cazadores-recolectores \cite{Kaplan2000, Gurven2007}) y el criterio de elección.
+\item \textbf{Primera estimación.} Con probabilidades semanales pequeñas el logit casi coincide con el logaritmo, de modo que multiplicar la fecundidad por un factor equivale a sumar su logaritmo al intercepto. La primera estimación es $c_r^{\text{nuevo}} = c_r^{\text{actual}} + \ln(2.85 / F)$, donde $F$ es la fecundidad medida con el valor actual.
+\item \textbf{Rejilla.} Se prueban el valor vigente, como control, y valores con paso de una unidad que cubren la primera estimación con al menos un punto a cada lado.
+\item \textbf{Corridas.} Escena E1, 100 fundadores de 12~años, cuadrícula de $30 \times 30$, cuatro semillas independientes y 10\,950~días, el horizonte de las corridas oficiales. Cada semilla corre en su propio proceso.
+\item \textbf{Comprobaciones.} Cada corrida debe llegar al último día, sin días repetidos en su registro. Se cuentan las semillas extintas.
+\item \textbf{Medición.} Desde el día 365, porque en el primer año los fundadores empiezan casi iguales. La fecundidad por agente es la suma de las tasas de nacimiento por edad de 12 a 55~años.
+\item \textbf{Elección.} Gana el valor de la rejilla cuya fecundidad media queda más cerca de 2.85, sin semillas extintas. Si dos valores empatan dentro de la variación entre semillas, gana el más cercano al valor vigente, porque es el que menos cambia el modelo. No se refina más allá del paso de la rejilla.
+\item \textbf{Validación.} El ajuste a Siler, la supervivencia a los 15~años, el crecimiento, la muerte antes del año, la edad al primer hijo y la variación entre semillas no intervienen en la elección y se reportan como pruebas del modelo. Un patrón que se usa para calibrar deja de servir como prueba \cite{Grimm2005}.
+\end{enumerate}
+
+Tres límites. La fecundidad por agente supone que todos viven hasta los 55~años, y como en el modelo los adultos mueren más que en Siler, sobrestima los hijos que de verdad nacen. Por eso el crecimiento se reporta a su lado. Cuatro semillas dan una idea de la variación, no un intervalo de confianza fino. El motor no es estacionario: un intercepto calibrado en corridas de 10~años no sirvió a 30, y por eso se calibra en el horizonte de las corridas oficiales.
+
 \chapter{Control de Cambios}
 \label{ap:control_cambios}
 

@@ -19,6 +19,8 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 - **Se reporta como resultado (usuario, 16 dic): círculo PIB → umbrales.** Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más. Es una propiedad del modelo, no un error: va al Capítulo 5 como hallazgo, sin ajustar.
 - **No era hueco (revisado en el código el 16 dic): deuda de lactancia.** Lo que falta pagar nunca sale de la madre (se paga día a día de lo que tiene sobre su umbral), así que si el hijo muere se queda con ella. Si muere la madre, la herencia lo reparte entre sus hijos vivos, incluido el lactante. Lo que el hijo ya recibió, si muere, va por herencia a sus hijos vivos o al parche más cercano, no a la madre.
 
+**Nota (usuario, 16 dic): lo que se reporta como resultado puede cambiar en el lote.** Las cifras de A3, A5, B1 y B2 salen de pilotos con configuraciones anteriores. Lo que queda fijo es la regla de no ajustarlas, no las cifras. Las que se reportan son las del lote. Si en el lote algo parece un error de programación y no una propiedad del modelo, se investiga, pero no se afina.
+
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
 **B1. El olvido que resulta es mucho menor que en la literatura.**
