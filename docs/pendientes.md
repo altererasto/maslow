@@ -37,12 +37,12 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 ## C. Después de terminar los cambios en las líneas base
 
 **C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).**
-- 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 también creció con la corrección de la energía esperada (64 a 122 vivos en 5 años, una semilla, medido) y se queda con su −16 por decisión del usuario.
+- 16 dic: el usuario decidió recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (usuario, 16 dic).
 - El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
 - REPRO_C es la constante del sorteo de reproducción (hoy −6).
 - El usuario pidió hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
 
-**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. El diseño del lote (escenarios y semillas) se propone al llegar aquí.
+**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. La 166 (monoanclada) entra con varios valores de MONOANCLA_K, como en las pruebas 129-133 y 146-149 (de 0.1 % a 30 % de muerte anual en la vara). El diseño del lote (escenarios y semillas) se propone al llegar aquí.
 
 ## D. Tesis
 
@@ -58,7 +58,7 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 **E1. Diagrama de flujo o pseudocódigo**, cuando el simulador sea definitivo.
 
-**E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando el usuario dé la señal.
+**E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando el usuario dé la señal. El análisis de objetivos y alcances, sin ejecutar nada, está en docs/analisis_optimizacion.md (16 dic).
 
 ## F. Necesita permiso del usuario
 

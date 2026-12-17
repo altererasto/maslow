@@ -13,7 +13,7 @@ Los valores se leyeron de `programas/utilidades_ofat/lineas_base.json` y, para l
 
 | Opción | Qué hace | Monoanclada 166 | Bianclada 170 | Sin motor 159 | Por qué |
 |---|---|---|---|---|---|
-| k de la monoanclada (MONOANCLA_K) | Pendiente de la única vara de la monoanclada | sí (8.551) | no aplica | no aplica | Define la rama. Calibrada a 1 % anual. |
+| k de la monoanclada (MONOANCLA_K) | Pendiente de la única vara de la monoanclada | sí (8.551) | no aplica | no aplica | Define la rama. 8.551 da 1 % de muerte anual en la vara. No se calibra: en los lotes se corre con varios valores. |
 | REPRO_C | Constante del sorteo de reproducción | sí (−16) | sí (−6) | no aplica (−12, sin uso) | Calibrada por rama el 3 dic. Se recalibra una vez al terminar los cambios. |
 | Sin sorteo (REPRODUCCION_SIN_SORTEO) | Se reproduce quien cumple edad, infertilidad y ahorro, sin probabilidad | no | no | sí | Define la rama sin motor. |
 | Costo del parto (COSTO_PARTO_REAL) | Cobraba a la madre lo que sobraba después de la dote | sí, sin efecto | sí, sin efecto | sí, sin efecto | El ahorro anticipado lo sustituye desde el 15 dic. |
