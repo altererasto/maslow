@@ -3674,3 +3674,9 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
   - 170: muertes 36 → 3, nacimientos 32 → 78, vivos 96 → 175.
 - Líneas base 159, 166 y 170: ENERGIA_AGENTE_ESPERADA_REAL en True. La población ahora crece mucho más rápido, así que la recalibración de REPRO_C es lo siguiente.
 - Tesis: los 28 días se declaran como la convención de los libros de texto, usada como supuesto, y se declara que todos los agentes tienen el mismo ciclo, gestación y lactancia (sin diferencia de fertilidad entre personas).
+
+## 20261216 Cierre de huecos de las líneas base (usuario: "Primero cierra los huecos como recomiendas")
+
+- **Cupo:** en 159, 166 y 170 se apagan REGISTRO_CUPO_SEMANAL, CUPO_SOLO_SOBRE_CORTE y CUPO_DESPLAZA_SI_VALE_MAS (encendidos sin efecto desde que el cupo se apagó el 15 dic). Identidad verificada (1,000 días, semilla 1011201, 100 agentes): todos los archivos iguales salvo parametros y la ausencia de cupo_semanal_S*.csv. Solo cambia lineas_base.json.
+- **Deuda de lactancia:** no era hueco (leído en el código). El pago de la lactancia sale cada día de lo que la madre tiene sobre su umbral, sin apartarse, así que lo no pagado se queda con ella si el hijo muere. Sin cambio de código.
+- **Círculo PIB → umbrales, olvido (B1) y parpadeos (B2):** se reportan como resultado, sin ajustar.

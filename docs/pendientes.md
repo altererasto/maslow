@@ -15,9 +15,9 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 - **Resuelto (16 dic): cita de Mixcoha.** El usuario confirmó "Hernández". La referencia ya lo decía así.
 
 **A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
-- Las tres opciones del cupo están encendidas sin efecto.
-- Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más: un círculo que se refuerza solo.
-- Lo que se le debe al hijo en la lactancia se pierde si el hijo muere.
+- **Resuelto (16 dic): opciones del cupo.** Las tres que estaban encendidas sin efecto se apagaron en las líneas base. Identidad verificada a 1,000 días en 159, 166 y 170: solo deja de escribirse cupo_semanal_S*.csv.
+- **Se reporta como resultado (usuario, 16 dic): círculo PIB → umbrales.** Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más. Es una propiedad del modelo, no un error: va al Capítulo 5 como hallazgo, sin ajustar.
+- **No era hueco (revisado en el código el 16 dic): deuda de lactancia.** Lo que falta pagar nunca sale de la madre (se paga día a día de lo que tiene sobre su umbral), así que si el hijo muere se queda con ella. Si muere la madre, la herencia lo reparte entre sus hijos vivos, incluido el lactante. Lo que el hijo ya recibió, si muere, va por herencia a sus hijos vivos o al parche más cercano, no a la madre.
 
 ## B. Cambios pendientes en las líneas base (antes de recalibrar)
 
@@ -26,13 +26,13 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 - Roberts y Dunbar (2015) miden caída de la cercanía (cerca de 14 % al año con 0.00041 por día), no pérdida de la amistad, así que no es la misma medida.
 - Con parpadeos (ronda 32, antes de la amistad mutua): 2 a 9 % por año en las ramas con motor y 80 a 96 % en la rama sin motor, donde casi toda la pérdida eran parpadeos por valor negativo.
 - Ronda 34 (medido): sin parpadeos 23 a 34 % al año, ya por encima de la referencia, por el desplazamiento del cupo (ver A1).
-- Falta: decidir tras A1.
+- **Se reporta como resultado (usuario, 16 dic)**, sin ajustar, aclarando que la referencia mide otra cosa.
 
 **B2. Parpadeos de amistad (amistades de 7 días o menos).**
 - El usuario los ve como análogos a un encuentro de una noche y quiere verlos en la distribución de duraciones, que el Analytics ya da.
 - Medido en la ronda 32: en la rama sin motor eran miles por semilla, casi todos por valor negativo. La amistad mutua en positivo los bajó (prueba de una semilla: de 1,069 a 52 pérdidas por valor negativo en 1,500 días).
 - Ronda 34 (medido): las pérdidas por valor negativo bajaron a 53 a 428 por semilla (antes miles). Los parpadeos que quedan son casi todos por cupo (1,068 a 6,472 por semilla).
-- Falta: depende de A1.
+- **Se reporta como resultado (usuario, 16 dic)** en la distribución de duraciones. Con el cupo apagado, medir en los lotes cuántos quedan.
 
 ## C. Después de terminar los cambios en las líneas base
 

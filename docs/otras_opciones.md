@@ -61,9 +61,9 @@ Los valores se leyeron de `programas/utilidades_ofat/lineas_base.json` y, para l
 | Valor en energía (VALOR_EN_ENERGIA) | Social y Estima se convierten a energía en el valor | sí | sí | sí | Igual. |
 | La muerte cierra la amistad (AMISTAD_CIERRE_POR_MUERTE) | Al morir, sus amistades terminan | sí | sí | sí | Igual. |
 | Valor negativo deja de ser amigo (AMISTAD_SALE_VALOR_NEGATIVO) | Un amigo con valor menor que 0 deja de serlo | sí | sí | sí | Igual. |
-| Registro semanal del cupo (REGISTRO_CUPO_SEMANAL) | Escribe el cupo por semana | sí, sin efecto | sí, sin efecto | sí, sin efecto | El cupo está apagado. |
-| Cupo solo sobre el corte del 90 % (CUPO_SOLO_SOBRE_CORTE) | Variante del cupo | sí, sin efecto | sí, sin efecto | sí, sin efecto | El cupo está apagado. |
-| Con cupo lleno entra solo si vale más (CUPO_DESPLAZA_SI_VALE_MAS) | Variante del cupo | sí, sin efecto | sí, sin efecto | sí, sin efecto | El cupo está apagado. |
+| Registro semanal del cupo (REGISTRO_CUPO_SEMANAL) | Escribe el cupo por semana | no | no | no | Apagada el 16 dic: el cupo está apagado y no tenía efecto (identidad verificada). |
+| Cupo solo sobre el corte del 90 % (CUPO_SOLO_SOBRE_CORTE) | Variante del cupo | no | no | no | Apagada el 16 dic: el cupo está apagado y no tenía efecto (identidad verificada). |
+| Con cupo lleno entra solo si vale más (CUPO_DESPLAZA_SI_VALE_MAS) | Variante del cupo | no | no | no | Apagada el 16 dic: el cupo está apagado y no tenía efecto (identidad verificada). |
 | Cupo de amistad (CUPO_AMISTAD_ACTIVO) | Tope de amigos por nivel de contactos | no | no | no | Nadie llegaba al cupo (15 dic). |
 | Amistad mutua en positivo (AMISTAD_MUTUA_POSITIVA) | Ambos deben valorarse en positivo | no | no | no | Sustituida por la de un solo lado. |
 | Amistad de un solo lado (AMISTAD_UNILATERAL) | Cada lado decide su amistad | sí | sí | sí | Elegida el 15 dic. |
