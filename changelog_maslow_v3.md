@@ -3785,3 +3785,10 @@ Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
 - `docs/literatura/RobertsDunbar2015.pdf` es otro artículo (Gray, Parkinson y Dunbar, sobre la risa).
 - Burstedde 2001 no respalda el 40 % de frenado.
 - Jukic 2013 da 268 días de gestación y el modelo usa 273.
+
+### 20261217 (tarde) Documentos: textos del autor en la bitácora, decisiones del OFAT y semillas
+
+- **Textos del autor** (pedido del usuario): `docs/ideas_del_autor_para_tesis.md` se juntó con la bitácora (`docs/bitacora_proyecto.md`, Dic 2026), cada texto bajo su día con ✍. En el Claude Docs van a la derecha y en morado. Tachados los que ya están en main.tex: diseño como evolución, analogía del laboratorio, la suerte conspira para vivir y el costo de la leche. Se quitaron el archivo y su pestaña.
+- **Factores del OFAT:** las marcas Sí/No del usuario pasaron a `docs/ofat_factores.md`. Se agregó la propuesta de semillas (32 por nivel; margen de 0.18 puntos con el ruido de 0.37 medido; mismas semillas en todos los niveles; confirmación con semillas nuevas) y el tamaño: 27 configuraciones × 3 ramas × 32 = 2,592 corridas.
+- **Literatura:** Roberts y Dunbar 2015 correcto en `docs/literatura`. El 10.7 % en 9 meses que justificaba TASA_OLVIDO 4.1e-4 no aparece escrito en el artículo. Jukic 2013 ya estaba en disco.
+- **Origen del 0.4 de `DENSITY_SPEED_REDUCTION_MAX`:** lo propuso DeepSeek el 18 dic 2025 al programar la densidad como estrés. El documento del usuario de ese día no traía el valor. No tiene fuente.
