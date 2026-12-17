@@ -3680,3 +3680,9 @@ Decisión del usuario ("De un solo lado"). En `programas/utilidades_ofat/lineas_
 - **Cupo:** en 159, 166 y 170 se apagan REGISTRO_CUPO_SEMANAL, CUPO_SOLO_SOBRE_CORTE y CUPO_DESPLAZA_SI_VALE_MAS (encendidos sin efecto desde que el cupo se apagó el 15 dic). Identidad verificada (1,000 días, semilla 1011201, 100 agentes): todos los archivos iguales salvo parametros y la ausencia de cupo_semanal_S*.csv. Solo cambia lineas_base.json.
 - **Deuda de lactancia:** no era hueco (leído en el código). El pago de la lactancia sale cada día de lo que la madre tiene sobre su umbral, sin apartarse, así que lo no pagado se queda con ella si el hijo muere. Sin cambio de código.
 - **Círculo PIB → umbrales, olvido (B1) y parpadeos (B2):** se reportan como resultado, sin ajustar.
+
+## 20261216 Ronda 38: recalibración de REPRO_C en la 170 (usuario: "Sí, recalibra REPRO_C en la 170")
+
+Solo la 170 (bianclada). La 159 (sin motor) no tiene sorteo y la 166 (monoanclada) se corre en los lotes con varios valores de MONOANCLA_K, sin calibrar. Motivo: desde el 16 dic la 170 lleva umbral propio, cuidado de los padres, ciclo reproductivo, herencia y la energía esperada real, y en el piloto de 5 años la población crecía mucho más rápido.
+
+**Ronda 38 (lanzada):** 211-215 = extra vigente de la 170 con REPRO_C −6 (control), −7, −8, −9 y −10. Semillas 1011201-04, 10,950 días, 7 procesos, cada corrida en su propio proceso (`resultados_simulacion/ronda38.json`). Criterio fijado antes de ver los resultados: la menor distancia de la pizarra (la misma de todas las rondas), sin extinción.
