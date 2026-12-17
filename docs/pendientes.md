@@ -56,7 +56,9 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
   - El usuario decide, con nuestra opinión, si se usan sus factores o la referencia de la literatura.
   - El OFAT se corre en las tres ramas con los mismos factores: la bianclada y la monoanclada de menor distancia o mejor validación, y la sin motor.
 - **Citas textuales:** cada valor o criterio tomado de la literatura se cita con copia explícita del texto. Las fuentes no están en el repositorio y hay que conseguirlas.
-- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está en `docs/bitacora_fuentes.md`. Falta que el usuario inicie sesión en Claude.ai, Gemini, ChatGPT y DeepSeek en el navegador de la app.
+- **Edad al último hijo (17 dic):** el corte es 55 años, la edad fértil del modelo. Se mide en corridas largas de unos 60 años de las combinaciones finalistas y sirve solo para validar, fuera de la distancia de calibración, que usa 7 cifras.
+- **Dinámica de opiniones (línea futura):** revisar solo lo que usamos, no todo el material.
+- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está en `docs/bitacora_fuentes.md`. Claude.ai: el usuario exportará los datos desde la aplicación de escritorio (17 dic) y de ahí se toma lo necesario. La revisión en el navegador se detuvo. ChatGPT y DeepSeek tienen la sesión abierta en el navegador de la app y Gemini no.
 - **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
 - **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
 - **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.

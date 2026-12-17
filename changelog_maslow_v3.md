@@ -3718,3 +3718,10 @@ Usuario: "Faltan dos métricas en el Analytics, añádelos". Solo cambia el Anal
 - `docs/literatura/`: 11 PDF de acceso abierto o publicados por los propios autores (entre ellos Kaplan et al. 2000 y Gurven y Kaplan 2007). Los PDF no van a git (.gitignore). `docs/literatura/INDICE.md` dice dónde está cada una de las 95 referencias: descargada, en Drive (carpeta Maslow/Artículos), libro o página web, o no encontrada en acceso abierto (con su DOI). Siler 1979 no descargó, porque el servidor de Berkeley no respondió.
 - Kaplan et al. 2000, Tabla 1 (p. 158), leída en el PDF. Nota a: el intervalo es el que sigue a un hijo que sobrevive. Nota b: solo define la edad al último hijo de los chimpancés. Para los humanos no da definición. La media de forrajeros (19.7, 39.0 y 41.3) pondera igual a Ache, Hiwi y !Kung (nota c).
 - Analytics: `intervalo_sobrevive_media_meses` y `intervalo_sobrevive_n`, con los intervalos en que el hijo anterior seguía vivo cuando nació el siguiente. Esa cifra reemplaza al intervalo simple en `PZ_METRICAS`. Piloto 207: 72.6 meses (201 intervalos), contra 73.0 del intervalo simple.
+
+### 20261217 Edad al último hijo: corte en 55 y fuera de la distancia de calibración
+
+Usuario: "usemos solo 55 que es la edad fertil definida en el modelo". Acepta corridas largas de unos 60 años para medirla.
+- `VD_EDAD_FIN_FERTIL = 55.0`.
+- Nuevo `PZ_SOLO_VALIDACION = {'edad_ultimo_hijo_media'}`. Esa cifra sigue en la pizarra, pero la distancia de calibración usa las otras 7. El motivo es que en 30 años casi nadie llega a 55: en el piloto 207 el progenitor mayor llega a 53. La edad al último hijo se mide en las corridas largas de las finalistas y se usa para validar.
+- Se detuvo la revisión de claude.ai en el navegador. El usuario exportará los datos de la aplicación de escritorio.

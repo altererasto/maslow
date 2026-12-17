@@ -6188,7 +6188,7 @@ VD_KAPLAN2000 = dict(l15=0.60, edad_primer_hijo=19.7, edad_ultimo_hijo=39.0, int
 # agente tiene la mitad de hijos que una mujer (2.85 = 5.7 / 2). Edad al último hijo: media entre progenitores que
 # llegaron vivos al fin de la edad fértil del modelo (VD_EDAD_FIN_FERTIL), para no contar carreras cortadas por la
 # muerte o por el fin de la corrida (Kaplan et al. 2000 la miden en mujeres que sobreviven al periodo fértil).
-VD_EDAD_FIN_FERTIL = 45.0  # 17 dic: con 55 nadie califica en corridas de 30 años (medido en 207: el mayor llega a 53); 45 = fin del periodo fértil humano (por verificar la definición exacta en Kaplan 2000). Muestra chica: ver edad_ultimo_hijo_n
+VD_EDAD_FIN_FERTIL = 55.0  # 17 dic (usuario): 55, el fin de la edad fértil del modelo. Kaplan 2000 no define el corte para humanos (Tabla 1, p. 158). En corridas de 30 años casi nadie llega (207: el mayor, 53); se mide en corridas largas de unos 60 años de las finalistas, solo para validar
 # 20261202 (noche): Gurven y Kaplan (2007), p. 347: promedio de forrajeros TFR = 5.7 hijos por mujer, l15 = 0.55,
 # crecimiento observado ~1 % anual. Cada agente se reproduce solo y representa a una persona: por persona nacen la mitad
 # de hijos que por mujer, así que la fecundidad total esperada POR AGENTE es 5.7 / 2 = 2.85.
@@ -6726,6 +6726,7 @@ PZ_METRICAS = [  # (columna en validacion_resumen, nombre, referencia, escala de
     ('edad_primer_hijo_media', 'Edad media al primer hijo', 19.7, 19.7, 'Kaplan et al. 2000'),
     ('edad_ultimo_hijo_media', 'Edad media al último hijo', 39.0, 39.0, 'Kaplan et al. 2000'),
 ]
+PZ_SOLO_VALIDACION = {'edad_ultimo_hijo_media'}  # 17 dic (usuario): se mide en corridas largas, fuera de la distancia de calibración
 PZ_N_HISTORICAS = 5  # 20261217: la columna 'distancia' sigue con las 5 primeras, para no reescribir la historia
 
 
@@ -7169,7 +7170,7 @@ def pz_hoja(raiz, df, salida_xlsx=None):
         s = re.sub(r'\*\*(.+?)\*\*', r'\1', str(s)); return re.sub(r'`(.+?)`', r'\1', s)
     wb = Workbook(); ws = wb.active; ws.title = 'Pilotos'
     mets = [nom for _, nom, _, _, _ in PZ_METRICAS]
-    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)', 'Distancia de calibración (8 cifras)'] + mets + ['Vara', 'Forma', 'Otras opciones',
+    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)', 'Distancia de calibración (7 cifras)'] + mets + ['Vara', 'Forma', 'Otras opciones',
                                                                       'Población final (inicio 100)', 'Semillas extintas']
     ws.append(['Referencia', '', 0, 0] + [ref for _, _, ref, _, _ in PZ_METRICAS])
     ws.append(['Fuente', '', '', ''] + [src for _, _, _, _, src in PZ_METRICAS])
@@ -7657,11 +7658,12 @@ def pz_pizarra(raiz, salida_html=None):
             fila[nom] = v
             if v is not None and pd.notna(v) and ext < sem:
                 t_ = min(abs(float(v) - ref) / esc, 3.0)
-                dist_cal.append(t_)
+                if col not in PZ_SOLO_VALIDACION: dist_cal.append(t_)
                 if i_m < PZ_N_HISTORICAS: dist.append(t_)
         fila['distancia'] = (sum(dist) / len(dist)) if dist and ext < sem else float('nan')
         # solo con TODAS las cifras medidas; si falta alguna (pilotos anteriores al 17 dic), queda vacía
-        fila['distancia_calibracion'] = (sum(dist_cal) / len(dist_cal)) if len(dist_cal) == len(PZ_METRICAS) else float('nan')
+        _n_cal = len([m for m in PZ_METRICAS if m[0] not in PZ_SOLO_VALIDACION])
+        fila['distancia_calibracion'] = (sum(dist_cal) / len(dist_cal)) if len(dist_cal) == _n_cal else float('nan')
         tabla.append(fila)
     df = pd.DataFrame(tabla)
     dsal = os.path.join(raiz, '_pizarra'); os.makedirs(dsal, exist_ok=True)
