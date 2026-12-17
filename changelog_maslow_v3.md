@@ -3699,3 +3699,5 @@ Usuario: "Borra las corridas incompletas, no solo las más recientes, todas las 
 - Carpetas 211-215 de la ronda 38 (anotado arriba).
 
 **Se conserva:** las siete corridas parciales de la ronda 37 (208 x4, 209 semillas 1011203-04, 210 semilla 1011201), marcadas con "parcial": true. Se usaron para decidir la amistad de un solo lado. Los lotes detenidos `20_OFAT_lote_nuevo` y `21_OFAT_lote_nuevo` también se conservan: cada corrida de ellos está completa, aunque el lote no lo esté.
+
+**Lotes OFAT detenidos borrados (usuario: "Bórralos", 17 dic).** `20_OFAT_lote_nuevo` (unas 113 corridas, 2.4 GB, código anterior a la revisión de congruencia del 27 nov) y `21_OFAT_lote_nuevo` (1,797 de 4,890 corridas, detenido el 29 nov). Las dos usaban líneas base anteriores a la calibración de motores del 3 dic y ni la tesis ni el Analytics los leen. `OFAT_lanzador_1547.py` todavía apunta a la carpeta 21 como salida por omisión; los lotes nuevos (C2) deben usar una carpeta nueva.
