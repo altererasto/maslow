@@ -3743,3 +3743,13 @@ Lo decide el usuario. Todavía no se corre nada.
 - el changelog y git.
 
 Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
+
+### 20261217 Conversaciones en disco, bitácora completa y cálculo de la infertilidad posparto
+
+- `docs/conversaciones/` guarda en texto las conversaciones del proyecto, sin las de la UACM ni las personales. No va a git, porque pesa y es privado.
+  - **Claude.ai:** 20 conversaciones, de la exportación del 17 dic.
+  - **ChatGPT:** 43 conversaciones. Los saltos de línea se perdieron al leerlas del navegador, así que el código aparece en un solo renglón.
+  - **Gemini:** 1 conversación. Los primeros turnos salieron vacíos.
+  - **DeepSeek:** pendiente. El navegador pide confirmar dónde guardar el archivo.
+- `docs/bitacora_proyecto.md` queda completa de nov 2024 a dic 2026, con la exportación de Claude.ai, el changelog, git y las notas de memoria. Ahí también queda el estado de la literatura que estaba en `docs/literatura/INDICE.md`.
+- **Tesis (`main.tex`, motor de reproducción):** se agregan los niveles del OFAT de la infertilidad posparto y su cálculo, con Kaplan 2000, Tabla 1, y Bongaarts 1978. Ache: 37.6 − 18.5 = 19.1 meses, 581 días. Hiwi: 45.1 − 18.5 = 26.6 meses, 810 días. El primer borrador decía 594 y 822: era una conversión equivocada y se corrigió en `docs/ofat_factores.md`.

@@ -11,7 +11,8 @@ Cada entrada dice, en pocas palabras, qué se hizo o se decidió ese día y de d
 Sobre lo que se leyó:
 - De cada conversación solo se leyeron las preguntas del usuario, no las respuestas.
 - Lo que dice cada entrada es lo que se pidió ese día, no necesariamente lo que quedó en el código.
-- Las conversaciones con Claude.ai faltan. Se agregan cuando llegue la exportación.
+- Las conversaciones con Claude.ai salen de la exportación del 17 dic 2026 **[CAI]**. Las sesiones de Claude Code no vienen en esa exportación: su registro es el changelog y git **[CL]**, más las notas de memoria **[MEM]**.
+- El texto completo de las conversaciones está guardado en `docs/conversaciones/`.
 - Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
 - Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
 
@@ -277,8 +278,209 @@ Sobre lo que se leyó:
   - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
   - presentación "COMECSO-X Maslow" del 26 mar (Drive).
 
-## Abr-dic 2026
+## Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
 
-Este periodo se trabajó en Claude.
-- El changelog y git ya lo registran por día, desde la Tanda 1 del 30 jul 2026 hasta hoy.
-- Se resume aquí cuando llegue la exportación de Claude.ai.
+Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del 17 dic), sobre todo "Maslow (no Code)", "Maslow2" y "Maslow3".
+
+- **8 mar [CAI]:** interpretación de los resultados del programa de análisis.
+- **15 mar [CAI]:** "necesito hacer algunos cientos de simulaciones"; una sola tardaba demasiado en la laptop HP de 8 GB. Se decide usar una **máquina virtual de Google Cloud**.
+- **16-19 mar [CAI]:**
+  - errores de procesos paralelos en la nube;
+  - se pedían de 100 a 1,000 simulaciones y solo corrían unas 30;
+  - revisión de la configuración de la máquina.
+- **20 mar [CAI]:** el analizador integrado se adapta al simulador optimizado del 17 mar.
+- **21-23 mar [CAI]:** sesiones de más en la máquina virtual; cómo saber cuántas simulaciones corren y cómo ver su salida.
+- **24-26 mar [CAI]:**
+  - el analizador lee los archivos por simulación;
+  - la presentación de COMECSO se ajusta a 20 minutos;
+  - cómo se calcula la esperanza de vida del archivo de salida.
+- **31 mar-6 abr [CAI]:** se repetían días en una misma sesión. Programa que lee la bitácora de avance.
+- **11 abr [CAI]:** las simulaciones tardaban demasiado. Se detienen recuperando lo generado y se apaga el cobro de Google Cloud.
+- **14 abr [CAI]:** ¿el analizador procesa todos los archivos?
+- **26-27 abr [CAI]:** revisión y completado de la tesis con los resultados del análisis.
+- **14 may [CAI]:** correcciones del usuario: el número de réplicas en "4.1.1 Tamaño muestral" no coincidía con los datos.
+- **6 jul [CAI]:** "He olvidado lo que he trabajado y necesito retomar". Resumen de cada programa y lista de cambios.
+- **7-10 jul [CAI]:**
+  - optimizaciones para acelerar las simulaciones (OPT-1 en adelante);
+  - el usuario cuestiona la conclusión de que fueron inútiles.
+- **11-12 jul [CAI]:**
+  - diseño de escenarios con edad objetivo de 5 y 25 años ("la dinámica con adultos puede ser más rica");
+  - E2 con KillSwitch encendido, porque E1 se corrió apagado.
+- **13 jul [CAI]:** guía de análisis con carpetas por escenario.
+- **15 jul [CAI]:** el ERP (error relativo de predicción) se calculaba sin la referencia censal cargada.
+- **16-17 jul [CAI], "Maslow2":** una sola tabla integra los reportes de E1 con 5 y 25 años. Se pide un texto más claro.
+- **18 jul [CAI]:**
+  - la lista de amigos se ordena por el último contacto;
+  - "Amigo nuevo desplaza viejo" puede borrar un vínculo sano, así que se desplaza al menos sano;
+  - **el cupo de amistades (Dunbar)**.
+- **19-21 jul [CAI]:**
+  - corrida completa de prueba;
+  - **preocupación por crecimiento exponencial**;
+  - medición de la energía y la seguridad del sistema.
+- **22-23 jul [CAI]:** ¿se activa el cupo de Dunbar? Se recuerda la idea de "los lobos de la isla" (Isle Royale, Vucetich) para el equilibrio.
+- **29-30 jul [CAI]:**
+  - **qué postulados de Maslow no cumple el simulador** (*A Preface to Motivation Theory*);
+  - la autorrealización falta del todo;
+  - un reinicio de las computadoras detuvo E1 y E2.
+- **30-31 jul [CAI], "Maslow3", [CL]:**
+  - se retoma con el HANDOFF de pendientes;
+  - **empieza el trabajo en Claude Code**;
+  - Tanda 1 del HANDOFF;
+  - diseño 2×2 de la extinción;
+  - el sorteo de muerte se dispara con probabilidad (FIX-AC).
+
+## Ago 2026: la extinción (Claude Code)
+
+Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
+
+- **1-2 ago [CL]:**
+  - el sorteo de reproducción solo entre quienes están en edad fértil (FIX-AD);
+  - arregla el embudo pero no evita la extinción.
+- **3-4 ago [CL, CAI]:**
+  - mortalidad por una curva logística contra la población semilla (FIX-AE);
+  - por primera vez la población sobrevive sin protección artificial;
+  - **91 % de las muertes ocurrían entre los 5 y los 18 años**;
+  - el usuario pide anclar las referencias a la población semilla y a la viva.
+- **5-6 ago [CL]:**
+  - reproducción por logística (FIX-AF);
+  - la validación larga crece de forma explosiva y se detiene a mano.
+- **7-8 ago [CL]:** compraventa de Seguridad verificada contra el NetLogo original.
+- **10 ago [CL]:**
+  - control de versiones con git;
+  - renovables en "paquetes" (rendimientos acelerados);
+  - extinción a los 688 días, analizada.
+- **11-12 ago [CL]:**
+  - evaluación directa, sin acumular;
+  - P(reproducción) = 1 − P(muerte);
+  - Social y Estima separados de la Energía;
+  - Social nunca era la necesidad activa.
+- **13-14 ago [CL]:** cascada de cuidado para menores de 12 (padres, hermanos, amigos, extraños) y bono al donador.
+- **15 ago [CL]:**
+  - **bug del vector de edades compartido entre semillas** (cada semilla pasa a su propio proceso);
+  - variantes de la comparación por edad.
+- **16 ago [CL]:**
+  - "referencia más cómoda" y "cohorte anterior";
+  - **primera corrida que no se extingue en 30 años**;
+  - población mínima viable.
+- **17 ago [CL]:**
+  - bandas de edad suavizadas;
+  - `bandas_comoda` queda como línea base;
+  - Tanda 2 (vínculos, trayectos, ponderación jerárquica).
+- **18-19 ago [CL]:** población mínima viable en el Analytics y diseño del OFAT en la tesis.
+- **23 ago [CAI]:** qué sirve para la tesis de la recalibración de *Limits to Growth* (Nebel 2023).
+
+## Sep-nov 2026: OFAT, mercado de seguridad y tesis
+
+- **23-28 sep [CL]:**
+  - el OFAT del 19 ago se reorganiza y se versiona;
+  - reportes por escenario;
+  - corrección del malentendido sobre el valor p y la potencia estadística.
+- **2-4 oct [CL]:**
+  - guía de análisis;
+  - **compraventa de Seguridad corregida y mercado con vendedor guardaespaldas**;
+  - las 180 corridas anteriores deben repetirse.
+- **9-10 oct [CAI]:** revisión del bono por donación desarrollado en Claude Code.
+- **13 oct [MEM]:** interruptores de τ y del recargo. Hallazgo: la seguridad colapsa en corridas de 20,000 días.
+- **15 oct [MEM]:** se lanza el **OFAT definitivo**, con 1,547 corridas.
+- **27 oct [MEM]:** preguntas P21-P30, una por cada escenario E2-E11 contra E1.
+- **1 nov [MEM]:** el OFAT queda completo: 2,087 corridas en 8 bloques (A-H).
+- **4 nov [CAI]:** **guía de estilo de redacción** del autor, a partir de sus propios mensajes.
+- **8-11 nov [CAI]:** correcciones del usuario a la tesis (`tesis_con_correcciones.docx`).
+- **14 nov [MEM]:** se quita "Actores Teóricos" del Marco Teórico. Tabla teoría contra implementación.
+- **17 nov [CAI]:** **todo el proyecto pasa de la computadora vieja (LapChica, usuario alter) a LapGrande**.
+- **18-19 nov [CL]:** homofilia por necesidad (P39) en LapGrande.
+- **20 nov [MEM]:** Capítulo 5 con las 2,087 corridas, y Capítulo 4 alineado al lote.
+- **23-24 nov [CL]:** preguntas corregidas, muertes adultas y revisión completa del simulador (REV-1 a REV-7).
+- **25 nov [CAI, CL]:**
+  - lo que la tesis dejó para "más adelante" se lleva al simulador;
+  - la dote pasa a la base;
+  - la velocidad baja desde los 33.5 años;
+  - vínculo emergente.
+- **26-27 nov [CL]:**
+  - escenarios E27-E35;
+  - consumo de 0.18 en proporción 5:4:3:2;
+  - herencia de umbrales;
+  - la línea base se extingue en 30-45 años.
+- **28 nov [CL]:** Social y Estima sin tope; rediseño del intercambio.
+- **29-30 nov [CL]:**
+  - por qué casi ningún niño llega a los 15 años;
+  - consumo según la edad verificado en FAO 2004;
+  - comparación por franjas vecinas.
+
+## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+- **1 dic [CL]:**
+  - nueva línea base con franjas vecinas y factor de edad;
+  - hacinamiento según Sphere, en la misma celda;
+  - celda como regla de Sugarscape.
+- **2 dic [CL]:**
+  - **motor de probabilidades sin la división entre 52**;
+  - vara compuesta y logística calibrada;
+  - primera ronda de calibración nocturna.
+- **3 dic [CL, MEM]:**
+  - motores calibrados en la base: REPRO_C −16, infertilidad posparto de 694 días, menores básica;
+  - rondas 5 y 6.
+- **4 dic [MEM]:** el usuario pide un motor emergente, sin anclaje forzado a Siler o a Gurven; el anclaje queda como interruptor.
+- **6 dic [MEM]:**
+  - plan de ramas: la vara cómoda se archiva;
+  - varas combinadas y rama sin motor de muerte en paralelo;
+  - Laplace descartado.
+- **7 dic [CL]:**
+  - rondas 18 a 21;
+  - costo real del parto, exigencia en cascada;
+  - **rama monoanclada**.
+- **8 dic [CL]:**
+  - reproducción sin sorteo (rama sin motor);
+  - **PIB per cápita** y umbrales que siguen al PIB.
+- **9 dic [CL, MEM]:**
+  - PIB real y precios en días de trabajo;
+  - el costo del parto en el umbral de la madre;
+  - el usuario espera de la monoanclada "una tabla para cada valor de k".
+- **10 dic [CL]:** NeedsGrowthFactor separado en cuatro parámetros, gestación real y productividad laboral.
+- **11-13 dic [CL]:**
+  - dote apartada al concebir;
+  - los muertos salen de la memoria;
+  - olvido 0 contra 0.00041.
+- **14 dic [CL]:**
+  - ajustes a la amistad y la memoria;
+  - cupo solo sobre el corte del 90 %;
+  - **líneas base por rama**;
+  - el listado de pendientes pasa a `docs/pendientes.md`.
+- **15 dic [CL]:**
+  - **amistad de un solo lado** y líneas base sin cupo;
+  - causa de cada nacimiento fallido;
+  - ahorro anticipado para el parto.
+- **16 dic [CL, MEM]:**
+  - ciclo reproductivo, herencia y muertos fuera de las cuentas;
+  - energía esperada real;
+  - **monoanclada: barrido de k**.
+- **17 dic [CL]:**
+  - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
+  - limpieza de corridas;
+  - edad al último hijo (corte en 55, solo para validar);
+  - literatura descargada;
+  - borrador del OFAT;
+  - esta bitácora.
+
+Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en el changelog.
+
+
+## 17 dic 2026: niveles del OFAT tomados de la literatura
+
+- **Propuesta (Claude, aceptada para explicarse en la tesis y en la bitácora):** donde la literatura da un rango, los niveles del OFAT salen de ese rango y no de multiplicar por 3 o dividir entre 3.
+- **Primer caso, la infertilidad posparto:**
+  - Kaplan et al. (2000, Tabla 1) dan intervalos entre nacimientos de 37.6 meses (Ache), 45.1 (Hiwi) y 41.3 en promedio.
+  - En el marco de Bongaarts (1978), el intervalo es la infertilidad posparto más 18.5 meses fijos: 7.5 de espera a la concepción, 2 de pérdidas y 9 de gestación.
+  - Por eso la infertilidad queda en 19.1 meses (Ache), 26.6 (Hiwi) y 22.8 (promedio).
+  - Con meses de 30.44 días (365.25 ÷ 12), son **581, 810 y 694 días**. El 694 es el valor base del modelo.
+  - El primer borrador decía 594 y 822 días: era una conversión equivocada y se corrigió el mismo día.
+
+## 17 dic 2026: literatura reunida (antes `docs/literatura/INDICE.md`)
+
+Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de autores. Los PDF viven en `docs/literatura/` y no van a git, porque tienen derechos de autor.
+
+- **En disco (17):** RobertsDunbar2015, Robbins2011, Stokes2024, Lorenz2005, FerrerCarbonell2005, Newman2003, DaniKodandaramaiah2017, Stewart1973, Gurven2007, FAO2004, Burstedde2001, Kaplan2000, Grimm2005, Jukic2013, KonnerWorthman1980, Almaatouq2016, Karst1987 (reseña de Schofield).
+- **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
+- **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
+- **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.
+- **Sin acceso abierto (28), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
