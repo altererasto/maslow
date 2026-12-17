@@ -3725,3 +3725,13 @@ Usuario: "usemos solo 55 que es la edad fertil definida en el modelo". Acepta co
 - `VD_EDAD_FIN_FERTIL = 55.0`.
 - Nuevo `PZ_SOLO_VALIDACION = {'edad_ultimo_hijo_media'}`. Esa cifra sigue en la pizarra, pero la distancia de calibración usa las otras 7. El motivo es que en 30 años casi nadie llega a 55: en el piloto 207 el progenitor mayor llega a 53. La edad al último hijo se mide en las corridas largas de las finalistas y se usa para validar.
 - Se detuvo la revisión de claude.ai en el navegador. El usuario exportará los datos de la aplicación de escritorio.
+
+### 20261217 Borrador de factores del OFAT con referencias
+
+`docs/ofat_factores.md`: revisión de los escenarios E2-E38 contra las líneas base vigentes (170, 166 y 159). El borrador separa cuatro grupos:
+- factores que siguen igual;
+- factores que hay que redefinir, porque la base cambió (comparación por edad, crecimiento de necesidades separado en cuatro parámetros, velocidad de marcha, gestación real, amistad unilateral);
+- escenarios que dejan de ser factor: E7, porque ya es la rama sin motor de muerte, y E24, porque nadie llega a los 100 años;
+- candidatos nuevos, como la infertilidad posparto con niveles tomados del rango de Kaplan 2000, Tabla 1.
+
+Lo decide el usuario. Todavía no se corre nada.
