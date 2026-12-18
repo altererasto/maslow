@@ -170,7 +170,7 @@ Sobre lo que se leyó:
 
 | Variante | Qué es |
 |---|---|
-| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic, en piloto: ronda 39, pilotos 212-217) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir. Se usa con HERENCIA_UMBRALES apagada. Identidad verificada con el interruptor apagado |
+| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic, piloto terminado el 18 dic: ronda 39, pilotos 212-217; falta decidir qué hacer con la herencia de Social y Estima) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir. Se usa con HERENCIA_UMBRALES apagada. Identidad verificada con el interruptor apagado |
 
 #### Otras opciones ya probadas
 
@@ -337,6 +337,12 @@ Pendientes de esta revisión:
 ---
 
 ### Dic 2026: motores de probabilidad, calibración y tres modelos
+
+- **18 dic [CL]:** terminó el piloto de la regla de los regalos (ronda 39). Ninguna semilla se extinguió. Con la regla mejora la supervivencia a 15 años (0.35→0.51 en la 159, 0.47→0.57 en la 170, casi igual en la 166). Pero la herencia de Social y Estima se come la regla: cada herencia sube el umbral del heredero entre 20 y 75 veces, y los de 18 a 30 años terminan con umbrales de Estima de 245 a 464 (7 a 30 sin la regla). Falta decidir cómo entra la herencia.
+
+  #ramas #calibracion #reproduccion
+
+---
 
 - **17 dic [CL]:**
   - **regla de los regalos** (UMBRAL_SUMA_REGALOS): lo regalado sube el umbral 1 a 1; cierra D3 y D4; identidad verificada con el interruptor apagado; piloto de la ronda 39 (212-217) lanzado;
