@@ -1619,6 +1619,24 @@ DEFAULT_PARAMS = {
     # Sin constante nueva. Fundamento: las aspiraciones materiales se forman con el nivel de vida vivido en la casa
     # paterna durante la infancia (Easterlin; cita por verificar).
     "HERENCIA_UMBRALES": "gradual",   # 20261204 línea base (antes True)
+    # 20261217 (diseño del usuario; cierra D3 "necesidades que crecen con lo recibido" y D4 "herencia de umbrales"):
+    # UMBRAL_SUMA_REGALOS. True: cada día, por necesidad y para toda edad,
+    #     umbral_nuevo = umbral_anterior × (1 + r) + regalos puros del día,
+    # proporción 1 a 1, sin constante nueva. El término (1 + r) conserva su condición (necesidad cubierta ayer y hoy);
+    # el regalo suma siempre. Lo que sube por regalo solo baja si r < 0. Un regalo de Social sube solo el umbral de Social.
+    # Regalo puro = lo que se da sin que se pida. Cuentan (comprobado en el código): el regalo de Energía y Seguridad en
+    # un encuentro buscado por Social o Estima (`_regalar_a`), la dote al nacer (Energía y Seguridad), lo que el
+    # progenitor transfiere en la lactancia "aparte de lo que el hijo le pida" (AHORRO_PARTO_ANTICIPADO) y la herencia
+    # al morir (los cuatro satisfactores). No cuentan: lo que el menor pide o exige a la cascada, la Energía que un adulto
+    # pide en `interact`, la compra de Seguridad, el encuentro social (Social y Estima recíprocos, con signo), los bonos
+    # (por donar, por parir, por cruzar un umbral) y la extracción. No existen en el código: donadoras de Social y Estima
+    # (eran del modelo NetLogo) ni una cascada que dé más de lo que el menor pide (lo da hasta lo que le falta).
+    # Se usa con HERENCIA_UMBRALES apagada. False = como antes.
+    "UMBRAL_SUMA_REGALOS": False,
+    # 20261217 (solo registro, para el piloto de UMBRAL_SUMA_REGALOS): cada 365 días, umbral mediano por franja de edad y
+    # necesidad, cruces de umbral del año y regalos puros acumulados por fuente (umbrales_por_edad_S*.csv y
+    # regalos_fuente_S*.csv); con UMBRAL_SUMA_REGALOS, un renglón por dote y por herencia (saltos_umbral_S*.csv).
+    "REGISTRO_UMBRALES_EDAD": False,
     # 20261126 (usuario: otros familiares en la Estima y en el término de familia, "Añadelo"). True = abuelo, tíos,
     # primos, nietos y sobrinos (ver `_otros_familiares_vivos`) cuentan como red en la Estima de un encuentro y se suman
     # al conteo de familiares vivos del término de familia de las fórmulas de muerte y reproducción (y a su referencia).
@@ -3572,6 +3590,29 @@ def registrar_exposicion_edad_hijos_acumulativo(model, sim_id):
     _buf_fila(model, archivo, _enc, fila)
 
 
+def registrar_umbrales_por_edad_acumulativo(model, sim_id):
+    """20261217 REGISTRO_UMBRALES_EDAD (solo registro): cada 365 días, umbral mediano por franja de edad y necesidad,
+    cruces de umbral del año y regalos puros acumulados por fuente y necesidad."""
+    if not getattr(model, 'registro_umbrales_edad', False) or model.schedule.steps % 365 != 0 or model.schedule.steps == 0:
+        return
+    t = model.schedule.steps
+    archivo = f"umbrales_por_edad_S{sim_id:04d}_{model.sim_start_time}.csv"
+    _enc = "Simulacion_ID,Tick,Franja,N_Agentes,Umbral_E,Umbral_S,Umbral_Soc,Umbral_Est,Cruces_anio_poblacion,N_vivos"
+    vivos = model.get_agentes_vivos()
+    cr = getattr(model, '_cruces_anio', 0)
+    for nombre, lo, hi in _FRANJAS_EDAD_DIAS:
+        g = [a for a in vivos if lo <= a.age < hi]
+        if not g:
+            continue
+        med = [float(np.median([getattr(a, u) for a in g])) for u in
+               ('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal')]
+        _buf_fila(model, archivo, _enc, f"{sim_id},{t},{nombre},{len(g)}," + ",".join(f"{x:.6g}" for x in med) + f",{cr},{len(vivos)}")
+    model._cruces_anio = 0
+    for (fu, ne), v in sorted(getattr(model, '_regalos_fuente', {}).items()):
+        _buf_fila(model, f"regalos_fuente_S{sim_id:04d}_{model.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Fuente,Necesidad,Acumulado", f"{sim_id},{t},{fu},{ne},{v:.6g}")
+
+
 def registrar_perfil_vivos_por_edad_acumulativo(model, sim_id):
     """Cada 100 ticks: mediana de satisfactores/hijos de los VIVOS, por franja de edad.
 
@@ -4016,6 +4057,7 @@ class TurtleAgent(Agent):
         self.umbral_estima_personal = 2 * 0.4 * e_min
         self._umbrales_heredados = None   # 20261204 HERENCIA_UMBRALES="gradual": copia congelada del progenitor
         self._umbrales_propios = None     # 20261204: umbrales que el menor hace crecer con su propia experiencia
+        self._regalos_dia = [0.0, 0.0, 0.0, 0.0]  # 20261217 UMBRAL_SUMA_REGALOS: regalos puros de hoy (E, S, Soc, Est)
         # 20261007: estado inicial (por encima/por debajo) de los umbrales de energía, seguridad y social,
         # para detectar cruces hacia arriba (la estima sube al cruzar un umbral).
         self._estado_umbrales = (self.recursos >= self.umbral_energia_personal,
@@ -5367,6 +5409,17 @@ class TurtleAgent(Agent):
                                               self.social_satisfecha_anterior and social_satisfecha_ahora,
                                               self.estima_satisfecha_anterior and estima_satisfecha_ahora))
 
+        # 20261217 UMBRAL_SUMA_REGALOS: el regalo puro del día suma 1 a 1 a su umbral, esté cubierta o no la necesidad
+        if getattr(self.model, 'umbral_suma_regalos', False) and any(self._regalos_dia):
+            _rg = self._regalos_dia
+            self.umbral_energia_personal += _rg[0]
+            self.umbral_seguridad_personal += _rg[1]
+            self.umbral_social_personal += _rg[2]
+            self.umbral_estima_personal += _rg[3]
+            if self._umbrales_propios is not None:  # con la herencia gradual encendida, que la mezcla no lo borre
+                self._umbrales_propios = tuple(u + g for u, g in zip(self._umbrales_propios, _rg))
+            self._n_umbral_regalo = getattr(self, '_n_umbral_regalo', 0) + 1
+            self._regalos_dia = [0.0, 0.0, 0.0, 0.0]
         if _xp:
             self.umbral_energia_personal += _xp[0]; self.umbral_seguridad_personal += _xp[1]
         # Guardar estado actual para próximo tick
@@ -5374,6 +5427,22 @@ class TurtleAgent(Agent):
         self.seguridad_satisfecha_anterior = seguridad_satisfecha_ahora
         self.social_satisfecha_anterior = social_satisfecha_ahora
         self.estima_satisfecha_anterior = estima_satisfecha_ahora
+
+    def _anotar_regalo(self, i, cantidad, fuente):
+        """20261217 UMBRAL_SUMA_REGALOS: suma un regalo puro al contador del día (i: 0 Energía, 1 Seguridad, 2 Social,
+        3 Estima). Solo positivos. Con el interruptor apagado no hace nada."""
+        if cantidad > 0 and getattr(self.model, 'umbral_suma_regalos', False):
+            self._regalos_dia[i] += cantidad
+            k = (fuente, ('E', 'S', 'Soc', 'Est')[i])
+            self.model._regalos_fuente[k] = self.model._regalos_fuente.get(k, 0.0) + cantidad
+            if fuente in ('dote', 'herencia') and getattr(self.model, 'registro_umbrales_edad', False):
+                _u = (self.umbral_energia_personal, self.umbral_seguridad_personal, self.umbral_social_personal,
+                      self.umbral_estima_personal)[i]
+                m = self.model
+                _buf_fila(m, f"saltos_umbral_S{m.sim_id_actual:04d}_{m.sim_start_time}.csv",
+                          "Simulacion_ID,Tick,Agente,Edad_anios,Fuente,Necesidad,Regalo,Umbral_antes",
+                          f"{m.sim_id_actual},{m.schedule.steps},{self.unique_id},{self.age / 365:.3f},{fuente},{k[1]},"
+                          f"{cantidad:.6g},{_u:.6g}")
 
     def _mezclar_umbrales_heredados(self, crece):
         """20261204 HERENCIA_UMBRALES="gradual" (ver DEFAULT_PARAMS). `crece` dice, por necesidad (E, S, Soc, Est), si
@@ -5534,6 +5603,8 @@ class TurtleAgent(Agent):
                 h.satisfactores["Security"] += se / k
                 h.satisfactores["Social"] += so / k
                 h.satisfactores["Esteem"] += es / k
+                for _i, _v in enumerate((e, se, so, es)):  # 20261217 UMBRAL_SUMA_REGALOS
+                    h._anotar_regalo(_i, _v / k, 'herencia')
             destino = 'hijos'
         elif self.pos is not None and (e > 0 or se > 0):
             def _cercano(posiciones):
@@ -6786,6 +6857,8 @@ class TurtleAgent(Agent):
             antes_e, antes_s = self.recursos, self.satisfactores["Security"]
             new_agent.recursos = dote_e + (dote_e_p or 0.0)
             new_agent.satisfactores["Security"] = dote_s + (dote_s_p or 0.0)
+            new_agent._anotar_regalo(0, new_agent.recursos, 'dote')  # 20261217 UMBRAL_SUMA_REGALOS
+            new_agent._anotar_regalo(1, new_agent.satisfactores["Security"], 'dote')
 
         # 20261127 (decisión del usuario): HERENCIA DE UMBRALES. El hijo copia los umbrales actuales del progenitor (ya
         # crecidos por la escalada de necesidades), sin variación. El ahorro para el parto del hijo, cuando le toque,
@@ -7026,6 +7099,8 @@ class TurtleAgent(Agent):
                 self._anotar_salida_seg('parto', _seg_antes)
                 _h.recursos += _pe
                 _h.satisfactores["Security"] += _ps
+                _h._anotar_regalo(0, _pe, 'lactancia')  # 20261217 UMBRAL_SUMA_REGALOS
+                _h._anotar_regalo(1, _ps, 'lactancia')
                 self._costo_pagado[0] += _pe
                 self._costo_pagado[1] += _ps
                 if _l['dias'] <= 0:
@@ -7909,6 +7984,7 @@ class TurtleAgent(Agent):
             self.recursos -= dar_e
             receptor.recursos += dar_e
             receptor.energy_recibida += dar_e
+            receptor._anotar_regalo(0, dar_e, 'regalo_encuentro')  # 20261217
             registrar_cambio_energia_acumulativo(self.model, self.unique_id, receptor.unique_id, -dar_e, self.model.sim_id_actual)
             registrar_cambio_energia_acumulativo(self.model, receptor.unique_id, self.unique_id, dar_e, self.model.sim_id_actual)
             self._bonificar_donador_por_menor(self, receptor, dar_e, factor, "E_regalo")
@@ -7919,6 +7995,7 @@ class TurtleAgent(Agent):
             self._anotar_salida_seg('regalo', _seg_antes)
             receptor.satisfactores["Security"] += dar_s
             receptor.security_recibida += dar_s
+            receptor._anotar_regalo(1, dar_s, 'regalo_encuentro')  # 20261217
             self._bonificar_donador_por_menor(self, receptor, dar_s, factor, "S_regalo")
             receptor._mem_registrar(self, True)
         if dar_e > 0 or dar_s > 0:
@@ -8169,6 +8246,7 @@ class TurtleAgent(Agent):
             n_cruces += 1
         self._estado_umbrales = estados
         self._estado_estima = estima_ahora
+        m_._cruces_anio = getattr(m_, '_cruces_anio', 0) + n_cruces  # 20261217: solo registro
         if crece_m and n_cruces > 0:
             self.metabolismo *= m_._g_metabolismo() ** n_cruces  # 20261210: NeedsGrowthFactor o el PIB
             self.n_cruces_umbral += n_cruces
@@ -11228,6 +11306,10 @@ class MaslowModel(Model):
         self.otros_familiares_red = bool(kwargs.get("OTROS_FAMILIARES_RED", DEFAULT_PARAMS["OTROS_FAMILIARES_RED"]))
         self.mundo_plano = bool(kwargs.get("MUNDO_PLANO", DEFAULT_PARAMS["MUNDO_PLANO"]))
         _hu = kwargs.get("HERENCIA_UMBRALES", DEFAULT_PARAMS["HERENCIA_UMBRALES"])  # 20261127; 20261204 acepta "gradual"
+        self.umbral_suma_regalos = _b(kwargs.get("UMBRAL_SUMA_REGALOS", DEFAULT_PARAMS["UMBRAL_SUMA_REGALOS"]))  # 20261217
+        self.registro_umbrales_edad = _b(kwargs.get("REGISTRO_UMBRALES_EDAD", DEFAULT_PARAMS["REGISTRO_UMBRALES_EDAD"]))
+        self._cruces_anio = 0  # 20261217: cruces de umbral hacia arriba en el año (solo registro)
+        self._regalos_fuente = {}  # 20261217: total de regalos puros por fuente y necesidad (solo registro)
         self.herencia_umbrales = 'gradual' if str(_hu).strip().lower() == 'gradual' else (str(_hu).strip().lower() not in ('false', '0', '') if isinstance(_hu, str) else bool(_hu))
         self.vinculo_activo = bool(kwargs.get("VINCULO_ACTIVO", DEFAULT_PARAMS["VINCULO_ACTIVO"]))
         self.vinculo_modo = str(kwargs.get("VINCULO_MODO", DEFAULT_PARAMS["VINCULO_MODO"])) if self.vinculo_activo else "ninguno"
@@ -14461,6 +14543,7 @@ class MaslowModel(Model):
         # 20260804 (2/2): perfil de los vivos por franja de edad, cada 100 ticks
         # (investigación del pico de muertes 12-18 años).
         registrar_perfil_vivos_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
+        registrar_umbrales_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))  # 20261217
         # 20260804 (tarea 1): exposición partida por con/sin hijos, cada tick.
         registrar_exposicion_edad_hijos_acumulativo(self, getattr(self, 'sim_id_actual', 1))
         # 20261201: evaluaciones de muerte con/sin término en el piso, por franja.
@@ -15558,6 +15641,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("CICLO_MENSTRUAL", getattr(model, 'ciclo_menstrual', False), "True (con ahorro anticipado): la meta de ahorro se recalcula cada CICLO_MENSTRUAL_DIAS sin concepcion; False = sin menstruacion (cada dia)")
     _reg_param("CICLO_MENSTRUAL_DIAS", getattr(model, 'ciclo_menstrual_dias', 28), "Dias del ciclo menstrual")
     _reg_param("HIJOS_SOLO_VIVOS", getattr(model, 'hijos_solo_vivos', False), "True: los hijos muertos no cuentan en riesgo, MaxCrias, meta de ahorro ni dote")
+    _reg_param("UMBRAL_SUMA_REGALOS", getattr(model, 'umbral_suma_regalos', False), "True: el umbral suma 1 a 1 los regalos puros del dia (encuentro, dote, lactancia, herencia)")
+    _reg_param("REGISTRO_UMBRALES_EDAD", getattr(model, 'registro_umbrales_edad', False), "True: umbral mediano por franja y cruces por anio (solo registro)")
     _reg_param("HERENCIA_AL_MORIR", getattr(model, 'herencia_al_morir', False), "True: lo que el muerto tiene sobre sus umbrales va a sus hijos vivos; sin hijos, Energia y Seguridad al parche mas cercano")
     _reg_param("CONTACTOS_SIN_MUERTOS", getattr(model, 'contactos_sin_muertos', False), "True: el muerto sale de la lista de contactos de los vivos")
     _reg_param("ENERGIA_AGENTE_ESPERADA_REAL", getattr(model, 'energia_agente_esperada_real', False), "True: al evaluar a otra persona como fuente de Energia, el adulto espera lo que interact le daria (factor x energiaminima, sin bajarla de su umbral ni meta)")

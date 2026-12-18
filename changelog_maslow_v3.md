@@ -3803,3 +3803,9 @@ Falta Claude.ai: el usuario exportó sus datos y el enlace de descarga es suyo.
 ### 20261217 Gestación de 268 días; Bongaarts 1978 comprobado
 - **Simulador, `GESTACION_DIAS` 273 → 268 (decisión del usuario; cambio de modelo, sin prueba de identidad):** con GESTACION_REAL el sorteo es la concepción, y de la concepción u ovulación al parto son 266 a 268 días, unos 8.8 meses (Jukic 2013 da 268). Los 280 días se cuentan desde la última menstruación. `lineas_base.json`: 159 y 170 pasan a 268 en "extra"; 166 la toma del valor por omisión. main.tex actualizado (4 lugares).
 - **Bongaarts 1978** en `docs/literatura` (lo subió el usuario). Comprobado, pp. 115-116: intervalo con lactancia = infecundidad posparto + 18.5 meses (7.5 de espera a la concepción, 2 por pérdidas intrauterinas, 9 de gestación). Con 268 días la parte fija sería 18.3 meses y la infertilidad 700 días; se conserva 694 porque sale de la descomposición del propio Bongaarts (diferencia de 6 días).
+
+### 20261217 UMBRAL_SUMA_REGALOS (cierra D3 y D4; en prueba)
+- **Simulador:** interruptor `UMBRAL_SUMA_REGALOS` (False por omisión): umbral_nuevo = umbral × (1 + r) [si cubierta ayer y hoy] + regalos puros del día, 1 a 1. Regalos contados: `_regalar_a` (E, S), dote al nacer (E, S), transferencia de lactancia (E, S) y herencia al morir (los cuatro). Contador `_regalos_dia` por agente; `_anotar_regalo`. Registro aparte `REGISTRO_UMBRALES_EDAD` (umbrales_por_edad, regalos_fuente, saltos_umbral).
+- **Comprobado en el código:** no existen donadoras de Social y Estima (eran del NetLogo) ni una cascada que dé más de lo que el menor pide.
+- **Identidad:** en curso al cerrar la sesión (rref_* contra rnew_* en scratchpad/identidad). Sin verificar todavía.
+- **Piloto:** `resultados_simulacion/ronda39.json` (212-217, base y regalos por rama, 4 semillas, 10,950 días), sin lanzar.
