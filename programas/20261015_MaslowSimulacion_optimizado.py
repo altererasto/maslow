@@ -1237,7 +1237,10 @@ DEFAULT_PARAMS = {
     # 20261202 (noche): gestación. Días mínimos entre dos partos del mismo agente (embarazo humano ~268-280 días;
     # Jukic et al. 2013). Mientras corre, el agente no entra al sorteo de reproducción. 0 = sin gestación (como antes).
     # No modela la concepción: el parto ocurre al ganar el sorteo, y el siguiente no puede llegar antes de este plazo.
-    "GESTACION_DIAS": 273,
+    # 20261217 (decisión del usuario): 268 días, antes 273. Con GESTACION_REAL el sorteo es la concepción, y de la
+    # concepción u ovulación al parto son 266 a 268 días, unos 8.8 meses (Jukic et al. 2013 dan 268, mediana desde la
+    # ovulación). Los 280 días (40 semanas) se cuentan desde la última menstruación, dos semanas antes de la concepción.
+    "GESTACION_DIAS": 268,
     # 20261203 (madrugada): infertilidad tras el parto (amenorrea de lactancia). Días que se suman a la gestación antes
     # de que el agente vuelva al sorteo. Marco de Bongaarts (Rodríguez, notas de Princeton, 2017): intervalo entre
     # nacimientos = i + 7.5 (espera a la concepción) + 2 (pérdidas) + 9 (gestación) meses = i + 18.5. Con el intervalo
@@ -1718,7 +1721,7 @@ DEFAULT_PARAMS = {
     #  - TASA_OLVIDO: tasa diaria del desgaste de la memoria de intercambios (reciprocidad y amistad). Antes era
     #    NeedsGrowthFactor; 1e-4 reproduce exactamente lo anterior. Valor calibrado propuesto: 4.1e-4 (Roberts y Dunbar
     #    2015: la cercanía con amigos bajó 0.62 puntos de ~5.9 en 9 meses, −10.7 %).
-    #  - GESTACION_REAL: sorteo = concepción; 273 días de gestación (la madre aún no paga, su umbral sube si
+    #  - GESTACION_REAL: sorteo = concepción; GESTACION_DIAS (268 desde el 17 dic 2026) de gestación (la madre aún no paga, su umbral sube si
     #    COSTO_PARTO_EN_UMBRAL); el hijo nace al final y el costo se cobra en los INFECUNDIDAD_POSPARTO_DIAS de la
     #    lactancia, decreciendo de forma exponencial (máximo en el parto). Si la madre muere en la gestación, el hijo no
     #    nace. GESTACION_REAL_COLA = cociente entre el pago del último día y el del primero (constante arbitraria).

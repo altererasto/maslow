@@ -120,7 +120,7 @@ Nada por ahora.
 
 ### G. Bitácora, literatura y documentos (17 dic)
 
-**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subió el usuario el 17 dic). La página de cada dato está en la pestaña Factores del OFAT. Roberts y Dunbar 2015 correcto subido por el usuario el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Falta Bongaarts 1978. El 0.4 del frenado por hacinamiento (velocidad hasta 40 % de la normal) no tiene fuente: lo propuso DeepSeek el 18 dic 2025. Jukic 2013 da 268 días de gestación y el modelo usa 273. Faltan 28 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subió el usuario el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto subido por el usuario el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 subido por el usuario el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Faltan 27 referencias sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
 
 **G3. Un solo Claude Docs y un solo Claude Sheets (usuario, 17 dic).** Este archivo (bitácora, pendientes, fuentes y, desde el 17 dic, los textos del autor por día) va al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
 
@@ -170,8 +170,8 @@ Sobre lo que se leyó:
 
 | Variante | Qué es |
 |---|---|
-| D3. Necesidades que crecen con el umbral | El consumo de los satisfactores con carga psicológica crece en proporción a lo recibido (segundo orden) |
-| D4. Herencia de umbrales, retomada | Revisar la herencia de umbrales (hoy "gradual") junto con UMBRALES+PIB |
+| D3. Necesidades que crecen con lo recibido (8 dic) | El consumo de Social y Estima del menor crece en proporción a los donativos de sus padres (dependencia de segundo orden: lo recibido mueve el umbral, y el umbral mueve el consumo). Ya cubierto en parte: METABOLISMO_CRECE_PIB hace crecer el consumo de los cuatro satisfactores con cada cruce de umbral, al ritmo del PIB. Falta lo propio de D3: que dependa de lo recibido de los padres y solo en los satisfactores con carga psicológica |
+| D4. Herencia de umbrales, retomada (8 dic, "Retómala") | Ya está en las bases como "gradual" (4 dic): el hijo nace con umbrales básicos y hasta los 12 años se acerca a los del progenitor. Lo abierto es revisarla junto con UMBRALES+PIB (los umbrales del progenitor ya crecen con el PIB) y decidir si se hereda con variación (trabajo futuro de la tesis). Sin definir qué se probaría |
 
 #### Otras opciones ya probadas
 
@@ -185,7 +185,7 @@ Las 95 referencias de `referencias.bib` se buscaron en OpenAlex y en sitios de a
 - **En Drive, carpeta Maslow/Artículos (11):** Maslow1943, WilenskyRand2015, CIPRES1990, epstein1996growing, Hagerty1999, Dyatlov2020, Foramitti2023, Batty1974, Piao2025AgentSociety, Bauman2009, Shannon1948.
 - **Schofield 1985:** sin escaneo. Sus ecuaciones se citan desde FAO 2004, Tabla 5.2, que las conserva.
 - **Libros, páginas web y documentos institucionales:** sin PDF de artículo. Se citan por su ficha.
-- **Sin acceso abierto (28), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
+- **Sin acceso abierto (28 el 17 dic; Bongaarts1978 llegó después, quedan 27), con DOI:** Gompertz1825 (10.1098/rstl.1825.0026); Hardin1968 (10.1126/science.162.3859.1243); Rotella2021 (10.1037/amp0000862); MannWhitney1947 (10.1214/aoms/1177730491); Grimm2006 (10.1016/j.ecolmodel.2006.04.023); Vucetich2012; CluttonBrock1991 (10.2307/5305); Robbins2017 (10.1016/j.biocon.2017.07.015); Capen1971 (10.2118/2993-PA); Thaler1988 (10.1257/jep.2.1.191); HegselmannKrause2002; Shaffer1981 (10.2307/1308256); MarinBeluffi2018; Williams1966 (10.1086/282461); Diener1999 (10.1037/0033-2909.125.2.276); HollandMiller1991; Lachman2004 (10.1146/annurev.psych.55.090902.141521); SmithFretwell1974 (10.1086/282929); Kottusch2009; Leiter1982 (10.1152/ajpendo.1982.242.4.E254); Volk2013 (10.1016/j.evolhumbehav.2012.11.007); Spitz1945 (10.1080/00797308.1945.11823126); Allison1982 (10.2307/270718); Siler1979 (10.2307/1936612); Putter2007 (10.1002/sim.2712); KaplanMeier1958 (10.1080/01621459.1958.10501452); Bongaarts1978 (10.2307/1972149); BeckerLewis1973 (10.1086/260166).
 
 #mortalidad #amistad #hacinamiento #ramas #literatura
 
@@ -284,7 +284,7 @@ Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí l
 
 | Factor o cifra | Fuente y página | Qué dice | Nota |
 |---|---|---|---|
-| **Infertilidad posparto (581, 694 y 810 días)** | Kaplan et al. 2000, p. 3 (p. 158 de la revista), Tabla 1 | Columna "Interbirth Interval (months)": Ache 37.6, Hiwi 45.1, promedio de forrajeros 41.3. La nota a aclara que es el intervalo después de un hijo que sobrevive | La resta de 18.5 meses viene de Bongaarts 1978, que no está en disco (falta el PDF) |
+| **Infertilidad posparto (581, 694 y 810 días)** | Kaplan et al. 2000, p. 3 (p. 158 de la revista), Tabla 1 | Columna "Interbirth Interval (months)": Ache 37.6, Hiwi 45.1, promedio de forrajeros 41.3. La nota a aclara que es el intervalo después de un hijo que sobrevive | La resta de 18.5 meses viene de Bongaarts 1978, pp. 115-116 (en disco desde el 17 dic): intervalo sin lactancia = 1.5 + 7.5 + 2 + 9 = 20 meses; con lactancia, la infecundidad posparto más 18.5 (7.5 de espera a la concepción, 2 por pérdidas intrauterinas y 9 de gestación). El modelo usa ahora 268 días de gestación (8.8 meses); con ellos la parte fija sería 18.3 meses y la infertilidad 23.0 meses (700 días), 6 días más que 694. Se conserva 694 porque sale de la descomposición del propio Bongaarts |
 | **Regalos a menores (E19)** | Kaplan et al. 2000, p. 6 y Figura 3 | Los niños forrajeros consumen más energía de la que producen durante la infancia. Los adultos producen el excedente que los mantiene | Lo de "hasta cerca de los 18 años" sale de la figura, no de una frase. Conviene citar la figura |
 | **Comparación con el grupo de referencia (E6, E26)** | Ferrer-Carbonell 2005, p. 4 (resumen) | Con el panel alemán GSOEP, el ingreso del grupo de referencia pesa en la felicidad casi lo mismo que el ingreso propio | No, la vara vigente y de todas las líneas base es promedio_vecinas |
 | **Amistad de un solo lado (E34)** | Almaatouq et al. 2016, p. 2 (introducción) | La gente espera que casi todas sus amistades sean recíprocas, pero en realidad solo cerca de la mitad lo son | No, el mecanismo vigente "Percentil" es el único a probar |
@@ -301,7 +301,7 @@ Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí l
 
 Pendientes de esta revisión:
 
-- Bongaarts 1978 (sin PDF) y el original de Bohannon y Andrews 2011;
+- el original de Bohannon y Andrews 2011 (Bongaarts 1978 ya está en disco);
 - frenado por hacinamiento: quitado de la base el 17 dic (decisión del usuario si no había dato traducible);
 - gestación: el usuario pidió 28 × 9 = 252 días; por confirmar, porque queda por debajo de Jukic (268 desde la ovulación).
 
@@ -329,6 +329,7 @@ Pendientes de esta revisión:
 ### Dic 2026: motores de probabilidad, calibración y tres modelos
 
 - **17 dic [CL]:**
+  - gestación de 273 a 268 días (de la concepción u ovulación al parto, Jukic 2013); Bongaarts 1978 en disco y comprobado;
   - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
   - limpieza de corridas;
   - edad al último hijo (corte en 55, solo para validar);
