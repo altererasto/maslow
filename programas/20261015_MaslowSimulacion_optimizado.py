@@ -1618,7 +1618,9 @@ DEFAULT_PARAMS = {
     # El heredado nunca baja el umbral. A los 12 años el umbral queda en max(propio, heredado) y sigue la regla normal.
     # Sin constante nueva. Fundamento: las aspiraciones materiales se forman con el nivel de vida vivido en la casa
     # paterna durante la infancia (Easterlin; cita por verificar).
-    "HERENCIA_UMBRALES": "gradual",   # 20261204 línea base (antes True)
+    # 20261218 (usuario): DESCARTADA. Apagada en todas las líneas base, gradual o no; la sustituye la regla de los
+    # regalos (UMBRAL_SUMA_REGALOS). Se conserva el código para reproducir los pilotos anteriores.
+    "HERENCIA_UMBRALES": False,   # 20261204 línea base "gradual" (antes True); 20261218 False
     # 20261217 (diseño del usuario; cierra D3 "necesidades que crecen con lo recibido" y D4 "herencia de umbrales"):
     # UMBRAL_SUMA_REGALOS. True: cada día, por necesidad y para toda edad,
     #     umbral_nuevo = umbral_anterior × (1 + r) + regalos puros del día,
@@ -1627,7 +1629,7 @@ DEFAULT_PARAMS = {
     # Regalo puro = lo que se da sin que se pida. Cuentan (comprobado en el código): el regalo de Energía y Seguridad en
     # un encuentro buscado por Social o Estima (`_regalar_a`), la dote al nacer (Energía y Seguridad), lo que el
     # progenitor transfiere en la lactancia "aparte de lo que el hijo le pida" (AHORRO_PARTO_ANTICIPADO) y la herencia
-    # al morir (los cuatro satisfactores). No cuentan: lo que el menor pide o exige a la cascada, la Energía que un adulto
+    # al morir (los cuatro satisfactores; solo Energía y Seguridad con HERENCIA_SOLO_ENERGIA_SEGURIDAD, 18 dic). No cuentan: lo que el menor pide o exige a la cascada, la Energía que un adulto
     # pide en `interact`, la compra de Seguridad, el encuentro social (Social y Estima recíprocos, con signo), los bonos
     # (por donar, por parir, por cruzar un umbral) y la extracción. No existen en el código: donadoras de Social y Estima
     # (eran del modelo NetLogo) ni una cascada que dé más de lo que el menor pide (lo da hasta lo que le falta).
@@ -1826,6 +1828,11 @@ DEFAULT_PARAMS = {
     #   (aunque pase de su máximo); Social y Estima se pierden. False = lo del muerto desaparece.
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
     "HERENCIA_AL_MORIR": True,
+    # 20261218 (usuario) HERENCIA_SOLO_ENERGIA_SEGURIDAD. True: la herencia al morir es solo de la Energía y la
+    #   Seguridad que deja el difunto; Social y Estima se pierden siempre (se excluyen de forma explícita). Solo hay
+    #   herencia cuando muere un progenitor y se divide en partes iguales entre sus hijos vivos, sin importar su edad
+    #   (como ya hacía HERENCIA_AL_MORIR). Sin hijos vivos sigue la regla de los parches. False = los cuatro satisfactores.
+    "HERENCIA_SOLO_ENERGIA_SEGURIDAD": False,
     # CONTACTOS_SIN_MUERTOS. True: al morir, el agente sale de la lista de contactos de todos los vivos.
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
     "CONTACTOS_SIN_MUERTOS": True,
@@ -5589,6 +5596,8 @@ class TurtleAgent(Agent):
         se = _sob(st["Security"], self.umbral_seguridad_personal)
         so = _sob(st["Social"], self.umbral_social_personal)
         es = _sob(st["Esteem"], self.umbral_estima_personal)
+        if getattr(m, 'herencia_solo_e_s', False):  # 20261218 (usuario): Social y Estima no se heredan
+            so = es = 0.0
         g = getattr(self, '_gestacion', None)
         if g is not None and 'dote' in g:
             e += g['dote'][0]
@@ -11262,6 +11271,7 @@ class MaslowModel(Model):
         self.ciclo_menstrual_dias = int(kwargs.get("CICLO_MENSTRUAL_DIAS", DEFAULT_PARAMS["CICLO_MENSTRUAL_DIAS"]))
         self.hijos_solo_vivos = _b(kwargs.get("HIJOS_SOLO_VIVOS", DEFAULT_PARAMS["HIJOS_SOLO_VIVOS"]))
         self.herencia_al_morir = _b(kwargs.get("HERENCIA_AL_MORIR", DEFAULT_PARAMS["HERENCIA_AL_MORIR"]))
+        self.herencia_solo_e_s = _b(kwargs.get("HERENCIA_SOLO_ENERGIA_SEGURIDAD", DEFAULT_PARAMS["HERENCIA_SOLO_ENERGIA_SEGURIDAD"]))  # 20261218
         self.contactos_sin_muertos = _b(kwargs.get("CONTACTOS_SIN_MUERTOS", DEFAULT_PARAMS["CONTACTOS_SIN_MUERTOS"]))
         self.energia_agente_esperada_real = _b(kwargs.get("ENERGIA_AGENTE_ESPERADA_REAL", DEFAULT_PARAMS["ENERGIA_AGENTE_ESPERADA_REAL"]))
         self.cupo_solo_sobre_corte = _b(kwargs.get("CUPO_SOLO_SOBRE_CORTE", DEFAULT_PARAMS["CUPO_SOLO_SOBRE_CORTE"]))  # 20261214
@@ -15644,6 +15654,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("UMBRAL_SUMA_REGALOS", getattr(model, 'umbral_suma_regalos', False), "True: el umbral suma 1 a 1 los regalos puros del dia (encuentro, dote, lactancia, herencia)")
     _reg_param("REGISTRO_UMBRALES_EDAD", getattr(model, 'registro_umbrales_edad', False), "True: umbral mediano por franja y cruces por anio (solo registro)")
     _reg_param("HERENCIA_AL_MORIR", getattr(model, 'herencia_al_morir', False), "True: lo que el muerto tiene sobre sus umbrales va a sus hijos vivos; sin hijos, Energia y Seguridad al parche mas cercano")
+    _reg_param("HERENCIA_SOLO_ENERGIA_SEGURIDAD", getattr(model, 'herencia_solo_e_s', False), "True: la herencia al morir es solo de Energia y Seguridad; Social y Estima se pierden")
     _reg_param("CONTACTOS_SIN_MUERTOS", getattr(model, 'contactos_sin_muertos', False), "True: el muerto sale de la lista de contactos de los vivos")
     _reg_param("ENERGIA_AGENTE_ESPERADA_REAL", getattr(model, 'energia_agente_esperada_real', False), "True: al evaluar a otra persona como fuente de Energia, el adulto espera lo que interact le daria (factor x energiaminima, sin bajarla de su umbral ni meta)")
     _reg_param("MUERTE_SOLO_ENERGIA", getattr(model, 'muerte_solo_energia', False), "True: solo se muere por falta de energia (sin sorteo de muerte)")

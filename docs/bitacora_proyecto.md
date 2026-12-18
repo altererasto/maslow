@@ -6,7 +6,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 ## Pendientes (lista viva)
 
-Última actualización: 17 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+Última actualización: 18 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
 
 Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
 
@@ -19,6 +19,8 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 **A4. Hecho con pendientes (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Falta:
 - **Resuelto (16 dic): madres muertas de hambre.** La causa era que el adulto esperaba recibir de otra persona hasta 10 de Energía y recibía casi nada (el otro también ahorra). Corregido con ENERGIA_AGENTE_ESPERADA_REAL. Con eso la población crece mucho más rápido: la recalibración de REPRO_C (C1) pasa a ser lo siguiente.
 - **Resuelto (16 dic): cita de Mixcoha.** Confirmé "Hernández". La referencia ya lo decía así.
+
+**A6. En curso (18 dic): ronda 40, pilotos 218-223.** Las tres ramas con la línea base nueva (sin herencia de umbrales, que descarté, y con herencia solo de Energía y Seguridad), con y sin la regla de los regalos, 4 semillas, 30 años. Al terminar: validar, comparar contra la ronda 39 y decidir si la regla de los regalos entra a las líneas base.
 
 **A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
 - **Resuelto (16 dic): opciones del cupo.** Las tres que estaban encendidas sin efecto se apagaron en las líneas base. Identidad verificada a 1,000 días en 159, 166 y 170: solo deja de escribirse cupo_semanal_S*.csv.
@@ -170,7 +172,7 @@ Sobre lo que se leyó:
 
 | Variante | Qué es |
 |---|---|
-| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic, piloto terminado el 18 dic: ronda 39, pilotos 212-217; falta decidir qué hacer con la herencia de Social y Estima) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir. Se usa con HERENCIA_UMBRALES apagada. Identidad verificada con el interruptor apagado |
+| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic; ronda 39, pilotos 212-217, terminada el 18 dic; ronda 40, pilotos 218-223, lanzada el 18 dic con la herencia solo de Energía y Seguridad y sin herencia de umbrales) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir (desde el 18 dic solo Energía y Seguridad). HERENCIA_UMBRALES está descartada y apagada en las líneas base. Identidad verificada con el interruptor apagado |
 
 #### Otras opciones ya probadas
 
@@ -243,7 +245,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Crecimiento de necesidades** (E8, E9, E36) | El 10 dic NeedsGrowthFactor se separó en cuatro: umbrales, metabolismo, velocidad y olvido. En la base, umbrales y metabolismo ya siguen al PIB per cápita en las tres | El factor solo queda para lo que no se separó | Probar **umbrales con PIB contra sin PIB** (`UMBRAL_CRECE_PIB`) y **metabolismo con PIB contra sin PIB** | Ninguna para el factor. La tasa es la del PIB del propio modelo | La tasa base es el PIB como ya se ha definido. El contraste será con tasa de crecimiento cero. Sirve como **modelo nulo**: muestra cuánto de lo que pasa en la simulación se debe a que las necesidades crecen. En la tesis conviene escribirlo así, "contraste sin crecimiento, fuera de la teoría", para que nadie lo lea como una alternativa a Maslow |
 | **Memoria de intercambios** (nuevo, salió de E8) | Ahora es su propio parámetro, `TASA_OLVIDO` | 0 en las tres (sin desgaste) | 4.1e-4 diario | **Roberts y Dunbar 2015**, PDF correcto en disco desde el 17 dic: la cercanía con los amigos baja y la de la familia sube en 18 meses (p. 11). El 10.7 % en 9 meses no está escrito en el texto (ver la tabla de fuentes) | No, el mecanismo vigente "0 en las tres (sin desgaste)" es el único a probar |
 | **Velocidad por edad** (E25) | La base usa la velocidad de marcha por edad | `marcha` en las tres | `infancia` (regla de noviembre) | Bohannon y Andrews 2011 (en el código) | No, el mecanismo vigente "`marcha` en las tres" es el único a probar |
-| **Herencia de umbrales** (E33) | La base es `gradual` | Gradual | Umbrales fijos al nacer | Ninguna | No, el mecanismo vigente "Gradual" es el único a probar |
+| **Herencia de umbrales** (E33) | Descartada el 18 dic: apagada en todas las líneas base | Apagada | No aplica | Ninguna | No, queda fuera del OFAT |
 | **Regla del parto** (E16) | La base cobra el parto en la gestación (`GESTACION_REAL`, dote apartada) | Dote apartada | Regla original | Ninguna | No, el mecanismo vigente "Dote apartada" es el único a probar |
 | **Consumo diario** (E30) | La base usa consumo por edad (Schofield 1985 y FAO 2004) | 0.18 por edad | 0.05 (hambre lenta) | Schofield 1985 y FAO 2004 (en el código). Sin rango para el valor alterno | No, el mecanismo vigente "0.18 por edad" es el único a probar |
 | **Olvido de amistades** (E34) | En la base nueva la amistad es de un solo lado (`AMISTAD_UNILATERAL`) y el cupo está apagado | Percentil | Plazo fijo de 365 días | Almaatouq 2016, ya descargado: casi la mitad de las amistades no son recíprocas (por citar textual) | No, el mecanismo vigente "Percentil" es el único a probar |
@@ -263,7 +265,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Infertilidad posparto** | Días sin poder concebir tras el parto | 694 días | Niveles por el rango de Kaplan 2000: intervalo de 37.6 meses (Ache) y de 45.1 (Hiwi), contra 41.3 en promedio. Equivale a **581 y 810 días**. Cálculo: según Bongaarts 1978, el intervalo es la infertilidad posparto más 18.5 meses fijos (espera a la concepción, pérdidas y gestación). Ache: 37.6 − 18.5 = 19.1 meses; Hiwi: 45.1 − 18.5 = 26.6 meses. Con meses de 30.44 días (365.25 ÷ 12), son 581 y 810 días. La base de 694 sale igual del promedio: (41.3 − 18.5) × 30.44 = 694. Corrige el 594 y 822 del primer borrador, que estaba mal convertido | **Kaplan et al. 2000, Tabla 1**, Bongaarts 1978 y Konner y Worthman 1980 (los tres en docs/literatura) | No, la base vigente es la única a probar |
 | **Gestación de 273 días** | Gestación real contra parto inmediato | Gestación real | Sin gestación | Jukic et al. 2013, en docs/literatura: mediana de 268 días de la ovulación al parto (p. 1) | No, la base vigente es la única a probar |
 | **Ciclo menstrual** | Fertilidad por ciclo contra fertilidad continua | Encendido | Apagado | Falta referencia | No, la base vigente es la única a probar. Ya habíamos dicho que 28 días es la referencia común |
-| **Herencia al morir** | Los bienes del muerto pasan a sus hijos | Encendida | Apagada | Smith y Fretwell 1974, y Clutton-Brock 1991, sobre inversión parental (faltan los PDF) | Sí |
+| **Herencia al morir** | La Energía y la Seguridad del muerto pasan en partes iguales a sus hijos vivos (Social y Estima no, desde el 18 dic) | Encendida | Apagada | Smith y Fretwell 1974, y Clutton-Brock 1991, sobre inversión parental (faltan los PDF) | Sí |
 | **Edad de inicio** | Edad de los 100 iniciales (12, 33.5 y 55 años) | Se usaban como réplicas | Dejarlo como réplica, no como factor | Ninguna | Deben ser factor |
 
 #### Lo que queda abierto
@@ -338,7 +340,10 @@ Pendientes de esta revisión:
 
 ### Dic 2026: motores de probabilidad, calibración y tres modelos
 
-- **18 dic [CL]:** terminó el piloto de la regla de los regalos (ronda 39). Ninguna semilla se extinguió. Con la regla mejora la supervivencia a 15 años (0.35→0.51 en la 159, 0.47→0.57 en la 170, casi igual en la 166). Pero la herencia de Social y Estima se come la regla: cada herencia sube el umbral del heredero entre 20 y 75 veces, y los de 18 a 30 años terminan con umbrales de Estima de 245 a 464 (7 a 30 sin la regla). Falta decidir cómo entra la herencia.
+- **18 dic [CL]:** terminó el piloto de la regla de los regalos (ronda 39). Ninguna semilla se extinguió. Con la regla mejora la supervivencia a 15 años (0.35→0.51 en la 159, 0.47→0.57 en la 170, casi igual en la 166). Pero la herencia de Social y Estima se come la regla: cada herencia sube el umbral del heredero entre 20 y 75 veces, y los de 18 a 30 años terminan con umbrales de Estima de 245 a 464 (7 a 30 sin la regla).
+  - **Mi decisión:** descarto la herencia de umbrales (HERENCIA_UMBRALES), gradual o no, y la apago en todas las líneas base. La herencia al morir es solo de la Energía y la Seguridad que deja quien muere (excluyo de forma explícita Social y Estima), solo cuando mueren los padres, en partes iguales entre los hijos vivos sin importar su edad (interruptor HERENCIA_SOLO_ENERGIA_SEGURIDAD, identidad verificada).
+  - Al revisar qué opciones pedí apagar o encender sin que se atendiera, solo apareció una: el apagado de HERENCIA_UMBRALES en las líneas base, que pedí al cerrar D4 y solo se aplicó en los pilotos con regalos. Por eso la comparación de la ronda 39 mezcla dos cambios.
+  - Ronda 40 (218-223) lanzada: las tres ramas con la línea base nueva, con y sin la regla de los regalos, mismas 4 semillas que la ronda 39.
 
   #ramas #calibracion #reproduccion
 
