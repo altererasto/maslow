@@ -100,9 +100,26 @@ Hecho el 17 dic en el simulador: etiqueta `pre-optimizacion-acotada-20261217`; 2
 
 **C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. La 166 (monoanclada) entra con varios valores de MONOANCLA_K, como en las pruebas 129-133 y 146-149 (de 0.1 % a 30 % de muerte anual en la vara). El diseño del lote (escenarios y semillas) se propone al llegar aquí.
 
+**C3. Plan de corridas y lotes (18 dic).** Todas a 30 años (10,950 días), 100 fundadores, cada semilla en su propio proceso. Ritmo medido en la ronda 39: 24 corridas en 6.9 horas, unas 84 corridas al día. Todo usa la línea base del 18 dic (sin herencia de umbrales, herencia solo de Energía y Seguridad). Si después de la ronda 40 decido meter la regla de los regalos a las líneas base, lo que ya haya corrido se repite.
+
+| Orden | Lote | Rama | Qué varía | Configuraciones | Semillas | Corridas | Días de máquina |
+|---|---|---|---|---|---|---|---|
+| 0 | Ronda 40 (en curso) | Las tres | Regla de los regalos sí o no | 6 | 4 | 24 | 0.3 |
+| 1 | Calibración, etapa 1 | Bianclada (170) | Pendiente b (0.5, 1, 1.5, 2) por REPRO_C (−8, −7, −6, −5, −4) | 20 | 8 | 160 | 1.9 |
+| 2 | Calibración, etapa 2 | Bianclada (170) | Por cada b, el REPRO_C que da 1 % de crecimiento (interpolado de la etapa 1) | 4 | 32 | 128 | 1.5 |
+| 3 | Familia de k | Monoanclada (166) | k para 0.1, 0.5, 1, 2, 5 y 10 % de muerte anual en la vara (k 10.85, 9.24, 8.55, 7.86, 6.94 y 6.25; divisor 25,860, 5,172, 2,586, 1,293, 518 y 259) | 6 | 32 | 192 (32 son la base del OFAT) | 1.9 |
+| 4 | OFAT | Las tres | 25 niveles, uno a la vez | 25 × 3 + base de la 159 | 32 | 2,432 | 29 |
+| 5 | Corridas largas | Las tres finalistas | Nada: 60 años para la edad al último hijo | 3 | 13 | 39 (cada una dura el doble) | 0.9 |
+| | **Total** | | | | | **unas 2,950** | **unos 35** |
+
+- **Semillas:** las mismas (1 a 32) en la calibración, la familia de k y el OFAT, para comparar en pares. La base del OFAT de la bianclada es la ganadora de la etapa 2 y la de la monoanclada es k = 1 %, así que no se corren dos veces.
+- **Elección en la calibración:** entre las cuatro combinaciones de la etapa 2, gana la de menor distancia de la pizarra cuyo crecimiento quede a 0.2 puntos o menos de 1 % y con población final mayor que la inicial.
+- **Los 25 niveles del OFAT:** KillSwitch encendido; recursos concentrados; personas concentradas; ambos concentrados; extracción solo de lo que falta; el hacinamiento no resta Seguridad ni Social; dotación de fundadores ×3 y ×1/3; dotación de nacidos ×3 y ×1/3; tecnología fija (T = 1); τ fijo; sin regalos a menores; sin compraventa de Seguridad; sin recargo por demanda; elección del vendedor por distancia; renovables ×0.5 y ×2; extracción individual; vecindad de 4 y de 24; necesidades sin crecimiento (modelo nulo); sin herencia al morir; edad inicial 33.5 y 55 años (base 12).
+- **Lo que pesa:** el OFAT es 29 de los 35 días. Se corre primero en la bianclada, que es la referencia.
+
 ### D. Tesis
 
-**D1. Compilar la tesis y revisarla.** MiKTeX no compila en esta máquina ("versión de Windows no soportada"), así que no se ha visto el PDF. Revisar en especial lo agregado el 14 dic: el paso 10 de la amistad (cinco incisos) y la sección nueva "Ramas del motor demográfico y líneas base" (ramas, punto neutro, cuadro de parámetros de diseño, árbol del diseño con TikZ). Se agregó `\usepackage{tikz}` con la biblioteca babel.
+**D1. Revisar la tesis compilada.** Resuelto el 18 dic: MiKTeX sí compila. El aviso de "versión de Windows no soportada" no detiene nada. Compilé con bibliografía: 191 páginas, sin citas ni referencias rotas, en `main.pdf` (raíz del repositorio, fuera de git). Falta revisarla. Revisar en especial lo agregado el 14 dic: el paso 10 de la amistad (cinco incisos) y la sección nueva "Ramas del motor demográfico y líneas base" (ramas, punto neutro, cuadro de parámetros de diseño, árbol del diseño con TikZ). Se agregó `\usepackage{tikz}` con la biblioteca babel.
 
 **D2. Capítulo 5 con los resultados de las líneas base finales.** Hoy está escrito con el lote OFAT de 2,087 corridas, anterior a todos estos cambios. Esperar la ronda 34. También hay secciones del Capítulo 4 (normalización, fórmula logística) que describen el motor del lote OFAT: la sección nueva dice que, donde haya diferencia, manda ella, pero conviene alinearlas.
 
@@ -122,7 +139,7 @@ Nada por ahora.
 
 ### G. Bitácora, literatura y documentos (17 dic)
 
-**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subí el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto, lo subí el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 lo subí el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Faltan 6 referencias: Capen 1971, Robbins 2017, Kottusch 2009, Leiter 1982 (confirmar cuál), Spitz 1945 y el informe en la web de Vucetich y Peterson 2012. Subí 22 el 17 y 18 dic sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subí el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto, lo subí el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 lo subí el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Cerrado el 18 dic: de las 6 que faltaban no hay original accesible. Subí reconstrucciones hechas con DeepSeek (Capen 1971, Robbins 2017, Kottusch 2009, Leiter 1982, Spitz 1945 y Vucetich y Peterson 2012) y las páginas web del proyecto Isle Royale. Las cito sin texto textual. Robbins 2017 no existe con ese DOI y se sustituyó por Granjon et al. 2020. Subí 22 el 17 y 18 dic sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
 
 **G3. Un solo Claude Docs y un solo Claude Sheets (decisión mía, 17 dic).** Este archivo (bitácora, pendientes, fuentes y, desde el 17 dic, mis textos por día) va al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
 
@@ -344,6 +361,10 @@ Pendientes de esta revisión:
   - **Mi decisión:** descarto la herencia de umbrales (HERENCIA_UMBRALES), gradual o no, y la apago en todas las líneas base. La herencia al morir es solo de la Energía y la Seguridad que deja quien muere (excluyo de forma explícita Social y Estima), solo cuando mueren los padres, en partes iguales entre los hijos vivos sin importar su edad (interruptor HERENCIA_SOLO_ENERGIA_SEGURIDAD, identidad verificada).
   - Al revisar qué opciones pedí apagar o encender sin que se atendiera, solo apareció una: el apagado de HERENCIA_UMBRALES en las líneas base, que pedí al cerrar D4 y solo se aplicó en los pilotos con regalos. Por eso la comparación de la ronda 39 mezcla dos cambios.
   - Ronda 40 (218-223) lanzada: las tres ramas con la línea base nueva, con y sin la regla de los regalos, mismas 4 semillas que la ronda 39.
+  - **Referencias faltantes, cerradas.** Subí reconstrucciones hechas con DeepSeek de las 6 referencias sin acceso abierto, más las páginas web del proyecto Isle Royale y un texto del artículo de Holland y Miller sacado del escaneo. Las renombré al estándar `AutorAño_reconstruccion_DeepSeek.pdf`. Se citan sin texto textual (decisión mía). Comprobado en Crossref, el registro público de DOI: Capen, Spitz y Leiter existen con esos datos. Robbins 2017 no existe: su DOI es de otro artículo (Ramesh et al., sobre modelos de distribución de especies). Lo sustituí en la tesis por Granjon et al. 2020 (Animal Conservation), que sí existe. El PDF de Robbins 2011 que subí era idéntico al que ya estaba: lo moví a `docs/literatura/_duplicados`.
+  - **MiKTeX funciona.** El aviso de "versión de Windows no soportada" no impide compilar. La tesis compiló con su bibliografía: 191 páginas, sin citas rotas. Corregí dos cosas de la bibliografía: las entradas comentadas con @ rompían BibTeX, y a Gompertz 1825 le faltaba la revista.
+  - **Pizarra HTML:** hice el commit de la versión que el Analytics regeneró el 18 dic (ronda 39).
+  - **Plan de corridas y lotes** (C3 en los pendientes): unas 2,950 corridas y unos 35 días de máquina, de los cuales 29 son del OFAT. La recalibración de la bianclada empieza al terminar la ronda 40.
 
   #ramas #calibracion #reproduccion
 
