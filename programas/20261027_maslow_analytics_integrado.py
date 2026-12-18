@@ -7547,6 +7547,56 @@ def am_amistades(carpetas, salida):
     print(f'Amistades: {len(am)} filas de {am["corrida"].nunique()} corridas -> {salida}')
 
 
+def rg_regalos(carpetas, salida):
+    """20261217 (usuario, piloto de UMBRAL_SUMA_REGALOS): por piloto (todas sus semillas), con REGISTRO_UMBRALES_EDAD:
+    (1) umbral mediano por franja de edad y necesidad, promedio de las semillas en el último año registrado
+    (rg_umbrales_por_edad.csv); (2) cruces de umbral por agente vivo y año, promedio de todos los años y semillas
+    (rg_cruces.csv); (3) saltos de umbral por dote y por herencia: mediana del regalo y del regalo entre el umbral de
+    antes (rg_saltos.csv); (4) regalos acumulados por fuente y necesidad al final (rg_regalos_fuente.csv)."""
+    import glob
+    os.makedirs(salida, exist_ok=True)
+    U, C, S, F = [], [], [], []
+    for nom, carp in carpetas.items():
+        for f in glob.glob(os.path.join(carp, '*', 'umbrales_por_edad_S*.csv')):
+            d = pd.read_csv(f)
+            sem = os.path.basename(os.path.dirname(f))
+            ult = d[d['Tick'] == d['Tick'].max()]
+            for _, r in ult.iterrows():
+                U.append(dict(piloto=nom, semilla=sem, franja=r['Franja'], E=r['Umbral_E'], S=r['Umbral_S'],
+                              Soc=r['Umbral_Soc'], Est=r['Umbral_Est'], anio=r['Tick'] / 365))
+            a = d.drop_duplicates('Tick')
+            C.append(dict(piloto=nom, semilla=sem,
+                          cruces_por_agente_anio=float((a['Cruces_anio_poblacion'] / a['N_vivos'].clip(lower=1)).mean())))
+        for f in glob.glob(os.path.join(carp, '*', 'saltos_umbral_S*.csv')):
+            d = pd.read_csv(f)
+            d['piloto'] = nom
+            S.append(d)
+        for f in glob.glob(os.path.join(carp, '*', 'regalos_fuente_S*.csv')):
+            d = pd.read_csv(f)
+            d = d[d['Tick'] == d['Tick'].max()]
+            d['piloto'] = nom
+            F.append(d)
+    if U:
+        u = pd.DataFrame(U).groupby(['piloto', 'franja'])[['E', 'S', 'Soc', 'Est', 'anio']].mean().reset_index()
+        u.to_csv(os.path.join(salida, 'rg_umbrales_por_edad.csv'), index=False, encoding='utf-8-sig')
+        print(u.round(2).to_string(index=False))
+    if C:
+        c = pd.DataFrame(C).groupby('piloto')['cruces_por_agente_anio'].agg(['mean', 'std', 'count']).reset_index()
+        c.to_csv(os.path.join(salida, 'rg_cruces.csv'), index=False, encoding='utf-8-sig')
+        print(c.round(3).to_string(index=False))
+    if S:
+        s_ = pd.concat(S)
+        s_['relativo'] = s_['Regalo'] / s_['Umbral_antes'].clip(lower=1e-9)
+        g = s_.groupby(['piloto', 'Fuente', 'Necesidad']).agg(eventos=('Regalo', 'size'), regalo_mediana=('Regalo', 'median'),
+                                                               relativo_mediana=('relativo', 'median')).reset_index()
+        g.to_csv(os.path.join(salida, 'rg_saltos.csv'), index=False, encoding='utf-8-sig')
+        print(g.round(3).to_string(index=False))
+    if F:
+        f_ = pd.concat(F).groupby(['piloto', 'Fuente', 'Necesidad'])['Acumulado'].mean().reset_index()
+        f_.to_csv(os.path.join(salida, 'rg_regalos_fuente.csv'), index=False, encoding='utf-8-sig')
+        print(f_.round(1).to_string(index=False))
+
+
 def pz_madres(carpetas, salida):
     """20261210 (usuario: medir las muertes maternas por número de parto y por días desde el parto anterior).
     Para cada parto (nacimientos_*.csv, tick > 0): ¿murió quien parió dentro de los 967 días siguientes? (gestación +
@@ -7744,7 +7794,7 @@ def pz_pizarra(raiz, salida_html=None):
         _en = False
         for ln in open(fmd, encoding='utf-8'):
             if ln.startswith('#'): _en = ln.strip('# \n').lower().startswith('en diseño')
-            elif _en and ln.startswith('| D'):
+            elif _en and ln.startswith('|') and not ln.startswith('|---') and not ln.lower().startswith('| variante'):  # 20261217: no solo D1-D4
                 c = [x.strip() for x in ln.strip().strip('|').split('|')]
                 diseno.append((c[0], c[1] if len(c) > 1 else ''))
     vacias = ''.join('<td class="vac"></td>' for _ in PZ_METRICAS)
@@ -8186,6 +8236,8 @@ if __name__ == "__main__":
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
+    parser.add_argument('--regalos', nargs='+', default=None, dest='regalos', metavar='NOMBRE=CARPETA',
+                        help='20261217: umbrales por edad, cruces, saltos y regalos por fuente (piloto UMBRAL_SUMA_REGALOS)')
     parser.add_argument('--madres', nargs='+', default=None, dest='madres', metavar='NOMBRE=CARPETA',
                         help='Muertes maternas por orden de parto y por días desde el parto anterior (usa --salida)')
     parser.add_argument('--amistades', nargs='+', default=None, dest='amistades', metavar='NOMBRE=CARPETA',
@@ -8258,6 +8310,9 @@ if __name__ == "__main__":
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
     if args.amistades:
         am_amistades(dict(x.split('=', 1) for x in args.amistades), salida=args.salida or '_amistades')
+        sys.exit(0)
+    if args.regalos:
+        rg_regalos(dict(x.split('=', 1) for x in args.regalos), salida=args.salida or '_regalos')
         sys.exit(0)
     if args.madres:
         pz_madres(dict(x.split('=', 1) for x in args.madres), salida=args.salida or '.')
