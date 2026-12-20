@@ -1127,7 +1127,10 @@ DEFAULT_PARAMS = {
     # 20261220: regla de cierre del mercado con ESCASEZ_ERAS. "primera": cierra con la primera extracción al precio nuevo de
     # cualquier parche rellenado. "todos_al_abrir" (propuesta de Claude): cierra cuando ya se reactivaron todos los parches
     # que esperaban reactivación al abrir; si llega otra era global con el mercado abierto, sigue abierto y la lista se renueva.
+    # "hasta_era_global" (propuesta de Claude, 20 dic noche): igual, pero solo cuentan los parches cuya era no pasa de la era
+    # global (los que van por delante de la sociedad, más caros que el promedio, no detienen el cierre). Sin parámetros.
     "MERCADO_CIERRE_MODO": "primera",
+    "REGISTRO_MERCADO_ERAS": False,  # 20261220: diagnóstico (solo registro) de los parches que esperan reactivación
     "MERCADO_CIERRE_FRACCION": 1.0,  # 20261220: con "todos_al_abrir", fracción de esos parches que debe reactivarse para cerrar
     "BASE_ERA": 2.718281828459045,  # 20261220: e en las líneas base (Cook 1971); 10 como nivel del OFAT
     "MOVIMIENTO_CRECE": True,
@@ -9582,6 +9585,10 @@ class TurtleAgent(Agent):
         alcanzable = int((self._presupuesto_energia_compra() - self.model.disminucion) / costo_por_unidad + 1e-9)
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else int(consumo + 1e-9)
         consumo = float(min(int(consumo + 1e-9), alcanzable, tope_necesidad))  # unidades ENTERAS
+        if self.model.registro_mercado_eras:  # 20261220: diagnóstico
+            self.model._nr_intentos[posicion] = self.model._nr_intentos.get(posicion, 0) + 1
+            if consumo <= 0:
+                self.model._nr_fallos_pos[posicion] = self.model._nr_fallos_pos.get(posicion, 0) + 1
         if consumo <= 0:
             self.model._diag['nr_fallos'] += 1  # 20261014: diagnóstico (solo lectura)
             return False
@@ -9606,8 +9613,9 @@ class TurtleAgent(Agent):
                 _m = self.model
                 _m._pendientes_al_abrir.discard(posicion)
                 _reactivados = _m._n_pendientes_al_abrir - len(_m._pendientes_al_abrir)
-                if (_m.mercado_cierre_modo != "todos_al_abrir" or not _m._pendientes_al_abrir
-                        or _reactivados >= _m.mercado_cierre_fraccion * _m._n_pendientes_al_abrir - 1e-9):
+                if (_m.mercado_cierre_modo not in ("todos_al_abrir", "hasta_era_global") or not _m._pendientes_al_abrir
+                        or (_m.mercado_cierre_modo == "todos_al_abrir"
+                            and _reactivados >= _m.mercado_cierre_fraccion * _m._n_pendientes_al_abrir - 1e-9)):
                     _m._mercado_eras_abierto = False           # 20261220: cierra (regla de MERCADO_CIERRE_MODO)
                     _m._eras_mercado['cierres'] += 1
         elif self.model.factor_emergente:                      # 20261010: adquiere el nivel tecnológico de este parche
@@ -11314,6 +11322,9 @@ class MaslowModel(Model):
         self.mercado_cierre_modo = str(kwargs.get("MERCADO_CIERRE_MODO", DEFAULT_PARAMS["MERCADO_CIERRE_MODO"]))
         self._pendientes_al_abrir = set()
         self._n_pendientes_al_abrir = 0
+        self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
+        self._nr_intentos = {}   # 20261220: llegadas a cada parche no renovable para extraer (diagnóstico)
+        self._nr_fallos_pos = {}
         self.mercado_cierre_fraccion = float(kwargs.get("MERCADO_CIERRE_FRACCION", DEFAULT_PARAMS["MERCADO_CIERRE_FRACCION"]))
         self._parche_recien_rellenado = {}      # 20261220: parches rellenados que nadie ha extraído al precio nuevo
         self._eras_mercado = {"aperturas": 0, "cierres": 0, "dias_abierto": 0}
@@ -12367,6 +12378,24 @@ class MaslowModel(Model):
                       f"{_sid},{tick},{x_nr:.6g},{d['transmutada']:.6g},{d['existencias']:.6g},{d['energia_transmutada']:.6g},"
                       f"{_met:.6g},{d['ventas_por_energia']},{int(self._mercado_eras_abierto)},{int(getattr(self, '_ultimo_piso_nivel_no_renovable', 0))}")
             self._seg_dia = {'existencias': 0.0, 'transmutada': 0.0, 'energia_transmutada': 0.0, 'ventas_por_energia': 0}
+            if self.registro_mercado_eras:  # 20261220: diagnóstico del cierre del mercado (solo registro)
+                vivos = self.get_agentes_vivos()
+                nueva = int(bool(getattr(self, '_reinicio_precio_disparado_este_tick', False)))
+                esperando = [p for p, v in self._parche_recien_rellenado.items() if v]
+                _buf_fila(self, f"mercado_eras_diario_S{_sid:04d}_{self.sim_start_time}.csv",
+                          "Simulacion_ID,Tick,Mercado_abierto,Era_global,Era_global_nueva,Pendientes_al_abrir,N_al_abrir,"
+                          "Esperando_reactivacion_total,Costo_min_parches,Vivos",
+                          f"{_sid},{tick},{int(self._mercado_eras_abierto)},{int(getattr(self, '_ultimo_piso_nivel_no_renovable', 0))},"
+                          f"{nueva},{len(self._pendientes_al_abrir)},{self._n_pendientes_al_abrir},{len(esperando)},"
+                          f"{getattr(self, '_costo_unidad_minimo_parches', '') or ''},{len(vivos)}")
+                if self._mercado_eras_abierto and self._pendientes_al_abrir:
+                    for p in sorted(self._pendientes_al_abrir):
+                        ds = [chebyshev_distance(p, a.pos) for a in vivos] or [0]
+                        _buf_fila(self, f"mercado_eras_pendientes_S{_sid:04d}_{self.sim_start_time}.csv",
+                                  "Simulacion_ID,Tick,X,Y,Nivel,Costo_unidad,Stock,Dist_min,Dist_media,Intentos_acum,Fallos_acum",
+                                  f"{_sid},{tick},{p[0]},{p[1]},{self.nivel_no_renovable.get(p, 0)},{self.costo_unidad_parche(p):.6g},"
+                                  f"{self.recursos_no_renovables.get(p, 0):.6g},{min(ds)},{sum(ds) / len(ds):.4g},"
+                                  f"{self._nr_intentos.get(p, 0)},{self._nr_fallos_pos.get(p, 0)}")
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
         valor_s = {'constantes': x_nr * p0, 'corrientes': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
 
@@ -14912,6 +14941,9 @@ class MaslowModel(Model):
                 self._eras_mercado['aperturas'] += 1
             if self.escasez_eras and self._mercado_eras_abierto:  # 20261220: parches que esperan reactivación
                 self._pendientes_al_abrir = {p for p, v in self._parche_recien_rellenado.items() if v}
+                if self.mercado_cierre_modo == "hasta_era_global":  # 20261220: solo los que no van por delante de la sociedad
+                    self._pendientes_al_abrir = {p for p in self._pendientes_al_abrir
+                                                 if self.nivel_no_renovable.get(p, 0) <= self._ultimo_piso_nivel_no_renovable}
                 self._n_pendientes_al_abrir = len(self._pendientes_al_abrir)
         if self.escasez_eras and self._mercado_eras_abierto:
             self._eras_mercado['dias_abierto'] += 1
@@ -15827,6 +15859,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("TRANSMISION_TECNOLOGIA", "+".join(sorted(model.transmision_tecnologia)) or "ninguna", "Canales de transmision de tecnologia entre agentes")
     _reg_param("ESCASEZ_ERAS", getattr(model, 'escasez_eras', False), "20261220: era entera por parche, costo BASE_ERA**tau, T = tau + 1, mercado por era global")
     _reg_param("MERCADO_CIERRE_MODO", getattr(model, 'mercado_cierre_modo', 'primera'), "20261220: cierre del mercado con ESCASEZ_ERAS: primera / todos_al_abrir")
+    _reg_param("REGISTRO_MERCADO_ERAS", getattr(model, 'registro_mercado_eras', False), "20261220: diagnostico diario del mercado y de los parches pendientes de reactivacion (solo registro)")
     _reg_param("MERCADO_CIERRE_FRACCION", getattr(model, 'mercado_cierre_fraccion', 1.0), "20261220: con todos_al_abrir, fraccion de los parches pendientes al abrir que debe reactivarse para cerrar")
     _reg_param("BASE_ERA", getattr(model, 'base_era', 2.718281828459045), "20261220: base del costo por era con ESCASEZ_ERAS")
     _reg_param("TECNOLOGIA_MODO", getattr(model, 'tecnologia_modo', 'tau'), "tau = factor tau por parche (tau*(1+gamma) al rellenar; gamma = X_nr / suma de umbrales de seguridad); F = factor global F")
