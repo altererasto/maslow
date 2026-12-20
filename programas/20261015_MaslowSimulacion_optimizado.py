@@ -1118,6 +1118,18 @@ DEFAULT_PARAMS = {
     #  - RENOVABLE_POR_UNIDAD (default False desde el 13 oct; True = escenario E10 del OFAT): se extraen solo las unidades de renovable necesarias para cubrir el déficit de energía
     #    (hasta energiaminima), no un bloque fijo de 10.
     "TECNOLOGIA_MODO": "tau",
+    # 20261220 (usuario, bitácora 19-20 dic): escasez entre eras. True = era τ entera por parche (empieza en 0); al agotarse
+    # se rellena al instante con τ + 1 y costo BASE_ERA**τ por unidad; T de la persona = τ + 1 del último parche del que extrajo
+    # (nunca baja); usa la T entera que puede pagar, piso(1 + Seguridad); el mercado de Seguridad abre con cada cambio de era
+    # global y cierra con la primera extracción al precio nuevo de un parche rellenado; el PIB suma el valor agregado de la
+    # transmutación; diario de transacciones de Seguridad. False = todo como antes.
+    "ESCASEZ_ERAS": True,   # 20261220 (usuario): encendido por omisión; los pilotos viejos se reproducen con False
+    # 20261220: regla de cierre del mercado con ESCASEZ_ERAS. "primera": cierra con la primera extracción al precio nuevo de
+    # cualquier parche rellenado. "todos_al_abrir" (propuesta de Claude): cierra cuando ya se reactivaron todos los parches
+    # que esperaban reactivación al abrir; si llega otra era global con el mercado abierto, sigue abierto y la lista se renueva.
+    "MERCADO_CIERRE_MODO": "primera",
+    "MERCADO_CIERRE_FRACCION": 1.0,  # 20261220: con "todos_al_abrir", fracción de esos parches que debe reactivarse para cerrar
+    "BASE_ERA": 2.718281828459045,  # 20261220: e en las líneas base (Cook 1971); 10 como nivel del OFAT
     "MOVIMIENTO_CRECE": True,
     "ELECCION_COSTO_TOTAL": True,
     "MERCADO_RECARGO": True,
@@ -1296,7 +1308,8 @@ DEFAULT_PARAMS = {
     # Newman y el que le siga en alcance en vez de los radios"): vecindad dentro de la cual dos personas intercambian
     # cualquier satisfactor (Energía, Seguridad, Social, Estima), cuentan como "juntas" para la amistad y pueden ser
     # pareja. "moore" = celda propia y las 8 que la rodean (línea base, el esquema previo). "von_neumann" = celda propia
-    # y las 4 de los lados (E37). "moore2" = celda propia y las 24 a dos pasos (E38). La extracción de un parche no cambia.
+    # y las 4 de los lados (E37). "moore2" = celda propia y las 24 a dos pasos (E38). 20261218 (usuario: "SIN VECINDADES,
+    # sucediendo las interacciones e intercambios en exactamente la misma celda"): "misma_celda" = solo la celda propia. La extracción de un parche no cambia.
     "VECINDAD_INTERCAMBIO": "moore",
     # 20260731 FIX-AC (disparo probabilístico del hazard de muerte y reproducción):
     # no forma parte del plan de tandas del HANDOFF — surgió de la investigación
@@ -1563,6 +1576,14 @@ DEFAULT_PARAMS = {
     # tau que adoptó, tau fijo implica T = 1: la combinación "tau fijo y T creciente" no existe en el modelo.
     # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E18): τ fijo en 1.
     "TAU_PARCHES_FIJO": False,
+    # 20261218 (petición del usuario: "no renovables sin reposición, el parche se agota y no vuelve"):
+    # NO_RENOVABLES_SIN_REPOSICION. True: un parche no renovable que llega a 0 se queda en 0 (no se rellena) y su τ no
+    # cambia. Su nivel pasa a 1 una sola vez, como marca de "agotado", para que el candado del mercado de Seguridad
+    # (promedio de nivel >= 1) siga teniendo sentido: con la opción encendida el mercado entre personas abre cuando
+    # TODOS los parches se agotaron. Como T de un agente es el mayor τ que adoptó y τ solo sube al rellenarse, con esta
+    # opción T = 1 y el costo por unidad se queda en C0: agotamiento sin tecnología ni encarecimiento. Lo único que
+    # puede volver a poner unidades en un parche agotado es la herencia sin herederos. False = como antes.
+    "NO_RENOVABLES_SIN_REPOSICION": False,
     # 20261125 (petición del usuario): cinco interruptores más.
     #  - VELOCIDAD_MODO: "infancia" (nuevo) = la velocidad baja desde VELOCIDAD_EDAD_INICIO (33.5 años en la línea base),
     #    1/(1+NeedsGrowthFactor)^(días desde esa edad), con piso VELOCIDAD_PISO (0 = sin piso); "vejez" = comportamiento anterior (desde los 65 años, decremento casi nulo).
@@ -2215,6 +2236,8 @@ def _en_vecindad(p1, p2, tipo):
         return dx + dy <= 1
     if tipo == "moore2":
         return max(dx, dy) <= 2
+    if tipo == "misma_celda":  # 20261218 (usuario): sin vecindad, solo quienes están en la misma celda
+        return dx == 0 and dy == 0
     return max(dx, dy) <= 1  # moore
 
 
@@ -3411,8 +3434,7 @@ def registrar_mercado_seguridad_acumulativo(model, sim_id):
     c1 = sum(1 for n in niveles if n == 1)
     c2 = sum(1 for n in niveles if n == 2)
     c3 = sum(1 for n in niveles if n >= 3)
-    compuerta = int(bool(getattr(model, 'transmutation_switch', True)) and
-                    getattr(model, '_promedio_nivel_no_renovable', 0.0) >= 1.0)
+    compuerta = int(bool(getattr(model, 'transmutation_switch', True)) and model._mercado_seguridad_abierto())
     vendedores = [a for a in model.get_agentes_vivos() if a._security_vendible() > 0]
     precios = [getattr(a, 'precio_propio', None) for a in vendedores]
     precios = [p for p in precios if p is not None and p > 0]
@@ -7557,6 +7579,17 @@ class TurtleAgent(Agent):
                 self.security_recibida += security_comprada
                 self._adquirir_tecnologia_de(vecino, "comercio")  # 20261010: el comprador adquiere la tecnología del vendedor
                 _energia_transmutada = min(energia_a_pasar, _costo_producir)  # 20261010: costo marginal de producir q
+                _q_exist = 0.0
+                if self.model.escasez_eras:  # 20261220: primero vende de sus existencias (se le restan); el resto lo transmuta
+                    _q_exist = min(security_comprada, float(int(vecino._security_vendible() + 1e-9)))
+                    if _q_exist > 0:
+                        _seg_antes_v = vecino.satisfactores["Security"]
+                        vecino.satisfactores["Security"] = max(0.0, vecino.satisfactores["Security"] - _q_exist)
+                        vecino._anotar_salida_seg('venta', _seg_antes_v)
+                    _energia_transmutada *= (security_comprada - _q_exist) / security_comprada
+                    self.model._seg_dia['existencias'] += _q_exist
+                    self.model._seg_dia['transmutada'] += security_comprada - _q_exist
+                    self.model._seg_dia['energia_transmutada'] += _energia_transmutada
                 vecino.recursos += energia_a_pasar - _energia_transmutada
                 vecino.energy_recibida += energia_a_pasar
                 _m = self.model._mercado_acum
@@ -7578,6 +7611,15 @@ class TurtleAgent(Agent):
                                                      self.model.sim_id_actual)
                 self._mem_registrar(vecino, True)   # recibió Seguridad
                 vecino._mem_registrar(self, True)   # recibió el pago
+                if self.model.escasez_eras:  # 20261220: PIB con valor agregado (solo la parte transmutada) y diario
+                    self.model._va_transmutacion += (energia_a_pasar * (security_comprada - _q_exist) / security_comprada
+                                                     - _energia_transmutada)
+                    _sid = getattr(self.model, 'sim_id_actual', 1)
+                    _buf_fila(self.model, f"transacciones_seguridad_S{_sid:04d}_{self.model.sim_start_time}.csv",
+                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo",
+                              f"{_sid},{self.model.schedule.steps},{self.unique_id},{vecino.unique_id},{security_comprada:.6g},{_q_exist:.6g},"
+                              f"{energia_a_pasar:.6g},{_energia_transmutada:.6g},{int(getattr(self.model, '_ultimo_piso_nivel_no_renovable', 0))},"
+                              f"{getattr(self, '_motivo_compra', 'compra')}")
         elif necesidad_origen == "Energy":
             # quien busca (self) recibe de vecino
             deficit_self = max(0.0, self.umbral_energia_personal - self.recursos)
@@ -7606,6 +7648,42 @@ class TurtleAgent(Agent):
                     vecino._mem_registrar(self, False)   # despojo del KillSwitch: lo recuerda como malo
                 else:
                     self._bonificar_donador_por_menor(vecino, self, energia_a_pasar, factor, "E_interact")
+            # 20261220 (usuario): quien busca Energía puede vender su sobrante de Seguridad a la otra persona si esta la
+            # necesita (mismas condiciones de precio que cualquier compra; el comprador es el otro).
+            if (self.model.escasez_eras and self.model._mercado_seguridad_abierto() and self.age >= 12 * 365
+                    and vecino.age >= 12 * 365 and self._security_vendible() >= 1.0 and vecino._security_requerida() > 1e-9
+                    and getattr(self.model, 'transmutation_switch', True)):
+                _p2, _q2, _E2, _c2, _r2 = vecino._condiciones_compra(self)
+                _q2_orig = _q2
+                _q2 = min(_q2, float(int(self._security_vendible() + 1e-9)))
+                if _q2 > 0 and _E2 > 0:
+                    _E2 = _E2 * _q2 / _q2_orig  # solo vende de sus existencias, al mismo precio por unidad
+                    hubo_intercambio = True
+                    vecino.recursos = max(0.0, vecino.recursos - _E2)
+                    vecino.satisfactores["Security"] += _q2
+                    vecino.security_recibida += _q2
+                    _seg_antes_s = self.satisfactores["Security"]
+                    self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _q2)
+                    self._anotar_salida_seg('venta', _seg_antes_s)
+                    self.recursos += _E2
+                    self.energy_recibida += _E2
+                    _m = self.model._mercado_acum
+                    _m['ventas'] += 1
+                    _m['q'] += _q2
+                    _m['E'] += _E2
+                    self.model._seg_dia['existencias'] += _q2
+                    self.model._seg_dia['ventas_por_energia'] += 1
+                    vecino._pagar_gasto_recepcion()
+                    self._pagar_gasto_recepcion()
+                    registrar_cambio_energia_acumulativo(self.model, vecino.unique_id, self.unique_id, -_E2, self.model.sim_id_actual)
+                    registrar_cambio_energia_acumulativo(self.model, self.unique_id, vecino.unique_id, _E2, self.model.sim_id_actual)
+                    vecino._mem_registrar(self, True)
+                    self._mem_registrar(vecino, True)
+                    _sid = getattr(self.model, 'sim_id_actual', 1)
+                    _buf_fila(self.model, f"transacciones_seguridad_S{_sid:04d}_{self.model.sim_start_time}.csv",
+                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo",
+                              f"{_sid},{self.model.schedule.steps},{vecino.unique_id},{self.unique_id},{_q2:.6g},{_q2:.6g},"
+                              f"{_E2:.6g},0,{int(getattr(self.model, '_ultimo_piso_nivel_no_renovable', 0))},vende_por_energia")
         elif tipo_interaccion in ("social", "estima"):
             # 20261128: quien busca Social o Estima regala lo que le sobra y la otra persona necesita (y gana el bono)
             self._regalar_a(vecino, factor)
@@ -7754,6 +7832,8 @@ class TurtleAgent(Agent):
         if requerida <= 1e-9:
             return mu * (cs + co_v), 0.0, 0.0, 0.0, False
         q_max = min(int(ceil(requerida - 1e-9)), int(vendedor._security_vendible() + 1e-9))
+        if getattr(m, 'escasez_eras', False) and m._mercado_seguridad_abierto():
+            q_max = int(ceil(requerida - 1e-9))  # 20261220: vende existencias y, cuando se le acaban, transmuta
         presupuesto = self._presupuesto_energia_compra() - m.disminucion
         paso = self._paso()
         dist = chebyshev_distance(self.pos, vendedor.pos)
@@ -8383,10 +8463,38 @@ class TurtleAgent(Agent):
         invernadero que necesita que se le meta algo para producir más. Extraer con tecnología t cuesta t - 1 unidades de
         Seguridad propia; quien no tiene esa Seguridad usa solo la tecnología que puede pagar (t = 1 + su Seguridad).
         """
+        _tf = getattr(self, '_T_forzada', None)
+        if _tf is not None:  # 20261220: T elegida por _mejor_T mientras se evalúa o se extrae
+            return float(_tf)
         T = self._T()
         if T <= 1.0:
             return T
+        if getattr(self.model, 'escasez_eras', False):  # 20261220 (usuario): la T entera más alta que alcanza a pagar
+            return float(min(T, int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9)))
         return min(T, 1.0 + max(0.0, self.satisfactores["Security"]))
+
+    def _mejor_T(self, disponible):
+        """
+        20261220 (usuario): con ESCASEZ_ERAS el agente elige qué T usar. Compara cada T entera de 1 a la más alta que
+        puede pagar y se queda con la de mayor beneficio neto: la energía que le sirve (a lo más lo que le falta para su
+        umbral o su meta de ahorro) menos el costo T - 1 de Seguridad pasado a energía (peso 0.08·κ). Empate: la T menor.
+        """
+        self._T_forzada = None
+        tmax = int(self._T_usable() + 1e-9)
+        if tmax <= 1:
+            return 1.0
+        _meta = self._meta_energia_parto()
+        falta = (self.umbral_energia_personal if _meta is None else max(self.umbral_energia_personal, _meta)) - self.recursos
+        peso = 0.08 * self.model.escala_consumo_piramide
+        mejor_t, mejor_v = 1, None
+        for t in range(1, tmax + 1):
+            self._T_forzada = t
+            n = self._unidades_renovable_necesarias(disponible)
+            v = (min(n * t, falta) if falta > 0 else n * t) - (t - 1) * peso
+            if mejor_v is None or v > mejor_v + 1e-12:
+                mejor_t, mejor_v = t, v
+        self._T_forzada = None
+        return float(mejor_t)
 
     def _meta_energia_ahorro(self):
         """
@@ -8405,7 +8513,7 @@ class TurtleAgent(Agent):
         # adultos quedaban con la energía como necesidad activa aunque tuvieran 360-800 de energía.
         unidades = 1
         costo = getattr(self.model, '_costo_unidad_minimo_parches', None)
-        if getattr(self.model, 'transmutation_switch', True) and getattr(self.model, '_promedio_nivel_no_renovable', 0.0) >= 1.0:
+        if getattr(self.model, 'transmutation_switch', True) and self.model._mercado_seguridad_abierto():
             pm = getattr(self.model, '_precio_promedio_mercado_venta', None)
             if pm and pm > 0:
                 costo = pm if costo is None else min(costo, pm)
@@ -8646,7 +8754,7 @@ class TurtleAgent(Agent):
         if tipo_satisfactor == "Security":
             if not getattr(self.model, 'transmutation_switch', True):
                 return False
-            if getattr(self.model, '_promedio_nivel_no_renovable', 0.0) < 1.0:
+            if not self.model._mercado_seguridad_abierto():  # 20261220: antes, promedio de nivel < 1
                 return False
             # 20261004: vendedor = quien tiene Security vendible (excedente
             # sobre su umbral personal; toda con KillSwitch).
@@ -8802,7 +8910,7 @@ class TurtleAgent(Agent):
             if self.age < (12 * 365) and getattr(self.model, 'exigencia_cascada_menores', False):
                 self._candidatos_menor_con_parches(destinos, "Security")  # 20261207: la exigencia no pasa por el mercado
             elif getattr(self.model, 'transmutation_switch', True):
-                if getattr(self.model, '_promedio_nivel_no_renovable', 0.0) >= 1.0:
+                if self.model._mercado_seguridad_abierto():  # 20261220: antes, promedio de nivel >= 1
                     # Cascada para menores (20260813) — respeta el mismo
                     # candado de arriba (transmutation_switch +
                     # _promedio_nivel_no_renovable), solo decide a quién
@@ -8883,8 +8991,12 @@ class TurtleAgent(Agent):
                         # 20261010: unidades extraíbles (sin el piso) × energía por unidad de MI nivel tecnológico
                         # 20261127: con la tecnología que puede pagar, menos su costo en Seguridad pasado a Energía (peso 0.08·κ)
                         _t = self._T_usable()
+                        if self.model.escasez_eras:  # 20261220: la T que más le conviene
+                            _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
+                            self._T_forzada = _t
                         beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
                                      - (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)
+                        self._T_forzada = None
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
                     # renovables, ley de rendimientos acelerados de Kurzweil:
@@ -8912,6 +9024,10 @@ class TurtleAgent(Agent):
                     else:
                         _rendimiento_nominal = factorial(nivel_paquete)
                         beneficio = min(_rendimiento_nominal, recurso_disponible) - _costo_energia_paquete
+                        if self.model.escasez_eras:  # 20261220: paquete al día (piso, T y su costo en Seguridad)
+                            _t = self._T_usable()
+                            beneficio = (min(_rendimiento_nominal, recurso_disponible - self.model._piso_renovable) * _t
+                                         - _costo_energia_paquete - (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)
             else:
                 beneficio = 0
 
@@ -9052,7 +9168,11 @@ class TurtleAgent(Agent):
             recurso = destino[2]
             if tipo_satisfactor == "Energy":
                 _t = self._T_usable()
+                if m.escasez_eras:  # 20261220
+                    _t = self._mejor_T(recurso - m._piso_renovable)
+                    self._T_forzada = _t
                 base = self._unidades_renovable_necesarias(recurso - m._piso_renovable)
+                self._T_forzada = None
                 sobra = max(0.0, recurso - m._piso_renovable - base)
                 beneficio += min(n * base, sobra) * _t
             else:
@@ -9350,12 +9470,16 @@ class TurtleAgent(Agent):
             return False
 
         if nivel_paquete == 0:
+            if self.model.escasez_eras:  # 20261220: elige su T antes de decidir cuánto saca
+                self._T_forzada = self._mejor_T(recurso_disponible - self.model._piso_renovable)
             # 20261008 (decidido con el usuario): la extracción de renovables es en UNIDADES ENTERAS
             consumo = self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable)  # 20261011: por unidad
             if consumo <= 0:
                 self.model._diag['ren_fallos'] += 1  # 20261014: el parche no tenía una unidad extraíble
+                self._T_forzada = None
                 return False
             _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
+            self._T_forzada = None
             if _T > 1.0:
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
@@ -9378,6 +9502,30 @@ class TurtleAgent(Agent):
         costo_energia = nivel_paquete
         if self.recursos < costo_energia:
             return False
+        if self.model.escasez_eras:  # 20261220: paquete al día: respeta el piso, multiplica por T y anota registros
+            consumo = float(int(min(factorial(nivel_paquete), recurso_disponible - self.model._piso_renovable) + 1e-9))
+            if consumo <= 0:
+                self.model._diag['ren_fallos'] += 1
+                return False
+            _T = self._T_usable()
+            if _T > 1.0:
+                _seg_antes = self.satisfactores["Security"]
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
+                self._anotar_salida_seg('tecnologia', _seg_antes)
+                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
+            self._t_ultimo = _T
+            self.recursos += consumo * _T - costo_energia
+            self.energy_extraida += consumo * _T
+            self.ult_extraccion = consumo * _T
+            self.model.recursos_renovables[posicion] -= consumo
+            self.model._X_ren_tick += consumo
+            self.model._diag['ren_ev'] += 1
+            self.model._diag['ren_unid'] += consumo
+            self.model._ren_parches_dia.add(posicion)
+            self.model._trab_dia["R"].add(self.unique_id)
+            self.model._flujo['energia_renov'] += consumo * _T
+            self.model._registrar_extraccion_tick('R', posicion, self, consumo)
+            return True
         rendimiento_nominal = factorial(nivel_paquete)
         consumo = float(int(min(rendimiento_nominal, recurso_disponible) + 1e-9))  # 20261008: unidades enteras
         if consumo <= 0:
@@ -9452,7 +9600,17 @@ class TurtleAgent(Agent):
         self.model._trab_dia["N"].add(self.unique_id)          # 20261209: día de trabajo en Seguridad
         self.model._diag['nr_ev'] += 1                         # 20261014: diagnóstico (solo lectura)
         self.model._flujo['energia_pago_nr'] += costo_energia  # 20261010: contador de flujo
-        if self.model.factor_emergente:                        # 20261010: adquiere el nivel tecnológico de este parche
+        if self.model.escasez_eras:                            # 20261220: T = τ + 1 de este parche (nunca baja)
+            self._adoptar_tec(nivel, float(nivel + 1), "extraccion", f"parche_{posicion[0]}_{posicion[1]}")
+            if self.model._parche_recien_rellenado.pop(posicion, False) and self.model._mercado_eras_abierto:
+                _m = self.model
+                _m._pendientes_al_abrir.discard(posicion)
+                _reactivados = _m._n_pendientes_al_abrir - len(_m._pendientes_al_abrir)
+                if (_m.mercado_cierre_modo != "todos_al_abrir" or not _m._pendientes_al_abrir
+                        or _reactivados >= _m.mercado_cierre_fraccion * _m._n_pendientes_al_abrir - 1e-9):
+                    _m._mercado_eras_abierto = False           # 20261220: cierra (regla de MERCADO_CIERRE_MODO)
+                    _m._eras_mercado['cierres'] += 1
+        elif self.model.factor_emergente:                      # 20261010: adquiere el nivel tecnológico de este parche
             self._adoptar_tec(nivel, self.model._F_parche.get(posicion, 1.0), "extraccion", f"parche_{posicion[0]}_{posicion[1]}")
 
         registrar_cambio_energia_acumulativo(
@@ -9460,7 +9618,10 @@ class TurtleAgent(Agent):
             -costo_energia, self.model.sim_id_actual
         )
 
-        if self.model.recursos_no_renovables[posicion] <= 0:
+        if self.model.recursos_no_renovables[posicion] <= 0 and getattr(self.model, 'nr_sin_reposicion', False):
+            self.model.recursos_no_renovables[posicion] = 0.0  # 20261218: agotado, no se rellena; nivel 1 = marca
+            self.model.nivel_no_renovable[posicion] = max(nivel, 1)
+        elif self.model.recursos_no_renovables[posicion] <= 0:
             capacidad_inicial = self.model.capacidad_inicial_no_renovable.get(posicion, 0.0)
             if capacidad_inicial > 0:
                 self.model.recursos_no_renovables[posicion] = capacidad_inicial
@@ -11147,6 +11308,17 @@ class MaslowModel(Model):
         self._orden_parches_cache = {}  # posicion -> parches ordenados por costo todo incluido desde ahí
         self._orden_global = None       # parches ordenados solo por costo por unidad
         self.tecnologia_modo = str(kwargs.get("TECNOLOGIA_MODO", DEFAULT_PARAMS["TECNOLOGIA_MODO"]))
+        self.escasez_eras = bool(kwargs.get("ESCASEZ_ERAS", DEFAULT_PARAMS["ESCASEZ_ERAS"]))  # 20261220
+        self.base_era = float(kwargs.get("BASE_ERA", DEFAULT_PARAMS["BASE_ERA"]))
+        self._mercado_eras_abierto = False      # 20261220: estado del mercado con ESCASEZ_ERAS
+        self.mercado_cierre_modo = str(kwargs.get("MERCADO_CIERRE_MODO", DEFAULT_PARAMS["MERCADO_CIERRE_MODO"]))
+        self._pendientes_al_abrir = set()
+        self._n_pendientes_al_abrir = 0
+        self.mercado_cierre_fraccion = float(kwargs.get("MERCADO_CIERRE_FRACCION", DEFAULT_PARAMS["MERCADO_CIERRE_FRACCION"]))
+        self._parche_recien_rellenado = {}      # 20261220: parches rellenados que nadie ha extraído al precio nuevo
+        self._eras_mercado = {"aperturas": 0, "cierres": 0, "dias_abierto": 0}
+        self._va_transmutacion = 0.0            # 20261220: valor agregado acumulado de la transmutación (PIB)
+        self._seg_dia = {'existencias': 0.0, 'transmutada': 0.0, 'energia_transmutada': 0.0, 'ventas_por_energia': 0}
         self.movimiento_crece = bool(kwargs.get("MOVIMIENTO_CRECE", DEFAULT_PARAMS["MOVIMIENTO_CRECE"]))
         self.eleccion_costo_total = bool(kwargs.get("ELECCION_COSTO_TOTAL", DEFAULT_PARAMS["ELECCION_COSTO_TOTAL"]))
         self.mercado_recargo = bool(kwargs.get("MERCADO_RECARGO", DEFAULT_PARAMS["MERCADO_RECARGO"]))
@@ -11222,7 +11394,7 @@ class MaslowModel(Model):
         self.costo_movimiento_vectorial = kwargs.get("COSTO_MOVIMIENTO_VECTORIAL", DEFAULT_PARAMS["COSTO_MOVIMIENTO_VECTORIAL"])
         self.factor_edad_consumo = bool(kwargs.get("FACTOR_EDAD_CONSUMO", DEFAULT_PARAMS["FACTOR_EDAD_CONSUMO"]))  # 20261130
         self.vecindad_intercambio = kwargs.get("VECINDAD_INTERCAMBIO", DEFAULT_PARAMS["VECINDAD_INTERCAMBIO"])
-        assert self.vecindad_intercambio in ("moore", "von_neumann", "moore2"), self.vecindad_intercambio
+        assert self.vecindad_intercambio in ("moore", "von_neumann", "moore2", "misma_celda"), self.vecindad_intercambio
         self.hazard_disparo_modo = kwargs.get("HAZARD_DISPARO_MODO", DEFAULT_PARAMS["HAZARD_DISPARO_MODO"])
         # 20260801 FIX-AD (sorteo de reproducción restringido a edad reproductiva): ver DEFAULT_PARAMS.
         self.fix_ad_repro_restringida_edad = kwargs.get("FIX_AD_REPRO_RESTRINGIDA_EDAD", False)
@@ -11300,6 +11472,7 @@ class MaslowModel(Model):
             raise ValueError(f"REGLA_PARTO desconocida: {self.regla_parto}")
         self.tecnologia_agente_fija = bool(kwargs.get("TECNOLOGIA_AGENTE_FIJA", DEFAULT_PARAMS["TECNOLOGIA_AGENTE_FIJA"]))
         self.tau_parches_fijo = bool(kwargs.get("TAU_PARCHES_FIJO", DEFAULT_PARAMS["TAU_PARCHES_FIJO"]))
+        self.nr_sin_reposicion = bool(kwargs.get("NO_RENOVABLES_SIN_REPOSICION", DEFAULT_PARAMS["NO_RENOVABLES_SIN_REPOSICION"]))  # 20261218
         self.velocidad_modo = str(kwargs.get("VELOCIDAD_MODO", DEFAULT_PARAMS["VELOCIDAD_MODO"]))
         self.velocidad_edad_inicio_dias = float(kwargs.get("VELOCIDAD_EDAD_INICIO", DEFAULT_PARAMS["VELOCIDAD_EDAD_INICIO"])) * 365
         self.velocidad_piso = float(kwargs.get("VELOCIDAD_PISO", DEFAULT_PARAMS["VELOCIDAD_PISO"]))
@@ -12055,9 +12228,20 @@ class MaslowModel(Model):
         """
         if self.tau_parches_fijo:
             return 1.0
+        if self.escasez_eras:  # 20261220: costo por unidad = BASE_ERA**τ, con τ la era nueva (entera)
+            self._parche_recien_rellenado[pos] = True
+            return self.base_era ** self.nivel_no_renovable.get(pos, 0)
         if self.tecnologia_modo == "tau":
             return self._F_parche.get(pos, 1.0) * (1.0 + self._gamma_prev)
         return self._F
+
+    def _mercado_seguridad_abierto(self):
+        """20261220: compuerta del mercado de Seguridad. Antes (y con ESCASEZ_ERAS apagado): abre cuando el nivel promedio de
+        los parches llega a 1 y no cierra. Con ESCASEZ_ERAS: abre con cada cambio de era global y cierra con la primera
+        extracción al precio nuevo de un parche rellenado."""
+        if self.escasez_eras:
+            return self._mercado_eras_abierto
+        return getattr(self, '_promedio_nivel_no_renovable', 0.0) >= 1.0
 
     def _S0_nr(self):
         """20261010: stock inicial total de los parches no renovables (S0)."""
@@ -12169,6 +12353,20 @@ class MaslowModel(Model):
         p0 = self._precio_seguridad_t0 or 0.0
         e = self._flujo['energia_renov'] - self._pib_flujo_prev
         self._pib_flujo_prev = self._flujo['energia_renov']
+        if self.escasez_eras:  # 20261220 (usuario): suma el valor agregado de la transmutación (precio menos costo)
+            e += self._va_transmutacion - getattr(self, '_va_prev', 0.0)
+            self._va_prev = self._va_transmutacion
+            # 20261220 (usuario): registro diario de la Seguridad creada, la vendida de existencias y la energía consumida
+            _sid = getattr(self, 'sim_id_actual', 1)
+            _met = self._flujo['energia_metab'] - getattr(self, '_metab_prev_eras', 0.0)
+            self._metab_prev_eras = self._flujo['energia_metab']
+            d = self._seg_dia
+            _buf_fila(self, f"seguridad_diaria_S{_sid:04d}_{self.sim_start_time}.csv",
+                      "Simulacion_ID,Tick,Seguridad_extraida_parches,Seguridad_creada_transmutada,Seguridad_vendida_existencias,"
+                      "Energia_transmutada,Energia_consumida_metabolismo,Ventas_por_energia,Mercado_abierto,Era_global",
+                      f"{_sid},{tick},{x_nr:.6g},{d['transmutada']:.6g},{d['existencias']:.6g},{d['energia_transmutada']:.6g},"
+                      f"{_met:.6g},{d['ventas_por_energia']},{int(self._mercado_eras_abierto)},{int(getattr(self, '_ultimo_piso_nivel_no_renovable', 0))}")
+            self._seg_dia = {'existencias': 0.0, 'transmutada': 0.0, 'energia_transmutada': 0.0, 'ventas_por_energia': 0}
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
         valor_s = {'constantes': x_nr * p0, 'corrientes': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
 
@@ -12518,7 +12716,10 @@ class MaslowModel(Model):
                 aplicado += extra
             nuevo = max(0.0, stock - aplicado)
             capa[pos] = nuevo
-            if tipo == 'N' and nuevo <= 1e-9:
+            if tipo == 'N' and nuevo <= 1e-9 and self.nr_sin_reposicion:
+                capa[pos] = 0.0  # 20261218: agotado, no se rellena; nivel 1 = marca
+                self.nivel_no_renovable[pos] = max(self.nivel_no_renovable.get(pos, 0), 1)
+            elif tipo == 'N' and nuevo <= 1e-9:
                 capacidad_inicial = self.capacidad_inicial_no_renovable.get(pos, 0.0)
                 if capacidad_inicial > 0:
                     nivel = self.nivel_no_renovable.get(pos, 0)
@@ -14704,6 +14905,16 @@ class MaslowModel(Model):
         if _piso_actual_nivel > _piso_anterior_nivel:
             self._ultimo_piso_nivel_no_renovable = _piso_actual_nivel
             self._reinicio_precio_disparado_este_tick = True
+            if self.escasez_eras:
+                self.__dict__.setdefault('_ticks_era_global', []).append(self.schedule.steps)
+            if self.escasez_eras and not self._mercado_eras_abierto:  # 20261220: abre con la era global
+                self._mercado_eras_abierto = True
+                self._eras_mercado['aperturas'] += 1
+            if self.escasez_eras and self._mercado_eras_abierto:  # 20261220: parches que esperan reactivación
+                self._pendientes_al_abrir = {p for p, v in self._parche_recien_rellenado.items() if v}
+                self._n_pendientes_al_abrir = len(self._pendientes_al_abrir)
+        if self.escasez_eras and self._mercado_eras_abierto:
+            self._eras_mercado['dias_abierto'] += 1
 
         # ======================================================================
         # 20260810: precio promedio del mercado ENTRE AGENTES (distinto del
@@ -15280,6 +15491,13 @@ def obtener_resumen_optimizado(model):
         'mercado_energia_pagada_total': model._mercado_acum['E'],
         'mercado_security_creada_total': model._mercado_acum['seg_creada'],
         'nivel_parches_promedio_final': getattr(model, '_promedio_nivel_no_renovable', 0.0),
+        **({'eras_mercado_aperturas': model._eras_mercado['aperturas'], 'eras_mercado_cierres': model._eras_mercado['cierres'],
+            'eras_mercado_dias_abierto': model._eras_mercado['dias_abierto'],
+            'eras_ticks_cambio_global': list(getattr(model, '_ticks_era_global', [])),
+            'eras_nivel_max_final': max(model.nivel_no_renovable.values()) if model.nivel_no_renovable else 0,
+            'eras_T_media_vivos_final': (sum(a._T() for a in model.get_agentes_vivos()) / max(1, len(model.get_agentes_vivos()))),
+            'eras_va_transmutacion_total': model._va_transmutacion}
+           if getattr(model, 'escasez_eras', False) else {}),  # 20261220: solo con ESCASEZ_ERAS
         'estima_cruces_umbral_eventos_total': model._estima_cruces['eventos'],
         'estima_cruces_umbral_cantidad_total': model._estima_cruces['cantidad'],
         'estima_dias_por_cruce_final_menores': model._estima_dias_ultimo['menor'],
@@ -15588,6 +15806,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("METABOLISMO_CRECE", getattr(model, 'metabolismo_crece', True), "El metabolismo de cada agente crece x(1+NeedsGrowthFactor) al cruzar hacia arriba cualquier umbral")
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
     _reg_param("TECNOLOGIA_AGENTE_FIJA", model.tecnologia_agente_fija, "True = nadie adopta tecnologia y T = 1 siempre")
+    _reg_param("NO_RENOVABLES_SIN_REPOSICION", getattr(model, 'nr_sin_reposicion', False), "True = un parche no renovable agotado se queda en 0 (no se rellena; tau y T se quedan en 1)")
     _reg_param("TAU_PARCHES_FIJO", model.tau_parches_fijo, "True = tau de los parches no renovables se queda en 1 (y por tanto T = 1)")
     _reg_param("VELOCIDAD_MODO", model.velocidad_modo, "infancia = baja desde VELOCIDAD_EDAD_INICIO con NeedsGrowthFactor; vejez = desde los 65")
     _reg_param("VELOCIDAD_EDAD_INICIO", model.velocidad_edad_inicio_dias / 365, "Edad (anios) desde la que baja la velocidad en el modo infancia")
@@ -15606,6 +15825,10 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("VINCULO_MODO", model.vinculo_modo, "emergente = por encuentros reales; parentesco = 0.2/0.175/0.15/0.1; ninguno = 0.1")
     _reg_param("VELOCIDAD_PISO", model.velocidad_piso, "Piso de la velocidad en el modo infancia (0 = sin piso)")
     _reg_param("TRANSMISION_TECNOLOGIA", "+".join(sorted(model.transmision_tecnologia)) or "ninguna", "Canales de transmision de tecnologia entre agentes")
+    _reg_param("ESCASEZ_ERAS", getattr(model, 'escasez_eras', False), "20261220: era entera por parche, costo BASE_ERA**tau, T = tau + 1, mercado por era global")
+    _reg_param("MERCADO_CIERRE_MODO", getattr(model, 'mercado_cierre_modo', 'primera'), "20261220: cierre del mercado con ESCASEZ_ERAS: primera / todos_al_abrir")
+    _reg_param("MERCADO_CIERRE_FRACCION", getattr(model, 'mercado_cierre_fraccion', 1.0), "20261220: con todos_al_abrir, fraccion de los parches pendientes al abrir que debe reactivarse para cerrar")
+    _reg_param("BASE_ERA", getattr(model, 'base_era', 2.718281828459045), "20261220: base del costo por era con ESCASEZ_ERAS")
     _reg_param("TECNOLOGIA_MODO", getattr(model, 'tecnologia_modo', 'tau'), "tau = factor tau por parche (tau*(1+gamma) al rellenar; gamma = X_nr / suma de umbrales de seguridad); F = factor global F")
     _reg_param("MOVIMIENTO_CRECE", getattr(model, 'movimiento_crece', True), "El costo de moverse usa el metabolismo de cada agente")
     _reg_param("ELECCION_COSTO_TOTAL", getattr(model, 'eleccion_costo_total', True), "Para Security el agente elige por unidades por energia total gastada")
@@ -15691,7 +15914,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("FIX_Y_PROTECCION_ACTIVA",   getattr(model, 'fix_y_proteccion_activa', False),    "FIX-Y: protección de muerte activa (True) o apagada (False, default Tanda 1)")
     _reg_param("FACTOR_EDAD_CONSUMO", getattr(model, 'factor_edad_consumo', False), "Consumo diario de los 4 satisfactores y costo del paso multiplicados por el factor de edad (Schofield 1985, FAO/WHO/UNU 2004)")
     _reg_param("COSTO_MOVIMIENTO_VECTORIAL", getattr(model, 'costo_movimiento_vectorial', False), "Costo de movimiento sobre Security/Social/Esteem además de Energy (Tanda 1)")
-    _reg_param("VECINDAD_INTERCAMBIO", getattr(model, 'vecindad_intercambio', 'moore'), "Vecindad para intercambiar con otra persona, contar como juntas y ser pareja: moore (8) / von_neumann (4) / moore2 (24)")
+    _reg_param("VECINDAD_INTERCAMBIO", getattr(model, 'vecindad_intercambio', 'moore'), "Vecindad para intercambiar con otra persona, contar como juntas y ser pareja: moore (8) / von_neumann (4) / moore2 (24) / misma_celda (0)")
     _reg_param("HAZARD_DISPARO_MODO",       getattr(model, 'hazard_disparo_modo', 'directa'), "FIX-AC: disparo de muerte/reproducción — directa/determinista/acumulado/semanal")
     _reg_param("FIX_AD_REPRO_RESTRINGIDA_EDAD", getattr(model, 'fix_ad_repro_restringida_edad', False), "FIX-AD: sorteo de reproducción restringido a edad 12-55")
     _reg_param("FIX_AE_MORTALIDAD_LOGISTICA", getattr(model, 'fix_ae_mortalidad_logistica', False), "FIX-AE: mortalidad por logística sobre razones vs. semilla (en vez de ranking)")

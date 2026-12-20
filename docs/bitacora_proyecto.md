@@ -4,196 +4,240 @@ Un solo archivo con tres partes: los pendientes (lista viva, arriba), la bitáco
 
 Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/VcKiJcetX3BBGjdWWDoeGT), con una sola pestaña (este archivo, con mis textos, los factores del OFAT y la lista de variantes por día), y el Claude Sheets "Pizarra de pilotos Maslow" (https://claude.ai/artifact/G4a6AyLiMkmZcHjhek3axf). Antes de trabajar, los cambios hechos ahí se pasan a estos archivos.
 
-## Pendientes (lista viva)
+# PENDIENTES
 
-Última actualización: 18 dic 2026. Se ordena por el orden en que conviene hacerlos. Cada punto dice de qué trata, qué se sabe hasta hoy y qué falta, para poder retomarlo sin recordar la conversación.
+Última actualización: 20 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
-Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
+- **Escasez entre eras y mercado de Seguridad:** programada y encendida en las líneas base el 20 dic. Ronda 41 en curso (244 a 249): elegir la regla de cierre del mercado y encontrar la causa de las muertes que suben en 166 y 170. Después, mi visto bueno a la implementación.
+- **Calibración, etapa 1:** detenida en 87 de 160 corridas. Se repite con el diseño nuevo.
+- **Plan de corridas (C3):** unas 2,780 corridas y 33 días. ¿Quito la fila 0 (ronda 40, ya terminada)?
+- **OFAT:** 23 niveles en las tres ramas, 32 semillas por nivel.
+- **Tesis:** revisar la versión compilada (191 páginas), Capítulo 5 con las líneas base finales, tabla lado a lado día-código-ecuaciones y árbol del diseño completo.
+- **Al final:** diagrama de flujo o pseudocódigo, y la optimización general cuando yo dé la señal.
 
-### A. En curso
+_____________________________________________________________________________
 
-**A1. Hecho (15 dic): líneas base con amistad de un solo lado y sin cupo.** La correspondencia (83 a 87 % contra cerca de 50 %) y las amistades de niños se reportan como resultado de los lotes, sin investigar ni ajustar (decisión mía: evitar la afinación en exceso; los bebés forman amistades por los regalos de satisfactores de alto nivel).
+# ENTRADAS
 
-**A3. El 170 a 20,000 días baja hasta 44-50 personas (revisado el 15 dic, código y datos).** Los nacimientos se desploman después del año 30. Deducido del código: la reproducción es asexual, así que quien gana el sorteo solo falla por dote insuficiente. Los umbrales suben con el PIB por persona (UMBRAL_CRECE_PIB), que se dispara cuando baja la población y sube la tecnología, y a la madre le sobra menos energía para la dote. Desde el 15 dic las líneas base registran la causa de cada fallo (REGISTRO_CAUSA_FALLO_REPRO) y el Analytics la reporta (validacion_fallos_reproduccion.csv) como resultado, sin afinar. Una sola semilla hasta hoy (la misma en 193, 198 y 203).
+## Dic 2026: motores de probabilidad, calibración y tres modelos
 
-**A4. Hecho con pendientes (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Falta:
-- **Resuelto (16 dic): madres muertas de hambre.** La causa era que el adulto esperaba recibir de otra persona hasta 10 de Energía y recibía casi nada (el otro también ahorra). Corregido con ENERGIA_AGENTE_ESPERADA_REAL. Con eso la población crece mucho más rápido: la recalibración de REPRO_C (C1) pasa a ser lo siguiente.
-- **Resuelto (16 dic): cita de Mixcoha.** Confirmé "Hernández". La referencia ya lo decía así.
+**19-20 dic [CL]: lo que estamos trabajando ahora.** La tabla de decisiones sobre la escasez entre eras quedó cerrada el 20 dic. Claude pasó sus renglones a la narrativa «Cómo debe funcionar» y al registro «Renglones cerrados» que sigue, y borró la tabla.
 
-**A6. En curso (18 dic): ronda 40, pilotos 218-223.** Las tres ramas con la línea base nueva (sin herencia de umbrales, que descarté, y con herencia solo de Energía y Seguridad), con y sin la regla de los regalos, 4 semillas, 30 años. Al terminar: validar, comparar contra la ronda 39 y decidir si la regla de los regalos entra a las líneas base.
+**Narrativa: el mercado de Seguridad y los no renovables (borrador de Claude en mi voz, para que yo lo revise).**
 
-**A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
-- **Resuelto (16 dic): opciones del cupo.** Las tres que estaban encendidas sin efecto se apagaron en las líneas base. Identidad verificada a 1,000 días en 159, 166 y 170: solo deja de escribirse cupo_semanal_S*.csv.
-- **Se reporta como resultado (decisión mía, 16 dic): círculo PIB → umbrales.** Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más. Es una propiedad del modelo, no un error: va al Capítulo 5 como hallazgo, sin ajustar.
-- **No era hueco (revisado en el código el 16 dic): deuda de lactancia.** Lo que falta pagar nunca sale de la madre (se paga día a día de lo que tiene sobre su umbral), así que si el hijo muere se queda con ella. Si muere la madre, la herencia lo reparte entre sus hijos vivos, incluido el lactante. Lo que el hijo ya recibió, si muere, va por herencia a sus hijos vivos o al parche más cercano, no a la madre.
+*Cómo funciona hoy.* La Seguridad sale de los parches no renovables. Cuando una persona vacía un parche, el parche se rellena en ese mismo instante a su capacidad inicial y sube de era, así que nunca hay un tiempo sin Seguridad que extraer. Al principio quise que cada era costara diez veces más que la anterior (10, 100, 1,000 de energía por unidad), y del 10 de agosto al 5 de octubre la era 0 fue gratis. Ese esquema no fue lo que falló. Lo que falló fue que el 10 de octubre ligué la tecnología al mismo factor del costo, de modo que la comida también se multiplicaba, y la energía se infló hasta producir una población que era un artefacto. Desde el 11 de octubre cada parche lleva su propio factor τ, que empieza en 1 y crece un poco cada vez que el parche se rellena, en proporción a lo que la sociedad extrajo el día anterior respecto de la Seguridad que todos necesitan. En 55 años simulados τ apenas llega a 2, así que el costo sube como una rampa suave. Quien extrae de un parche adopta su τ como tecnología T: cada unidad que saca de un renovable le rinde T de energía, y usar esa tecnología le cuesta T − 1 de Seguridad. La extracción cooperativa solo junta a quienes extraen del mismo parche el mismo día, y cada uno paga lo suyo. El mercado de Seguridad entre personas se abre cuando el nivel promedio de los parches llega a 1 y ya no se cierra. Quien vende no entrega Seguridad que ya tenga. La fabrica en el momento, paga por ella el costo de las unidades más baratas del sistema y se queda con lo que sobra del cobro. Su propia Seguridad nunca baja, así que su excedente le sirve de permiso para vender, no de mercancía. Cobra el costo de fabricar más lo que deja de ganar, multiplicado por un recargo que sube con la demanda que recibe, y ese precio no se regatea. El vendedor no busca compradores: espera a que lo elijan. El comprador paga solo con la energía que le sobra sobre su umbral y compra solo si le sale más barato que ir él mismo a un parche. Ve a todos los vendedores del mundo y conoce sus precios. El PIB cuenta solo lo extraído, no lo que se intercambia.
 
-**Nota mía (16 dic): lo que se reporta como resultado puede cambiar en el lote.** Las cifras de A3, A5, B1 y B2 salen de pilotos con configuraciones anteriores. Lo que queda fijo es la regla de no ajustarlas, no las cifras. Las que se reportan son las del lote. Si en el lote algo parece un error de programación y no una propiedad del modelo, se investiga, pero no se afina.
+*Cómo debe funcionar (al día el 20 dic, ya programado).* Los no renovables se agotan de verdad. Cada parche empieza en la era 0, donde extraer cuesta e^0 = 1, como hoy. La base 10 (10^τ) queda como nivel del OFAT. Cuando un parche se vacía se rellena al instante con la era siguiente, a su precio nuevo, para que todos lo vean como destino: el agotamiento de cada parche es lo que dispara su cambio de era, y el parche rellenado queda abierto para todos. El costo por unidad de la era nueva es e^τ. Quien necesita Seguridad y no le alcanza sigue extrayendo energía hasta juntar ese costo, y la primera extracción a ese precio reactiva el parche. La extracción cooperativa sigue como está. Que un parche suba de era es un cambio de era local. Cuando sube la parte entera del promedio de las eras hay un cambio de era global. Quien extrae de un parche adopta su tecnología T = τ + 1, como las edades del cobre, el bronce y el hierro, y su T nunca baja. Con ella cada unidad que saca de un renovable le rinde hasta T unidades de energía. La tecnología crece de uno en uno mientras el costo se multiplica por e (unas 2.7 veces) en cada era, el mismo paso con que creció la energía total por persona en la historia según Cook (1971), igual que en Malthus la comida crece más despacio que la población. Así cada era es más cara en términos reales, y la tecnología alivia la escasez sin anularla. Usar la tecnología cuesta T − 1 de Seguridad por cada extracción, no por unidad. Ese cobro representa los no renovables que se gastan para sacar más de los renovables, como la gasolina y las balas con que cazan los esquimales de la isla de Baffin (Kemp, 1971), o el esfuerzo que exige un huerto según lo lejos que quede de la casa (Rappaport, 1971). La persona elige qué T usar: compara cada T entera, de 1 a la más alta que puede pagar con su Seguridad, y se queda con la de mayor beneficio neto, que es la energía que de verdad le sirve (hasta lo que le falta para su umbral) menos el costo de la tecnología. Así nadie queda atrapado sin poder sacar energía por falta de Seguridad, y nadie gasta Seguridad en tecnología que no necesita. Al elegir a dónde ir por energía cuenta ese mismo rendimiento con su T. Con cada cambio de era global se abre el mercado de Seguridad. Espero que al principio los cambios de era sean rápidos y se espacien con el tiempo, por el costo creciente, y que con ellos se alargue el tiempo de escasez y de mercado abierto. La regla de cierre está a prueba (ver el registro del 20 dic). Mientras el mercado está abierto, las personas proveen la Seguridad a cambio de energía, con dos reglas que se aplican una después de otra. Primero, quien tiene Seguridad la vende de sus existencias, y lo vendido se le resta: con KillSwitch apagado solo vende lo que tiene por encima de su umbral, y con KillSwitch encendido también lo de abajo. Después, cuando se le acaban, transmuta en Seguridad una parte de la energía que cobra y se queda con el resto. El costo por unidad de transmutar es el mismo que reabrir el parche más barato, e^τ. Como transmutar y reabrir cuestan lo mismo, quien necesita Seguridad elige lo que tenga más cerca. El vendedor acepta si con la venta obtiene más energía de la que ganaría en el parche de energía más cercano, descontado el camino, y puede subir el precio con el recargo de demanda. El comprador acepta si obtiene la Seguridad que necesita al mejor precio posible. Con KillSwitch apagado nunca paga por debajo de su umbral de Energía, porque primero va lo fisiológico, y con KillSwitch encendido puede usar toda su energía. El precio se forma como hoy: el vendedor cobra el costo más lo que deja de ganar, con el recargo de demanda, y el comprador lo toma o lo deja. La base es un mercado con información plena, y su contraste es conocer solo la vecindad cercana, con caminata al azar si no encuentra nada. No programo que nadie extraiga para revender: las etiquetas de comerciante y productor dirán si eso aparece. Quien necesita energía sí puede vender su sobrante de Seguridad a quien la necesite. Los regalos a menores siguen activos en todas las líneas base y no son un factor del OFAT. Cada compra se anota en un diario con quién compra, quién vende, cuánto, de dónde salió y a qué precio, para poder reconstruir las redes comerciales. Cada día se registra cuánta Seguridad se extrajo, cuánta se creó al transmutar, cuánta se vendió de existencias y cuánta energía se consumió, para comprobar que nada sale de la nada. El PIB suma solo el valor agregado de la Seguridad transmutada: lo cobrado menos la energía que se destruye al transmutar, que ya se había contado al extraerse. La reventa de existencias no suma, porque solo cambia de dueño. Este diseño está encendido por omisión y en las tres líneas base vigentes. Las líneas base llevan encendido METABOLISMO_CRECE_PIB (el metabolismo sube con el PIB), y en el OFAT apagarlo es un nivel. Los paquetes de renovables de Kurzweil, ya al día, son otro nivel del OFAT. El vendedor por distancia sale del OFAT. La calibración se repite cuando yo acepte la implementación.
 
-### B. Cambios pendientes en las líneas base (antes de recalibrar)
+**Renglones cerrados de la tabla (20 dic). Lo que no cabe en la narrativa:**
 
-**B1. El olvido que resulta es mucho menor que en la literatura.**
-- Medido en la ronda 32, sin contar parpadeos: se pierde de 0.4 a 1.4 % de las amistades por año.
-- Roberts y Dunbar (2015) miden caída de la cercanía (cerca de 14 % al año con 0.00041 por día), no pérdida de la amistad, así que no es la misma medida.
-- Con parpadeos (ronda 32, antes de la amistad mutua): 2 a 9 % por año en las ramas con motor y 80 a 96 % en la rama sin motor, donde casi toda la pérdida eran parpadeos por valor negativo.
-- Ronda 34 (medido): sin parpadeos 23 a 34 % al año, ya por encima de la referencia, por el desplazamiento del cupo (ver A1).
-- **Se reporta como resultado (decisión mía, 16 dic)**, sin ajustar, aclarando que la referencia mide otra cosa.
+- **Era, τ y costo.** Ya se había pasado antes a la entrada del 20 dic sobre la base e.
+- **Tecnología T.** Antes T era el τ continuo del parche, la rampa τ·(1 + γ). Rechacé que T siguiera la regla γ que recomendaba Claude: costo y tecnología crecen a ritmos distintos, como en Malthus. Con base e, una unidad de Seguridad cuesta, en unidades de renovable, costo ÷ T: 1, 1.4, 2.5 y 5 hasta la era 3. Con base 10 serían 1, 5, 33 y 250. Con el mismo factor para los dos, como en octubre, la Seguridad nunca se encarecía de verdad. El código usaba una T fraccionaria cuando no alcanzaba la Seguridad (con 0.5 usaba T = 1.5). Lo cambié por la T entera que alcanza a pagar, y luego por la T que la persona elige. El cobro sigue siendo por extracción, y lo justifican Kemp (1971) y Rappaport (1971). El extra de la extracción cooperativa no paga Seguridad.
+- **Apertura.** Primero acepté una apertura igual al contenido del parche × 10^τ, pagada por una persona que se quedaba con el parche. Claude advirtió que la meta de ahorro tendría que subir a ese monto y que quizá nadie la alcanzara. El 19 dic (noche) lo corregí: basta con una unidad. Rechacé la alcancía y la cooperación coordinada. El relleno instantáneo resolvió para quién queda el parche reabierto: para todos.
+- **Mercado.** Antes abría cuando el nivel promedio de los parches llegaba a 1 y no se cerraba. Claude propuso que, una vez abierto, no cerrara. Yo decidí que cerrara con la primera extracción al precio nuevo. En el piloto así duró 1 o 2 días, y el 20 dic pedí otra regla (ver abajo).
+- **Venta de existencias y transmutación.** La fracción transmutada no es fija. Ejemplo: costo 10, deja de ganar 2 y recargo 1.5: cobra 18, transmuta 10 (el 56 %) y se queda con 8. Estuve de acuerdo en que la elección entre comprar y reabrir quede en la cercanía.
+- **Precio.** Se conserva la formación del código actual. Rechacé que el costo del vendedor saliera de la apertura más barata dentro de su visión.
+- **Vender Seguridad.** No se programa extraer para revender. Las etiquetas de comerciante y productor solo describen.
+- **Información.** Plena en la base. El vendedor por distancia (ELECCION_COSTO_TOTAL apagado: el comprador elige casi solo por cercanía) sale del OFAT.
+- **PIB.** Decidido el 19 dic (noche) y corregido el 20 dic con el valor agregado.
+- **Cadena del OFAT.** Rechacé el nivel de relleno instantáneo que recomendaba Claude. Los regalos a menores salen del OFAT (23 niveles).
+- **Kurzweil.** Paquete k: se pagan k de energía y se reciben hasta k! unidades, uno por cada era global cruzada. Diseñados el 10 ago y apagados el 10 oct. Quedan como nivel del OFAT.
 
-**B2. Parpadeos de amistad (amistades de 7 días o menos).**
-- Los veo como análogos a un encuentro de una noche y quiero verlos en la distribución de duraciones, que el Analytics ya da.
-- Medido en la ronda 32: en la rama sin motor eran miles por semilla, casi todos por valor negativo. La amistad mutua en positivo los bajó (prueba de una semilla: de 1,069 a 52 pérdidas por valor negativo en 1,500 días).
-- Ronda 34 (medido): las pérdidas por valor negativo bajaron a 53 a 428 por semilla (antes miles). Los parpadeos que quedan son casi todos por cupo (1,068 a 6,472 por semilla).
-- **Se reporta como resultado (decisión mía, 16 dic)** en la distribución de duraciones. Con el cupo apagado, medir en los lotes cuántos quedan.
+**20 dic: lo que Claude programó y midió.**
 
-### C. Después de terminar los cambios en las líneas base
+- **Programado** (respaldo del código previo en el scratchpad de la sesión): interruptor ESCASEZ_ERAS, encendido por omisión y en las líneas base 159, 166 y 170. Los pilotos viejos se reproducen pasándolo en False. Base del costo BASE_ERA = e. Contiene era entera por parche, costo e^τ, T = τ + 1, elección de T, venta de existencias antes de transmutar, venta del sobrante a quien busca energía, PIB con valor agregado, diario `transacciones_seguridad_S*.csv`, registro diario `seguridad_diaria_S*.csv` y los paquetes de Kurzweil al día (respetan el piso, multiplican por T, cobran T − 1 y quedan en los registros).
+- **Comprobado** (prueba de identidad): con ESCASEZ_ERAS en False, 1,000 días, semilla 1011201, líneas 159, 166 y 170, los archivos salen idénticos al código anterior salvo los renglones nuevos de parámetros.
+- **Comprobado en los parámetros del piloto:** el intercambio con otra persona usa la vecindad de Moore (VECINDAD_INTERCAMBIO = moore: las 8 celdas vecinas más la propia, 9 en total). El hacinamiento cuenta solo a quienes están en el mismo parche (DENSIDAD_MODO = mismo_parche), y la visión es 30, todo el mundo.
+- **Leído en el código:** las líneas base extraen los renovables en bloques de hasta energiaminima unidades (RENOVABLE_POR_UNIDAD apagado), no solo lo que falta. La elección de T cuenta como beneficio solo lo que hace falta, pero la extracción sigue siendo en bloque.
+- **Medido** (1,000 días, una semilla, edad 33.5): las eras avanzan. Los cambios de era global llegan cada 70 a 90 días hasta la era 3, y la cuarta tarda unos 500 días más. Con la regla «primera extracción» el mercado abrió 3 o 4 veces, duró 8 días en total y casi no vendió. La propuesta de Claude de cerrar cuando se reactiven todos los parches que esperaban al abrir dejó el mercado abierto 830 días de corrido: siempre queda algún parche sin reactivar. La variante que cierra cuando se reactiva la mitad abrió 3 o 4 veces y duró de 171 a 222 días en total, con ventas de existencias y transmutación. Muertes en 1,000 días, código anterior → primera extracción → mitad: 166: 6 → 43 → 34; 170: 4 → 23 → 34. La 159 casi no tiene muertes en ningún caso (solo muere por falta de Energía). No hubo ninguna venta del sobrante a quien busca energía.
+- **Cuidado de método:** una semilla y 1,000 días no prueban nada estable, y la causa de las muertes sigue sin medir. Mi sospecha (de Claude, sin medir) es la falta de Seguridad: la 159, que solo muere por Energía, no cambia.
+- **En curso:** ronda 41 (pilotos 244 a 249). Las tres líneas, regla «primera» contra «mitad» (MERCADO_CIERRE_MODO = todos_al_abrir con MERCADO_CIERRE_FRACCION = 0.5), 4 semillas, 30 años, edad 33.5. Servirá para elegir la regla de cierre y buscar la causa de las muertes.
 
-**Nuevo enfoque (decisión mía, 17 dic). Sustituye a C1 y a C2 en lo que choquen.**
+**[Por decidir: la regla de cierre del mercado. Claude recomienda la de la mitad de los parches que esperaban reactivación al abrir: evita los cierres de un día y el mercado que nunca cierra, y si llega otra era global con el mercado abierto, sigue abierto y la cuenta se renueva, así que no se encima un cierre con una apertura. Hay que confirmarlo con la ronda 41.]**
 
-**Mis precisiones (17 dic, segunda respuesta):**
-- **Validar** quiere decir comparar los resultados contra las cifras de la literatura. La distancia sirve para validar rápido y, al mismo tiempo, para buscar algo cercano al óptimo. Las tres ramas se comparan contra la distancia y contra cada cifra que la forma.
-- **Corridas de calibración:**
-  - deben ser suficientes en sentido estadístico;
-  - criterio extra: al final de la corrida, la población es mayor que la inicial.
-  - Medido el 17 dic en 52 pilotos con 4 semillas: el crecimiento varía 0.26 puntos de semilla a semilla en la mediana, y 0.37 en el cuartil alto. Para un margen de ±0.2 puntos con 95 % de confianza se necesitan de 7 a 13 semillas.
-- **Pirámide de edades:** se omite, porque no hay referencia en la literatura.
-- **Métricas nuevas en el Analytics:** hecho el 17 dic. Ver el changelog.
-- **k de la monoanclada:** se expresa como divisor entero equivalente, igual que el 52. Las figuras se hacen con los lotes de k.
-- **Monoanclada:** se elige la de menor distancia o la de mejor validación. El objetivo es comparar dinámicas y resultados.
-- **OFAT, entre lo primero:**
-  - actualizar la lista de factores;
-  - anotar si hay referencias válidas en la literatura para usarlas como insumos y no como factores. Esto va a la tesis.
-  - Decido yo, con la opinión de Claude, si se usan sus factores o la referencia de la literatura.
-  - El OFAT se corre en las tres ramas con los mismos factores: la bianclada y la monoanclada de menor distancia o mejor validación, y la sin motor.
-  - **17 dic:** marqué Sí o No en cada factor (pestaña Factores del OFAT): 26 niveles más la base. Propuesta de 32 semillas por nivel, mismas semillas en todos los niveles y confirmación con 32 semillas nuevas de lo que salga (2,592 corridas más confirmaciones); **falta su visto bueno**. La pestaña pasa a esta bitácora cuando se cierren las semillas y el 0.4 del frenado.
-- **Citas textuales:** cada valor o criterio tomado de la literatura se cita con copia explícita del texto. Las fuentes no están en el repositorio y hay que conseguirlas.
-- **Edad al último hijo (17 dic):** el corte es 55 años, la edad fértil del modelo. Se mide en corridas largas de unos 60 años de las combinaciones finalistas y sirve solo para validar, fuera de la distancia de calibración, que usa 7 cifras.
-- **Dinámica de opiniones (línea futura):** revisar solo lo que usamos, no todo el material.
-- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está al final de este archivo. Claude.ai: exportaré los datos desde la aplicación de escritorio (17 dic) y de ahí se toma lo necesario. La revisión en el navegador se detuvo. ChatGPT y DeepSeek tienen la sesión abierta en el navegador de la app y Gemini no.
-- **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
-- **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
-- **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.
-- **Sin motor:** OFAT, comparado contra la mejor bianclada.
-- **Resultados y análisis de las tres:** demográficos, económicos y de redes, más los que falten.
-- **Optimización:**
-  - etiqueta de git antes de empezar;
-  - las ramas descartadas se conservan, cada interruptor con un comentario que diga por qué está apagado o encendido;
-  - fijar los valores de las líneas base;
-  - juntar las cuentas repetidas;
-  - Analytics después de los lotes;
-  - tesis al final, con un anexo de diseños descartados que sirve de árbol del diseño.
-- **Nuevo alcance de la tesis:** diseño "evolutivo", calibración aproximada y comparación de tres modelos. Mi texto está en esta bitácora, día 17 dic (✍).
+✍ **Edgar, 20 dic (tarde): mis respuestas a Claude**
 
-**C0. Optimización acotada, antes de calibrar (decisión mía, 17 dic: "adelante mientras reviso OFAT").** Alcance que definí:
-- etiqueta de git antes de empezar;
-- no quitar ramas de experimentos descartados: cada interruptor lleva junto un comentario con la razón por la que está apagado o encendido;
-- dejar fijo el valor que usan las líneas base;
-- juntar las cuentas repetidas, como las varias medianas de hijos;
-- Analytics después de los lotes: solo las salidas que usen el Capítulo 5 y la pizarra; las de rondas cerradas se archivan;
-- tesis al final: Capítulo 4 alineado con las líneas base finales, Capítulo 5 con los lotes, anexo de diseños probados y descartados (árbol de diseño), y orden de la raíz del repositorio (restos de pandoc, copias en base64).
+*Sobre Kemp: “Debe ser parte de la justificación, con su referencia”.*
 
-Hecho el 17 dic en el simulador: etiqueta `pre-optimizacion-acotada-20261217`; 26 valores por omisión iguales a las tres líneas base; 59 interruptores comentados (26 cambiados, 24 apagados en las tres, 9 distintos por rama); las medianas de la semilla, de sus franjas y de la población actual salen de una sola función. Falta: el registro `perfil_vivos_por_edad` cuenta los hijos muertos y la fórmula no (HIJOS_SOLO_VIVOS); se dejó así porque cambiarlo cambia una salida. Prueba de identidad (medida): las tres ramas a 1,000 días con la semilla 7001 dan los mismos archivos que antes del cambio (34 en la 159 y 39 en la 166 y la 170). También salen idénticas corriendo solo con lo propio de cada rama, lo que comprueba que los nuevos valores por omisión son los de las líneas base. Siguen el Analytics (después de los lotes) y la tesis (al final).
+*Sobre Rappaport: “También va a la justificación de T-1”. Sobre usar su retorno para calibrar: “Solo se cita”.*
 
-**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).** Sustituido por el nuevo enfoque: la ronda 38 se detuvo y se borró el 17 dic.
-- 16 dic: decidí recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (decisión mía, 16 dic).
-- El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
-- REPRO_C es la constante del sorteo de reproducción (hoy −6).
-- Pedí hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
+*Sobre METABOLISMO_CRECE_PIB: “Las líneas base lo llevan encendido y en el OFAT se apaga”.*
 
-**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. La 166 (monoanclada) entra con varios valores de MONOANCLA_K, como en las pruebas 129-133 y 146-149 (de 0.1 % a 30 % de muerte anual en la vara). El diseño del lote (escenarios y semillas) se propone al llegar aquí.
+*Sobre lo que quedaba por decidir en la tabla: “ya quedó”. Programar, pilotear y hacer commit: “Adelante”.*
 
-**C3. Plan de corridas y lotes (18 dic).** Todas a 30 años (10,950 días), 100 fundadores, cada semilla en su propio proceso. Ritmo medido en la ronda 39: 24 corridas en 6.9 horas, unas 84 corridas al día. Todo usa la línea base del 18 dic (sin herencia de umbrales, herencia solo de Energía y Seguridad). Si después de la ronda 40 decido meter la regla de los regalos a las líneas base, lo que ya haya corrido se repite.
+*“En la evaluación de destinos de energía, la ganancia esperada debe usar n·T con la T actual del agente”.*
 
-| Orden | Lote | Rama | Qué varía | Configuraciones | Semillas | Corridas | Días de máquina |
-|---|---|---|---|---|---|---|---|
-| 0 | Ronda 40 (en curso) | Las tres | Regla de los regalos sí o no | 6 | 4 | 24 | 0.3 |
-| 1 | Calibración, etapa 1 | Bianclada (170) | Pendiente b (0.5, 1, 1.5, 2) por REPRO_C (−8, −7, −6, −5, −4) | 20 | 8 | 160 | 1.9 |
-| 2 | Calibración, etapa 2 | Bianclada (170) | Por cada b, el REPRO_C que da 1 % de crecimiento (interpolado de la etapa 1) | 4 | 32 | 128 | 1.5 |
-| 3 | Familia de k | Monoanclada (166) | k para 0.1, 0.5, 1, 2, 5 y 10 % de muerte anual en la vara (k 10.85, 9.24, 8.55, 7.86, 6.94 y 6.25; divisor 25,860, 5,172, 2,586, 1,293, 518 y 259) | 6 | 32 | 192 (32 son la base del OFAT) | 1.9 |
-| 4 | OFAT | Las tres | 25 niveles, uno a la vez | 25 × 3 + base de la 159 | 32 | 2,432 | 29 |
-| 5 | Corridas largas | Las tres finalistas | Nada: 60 años para la edad al último hijo | 3 | 13 | 39 (cada una dura el doble) | 0.9 |
-| | **Total** | | | | | **unas 2,950** | **unos 35** |
+*Sobre si el agente elige su T: “De acuerdo, beneficio neto debe considerar lo que requiere para incrementar su umbral, o sea, sacar solo lo que necesita”.*
 
-- **Semillas:** las mismas (1 a 32) en la calibración, la familia de k y el OFAT, para comparar en pares. La base del OFAT de la bianclada es la ganadora de la etapa 2 y la de la monoanclada es k = 1 %, así que no se corren dos veces.
-- **Elección en la calibración:** entre las cuatro combinaciones de la etapa 2, gana la de menor distancia de la pizarra cuyo crecimiento quede a 0.2 puntos o menos de 1 % y con población final mayor que la inicial.
-- **Los 25 niveles del OFAT:** KillSwitch encendido; recursos concentrados; personas concentradas; ambos concentrados; extracción solo de lo que falta; el hacinamiento no resta Seguridad ni Social; dotación de fundadores ×3 y ×1/3; dotación de nacidos ×3 y ×1/3; tecnología fija (T = 1); τ fijo; sin regalos a menores; sin compraventa de Seguridad; sin recargo por demanda; elección del vendedor por distancia; renovables ×0.5 y ×2; extracción individual; vecindad de 4 y de 24; necesidades sin crecimiento (modelo nulo); sin herencia al morir; edad inicial 33.5 y 55 años (base 12).
-- **Lo que pesa:** el OFAT es 29 de los 35 días. Se corre primero en la bianclada, que es la referencia.
+*Sobre el interruptor: “Debe estar encendido por omisión” y debe aplicarse en las líneas base. La calibración se repite “después de la implementación aceptada de la escasez” y de lo que faltaba programar.*
 
-### D. Tesis
+*Sobre la vecindad: “supongo que debe ser la vecindad de Moore de 9”.*
 
-**D1. Revisar la tesis compilada.** Resuelto el 18 dic: MiKTeX sí compila. El aviso de "versión de Windows no soportada" no detiene nada. Compilé con bibliografía: 191 páginas, sin citas ni referencias rotas, en `main.pdf` (raíz del repositorio, fuera de git). Falta revisarla. Revisar en especial lo agregado el 14 dic: el paso 10 de la amistad (cinco incisos) y la sección nueva "Ramas del motor demográfico y líneas base" (ramas, punto neutro, cuadro de parámetros de diseño, árbol del diseño con TikZ). Se agregó `\usepackage{tikz}` con la biblioteca babel.
+*Sobre el cierre del mercado: “Al avanzar el tiempo, el periodo de escasez y por tanto de apertura del mercado debieran ampliarse”. “Pienso que si lo cerramos cuando todos los parches están reactivados, corremos el riesgo de superponer cierres con aperturas”.*
 
-**D2. Capítulo 5 con los resultados de las líneas base finales.** Hoy está escrito con el lote OFAT de 2,087 corridas, anterior a todos estos cambios. Esperar la ronda 34. También hay secciones del Capítulo 4 (normalización, fórmula logística) que describen el motor del lote OFAT: la sección nueva dice que, donde haya diferencia, manda ella, pero conviene alinearlas.
+*Sobre la recomendación de un piloto largo antes de seguir: “Nop, atiende primero los comentarios anteriores y lo que indico”.*
 
-**D3. Tabla lado a lado: día del agente, procedimiento en el código y ecuaciones, con referencias empíricas.** Pedida el 1 dic. Los parámetros escondidos ya quedaron declarados en un cuadro aparte (14 dic), pero la tabla lado a lado todavía no existe.
+**20 dic: subí los tres artículos sobre energía de Scientific American (septiembre de 1971).** Son Cook, Kemp y Rappaport. Los PDF están en `docs/literatura` (Cook1971.pdf, Kemp1971.pdf y Rappaport1971.pdf), fuera de git como los demás, y sus entradas están en `referencias.bib`. Claude los leyó completos.
 
-**D4. Árbol del diseño completo.** Se agregó una versión simplificada (ramas principales). Falta la versión completa desde NetLogo, con todas las variantes descartadas, si se quiere en un anexo.
+- **Cook (1971), “The Flow of Energy in an Industrial Society”, pp. 134-147.** Verificado: la tabla de consumo por etapa que Claude dio de memoria coincide renglón por renglón con la figura de la página 136. Las etapas y sus ejemplos son: primitiva (África oriental, hace un millón de años, sin fuego), cazadora (Europa, hace 100,000 años, con fuego para cocinar y calentarse), agrícola primitiva (Creciente Fértil, 5000 a. C.), agrícola avanzada (noroeste de Europa, 1400 d. C.), industrial (Inglaterra, 1875) y tecnológica (Estados Unidos, 1970). El autor advierte que la precisión baja con la antigüedad. La comida incluye la vegetal y la animal, o la que se da a los animales. Pasos entre etapas, calculados por Claude: ×2.5, ×2.4, ×2.2, ×3.0 y ×3.0; media geométrica 2.58, cerca de e (2.72).
+- **Kemp (1971), “The Flow of Energy in a Hunting Society”, pp. 104-115.** Un pueblo esquimal de la isla de Baffin, de 26 a 29 personas, medido 54 semanas en 1967-1968. Gastaron 12.8 millones de kcal de esfuerzo humano, más 10,900 balas y 885 galones de gasolina, y obtuvieron 12.8 millones de kcal de comida comestible y 7 millones de vísceras para los perros. Con 7.5 millones de kcal de comida comprada llegaron a unas 3,000 kcal por persona al día. La comida se comparte entre hogares y se almacena para el invierno.
+- **Rappaport (1971), “The Flow of Energy in an Agricultural Society”, pp. 116-133.** Los tsembaga de Nueva Guinea, 204 personas con huertos de roza y quema. El huerto devuelve unas 16.5 kcal por cada kcal de trabajo humano (taro y ñame) y 15.9 (camote). Con las casas a la distancia de siempre, y no agrupadas como en el año de fiesta que midió, serían 20.1 y 18.4. Criar cerdos devuelve 2 a 1 como mucho, y probablemente menos de 1 a 1. Los hombres comen unas 2,600 kcal al día y las mujeres 2,200. Cita a Leslie White: la evolución cultural se mide por la energía aprovechada por persona, en una retroalimentación positiva entre energía y complejidad social.
 
-### E. Al final
+**Qué sirve para el modelo (comentario de Claude):**
 
-**E1. Diagrama de flujo o pseudocódigo**, cuando el simulador sea definitivo.
+- Cook respalda la base e, leída por etapa y no por tiempo. Sus etapas duran desde un millón de años hasta 95, y en el modelo τ también cuenta eras, no días.
+- Kemp muestra que hasta los cazadores pagan con energía externa (gasolina y balas, que vienen de no renovables) para cosechar más. Es la misma idea del cobro de T − 1 de Seguridad por usar la tecnología.
+- En Rappaport, la distancia entre la casa y el huerto baja el retorno. El modelo ya descuenta el camino. El retorno de 16 a 20 por 1 podría servir de referencia empírica para el rendimiento de los renovables frente al metabolismo. **[Por decidir: usarlo como referencia de calibración o solo citarlo.]**
+- La idea de White, citada por Rappaport, sirve de marco en la tesis para medir el avance de la sociedad por la energía aprovechada por persona.
 
-**E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando yo dé la señal. El análisis de objetivos y alcances, sin ejecutar nada, está en docs/analisis_optimizacion.md (16 dic).
+✍ **Edgar, 20 dic: consumo de energía y base e**
 
-### F. Necesita mi permiso
+**Contexto:** pregunté en un chat aparte si las cifras de Cook (1971) eran de uso metabólico. Claude respondió que no: son la energía total por persona, en cuatro rubros. Cifras de memoria de Claude, verificadas después, el mismo 20 dic, contra la figura de la página 136 (coinciden todas):
 
-Nada por ahora.
+| Sociedad | Comida | Casa y comercio | Industria y agricultura | Transporte | Total (kcal por persona al día) |
+| --- | --- | --- | --- | --- | --- |
+| Primitiva | 2,000 | — | — | — | 2,000 |
+| Cazadora | 3,000 | 2,000 | — | — | 5,000 |
+| Agrícola primitiva | 4,000 | 4,000 | 4,000 | — | 12,000 |
+| Agrícola avanzada | 6,000 | 12,000 | 7,000 | 1,000 | 26,000 |
+| Industrial | 7,000 | 32,000 | 24,000 | 14,000 | 77,000 |
+| Tecnológica | 10,000 | 66,000 | 91,000 | 63,000 | 230,000 |
 
-### G. Bitácora, literatura y documentos (17 dic)
+El total crece unas ×2.6 por etapa, cerca de e. La comida (que incluye la de los animales) crece unas ×1.4 por etapa. El crecimiento parejo viene de la energía externa al cuerpo.
 
-**G1. PDF que faltan.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subí el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto, lo subí el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 lo subí el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Cerrado el 18 dic: de las 6 que faltaban no hay original accesible. Subí reconstrucciones hechas con DeepSeek (Capen 1971, Robbins 2017, Kottusch 2009, Leiter 1982, Spitz 1945 y Vucetich y Peterson 2012) y las páginas web del proyecto Isle Royale. Las cito sin texto textual. Robbins 2017 no existe con ese DOI y se sustituyó por Granjon et al. 2020. Subí 22 el 17 y 18 dic sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Copiar las citas textuales solo para los factores del OFAT que queden.
+*“Entiendo que el consumo energético total crece casi exponencialmente conforme avanza la sociedad con la tecnología. Eso podría llevar a concluir que debiera obtenerse exponencialmente más energía y no estoy seguro de que deba programar eso. Dado que el único consumo programado de energía es metabólico, en el modelo busco que el consumo adicional energético se haga usando energía para pagar los no renovables. Es decir, obligo a que la demanda energética crezca conforme crece el precio de los no renovables, sin necesariamente subir los umbrales metabólicos de energía de los agentes. ¿Es razonable? Responde sí o no.”*
 
-**G3. Un solo Claude Docs y un solo Claude Sheets (decisión mía, 17 dic).** Este archivo (bitácora, pendientes, fuentes y, desde el 17 dic, mis textos por día) va al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Después se guardan en la carpeta Maslow de Drive.
+*“De ser sí la respuesta, Me parece que una vez verificado, los datos Cook podrían ser parte de la tesis y la justificación para usar la base e. Añadelo y responde “añadido”.”*
 
-### Cerrados el 14 dic
+**Respuesta de Claude:** sí. En Cook la parte metabólica crece poco y lo que crece de forma pareja es la energía externa al cuerpo. En el modelo esa energía externa es la que se paga por la Seguridad de los no renovables, así que la demanda adicional puede entrar por el precio, sin inventar consumos nuevos.
 
-- Líneas base: 170 (bianclada), 166 (monoanclada) y 159 (sin motor), cada una con todos los ajustes. 157 y 161 retirados, 163 y 164 cerrados.
-- "No aplica" en la columna forma de la rama sin motor sin sorteo.
-- Punto neutro (ya definido el 5 dic: D = 0, el agente en la vara de cada factor) y el texto "la suerte conspira para vivir", ya en la tesis.
-- Parámetros escondidos declarados en la tesis (cuadro de parámetros de diseño).
-- Fecha de la portada: la pongo al final.
-- Borradas la ronda 33 y las corridas interrumpidas.
+**Decidido:** una vez verificadas en el artículo de Cook (1971), estas cifras van a la tesis como justificación de la base e. La base e pasa a las líneas base y la base 10 queda como nivel del OFAT (antes era al revés). Actualicé la tabla y la narrativa.
 
-- Validar la ronda 32 y analizar sus amistades. Hecho, con la hoja actualizada.
-- Validar la ronda 33 y analizar el cupo en el 180, el 181 y el 187. Eliminado: la ronda 33 se detuvo porque no llevaba la amistad mutua, y la reemplaza la ronda 34 (A1). El cupo largo se mira ahora en 193 y 194.
+**Cerrado (20 dic): era, τ y costo.** Las líneas base quedan con base e; el diseño está en la narrativa “Cómo debe funcionar” del 19 dic. **Discusión (19 dic):** propuse τ = 0 con costo 0. Claude explicó que τ·(1 + γ) se queda en 0 si empieza en 0; por eso τ pasó a ser el número de era. De memoria, sin verificarlo en las fuentes: Hotelling (1931) respalda un precio que sube de forma exponencial; Barnett y Morse (1963) midieron costos reales que bajaron porque la tecnología le ganó al agotamiento; la tasa de retorno energético del petróleo cae con el tiempo. En la historia de las puntas de flecha el costo por unidad da un solo salto grande (al pasar a la metalurgia) y luego se queda parejo; lo que crece de forma pareja es la energía total por persona. El costo nunca fue logístico y no hubo ninguna prueba con base e. Antes de este cambio, medido en corridas viejas: τ medio de 2.0 a 2.3 en 20,000 días.
 
-## Bitácora por día
+**Cuidado de método (leído en el código y en las líneas base):** hoy las tres líneas base tienen encendido METABOLISMO_CRECE_PIB. Con él, el metabolismo de cada persona crece ×(1 + r) cada vez que cruza hacia arriba un umbral, con r la tasa diaria del PIB per cápita. O sea, los umbrales metabólicos sí suben con el PIB. Es compatible con Cook si ese crecimiento es pequeño (la comida crece ×1.4 por etapa), pero hay que medir en pilotos cuánto sube el metabolismo, para que no se vuelva la vía principal de la demanda. **[Por decidir: mantenerlo, o apagarlo para que toda la demanda adicional pase por el precio de los no renovables.]**
 
-Cada entrada dice, en pocas palabras, qué se hizo o se decidió ese día y de dónde sale.
+✍ **Edgar, 19 dic (noche, segunda vuelta): mis respuestas a las citas de Claude**
 
-**Fuentes:**
-- **[GPT]:** ChatGPT, 49 conversaciones sobre el proyecto, de nov 2024 a mar 2026.
-- **[DS]:** DeepSeek, 319 conversaciones, de ene 2025 a mar 2026.
-- **[GEM]:** Gemini, una conversación (mar 2026).
-- **[CL]:** el changelog del simulador (`changelog_maslow_v3.md`) y git, que ya van por día desde nov 2025 y ago 2026.
+**Cita de Claude:** “PIB: sí, hoy solo cuenta lo extraído. Recomiendo sumar la Seguridad transmutada, porque es producción nueva, y no sumar la reventa, porque solo cambia de dueño.”
 
-Sobre lo que se leyó:
-- De cada conversación solo se leyeron mis preguntas, no las respuestas.
-- Lo que dice cada entrada es lo que se pidió ese día, no necesariamente lo que quedó en el código.
-- Las conversaciones con Claude.ai salen de la exportación del 17 dic 2026 **[CAI]**. Las sesiones de Claude Code no vienen en esa exportación: su registro es el changelog y git **[CL]**, más las notas de memoria **[MEM]**.
-- El texto completo de las conversaciones está guardado en `docs/conversaciones/`.
-- Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
-- Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
+*“De acuerdo.”*
 
-**Orden:** la entrada más reciente va primero y la más antigua al final (decisión mía, 17 dic).
+**Qué queda:** el PIB suma la Seguridad transmutada y no la reventa (renglón del PIB en la tabla).
 
-**Hashtags:** al final de cada entrada, para encontrar temas relacionados con la búsqueda del navegador o del documento: #mortalidad #reproduccion #amistad #memoria #seguridad #hacinamiento #recursos #economia #calibracion #ramas #ofat #literatura #tesis #analytics #netlogo #python #autor (mis textos, con ✍). Se pusieron por palabras clave, así que pueden sobrar o faltar algunos.
+**Cita de Claude:** “Cuidado de método: con tu regla, transmutar cuesta por unidad lo mismo que abrir la era. Entonces a nadie le conviene juntar la apertura, porque lo que se gana al abrir (la tecnología) no entra en lo que los agentes comparan. Antes de calibrar hay que comprobar en pilotos que las eras sí avanzan.”
 
-### Ramas vivas y en diseño (anotación, al 17 dic 2026)
+*“Efectivamente, lo que se gana al abrir la tecnología no entra en la comparativa. Al ser el mismo costo de transmutar que de reactivar, la elección quedará en lo que quede más cerca. Sí, hay que revisar que las eras avancen”*
 
-#### Líneas base vigentes
+**Qué queda:** quien necesita Seguridad elige entre transmutar y reabrir por cercanía. Los pilotos del diseño nuevo deben medir cuántos días dura cada era y si alguna se queda sin abrir.
 
-- **Bianclada: 170 con ajustes de amistad** (157 + gestación real, dote apartada, metabolismo+PIB, velocidad por edad). Ronda 37: piloto 210 (igual a la línea base).
-- **Monoanclada: 166 con ajustes de amistad** (k para 1 %/año de muerte en la vara). Ronda 37: piloto 209 (igual a la línea base).
-- **Sin motor de muerte: 159 con ajustes de amistad** (sin sorteo; solo hambre). Se conserva como línea base de su rama aunque da unos 9 hijos por mujer. Ronda 37: piloto 208 (igual a la línea base).
+**Cita de Claude:** “Contradicción: aceptaste ‘costo 0 en la era 0’, pero tu ejemplo usa 10^0 = 1. Lo marqué como ‘[Aclarar]’. Recomiendo 10^τ, que da 1 en la era 0, igual que hoy.”
 
-#### En diseño
+*“De acuerdo”*
 
-| Variante | Qué es |
-|---|---|
-| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic; ronda 39, pilotos 212-217, terminada el 18 dic; ronda 40, pilotos 218-223, lanzada el 18 dic con la herencia solo de Energía y Seguridad y sin herencia de umbrales) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir (desde el 18 dic solo Energía y Seguridad). HERENCIA_UMBRALES está descartada y apagada en las líneas base. Identidad verificada con el interruptor apagado |
+**Cita de Claude:** “Recomiendo 10^τ, que da 1 en la era 0, igual que hoy.”
 
-#### Otras opciones ya probadas
+*“De acuerdo”*
 
-D1 (UMBRALES+PIB) y D2 (PIB del modelo) ya están en las tres bases. D3 (necesidades que crecen con lo recibido) y D4 (herencia de umbrales retomada) se cerraron el 17 dic: las sustituye la regla de los regalos. Descartadas: vara cómoda (archivada 6 dic), vara suma, destete, edad máxima, Laplace, memoria viva, división entre 52, punto neutro por edad y, el 17 dic, el frenado por hacinamiento. El detalle está en cada día y en el árbol de diseño de la tesis.
+**Qué queda:** la era 0 cuesta 10^0 = 1, como hoy. Se quitó el [Aclarar] del renglón de la era.
+
+**Cita de Claude:** “Cuidado de método: hoy cada persona ahorra solo lo que cuesta una unidad, así que esa meta tiene que subir a la apertura entera. Además, la apertura se multiplica por diez en cada era, y una sola persona puede no alcanzarla nunca. Si nadie abre, la Seguridad solo sale de la venta y la transmutación. Hay que medir en pilotos en qué era se detiene la sociedad.”
+
+*“No. Para que el parche se reactive basta con que un solo agente haya juntado energía suficiente para extraer una unidad de seguridad al costo del parche. Es decir, no es necesario que un solo agente pague toda la seguridad contenida en el parche no renovable.”*
+
+**Qué queda:** reabrir cuesta una unidad al precio de la era nueva (10^τ). La meta de ahorro de hoy ya sirve y el aviso de Claude queda retirado. Como reabrir y transmutar cuestan ahora lo mismo por unidad, el costo de transmutar dejó de ser “la apertura entre la Seguridad del parche” y pasó a ser 10^τ. Cambiaron los renglones de apertura, mercado y transmutación, y la narrativa. Queda por decidir si el parche reabierto es para todos o solo para quien lo abrió; Claude recomienda que sea para todos.
+
+**Paquetes de Kurzweil:** pedí evaluar si en el código existen los paquetes de renovables (pagar k de energía para recibir hasta k!). Existen y están apagados. El resumen y la recomendación de Claude están en el último renglón de la tabla.
+
+**Orden de la bitácora:** pedí los pendientes brevísimos arriba, bajo PENDIENTES, y las entradas bajo ENTRADAS en orden cronológico estricto, lo más reciente primero y con una línea entre días. Claude movió las entradas del 17 dic (literatura y factores del OFAT) y la lista viva de variantes (8 y 14-15 dic) a su día, intercaló las entradas de marzo de 2026 de las dos fuentes, y pasó a ANEXOS, al final, el detalle de los pendientes, los cerrados, la guía de lectura, las ramas vivas y las fuentes.
+
+✍ **Edgar, 19 dic (noche): mis comentarios a la tabla del mercado de Seguridad**
+
+*Sobre el factor τ: “Me parece que debe empezar en cero, y que ese valor tau debe estar asociado al costo de extracción de la seguridad de los parches no renovables, de modo que con el valor tau=0, el costo de extracción sea cero para ese nivel. Así, al aumentar el nivel, aumenta el costo de extracción en proporción.”*
+
+*Sobre la reposición: “El relleno, el cambio de era y el aumento del costo de extracción deben ocurrir cuando los agentes ahorren suficiente energía para realizar el pago único de apertura y extraer la seguridad que necesiten, el pago único de apertura funciona tanto para reactivar el parche no renovable como para que los agentes reciban del parche no renovable tanta seguridad como hayan pagado, al nuevo costo de extracción. Se puede decir que cuando tau sube de nivel en un parche, hay un cambio de era local para el parche. Y cuando el promedio de tau de todos parches no-renovables cambie al siguiente entero (ahí aplica una división entera mod) se da el cambio de era global, me parece que solo para efectos de registro. El objetivo es que al aumentar tau, el agente que extrae del nuevo tau adopta automáticamente la tecnología T al nivel tau, ese nivel de tecnología le debe permitir multiplicar la cantidad de energía que extrae por parche renovable, es decir, si le resta n unidades al parche de renovables, recibe en realidad n\*T unidades de enegía. Sobre el crecimiento del costo de extracción, me parece que debe ser exponencialmente, ¿qué piensas, qué dice la literatura?, por eso propuse con base 10, pensando de forma análoga a Kurweiz; si no recuerdo mal, el modelo definido para el crecimiento del costo de extracción es logístico y por tanto, suavizado, no debiera ser así, probablemente tengamos otro modelo, creo que en algún momento probamos con la base e. No me queda claro si con lo anterior el costo de extracción de seguridad y la extracción de energía crecen al mismo ritmo, me parece que no, uno es exponencial y el otro no, de forma análoga a este autor que dice que la población crece a un ritmo distinto que la comida. Esto debe estar en todas las líneas base vigentes.”*
+
+*Sobre cómo sube el costo: “Una parte ya la comenté en el comentario anterior. Justamente, la idea es que un costo alto de extracción por unidad recurso no renovable aplique para siempre a quienes necesitan la seguridad con un costo creciente de extracción, y que a la vez se vean beneficiados por el incremento en nivel tecnológico que redunda en una mayor obtención de energía de los parches renovables. Coincido en que debe haber un costo de apertura para la extracción de seguridad desde los parches no renovables en las eras subsecuentes. ¿De cuánto es ese costo de apertura? No lo sé. Me encantaría que emergiera del modelo y que fuese exponencial.”*
+
+*Sobre la extracción cooperativa: “En este momento, la extracción cooperativa es casual: varios agentes coinciden en un solo parche (renovable o no) para extraer sin ponerse de acuerdo previamente. Sospecho que las reglas actuales del simulador no bastan para que los agentes casualmente coincidan con suficiente energía para reactivar el parche pagando entre todos pago_unico_apertura. Revísalo y comenta.”*
+
+*Sobre cuándo abre el mercado: “El mercado abre cada vez que se agotan todos los parches no renovables. El mercado se cierra cada vez que al menos un parche aumenta de nivel. Me queda claro que la apertura y cierre tendrán intermitencias, pues cuando se haga el primero pago_único_apertura de la era, el mercado se cerrará y se volverá a abrir cuando, quizá, ese único parche_no_renovable se agote por no haber, quizá, otro parche_no_renovable reniciado. Para cerrar el ciclo, sucederá que los agentes con mayor T puedan extraer seguridad adicional para vender cuando necesiten energía, porque la seguridad que tengan por encima de su umbral pueden venderla con mayor beneficio que yendo ellos mismos a extraerla de un parche renovable, no me queda claro exactamente como hacerlo, me parece que una opción adicional para que agente evalúe para extraer energía debe ser vender la seguridad que tiene encima y bajo su umbral (bajo su umbral con Killswitch encendido), así el agente vendedor y el agente comprador pueden coincidir (no necesariamente deben) en un punto medio para entregar la transacción. Esto implica que además de lo actual, si un agente_necesita_energía tiene mas cerca a un agente_buscando_seguridad que a un parche_renovable y hay suficiente seguridad y energía en los correspondientes agentes. No sé si con las reglas actuales del simulador los agentes hagan lo anterior sin tener que programarlo explícitamente, ¿que piensas? Esto me lleva a pensar si es necesario programar también que los agentes se dediquen a extraer seguridad para revenderla. Yo creo que no se debe programar pues ya está para eso el indicativo de identificar extractores y comerciales (eso viene desde netlogo). Y también me lleva a pensar si es necesario considerar el comercio en el mercado como parte del PIB. Según recuerdo que está ahora definido el PIB, se cuenta solo la extracción, no el intercambio. ¿ES así?”*
+
+*Sobre la transmutación: “La facultad de transmutar se debe activar durante la escasez como se definió antes: desde que se agota contenido de TODOS los parche_no_renovable y hasta que se reactiva al menos un parches_no_renovable.” “Por una parte, la cantidad que se vende del haber de los agentes por encima de su umbral con killswitch apagado y por debajo de su umbral con killswitch encendido. Por otra parte, la cantidad que se transmuta estará sujeta a la duración de la escasez, pues la facultad de transmutar se apaga al reiniciarse al menos un parche con pago_unico_apertura.” “Va a ser el pago_unico_apertura más bajo vigente, dividido entre la cantidad de seguridad contenida en el parche del que se tomó el valor de pago_unico_apertura.” “El precio_oferta debe ser local, para que el vendedor/transmutador sea comparable (por el agente comprador) con los parches y agentes vendedores/transmutadores a su alrededor.”*
+
+*Sobre la información del mercado: “Según entiendo, para este punto se conserva la versión actual. El contraste sin_información_plena es con la información de los agentes más cercanos en la vecindad_de_moore_extendida. Si el agente no encuentra lo que requiere en esa vecindad, camina aleatoriamente para salir de ella.” Y sobre los regalos: “Regalos a menores debe estar activo en las líneas base vigentes y no es un factor de OFAT.”*
+
+Dónde va: Capítulo 4, en la descripción de los no renovables, la tecnología y el mercado de Seguridad, cuando el diseño esté programado. Las respuestas de Claude están en los hilos de comentarios de la tabla.
+
+Cuidado de método: si transmutar cuesta por unidad lo mismo que abrir la era, nadie tiene motivo para juntar la apertura, porque la ganancia de abrir (la tecnología) no entra en lo que los agentes comparan. Hay que comprobar en pilotos que las eras sí avanzan antes de calibrar.
+
+- **19 dic [CL]:** escribí cómo debe ser el agotamiento de los no renovables y el mercado de Seguridad entre eras. Pedí comparar, punto por punto, lo que hoy hace el simulador con lo que debe hacer según mi texto. La comparación sigue a mi revisión del 18 dic sobre el nivel "τ fijo" del OFAT (interruptor TAU_PARCHES_FIJO). La columna izquierda la leyó Claude en el código y el changelog, no en una corrida nueva. La derecha es mi texto con las preguntas y comentarios de Claude. No se cambió código. La calibración etapa 1 está detenida. Por la noche comenté la tabla. Claude respondió en cada hilo, quitó los renglones que mis comentarios resolvieron (reposición, venta de existencias, condiciones del vendedor y del comprador, regalos a menores, cuentas y calibración), agregó los que surgieron y actualizó las dos narrativas.
+
+✍ **Edgar, 19 dic: La escasez entre eras y el mercado de Seguridad**
+
+*“Sobre el agotamiento absoluto de los no renovables: la intención era que el costo de los no renovables fuera tan alto inicialmente, que obligará a juntar suficiente energía para volver a extraer nuevamente no renovables, replicando de forma efectiva una transición tecnologica. Si recuerdo bien, probamos con elevar el costo con 10 a una potencia. Algo grave paso, de modo que cambiamos al esquema actual de crecimiento de costo (recuérdame cuál es). Adicionalmente, la intención es que, mientras el agotamiento durara (escasez inter eras) la seguridad fuera: a) provista por los agentes a cambio de un pago en unidades de energía. Los agentes vendedores de seguridad “transmutan” en seguridad una parte de la energía que reciben como cobro y se quedan con el resto en su haber de energía. b) Los agentes que tienen seguridad en su haber pueden venderla a otros agentes cobrando energía a cambio. Es decir, a) transmuta y b) vende sus existencias, y ambas reglas son de aplicación simultánea y consecutiva, si el agente se termina sus existencias puede transmutar. ¿De qué debe depender que la compra venta y/o transmutación (además del agotamiento/escasez)? depende del beneficio obtenido para las partes: para el vendedor/transmutador, que obtengan más energía de la transacción que de la búsqueda de energía en el parche más cercano, y podrá subir el precio como ya definimos. Para el comprador, que obtenga la seguridad que necesita al beneficio posible. Qué me falta considerar?”*
+
+**Dónde va:** Capítulo 4, en el párrafo “Tecnología, encarecimiento y agotamiento van ligados por diseño” y en la descripción del mercado de Seguridad.
+
+**Cuidado de método:** si este diseño pasa a ser la base, cambia la base de la calibración. Ver el último renglón de la tabla.
+
+**Calibración detenida (19 dic, por decisión mía).** La detuve para revisar primero este diseño. Habían terminado 87 de 160 corridas (pilotos 224 a 233 completos, 7 de 8 en el 234). Quedaron 7 corridas a medias en el 234 y el 235, sin resultado.json, y del 236 al 243 no se empezó nada. Si el diseño de la escasez entre eras pasa a la base, la calibración se repite completa. Esa misma noche decidí que sí entra a todas las líneas base vigentes.
+
+**Mi decisión (19 dic): la regla de los regalos entra a las líneas base** (UMBRAL_SUMA_REGALOS en la 159, la 166 y la 170). Comprobado: las líneas base quedan iguales a los pilotos 219, 221 y 223 de la ronda 40. Lo que recomendó Claude era dejarla fuera, porque cambia muertes de niños por muertes de adultos de 30 a 45 años y empeora la distancia a Siler. La calibración se relanza con la regla.
+
+#recursos #economia #seguridad #ofat #calibracion #autor
+
+---
+
+- **18 dic [CL]:** terminó el piloto de la regla de los regalos (ronda 39). Ninguna semilla se extinguió. Con la regla mejora la supervivencia a 15 años (0.35→0.51 en la 159, 0.47→0.57 en la 170, casi igual en la 166). Pero la herencia de Social y Estima se come la regla: cada herencia sube el umbral del heredero entre 20 y 75 veces, y los de 18 a 30 años terminan con umbrales de Estima de 245 a 464 (7 a 30 sin la regla).
+  - **Mi decisión:** descarto la herencia de umbrales (HERENCIA_UMBRALES), gradual o no, y la apago en todas las líneas base. La herencia al morir es solo de la Energía y la Seguridad que deja quien muere (excluyo de forma explícita Social y Estima), solo cuando mueren los padres, en partes iguales entre los hijos vivos sin importar su edad (interruptor HERENCIA_SOLO_ENERGIA_SEGURIDAD, identidad verificada).
+  - Al revisar qué opciones pedí apagar o encender sin que se atendiera, solo apareció una: el apagado de HERENCIA_UMBRALES en las líneas base, que pedí al cerrar D4 y solo se aplicó en los pilotos con regalos. Por eso la comparación de la ronda 39 mezcla dos cambios.
+  - Ronda 40 (218-223) lanzada: las tres ramas con la línea base nueva, con y sin la regla de los regalos, mismas 4 semillas que la ronda 39.
+  - **Referencias faltantes, cerradas.** Subí reconstrucciones hechas con DeepSeek de las 6 referencias sin acceso abierto, más las páginas web del proyecto Isle Royale y un texto del artículo de Holland y Miller sacado del escaneo. Las renombré al estándar `AutorAño_reconstruccion_DeepSeek.pdf`. Se citan sin texto textual (decisión mía). Comprobado en Crossref, el registro público de DOI: Capen, Spitz y Leiter existen con esos datos. Robbins 2017 no existe: su DOI es de otro artículo (Ramesh et al., sobre modelos de distribución de especies). Lo sustituí en la tesis por Granjon et al. 2020 (Animal Conservation), que sí existe. El PDF de Robbins 2011 que subí era idéntico al que ya estaba: lo moví a `docs/literatura/_duplicados`.
+  - **MiKTeX funciona.** El aviso de “versión de Windows no soportada” no impide compilar. La tesis compiló con su bibliografía: 191 páginas, sin citas rotas. Corregí dos cosas de la bibliografía: las entradas comentadas con @ rompían BibTeX, y a Gompertz 1825 le faltaba la revista.
+  - **Pizarra HTML:** hice el commit de la versión que el Analytics regeneró el 18 dic (ronda 39).
+  - **Plan de corridas y lotes** (C3 en los pendientes): unas 2,950 corridas y unos 35 días de máquina, de los cuales 29 son del OFAT. La recalibración de la bianclada empieza al terminar la ronda 40.
+  - **Por la tarde revisé el OFAT.** La base pasa a edad de inicio 33.5 (con 12 la extinción es casi segura) y la calibración se hace con 33.5. Quito del OFAT, por ser condiciones de diseño: extracción solo de lo que falta, hacinamiento, extracción individual y herencia al morir. Agrego no renovables ×0.5 y ×2 y “misma celda” en lugar de las vecindades de 4 y 24. Necesidades sin crecimiento suma un solo nivel. Sin compraventa y sin recargo se quedan.
+  - **τ fijo no probaba lo que dice su nombre.** Leído en el código: un parche no renovable que se vacía SIEMPRE se rellena a su capacidad inicial, con τ fijo o sin él; lo que hace τ fijo es que no se encarezca. Con τ fijo, el no renovable se vuelve renovable a costo constante. Creé NO_RENOVABLES_SIN_REPOSICION (el parche se agota y no vuelve) y entra como nivel aparte. En la tesis declaro que tecnología y encarecimiento van ligados por diseño.
+  - Borré la copia duplicada de Robbins 2011.
+  - **Ronda 40 terminada.** Supervivencia a 15 años, base contra regla de los regalos: 0.31→0.43 (159), 0.59→0.66 (166), 0.42→0.56 (170). Crecimiento anual 0.5→0.4 %, −0.3→0.3 %, 0.3→1.0 %. Distancia a Siler (menor es mejor) 1.48→1.94, 1.77→2.11, 1.88→2.20. Ninguna semilla se extinguió. Sin herencia de Social y Estima desaparece la explosión de umbrales de la ronda 39 (Estima de 18 a 30 años: 6 a 12). Con la regla sube el umbral de Energía de 18 a 30 años (69→193 en la 159), sobre todo por la lactancia.
+  - Lancé la calibración, etapa 1 (pilotos 224-243, 160 corridas, edad 33.5). NO_RENOVABLES_SIN_REPOSICION no es nuevo: así era el modelo hasta el 10 ago 2026, cuando al crear las eras se cambió al relleno sin dejar interruptor.
+
+  #ramas #calibracion #reproduccion
+
+---
+
+- **17 dic [CL]:**
+  - **regla de los regalos** (UMBRAL_SUMA_REGALOS): lo regalado sube el umbral 1 a 1; cierra D3 y D4; identidad verificada con el interruptor apagado; piloto de la ronda 39 (212-217) lanzado;
+  - frenado por hacinamiento quitado de las bases; semillas del OFAT: 32, sin confirmación;
+  - columnas de hijos vivos y muertos en el perfil por edad;
+  - 22 PDF de la literatura en disco (faltan 6);
+  - gestación de 273 a 268 días (de la concepción u ovulación al parto, Jukic 2013); Bongaarts 1978 en disco y comprobado;
+  - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
+  - limpieza de corridas;
+  - edad al último hijo (corte en 55, solo para validar);
+  - literatura descargada;
+  - borrador del OFAT;
+  - esta bitácora.
+  - **Criterio (salió de pendientes el 19 dic): validar** quiere decir comparar los resultados contra las cifras de la literatura. La distancia sirve para validar rápido y, al mismo tiempo, para buscar algo cercano al óptimo. Las tres ramas se comparan contra la distancia y contra cada cifra que la forma.
+  - **Corridas de calibración:**
+    - deben ser suficientes en sentido estadístico;
+    - criterio extra: al final de la corrida, la población es mayor que la inicial.
+    - Medido el 17 dic en 52 pilotos con 4 semillas: el crecimiento varía 0.26 puntos de semilla a semilla en la mediana, y 0.37 en el cuartil alto. Para un margen de ±0.2 puntos con 95 % de confianza se necesitan de 7 a 13 semillas para medir una sola configuración. Para comparar dos (un nivel del OFAT contra la base) hacen falta 32, porque la diferencia suma el ruido de las dos: con 32 el margen es ±0.18 puntos.
+
+  ✍ **Edgar, 17 dic: Nuevo alcance y enfoque de la tesis**
+
+  *"Con lo anterior, cambiamos el alcance y enfoque de la tesis. Ahora comprende el diseño "evolutivo" de una sociedad artificial basada en la teoría de necesidades de Maslow, usando modelado basado en agentes; la calibración aproximada de ese modelo con datos obtenidos de la literatura y su comparación con un dos modelos adicionales: el monoaclado también con motor de probabilidades de reproducción y muerte  y el sin_motor cuya dinámica poblacional resulta puramente de la relación entre satisfacción de necesidades y consumo de recursos."*
+
+  **Dónde va:** Introducción (objetivo y alcance), Resumen y el cierre del Capítulo 4.
+
+  **Por qué encaja:** el "diseño evolutivo" lo documenta el árbol de diseño (anexo de diseños probados y descartados). La "calibración aproximada" es honesta, porque se ajustan pocos parámetros a pocas cifras de la literatura.
+
+  **Cuidado de método:** la sin_motor no es "puramente" necesidades contra recursos. También la mueven reglas fijas, como la dote, la gestación, la lactancia y la edad fértil. Conviene decir "sin sorteo de probabilidades".
+
+  **Nota:** el texto dice "un dos modelos" y "monoaclado". Al pasarlo a la tesis se escribe "dos modelos" y "monoanclado".
+
+  #mortalidad #reproduccion #recursos #ofat #calibracion #ramas #tesis #literatura #autor
 
 ---
 
@@ -234,7 +278,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 #### A. Factores que siguen y no cambian de sentido
 
 | Factor (escenario viejo) | Qué cambia | Base vigente (170 / 166 / 159) | Prueba propuesta | Literatura para el valor | ¿Se corre? |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | **Concentración de recursos** (E3) | Los recursos quedan en una zona | Repartidos en las tres | Concentrados | Ninguna: es un interruptor | Sí |
 | **Concentración de personas** (E4) | La población empieza junta | Repartida en las tres | Junta | Ninguna: es un interruptor | Sí |
 | **Recursos y personas concentrados** (E5) | E3 y E4 juntos | Repartidos | Ambos juntos | Ninguna | Sí |
@@ -257,7 +301,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 #### B. Factores que siguen, pero la base cambió y hay que redefinirlos
 
 | Factor (escenario viejo) | Por qué cambia | Base vigente (170 / 166 / 159) | Prueba propuesta | Literatura para el valor | ¿Se corre? |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | **Comparación por edad** (E6, E26) | La base ya no es la de noviembre | `promedio_vecinas` en las tres | Con toda la población (`comoda`) y por grupos de edad sin suavizar (`bandas_comoda`) | Ferrer-Carbonell 2005, ya descargado: la gente se compara con su grupo de referencia (por citar textual) | No, la vara vigente y de todas las líneas base es promedio_vecinas |
 | **Crecimiento de necesidades** (E8, E9, E36) | El 10 dic NeedsGrowthFactor se separó en cuatro: umbrales, metabolismo, velocidad y olvido. En la base, umbrales y metabolismo ya siguen al PIB per cápita en las tres | El factor solo queda para lo que no se separó | Probar **umbrales con PIB contra sin PIB** (`UMBRAL_CRECE_PIB`) y **metabolismo con PIB contra sin PIB** | Ninguna para el factor. La tasa es la del PIB del propio modelo | La tasa base es el PIB como ya se ha definido. El contraste será con tasa de crecimiento cero. Sirve como **modelo nulo**: muestra cuánto de lo que pasa en la simulación se debe a que las necesidades crecen. En la tesis conviene escribirlo así, "contraste sin crecimiento, fuera de la teoría", para que nadie lo lea como una alternativa a Maslow |
 | **Memoria de intercambios** (nuevo, salió de E8) | Ahora es su propio parámetro, `TASA_OLVIDO` | 0 en las tres (sin desgaste) | 4.1e-4 diario | **Roberts y Dunbar 2015**, PDF correcto en disco desde el 17 dic: la cercanía con los amigos baja y la de la familia sube en 18 meses (p. 11). El 10.7 % en 9 meses no está escrito en el texto (ver la tabla de fuentes) | No, el mecanismo vigente "0 en las tres (sin desgaste)" es el único a probar |
@@ -270,7 +314,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 #### C. Escenarios que ya no son factor
 
 | Escenario viejo | Por qué sale |
-|---|---|
+| --- | --- |
 | **Solo muerte por hambre** (E7) | Ahora es la rama sin motor de muerte (159). No se puede variar dentro de sí misma |
 | **Ruleta rusa desde los 100 años** (E24) | En corridas de 30 años casi nadie llega a 100. No cambia nada medible. Si se quiere, va en las corridas largas |
 | **Cupo de amistades, Dunbar** (E35) | Está apagado en las tres bases (`CUPO_AMISTAD_ACTIVO` False). Propongo que entre como factor **encendido** contra la base apagada, con Dunbar como fuente, o que salga |
@@ -278,7 +322,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 #### D. Candidatos nuevos (mecanismos agregados desde noviembre)
 
 | Factor | Qué cambia | Base vigente | Prueba propuesta | Literatura para el valor | ¿Se corre? |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | **Infertilidad posparto** | Días sin poder concebir tras el parto | 694 días | Niveles por el rango de Kaplan 2000: intervalo de 37.6 meses (Ache) y de 45.1 (Hiwi), contra 41.3 en promedio. Equivale a **581 y 810 días**. Cálculo: según Bongaarts 1978, el intervalo es la infertilidad posparto más 18.5 meses fijos (espera a la concepción, pérdidas y gestación). Ache: 37.6 − 18.5 = 19.1 meses; Hiwi: 45.1 − 18.5 = 26.6 meses. Con meses de 30.44 días (365.25 ÷ 12), son 581 y 810 días. La base de 694 sale igual del promedio: (41.3 − 18.5) × 30.44 = 694. Corrige el 594 y 822 del primer borrador, que estaba mal convertido | **Kaplan et al. 2000, Tabla 1**, Bongaarts 1978 y Konner y Worthman 1980 (los tres en docs/literatura) | No, la base vigente es la única a probar |
 | **Gestación de 273 días** | Gestación real contra parto inmediato | Gestación real | Sin gestación | Jukic et al. 2013, en docs/literatura: mediana de 268 días de la ovulación al parto (p. 1) | No, la base vigente es la única a probar |
 | **Ciclo menstrual** | Fertilidad por ciclo contra fertilidad continua | Encendido | Apagado | Falta referencia | No, la base vigente es la única a probar. Ya habíamos dicho que 28 días es la referencia común |
@@ -305,7 +349,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí la fuente, en paráfrasis. La frase exacta para la tesis se copia de esa página: la tesis puede citar textual, pero aquí no se transcriben pasajes, para no copiar textos con derechos de autor. **Comprobado:** cada página y cada cifra se leyeron en el texto extraído del PDF.
 
 | Factor o cifra | Fuente y página | Qué dice | Nota |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Infertilidad posparto (581, 694 y 810 días)** | Kaplan et al. 2000, p. 3 (p. 158 de la revista), Tabla 1 | Columna "Interbirth Interval (months)": Ache 37.6, Hiwi 45.1, promedio de forrajeros 41.3. La nota a aclara que es el intervalo después de un hijo que sobrevive | La resta de 18.5 meses viene de Bongaarts 1978, pp. 115-116 (en disco desde el 17 dic): intervalo sin lactancia = 1.5 + 7.5 + 2 + 9 = 20 meses; con lactancia, la infecundidad posparto más 18.5 (7.5 de espera a la concepción, 2 por pérdidas intrauterinas y 9 de gestación). El modelo usa ahora 268 días de gestación (8.8 meses); con ellos la parte fija sería 18.3 meses y la infertilidad 23.0 meses (700 días), 6 días más que 694. Se conserva 694 porque sale de la descomposición del propio Bongaarts |
 | **Regalos a menores (E19)** | Kaplan et al. 2000, p. 6 y Figura 3 | Los niños forrajeros consumen más energía de la que producen durante la infancia. Los adultos producen el excedente que los mantiene | Lo de "hasta cerca de los 18 años" sale de la figura, no de una frase. Conviene citar la figura |
 | **Comparación con el grupo de referencia (E6, E26)** | Ferrer-Carbonell 2005, p. 4 (resumen) | Con el panel alemán GSOEP, el ingreso del grupo de referencia pesa en la felicidad casi lo mismo que el ingreso propio | No, la vara vigente y de todas las líneas base es promedio_vecinas |
@@ -317,7 +361,7 @@ Cada renglón dice la página del PDF en `docs/literatura/` y qué afirma ahí l
 | **Infertilidad por lactancia** | Konner y Worthman 1980 (Science), 6 páginas | El amamantamiento frecuente entre los !Kung suprime la función ovárica y espacia los nacimientos | Es un escaneo sin texto extraíble. La página se busca a mano |
 | **Consumo por edad (E30)** | FAO 2004, Tabla 5.2 (ecuaciones de Schofield) | Ecuaciones del metabolismo basal por edad y sexo | Se cita por FAO 2004 porque Schofield 1985 no está disponible |
 | **Forma de la curva de muerte (puntaje Siler)** | Siler 1979, p. 2 del PDF (p. 750 de la revista), resumen | Modelo de riesgos competidos con tres componentes: uno que baja en la infancia, uno constante en la madurez y el de Gompertz en la vejez | El 0.2335 de muerte antes del año que usa la distancia sale de la curva de Siler ajustada, no de una tabla |
-| **Supervivencia a 15 años (0.55 a 0.60)** | Gurven y Kaplan 2007, p. 6, Tabla 2 | En promedio sobreviven a los 15 años el 57 % de los niños entre cazadores-recolectores, el 64 % entre forrajeros-horticultores y el 67 % entre cazadores-recolectores aculturados | |
+| **Supervivencia a 15 años (0.55 a 0.60)** | Gurven y Kaplan 2007, p. 6, Tabla 2 | En promedio sobreviven a los 15 años el 57 % de los niños entre cazadores-recolectores, el 64 % entre forrajeros-horticultores y el 67 % entre cazadores-recolectores aculturados |  |
 | **Mortalidad infantil de referencia** | Volk y Atkinson 2013, p. 2 | Mortalidad antes del año de 26.8 % en promedio en el entorno de adaptación evolutiva, y antes de la pubertad de 48.8 % | Sirve para validar el 0.2335 de Siler |
 | **Memoria de intercambios (TASA_OLVIDO 4.1e-4)** | Roberts y Dunbar 2015, Hum Nat 26:426-450, p. 11 del PDF (lo subiste el 17 dic) | La cercanía emocional con los amigos bajó en 18 meses y la de la familia subió. De los amigos del círculo íntimo, 48.6 % seguía ahí al final, contra 70.3 % de los familiares | **El 10.7 % en 9 meses no aparece escrito.** Quizá se leyó de la Figura 1. Como el factor salió del OFAT (la base es 0), solo hace falta si la tesis menciona el 4.1e-4. El PDF equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf` |
 
@@ -328,74 +372,6 @@ Pendientes de esta revisión:
 - gestación: pedí 28 × 9 = 252 días; por confirmar, porque queda por debajo de Jukic (268 desde la ovulación).
 
 #mortalidad #reproduccion #amistad #seguridad #hacinamiento #recursos #ofat #calibracion #ramas #tesis #literatura #economia #memoria
-
----
-
-### 8-15 dic 2026: lista viva de variantes (antes `docs/variantes_en_prueba.md`)
-
-- **8 dic:** pido enlistar las variantes en prueba y en diseño y mostrarlas siempre, sin valores, al final de cada tabla comparativa ("Así puedo seguirlas pensando").
-
----
-
-- **14-15 dic:** una línea base por rama. Retiradas la 157 (la reemplaza la 170) y la 161 (la reemplaza la 166). Cerradas la 163 (la velocidad por edad ya va en la 170) y la 164 (el olvido es 0 por diseño). Las corridas anteriores a los ajustes de amistad ya no cuentan. Cerradas antes: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142) y UMBRALES+PIB como complemento de la constante (150-153).
-- **Variantes en prueba hasta el 15 dic (pilotos):**
-
-  | Variante | Rama | Qué lleva | Pilotos |
-  |---|---|---|---|
-  | Bianclada | con motor | forma acotada, vara promedio, c para 1 %/año, b = 1, REPRO_C −6 | 116 |
-  | Bianclada + costo del parto + exigencia | con motor | 116 + COSTO_PARTO_REAL + EXIGENCIA_CASCADA_MENORES (con KillSwitch) | 145 |
-  | Monoanclada | con motor | una sola k para muerte y reproducción, en rejilla fija | 129-133, 146-149 |
-  | Sin motor de muerte, con sorteo | sin motor | solo hambre; sorteo de reproducción con REPRO_C | 115 |
-  | Sin motor, sorteo sin constante | sin motor | sorteo σ(protección − riesgo + dilución), forma log o acotada | 141, 142 |
-  | Sin motor, sin sorteo | sin motor | Sugarscape: edad, pareja y dote | 139 |
-  | Sin motor + costo del parto + exigencia | sin motor | con sorteo (143) y sin sorteo (144), con KillSwitch | 143, 144 |
-  | Desanclada | con motor | en observación: la log da fecundidad 15 (112); la acotada se extingue (120-122) | 112, 120-122 |
-
-#mortalidad #reproduccion #amistad #calibracion #ramas #economia #memoria
-
----
-
-### Dic 2026: motores de probabilidad, calibración y tres modelos
-
-- **18 dic [CL]:** terminó el piloto de la regla de los regalos (ronda 39). Ninguna semilla se extinguió. Con la regla mejora la supervivencia a 15 años (0.35→0.51 en la 159, 0.47→0.57 en la 170, casi igual en la 166). Pero la herencia de Social y Estima se come la regla: cada herencia sube el umbral del heredero entre 20 y 75 veces, y los de 18 a 30 años terminan con umbrales de Estima de 245 a 464 (7 a 30 sin la regla).
-  - **Mi decisión:** descarto la herencia de umbrales (HERENCIA_UMBRALES), gradual o no, y la apago en todas las líneas base. La herencia al morir es solo de la Energía y la Seguridad que deja quien muere (excluyo de forma explícita Social y Estima), solo cuando mueren los padres, en partes iguales entre los hijos vivos sin importar su edad (interruptor HERENCIA_SOLO_ENERGIA_SEGURIDAD, identidad verificada).
-  - Al revisar qué opciones pedí apagar o encender sin que se atendiera, solo apareció una: el apagado de HERENCIA_UMBRALES en las líneas base, que pedí al cerrar D4 y solo se aplicó en los pilotos con regalos. Por eso la comparación de la ronda 39 mezcla dos cambios.
-  - Ronda 40 (218-223) lanzada: las tres ramas con la línea base nueva, con y sin la regla de los regalos, mismas 4 semillas que la ronda 39.
-  - **Referencias faltantes, cerradas.** Subí reconstrucciones hechas con DeepSeek de las 6 referencias sin acceso abierto, más las páginas web del proyecto Isle Royale y un texto del artículo de Holland y Miller sacado del escaneo. Las renombré al estándar `AutorAño_reconstruccion_DeepSeek.pdf`. Se citan sin texto textual (decisión mía). Comprobado en Crossref, el registro público de DOI: Capen, Spitz y Leiter existen con esos datos. Robbins 2017 no existe: su DOI es de otro artículo (Ramesh et al., sobre modelos de distribución de especies). Lo sustituí en la tesis por Granjon et al. 2020 (Animal Conservation), que sí existe. El PDF de Robbins 2011 que subí era idéntico al que ya estaba: lo moví a `docs/literatura/_duplicados`.
-  - **MiKTeX funciona.** El aviso de "versión de Windows no soportada" no impide compilar. La tesis compiló con su bibliografía: 191 páginas, sin citas rotas. Corregí dos cosas de la bibliografía: las entradas comentadas con @ rompían BibTeX, y a Gompertz 1825 le faltaba la revista.
-  - **Pizarra HTML:** hice el commit de la versión que el Analytics regeneró el 18 dic (ronda 39).
-  - **Plan de corridas y lotes** (C3 en los pendientes): unas 2,950 corridas y unos 35 días de máquina, de los cuales 29 son del OFAT. La recalibración de la bianclada empieza al terminar la ronda 40.
-
-  #ramas #calibracion #reproduccion
-
----
-
-- **17 dic [CL]:**
-  - **regla de los regalos** (UMBRAL_SUMA_REGALOS): lo regalado sube el umbral 1 a 1; cierra D3 y D4; identidad verificada con el interruptor apagado; piloto de la ronda 39 (212-217) lanzado;
-  - frenado por hacinamiento quitado de las bases; semillas del OFAT: 32, sin confirmación;
-  - columnas de hijos vivos y muertos en el perfil por edad;
-  - 22 PDF de la literatura en disco (faltan 6);
-  - gestación de 273 a 268 días (de la concepción u ovulación al parto, Jukic 2013); Bongaarts 1978 en disco y comprobado;
-  - **nuevo enfoque de tres modelos** (bianclada calibrada a 1 % de crecimiento, monoanclada por k, sin motor) con OFAT en las tres;
-  - limpieza de corridas;
-  - edad al último hijo (corte en 55, solo para validar);
-  - literatura descargada;
-  - borrador del OFAT;
-  - esta bitácora.
-
-  ✍ **Edgar, 17 dic: Nuevo alcance y enfoque de la tesis**
-
-  *"Con lo anterior, cambiamos el alcance y enfoque de la tesis. Ahora comprende el diseño "evolutivo" de una sociedad artificial basada en la teoría de necesidades de Maslow, usando modelado basado en agentes; la calibración aproximada de ese modelo con datos obtenidos de la literatura y su comparación con un dos modelos adicionales: el monoaclado también con motor de probabilidades de reproducción y muerte  y el sin_motor cuya dinámica poblacional resulta puramente de la relación entre satisfacción de necesidades y consumo de recursos."*
-
-  **Dónde va:** Introducción (objetivo y alcance), Resumen y el cierre del Capítulo 4.
-
-  **Por qué encaja:** el "diseño evolutivo" lo documenta el árbol de diseño (anexo de diseños probados y descartados). La "calibración aproximada" es honesta, porque se ajustan pocos parámetros a pocas cifras de la literatura.
-
-  **Cuidado de método:** la sin_motor no es "puramente" necesidades contra recursos. También la mueven reglas fijas, como la dote, la gestación, la lactancia y la edad fértil. Conviene decir "sin sorteo de probabilidades".
-
-  **Nota:** el texto dice "un dos modelos" y "monoaclado". Al pasarlo a la tesis se escribe "dos modelos" y "monoanclado".
-
-  #mortalidad #reproduccion #recursos #ofat #calibracion #ramas #tesis #literatura #autor
 
 ---
 
@@ -428,6 +404,26 @@ Pendientes de esta revisión:
   - ahorro anticipado para el parto.
 
   #reproduccion #amistad
+
+---
+
+### 14-15 dic 2026: lista viva de variantes (antes `docs/variantes_en_prueba.md`; la entrada del 8 dic va en su día)
+
+- **14-15 dic:** una línea base por rama. Retiradas la 157 (la reemplaza la 170) y la 161 (la reemplaza la 166). Cerradas la 163 (la velocidad por edad ya va en la 170) y la 164 (el olvido es 0 por diseño). Las corridas anteriores a los ajustes de amistad ya no cuentan. Cerradas antes: sin motor con constante (115, 136, 143), sorteo sin constante (141, 142) y UMBRALES+PIB como complemento de la constante (150-153).
+- **Variantes en prueba hasta el 15 dic (pilotos):**
+
+  | Variante | Rama | Qué lleva | Pilotos |
+  | --- | --- | --- | --- |
+  | Bianclada | con motor | forma acotada, vara promedio, c para 1 %/año, b = 1, REPRO_C −6 | 116 |
+  | Bianclada + costo del parto + exigencia | con motor | 116 + COSTO_PARTO_REAL + EXIGENCIA_CASCADA_MENORES (con KillSwitch) | 145 |
+  | Monoanclada | con motor | una sola k para muerte y reproducción, en rejilla fija | 129-133, 146-149 |
+  | Sin motor de muerte, con sorteo | sin motor | solo hambre; sorteo de reproducción con REPRO_C | 115 |
+  | Sin motor, sorteo sin constante | sin motor | sorteo σ(protección − riesgo + dilución), forma log o acotada | 141, 142 |
+  | Sin motor, sin sorteo | sin motor | Sugarscape: edad, pareja y dote | 139 |
+  | Sin motor + costo del parto + exigencia | sin motor | con sorteo (143) y sin sorteo (144), con KillSwitch | 143, 144 |
+  | Desanclada | con motor | en observación: la log da fecundidad 15 (112); la acotada se extingue (120-122) | 112, 120-122 |
+
+#mortalidad #reproduccion #amistad #calibracion #ramas #economia #memoria
 
 ---
 
@@ -528,6 +524,10 @@ Pendientes de esta revisión:
   **Estilo (R1-R4):** al redactar, partir la segunda frase y evitar las comillas de ironía en "replicar" y "capas".
 
   #mortalidad #reproduccion #recursos #calibracion #ramas #tesis #literatura #economia #autor
+
+---
+
+- **8 dic:** pido enlistar las variantes en prueba y en diseño y mostrarlas siempre, sin valores, al final de cada tabla comparativa ("Así puedo seguirlas pensando").
 
 ---
 
@@ -669,7 +669,7 @@ Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en
 
 ---
 
-### Sep-nov 2026: OFAT, mercado de seguridad y tesis
+## Sep-nov 2026: OFAT, mercado de seguridad y tesis
 
 - **29-30 nov [CL]:**
   - por qué casi ningún niño llega a los 15 años;
@@ -782,7 +782,7 @@ Fuente **[MEM]**: notas de memoria de Claude Code, para los días sin entrada en
 
 ---
 
-### Ago 2026: la extinción (Claude Code)
+## Ago 2026: la extinción (Claude Code)
 
 Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
 
@@ -877,7 +877,7 @@ Fuente **[CL]**: el changelog y git, que dan el detalle técnico de cada día.
 
 ---
 
-### Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
+## Mar-jul 2026: simulaciones en la nube y regreso al código (Claude.ai)
 
 Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del 17 dic), sobre todo "Maslow (no Code)", "Maslow2" y "Maslow3".
 
@@ -990,6 +990,17 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
+- **24 mar [GPT, DS, GEM]:**
+  - actualización de la presentación con resultados;
+  - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
+  - presentación "COMECSO-X Maslow" del 26 mar (Drive).
+
+---
+
+- **23 mar [DS]:** el analizador integrado no leía las salidas del simulador optimizado.
+
+---
+
 - **21-23 mar [CAI]:** sesiones de más en la máquina virtual; cómo saber cuántas simulaciones corren y cómo ver su salida.
 
 ---
@@ -998,10 +1009,24 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
+- **20 mar [DS]:** varias instancias del simulador en una máquina virtual de Google Cloud.
+
+---
+
 - **16-19 mar [CAI]:**
   - errores de procesos paralelos en la nube;
   - se pedían de 100 a 1,000 simulaciones y solo corrían unas 30;
   - revisión de la configuración de la máquina.
+
+---
+
+- **17-18 mar [GEM]:** ajuste de Gompertz a la caída de la población (de 100 a 0).
+
+  #mortalidad
+
+---
+
+- **15-17 mar [CL]:** infraestructura para Google Cloud.
 
 ---
 
@@ -1015,32 +1040,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Feb-mar 2026: Rₘ y Rᵣ, filtros y nube
-
-- **24 mar [GPT, DS, GEM]:**
-  - actualización de la presentación con resultados;
-  - conclusiones para COMECSO X: "¿Qué nos dice el MBA sobre las necesidades humanas?";
-  - presentación "COMECSO-X Maslow" del 26 mar (Drive).
-
----
-
-- **23 mar [DS]:** el analizador integrado no leía las salidas del simulador optimizado.
-
----
-
-- **20 mar [DS]:** varias instancias del simulador en una máquina virtual de Google Cloud.
-
----
-
-- **17-18 mar [GEM]:** ajuste de Gompertz a la caída de la población (de 100 a 0).
-
-  #mortalidad
-
----
-
-- **15-17 mar [CL]:** infraestructura para Google Cloud.
-
----
+## Feb 2026: Rₘ y Rᵣ, filtros y nube
 
 - **19 feb [DS]:**
   - bug de la regeneración (tasa = 1 − NeedsGrowthFactor);
@@ -1092,7 +1092,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Ene 2026: la crisis de mortalidad
+## Ene 2026: la crisis de mortalidad
 
 - **30 ene [GPT]:** se quita la regla falsa de que P(muerte) + P(reproducción) = 1.
 
@@ -1176,7 +1176,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
+## Dic 2025: analizador, tesis en LaTeX y bloques de simulaciones
 
 - **30 dic [DS]:** el analizador detectaba más de las 100 simulaciones hechas.
 
@@ -1274,7 +1274,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Nov 2025: paso a Python y proyecto de opiniones
+## Nov 2025: paso a Python y proyecto de opiniones
 
 - **26 nov-1 dic [DS]:** el analizador muestra si los recursos están al azar o concentrados. Versión para Colab que guarda en Drive.
 
@@ -1309,7 +1309,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Jul-oct 2025: congresos y lecturas
+## Jul-oct 2025: congresos y lecturas
 
 - **27-28 oct [DS]:** resumen de Stokes et al. (dinámica de opiniones), que es otro proyecto.
 
@@ -1349,7 +1349,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### May-jun 2025: validación, documentación y primera ponencia
+## May-jun 2025: validación, documentación y primera ponencia
 
 - **24-27 jun [GPT]:**
   - tabla de **reglas de interacción** (familia, tortuga-parche, tiempo), resumida para una diapositiva;
@@ -1494,7 +1494,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Mar-abr 2025: el modelo NetLogo crece
+## Mar-abr 2025: el modelo NetLogo crece
 
 - **27-30 abr [GPT], "0-1Maslow":**
   - histogramas de la esperanza de vida normalizada en 8 intervalos;
@@ -1629,7 +1629,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### Ene-feb 2025: aprender NetLogo y nace la idea
+## Ene-feb 2025: aprender NetLogo y nace la idea
 
 - **28 feb [DS]:** cómo se mide la tasa de muertes de un país. Errores de NetLogo.
 
@@ -1688,7 +1688,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 ---
 
-### 2024: antecedentes
+## 2024: antecedentes
 
 - **19-20 nov 2024 [GPT]:** búsqueda de modelos de agentes sobre el poblamiento de América y traducción de un artículo. Aparece el DOI como concepto nuevo.
 
@@ -1697,6 +1697,218 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 - **9 nov 2024 [GPT]:** preguntas sobre esperanza de vida y mortalidad histórica (países en 1965, peste negra). Es el primer interés en la demografía.
 
   #mortalidad
+
+# ANEXOS
+
+## Detalle de los pendientes
+
+Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
+
+### A. En curso
+
+**A6. Ronda 40 terminada; calibración etapa 1 detenida el 19 dic, 87 de 160 corridas terminadas, mientras reviso la escasez entre eras y el mercado de Seguridad (pilotos 224-243, edad 33.5).** La ronda 40 corrió las tres ramas con la línea base nueva, con y sin la regla de los regalos, 4 semillas, 30 años, edad 12. Medido: con la regla sube la supervivencia a 15 años (0.31→0.43 en la 159, 0.59→0.66 en la 166, 0.42→0.56 en la 170) y el crecimiento en la 166 y la 170 (−0.3→0.3 % y 0.3→1.0 %), pero empeora la distancia a Siler en las tres (1.48→1.94, 1.77→2.11, 1.88→2.20). Sin herencia de Social y Estima ya no se disparan esos umbrales (Estima de 18 a 30 años: 6 a 12). Con la regla sube el umbral de Energía de los adultos jóvenes (69→193 en la 159), sobre todo por la lactancia. **Mi decisión (19 dic): la regla de los regalos entra a las líneas base.** UMBRAL_SUMA_REGALOS en las tres ramas; las líneas base quedan iguales a los pilotos 219, 221 y 223 de la ronda 40. La calibración se repite con esta base. Vigilar la muerte de 30 a 45 años, que con la regla sube (0.02→0.11 en la 170). El 19 dic por la noche decidí que la escasez entre eras con pago de apertura entra a todas las líneas base: la calibración se relanza cuando ese diseño esté programado y probado en pilotos.
+
+### C. Después de terminar los cambios en las líneas base
+
+**Nuevo enfoque (decisión mía, 17 dic). Sustituye a C1 y a C2 en lo que choquen.**
+
+**Mis precisiones (17 dic, segunda respuesta):**
+
+- **Pirámide de edades:** se omite, porque no hay referencia en la literatura.
+- **k de la monoanclada:** se expresa como divisor entero equivalente, igual que el 52. Las figuras se hacen con los lotes de k.
+- **Monoanclada:** se elige la de menor distancia o la de mejor validación. El objetivo es comparar dinámicas y resultados.
+- **OFAT, entre lo primero:**
+  - actualizar la lista de factores;
+  - anotar si hay referencias válidas en la literatura para usarlas como insumos y no como factores. Esto va a la tesis.
+  - copiar las citas textuales de la literatura solo para los factores que queden (los PDF ya están en docs/literatura; las 6 reconstrucciones se citan sin texto textual);
+  - Decido yo, con la opinión de Claude, si se usan sus factores o la referencia de la literatura.
+  - El OFAT se corre en las tres ramas con los mismos factores: la bianclada y la monoanclada de menor distancia o mejor validación, y la sin motor.
+  - **17 dic:** marqué Sí o No en cada factor (pestaña Factores del OFAT): 26 niveles más la base. **Semillas: 32 por nivel, las mismas en todos los niveles, sin corridas de confirmación (decisión mía, 17 dic; corregido el 19 dic, aquí seguía la propuesta vieja)**. La pestaña pasa a esta bitácora cuando se cierren las semillas y el 0.4 del frenado.
+- **Citas textuales:** cada valor o criterio tomado de la literatura se cita con copia explícita del texto. Las fuentes no están en el repositorio y hay que conseguirlas.
+- **Edad al último hijo (17 dic):** el corte es 55 años, la edad fértil del modelo. Se mide en corridas largas de unos 60 años de las combinaciones finalistas y sirve solo para validar, fuera de la distancia de calibración, que usa 7 cifras.
+- **Dinámica de opiniones (línea futura):** revisar solo lo que usamos, no todo el material.
+- **Bitácora del proyecto:** reconstruirla en lenguaje ciudadano. El inventario de fuentes está al final de este archivo. Claude.ai: exportaré los datos desde la aplicación de escritorio (17 dic) y de ahí se toma lo necesario. La revisión en el navegador se detuvo. ChatGPT y DeepSeek tienen la sesión abierta en el navegador de la app y Gemini no.
+- **Bianclada, el modelo de referencia.** La calibración busca 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban varias combinaciones de pendiente b y ordenadas que den ese 1 %, y se elige la de menor distancia en la pizarra. Esa distancia combina fecundidad 2.85, intervalo entre nacimientos de unos 83 meses por agente, supervivencia a 15 de 0.55 a 0.60, muerte antes del año de 0.2335, puntaje Siler y edad media al primer y al último hijo (19.7 y 39.0).
+- **Tabla de la calibración anterior, en pantalla y en la tesis.** La pizarra también va a la tesis.
+- **Monoanclada:** una familia de curvas, una por cada k (el factor de escala que antes era la división entre 52), comparada contra la mejor bianclada.
+- **Sin motor:** OFAT, comparado contra la mejor bianclada.
+- **Resultados y análisis de las tres:** demográficos, económicos y de redes, más los que falten.
+- **Optimización:**
+  - etiqueta de git antes de empezar;
+  - las ramas descartadas se conservan, cada interruptor con un comentario que diga por qué está apagado o encendido;
+  - fijar los valores de las líneas base;
+  - juntar las cuentas repetidas;
+  - Analytics después de los lotes;
+  - tesis al final, con un anexo de diseños descartados que sirve de árbol del diseño.
+- **Nuevo alcance de la tesis:** diseño "evolutivo", calibración aproximada y comparación de tres modelos. Mi texto está en esta bitácora, día 17 dic (✍).
+
+**C3. Plan de corridas y lotes (18 dic, revisado por la tarde).** Todas a 30 años (10,950 días), 100 fundadores, cada semilla en su propio proceso. Ritmo medido en la ronda 39: 24 corridas en 6.9 horas, unas 84 corridas al día. Todo usa la línea base del 18 dic (sin herencia de umbrales, herencia solo de Energía y Seguridad) con **edad de inicio 33.5 años** (decisión mía del 18 dic: con 12 la extinción es casi segura). Si después de la ronda 40 decido meter la regla de los regalos a las líneas base, lo que ya haya corrido se repite.
+
+| Orden | Lote | Rama | Qué varía | Configuraciones | Semillas | Corridas | Días de máquina |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | Ronda 40 (edad 12, termina el 18 dic) | Las tres | Regla de los regalos sí o no | 6 | 4 | 24 | 0.3 |
+| 1 | Calibración, etapa 1 | Bianclada (170) | Pendiente b (0.5, 1, 1.5, 2) por REPRO_C (−8, −7, −6, −5, −4) | 20 | 8 | 160 | 1.9 |
+| 2 | Calibración, etapa 2 | Bianclada (170) | Por cada b, el REPRO_C que da 1 % de crecimiento (interpolado de la etapa 1) | 4 | 32 | 128 | 1.5 |
+| 3 | Familia de k | Monoanclada (166) | k para 0.1, 0.5, 1, 2, 5 y 10 % de muerte anual en la vara (k 10.85, 9.24, 8.55, 7.86, 6.94 y 6.25) | 6 | 32 | 192 (32 son la base del OFAT) | 1.9 |
+| 4 | OFAT | Las tres | 23 niveles, uno a la vez (1 por confirmar) | 23 × 3 + base de la 159 | 32 | 2,240 | 27 |
+| 5 | Corridas largas | Las tres finalistas | Nada: 60 años para la edad al último hijo | 3 | 13 | 39 (cada una dura el doble) | 0.9 |
+|  | **Total** |  |  |  |  | **unas 2,780** | **unos 33** |
+
+- **Semillas:** las mismas (1 a 32) en la calibración, la familia de k y el OFAT, para comparar en pares. La base del OFAT de la bianclada es la ganadora de la etapa 2 y la de la monoanclada es k = 1 %, así que no se corren dos veces.
+- **Elección en la calibración:** entre las cuatro combinaciones de la etapa 2, gana la de menor distancia de la pizarra cuyo crecimiento quede a 0.2 puntos o menos de 1 % y con población final mayor que la inicial. Además se revisa la supervivencia de los menores (el error que encontramos al analizar el lote 21, el 29 nov: casi ningún niño llegaba a los 15 años y no se medía).
+- **Los 23 niveles del OFAT (base: edad 33.5):**
+  - Reglas: KillSwitch encendido.
+  - Lugar: recursos concentrados; personas concentradas; ambos concentrados; misma celda (sin vecindad: solo se intercambia con quien está en la misma celda; sustituye a las vecindades de 4 y 24).
+  - Dotación: fundadores ×3 y ×1/3; nacidos ×3 y ×1/3.
+  - Tecnología y recursos no renovables (tres niveles en cadena, ver la nota de abajo): sin tecnología (TECNOLOGIA_AGENTE_FIJA); sin encarecimiento (τ fijo, TAU_PARCHES_FIJO); sin reposición (NO_RENOVABLES_SIN_REPOSICION, nuevo del 18 dic).
+  - Mercado: sin compraventa de Seguridad; sin recargo por demanda; elección del vendedor sin contar el costo total (“vendedor por distancia”, por decidir; Claude recomienda quitarlo). Los regalos a menores salen del OFAT: siguen activos en todas las líneas base (decisión mía, 19 dic).
+  - Recursos: renovables ×0.5 y ×2; no renovables ×0.5 y ×2 (RecursosNoRenovables 500 y 2,000).
+  - Necesidades sin crecimiento (con 0 en lugar del PIB).
+  - Edad de inicio 3, 12 y 55 años.
+- **Salen del OFAT (decisión mía, 18 dic), por ser condiciones de diseño:** extracción solo de lo que falta, el hacinamiento que resta Seguridad y Social, la extracción individual y la herencia al morir. Se exploraron en los pilotos.
+- **Tecnología, encarecimiento y agotamiento van ligados por diseño.** La tecnología de una persona (T) es el τ más alto que adoptó, y τ solo sube cuando un parche no renovable se agota y se rellena. Base: se rellena, se encarece y hay tecnología. Sin tecnología: se rellena y se encarece, T = 1. τ fijo: se rellena sin encarecerse, T = 1. Sin reposición: no se rellena, no se encarece, T = 1. Cada par vecino de la cadena aísla un efecto: base contra sin tecnología, el de la tecnología; sin tecnología contra τ fijo, el del encarecimiento; τ fijo contra sin reposición, el del agotamiento.
+- **Lo que pesa:** el OFAT es 27 de los 33 días. Se corre primero en la bianclada, que es la referencia.
+
+### D. Tesis
+
+**D1. Revisar la tesis compilada.** Resuelto el 18 dic: MiKTeX sí compila. El aviso de "versión de Windows no soportada" no detiene nada. Compilé con bibliografía: 191 páginas, sin citas ni referencias rotas, en main.pdf (raíz del repositorio, fuera de git). Falta revisarla. Revisar en especial lo agregado el 14 dic: el paso 10 de la amistad (cinco incisos) y la sección nueva "Ramas del motor demográfico y líneas base" (ramas, punto neutro, cuadro de parámetros de diseño, árbol del diseño con TikZ). Se agregó `\usepackage{tikz}` con la biblioteca babel.
+
+**D2. Capítulo 5 con los resultados de las líneas base finales.** Hoy está escrito con el lote OFAT de 2,087 corridas, anterior a todos estos cambios. Esperar la ronda 34. También hay secciones del Capítulo 4 (normalización, fórmula logística) que describen el motor del lote OFAT: la sección nueva dice que, donde haya diferencia, manda ella, pero conviene alinearlas.
+
+**D3. Tabla lado a lado: día del agente, procedimiento en el código y ecuaciones, con referencias empíricas.** Pedida el 1 dic. Los parámetros escondidos ya quedaron declarados en un cuadro aparte (14 dic), pero la tabla lado a lado todavía no existe.
+
+**D4. Árbol del diseño completo.** Se agregó una versión simplificada (ramas principales). Falta la versión completa desde NetLogo, con todas las variantes descartadas, si se quiere en un anexo.
+
+### E. Al final
+
+**E1. Diagrama de flujo o pseudocódigo**, cuando el simulador sea definitivo.
+
+**E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando yo dé la señal. El análisis de objetivos y alcances, sin ejecutar nada, está en docs/analisis_optimizacion.md (16 dic).
+
+## Cerrados (ya no pendientes)
+
+### Cerrados el 19 dic
+
+**G1. Cerrado (19 dic): PDF de la literatura.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subí el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto, lo subí el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 lo subí el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Cerrado el 18 dic: de las 6 que faltaban no hay original accesible. Subí reconstrucciones hechas con DeepSeek (Capen 1971, Robbins 2017, Kottusch 2009, Leiter 1982, Spitz 1945 y Vucetich y Peterson 2012) y las páginas web del proyecto Isle Royale. Las cito sin texto textual. Robbins 2017 no existe con ese DOI y se sustituyó por Granjon et al. 2020. Subí 22 el 17 y 18 dic sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Las citas textuales pasan al punto del OFAT (sección C).
+
+**G3. Cerrado (19 dic): un solo Claude Docs y un solo Claude Sheets (decisión mía, 17 dic).** Este archivo (bitácora, pendientes, fuentes y, desde el 17 dic, mis textos por día) va al Claude Docs; la pizarra y los factores del OFAT, al Claude Sheets. Ya están guardados en la carpeta Maslow de Drive.
+
+### Cerrados el 18 dic
+
+**C2. Lotes con las líneas base finales.** Van después de C1 y de cerrar B1, B2 y A5. Sus resultados alimentan el Capítulo 5 (D2). Al lanzarlos, revisar con réplicas la mortalidad de menores. La 166 (monoanclada) entra con varios valores de MONOANCLA_K, como en las pruebas 129-133 y 146-149 (de 0.1 % a 30 % de muerte anual en la vara). El diseño del lote (escenarios y semillas) se propone al llegar aquí.
+
+### Cerrados el 17 dic
+
+**C0. Optimización acotada, antes de calibrar (decisión mía, 17 dic: "adelante mientras reviso OFAT").** Alcance que definí:
+
+- etiqueta de git antes de empezar;
+- no quitar ramas de experimentos descartados: cada interruptor lleva junto un comentario con la razón por la que está apagado o encendido;
+- dejar fijo el valor que usan las líneas base;
+- juntar las cuentas repetidas, como las varias medianas de hijos;
+- Analytics después de los lotes: solo las salidas que usen el Capítulo 5 y la pizarra; las de rondas cerradas se archivan;
+- tesis al final: Capítulo 4 alineado con las líneas base finales, Capítulo 5 con los lotes, anexo de diseños probados y descartados (árbol de diseño), y orden de la raíz del repositorio (restos de pandoc, copias en base64).
+
+Hecho el 17 dic en el simulador: etiqueta `pre-optimizacion-acotada-20261217`; 26 valores por omisión iguales a las tres líneas base; 59 interruptores comentados (26 cambiados, 24 apagados en las tres, 9 distintos por rama); las medianas de la semilla, de sus franjas y de la población actual salen de una sola función. Falta: el registro `perfil_vivos_por_edad` cuenta los hijos muertos y la fórmula no (HIJOS_SOLO_VIVOS); se dejó así porque cambiarlo cambia una salida. Prueba de identidad (medida): las tres ramas a 1,000 días con la semilla 7001 dan los mismos archivos que antes del cambio (34 en la 159 y 39 en la 166 y la 170). También salen idénticas corriendo solo con lo propio de cada rama, lo que comprueba que los nuevos valores por omisión son los de las líneas base. Siguen el Analytics (después de los lotes) y la tesis (al final).
+
+**C1. Recalibrar REPRO_C en la 170 (desde el 16 dic con umbral propio y cuidado de los padres, como la 171 y la 172).** Sustituido por el nuevo enfoque: la ronda 38 se detuvo y se borró el 17 dic.
+
+- 16 dic: decidí recalibrar solo una rama, la 170. La 159 no usa REPRO_C (no tiene sorteo). La 166 (monoanclada) no se calibra: en los lotes se corre con varios valores de su pendiente MONOANCLA_K (decisión mía, 16 dic).
+- El 171 y el 172 son el 170 más umbral propio y cuidado de los padres. Esas dos reglas suman protección al sorteo de reproducción y la fecundidad subió a unos 9 hijos por mujer.
+- REPRO_C es la constante del sorteo de reproducción (hoy −6).
+- Pedí hacerlo hasta terminar todos los cambios en las líneas base (14 dic). Las rondas de entonces se rehacen con los ajustes vigentes.
+
+### Cerrados el 16 dic
+
+**A4. Hecho (16 dic): ciclo reproductivo, herencia y muertos fuera de las cuentas en las tres líneas base.** Interruptores nuevos CICLO_MENSTRUAL, HIJOS_SOLO_VIVOS, HERENCIA_AL_MORIR y CONTACTOS_SIN_MUERTOS (identidad verificada). La dote final es (satisfactor − umbral)/(hijos vivos antes del que nace + 1) y la primera dote de Seguridad, 4/5 de la energía mínima. 159 y 166 ganaron metabolismo+PIB y velocidad por edad; 170 ganó umbral propio y cuidado de los padres. Ver changelog. Lo que faltaba quedó resuelto el mismo día:
+
+- **Resuelto (16 dic): madres muertas de hambre.** La causa era que el adulto esperaba recibir de otra persona hasta 10 de Energía y recibía casi nada (el otro también ahorra). Corregido con ENERGIA_AGENTE_ESPERADA_REAL. Con eso la población crece mucho más rápido: la recalibración de REPRO_C (C1) pasa a ser lo siguiente.
+- **Resuelto (16 dic): cita de Mixcoha.** Confirmé "Hernández". La referencia ya lo decía así.
+
+**A3. El 170  bianclada a 20,000 días baja hasta 44-50 personas (revisado el 15 dic, código y datos).** Los nacimientos se desploman después del año 30. Deducido del código: la reproducción es asexual, así que quien gana el sorteo solo falla por dote insuficiente. Los umbrales suben con el PIB por persona (UMBRAL_CRECE_PIB), que se dispara cuando baja la población y sube la tecnología, y a la madre le sobra menos energía para la dote. (*puede ser que se mueva con los cambios que se harán en el mercado de seguridad y se ajuste con los valores de las constantes en la calibración*)  Una sola semilla hasta hoy (la misma en 193, 198 y 203).
+
+**A5. Huecos de diseño (revisión del 15 dic).** Resueltos el 16 dic: hijos muertos en las cuentas, herencia, dote perdida si muere gestando, contactos de muertos, metabolismo+PIB y velocidad por edad solo en la 170. Quedan:
+
+- **Resuelto (16 dic): opciones del cupo.** Las tres que estaban encendidas sin efecto se apagaron en las líneas base. Identidad verificada a 1,000 días en 159, 166 y 170: solo deja de escribirse cupo_semanal_S\*.csv.
+- **Se reporta como resultado (decisión mía, 16 dic): círculo PIB → umbrales.** Los umbrales suben con el PIB por persona. Si baja la población, sube el PIB por persona, suben los umbrales, nacen menos y la población baja más. Es una propiedad del modelo, no un error: va al Capítulo 5 como hallazgo, sin ajustar.
+- **No era hueco (revisado en el código el 16 dic): deuda de lactancia.** Lo que falta pagar nunca sale de la madre (se paga día a día de lo que tiene sobre su umbral), así que si el hijo muere se queda con ella. Si muere la madre, la herencia lo reparte entre sus hijos vivos, incluido el lactante. Lo que el hijo ya recibió, si muere, va por herencia a sus hijos vivos o al parche más cercano, no a la madre.
+
+**Nota mía (16 dic): lo que se reporta como resultado puede cambiar en el lote.** Las cifras de A3, A5, B1 y B2 salen de pilotos con configuraciones anteriores. Lo que queda fijo es la regla de no ajustarlas, no las cifras. Las que se reportan son las del lote. Si en el lote algo parece un error de programación y no una propiedad del modelo, se investiga, pero no se afina.
+
+**B1. El olvido que resulta es mucho menor que en la literatura.**
+
+- Medido en la ronda 32, sin contar parpadeos: se pierde de 0.4 a 1.4 % de las amistades por año.
+- Roberts y Dunbar (2015) miden caída de la cercanía (cerca de 14 % al año con 0.00041 por día), no pérdida de la amistad, así que no es la misma medida.
+- Con parpadeos (ronda 32, antes de la amistad mutua): 2 a 9 % por año en las ramas con motor y 80 a 96 % en la rama sin motor, donde casi toda la pérdida eran parpadeos por valor negativo.
+- Ronda 34 (medido): sin parpadeos 23 a 34 % al año, ya por encima de la referencia, por el desplazamiento del cupo (ver A1).
+- **Se reporta como resultado (decisión mía, 16 dic)**, sin ajustar, aclarando que la referencia mide otra cosa.
+
+**B2. Parpadeos de amistad (amistades de 7 días o menos).**
+
+- Los veo como análogos a un encuentro de una noche y quiero verlos en la distribución de duraciones, que el Analytics ya da.
+- Medido en la ronda 32: en la rama sin motor eran miles por semilla, casi todos por valor negativo. La amistad mutua en positivo los bajó (prueba de una semilla: de 1,069 a 52 pérdidas por valor negativo en 1,500 días).
+- Ronda 34 (medido): las pérdidas por valor negativo bajaron a 53 a 428 por semilla (antes miles). Los parpadeos que quedan son casi todos por cupo (1,068 a 6,472 por semilla).
+- **Se reporta como resultado (decisión mía, 16 dic)** en la distribución de duraciones. Con el cupo apagado, medir en los lotes cuántos quedan.
+
+### Cerrados el 15 dic
+
+- Registro de la causa de cada fallo de reproducción (de A3): las líneas base la registran (REGISTRO_CAUSA_FALLO_REPRO) y el Analytics la reporta (validacion_fallos_reproduccion.csv) como resultado, sin afinar.
+
+**A1. Hecho (15 dic): líneas base con amistad de un solo lado y sin cupo.** La correspondencia de la amistad (83 a 87 % contra cerca de 50 % *puede ser que se mueva con los cambios que se harán en el mercado de seguridad*) y las amistades de niños se reportan como resultado de los lotes, sin investigar ni ajustar (decisión mía: evitar la afinación en exceso; los bebés forman amistades por los regalos de satisfactores de alto nivel).
+
+### Cerrados el 14 dic
+
+- Líneas base: 170 (bianclada), 166 (monoanclada) y 159 (sin motor), cada una con todos los ajustes. 157 y 161 retirados, 163 y 164 cerrados.
+- "No aplica" en la columna forma de la rama sin motor sin sorteo.
+- Punto neutro (ya definido el 5 dic: D = 0, el agente en la vara de cada factor) y el texto "la suerte conspira para vivir", ya en la tesis.
+- Parámetros escondidos declarados en la tesis (cuadro de parámetros de diseño).
+- Fecha de la portada: la pongo al final.
+- Borradas la ronda 33 y las corridas interrumpidas.
+- Validar la ronda 32 y analizar sus amistades. Hecho, con la hoja actualizada.
+- Validar la ronda 33 y analizar el cupo en el 180, el 181 y el 187. Eliminado: la ronda 33 se detuvo porque no llevaba la amistad mutua, y la reemplaza la ronda 34 (A1). El cupo largo se mira ahora en 193 y 194.
+
+## Cómo leer las entradas
+
+Cada entrada dice, en pocas palabras, qué se hizo o se decidió ese día y de dónde sale.
+
+**Fuentes:**
+
+- **[GPT]:** ChatGPT, 49 conversaciones sobre el proyecto, de nov 2024 a mar 2026.
+- **[DS]:** DeepSeek, 319 conversaciones, de ene 2025 a mar 2026.
+- **[GEM]:** Gemini, una conversación (mar 2026).
+- **[CL]:** el changelog del simulador (`changelog_maslow_v3.md`) y git, que ya van por día desde nov 2025 y ago 2026.
+
+Sobre lo que se leyó:
+
+- De cada conversación solo se leyeron mis preguntas, no las respuestas.
+- Lo que dice cada entrada es lo que se pidió ese día, no necesariamente lo que quedó en el código.
+- Las conversaciones con Claude.ai salen de la exportación del 17 dic 2026 **[CAI]**. Las sesiones de Claude Code no vienen en esa exportación: su registro es el changelog y git **[CL]**, más las notas de memoria **[MEM]**.
+- El texto completo de las conversaciones está guardado en `docs/conversaciones/`.
+- Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
+- Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
+
+**Orden:** la entrada más reciente va primero y la más antigua al final (decisión mía, 17 dic).
+
+**Hashtags:** al final de cada entrada, para encontrar temas relacionados con la búsqueda del navegador o del documento: #mortalidad #reproduccion #amistad #memoria #seguridad #hacinamiento #recursos #economia #calibracion #ramas #ofat #literatura #tesis #analytics #netlogo #python #autor (mis textos, con ✍). Se pusieron por palabras clave, así que pueden sobrar o faltar algunos.
+
+### Ramas vivas y en diseño (anotación, al 17 dic 2026)
+
+#### Líneas base vigentes
+
+- **Bianclada: 170 con ajustes de amistad** (157 + gestación real, dote apartada, metabolismo+PIB, velocidad por edad). Ronda 37: piloto 210 (igual a la línea base).
+- **Monoanclada: 166 con ajustes de amistad** (k para 1 %/año de muerte en la vara). Ronda 37: piloto 209 (igual a la línea base).
+- **Sin motor de muerte: 159 con ajustes de amistad** (sin sorteo; solo hambre). Se conserva como línea base de su rama aunque da unos 9 hijos por mujer. Ronda 37: piloto 208 (igual a la línea base).
+
+#### En diseño
+
+| Variante | Qué es |
+| --- | --- |
+| Regla de los regalos (UMBRAL_SUMA_REGALOS, 17 dic; ronda 39, pilotos 212-217, terminada el 18 dic; ronda 40, pilotos 218-223, lanzada el 18 dic con la herencia solo de Energía y Seguridad y sin herencia de umbrales) | Umbral nuevo = umbral × (1 + r) [si la necesidad quedó cubierta ayer y hoy] + regalos puros del día, 1 a 1, para toda edad. Cuentan: regalo de Energía y Seguridad en un encuentro buscado por Social o Estima, dote al nacer, segunda dote (lo que el progenitor transfiere en la lactancia) y herencia al morir (desde el 18 dic solo Energía y Seguridad). HERENCIA_UMBRALES está descartada y apagada en las líneas base. Identidad verificada con el interruptor apagado |
+
+#### Otras opciones ya probadas
+
+D1 (UMBRALES+PIB) y D2 (PIB del modelo) ya están en las tres bases. D3 (necesidades que crecen con lo recibido) y D4 (herencia de umbrales retomada) se cerraron el 17 dic: las sustituye la regla de los regalos. Descartadas: vara cómoda (archivada 6 dic), vara suma, destete, edad máxima, Laplace, memoria viva, división entre 52, punto neutro por edad y, el 17 dic, el frenado por hacinamiento. El detalle está en cada día y en el árbol de diseño de la tesis.
+
+---
 
 ## Fuentes de la bitácora
 
