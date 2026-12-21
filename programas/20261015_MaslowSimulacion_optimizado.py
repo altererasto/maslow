@@ -1130,7 +1130,14 @@ DEFAULT_PARAMS = {
     # "hasta_era_global" (propuesta de Claude, 20 dic noche): igual, pero solo cuentan los parches cuya era no pasa de la era
     # global (los que van por delante de la sociedad, más caros que el promedio, no detienen el cierre). Sin parámetros.
     "MERCADO_CIERRE_MODO": "primera",
-    "REGISTRO_MERCADO_ERAS": False,  # 20261220: diagnóstico (solo registro) de los parches que esperan reactivación
+    "REGISTRO_MERCADO_ERAS": False,
+    # 20261220 (usuario): True = al elegir su T (y al evaluar un parche renovable), la persona valora la Seguridad que paga
+    # por la tecnología con lo que le cuesta reponerla desde donde está (costo_extraccion_desde), no con 0.08·κ.
+    "TECNOLOGIA_VALOR_REPOSICION": False,
+    # 20261220 (revisión de Claude): True = un parche no renovable guardado como destino deja de valer cuando la persona
+    # ya no puede pagar ni una unidad ahí (antes solo si el parche se vaciaba; con ESCASEZ_ERAS se rellena al instante y
+    # el destino no se soltaba nunca: la persona volvía cada día a un parche que no podía pagar).
+    "DESTINO_NR_PAGABLE": False,  # 20261220: diagnóstico (solo registro) de los parches que esperan reactivación
     "MERCADO_CIERRE_FRACCION": 1.0,  # 20261220: con "todos_al_abrir", fracción de esos parches que debe reactivarse para cerrar
     "BASE_ERA": 2.718281828459045,  # 20261220: e en las líneas base (Cook 1971); 10 como nivel del OFAT
     "MOVIMIENTO_CRECE": True,
@@ -8476,6 +8483,21 @@ class TurtleAgent(Agent):
             return float(min(T, int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9)))
         return min(T, 1.0 + max(0.0, self.satisfactores["Security"]))
 
+    def _costo_seg_tecnologia(self, k):
+        """20261220: energía equivalente a las k unidades de Seguridad que cobra la tecnología. Con
+        TECNOLOGIA_VALOR_REPOSICION: lo que le cuesta reponerlas desde donde está (costo_extraccion_desde: unidades más
+        baratas todo incluido, camino y comisión); si el sistema no tiene k unidades, el costo de la unidad más cara
+        conocida por k. Sin el interruptor: k·0.08·κ, como antes."""
+        if k <= 0:
+            return 0.0
+        m = self.model
+        if getattr(m, 'tecnologia_valor_reposicion', False):
+            c = m.costo_extraccion_desde(self.pos, int(ceil(k - 1e-9)), self._paso())
+            if c is not None:
+                return float(c)
+            return float(k) * float(getattr(m, '_costo_sistema', 1.0) or 1.0)
+        return k * 0.08 * m.escala_consumo_piramide
+
     def _mejor_T(self, disponible):
         """
         20261220 (usuario): con ESCASEZ_ERAS el agente elige qué T usar. Compara cada T entera de 1 a la más alta que
@@ -8493,7 +8515,8 @@ class TurtleAgent(Agent):
         for t in range(1, tmax + 1):
             self._T_forzada = t
             n = self._unidades_renovable_necesarias(disponible)
-            v = (min(n * t, falta) if falta > 0 else n * t) - (t - 1) * peso
+            v = (min(n * t, falta) if falta > 0 else n * t) - (self._costo_seg_tecnologia(t - 1)
+                                                              if self.model.tecnologia_valor_reposicion else (t - 1) * peso)
             if mejor_v is None or v > mejor_v + 1e-12:
                 mejor_t, mejor_v = t, v
         self._T_forzada = None
@@ -8998,7 +9021,8 @@ class TurtleAgent(Agent):
                             _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
                             self._T_forzada = _t
                         beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
-                                     - (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)
+                                     - ((self._costo_seg_tecnologia(_t - 1.0) if self.model.tecnologia_valor_reposicion
+                                         else (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)))
                         self._T_forzada = None
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
@@ -9589,6 +9613,10 @@ class TurtleAgent(Agent):
             self.model._nr_intentos[posicion] = self.model._nr_intentos.get(posicion, 0) + 1
             if consumo <= 0:
                 self.model._nr_fallos_pos[posicion] = self.model._nr_fallos_pos.get(posicion, 0) + 1
+                _sitio = getattr(self, '_nr_sitio', 'destino')
+                _mot = ('no_necesita' if tope_necesidad <= 0 else 'no_alcanza_pagar' if alcanzable <= 0 else 'otro')
+                _k = (_sitio, _mot)
+                self.model._nr_fallo_motivo[_k] = self.model._nr_fallo_motivo.get(_k, 0) + 1
         if consumo <= 0:
             self.model._diag['nr_fallos'] += 1  # 20261014: diagnóstico (solo lectura)
             return False
@@ -9796,7 +9824,10 @@ class TurtleAgent(Agent):
                 recurso_no_renov = self.model.recursos_no_renovables.get(self.pos, 0)
                 if recurso_no_renov > 0:
                     consumo = min(self.model.energiaminima, recurso_no_renov)
-                    if consumo > 0 and self._extraer_no_renovable_con_costo(self.pos, consumo):
+                    self._nr_sitio = 'de_paso'  # 20261220: diagnóstico
+                    _ok_nr = consumo > 0 and self._extraer_no_renovable_con_costo(self.pos, consumo)
+                    self._nr_sitio = 'destino'
+                    if _ok_nr:
                         self.actuo_este_tick = True
                         self._reg_dbg_oportunista("Security")
                         self._marcar_oportunista_en_trayecto(necesidad_origen, "Security")
@@ -10220,7 +10251,10 @@ class TurtleAgent(Agent):
             if necesidad == "Energy":
                 return self.model.renovable_disponible(pos)  # 20261014: con piso, extraíble >= 1 (antes: stock > 0)
             if necesidad == "Security":
-                return self.model.recursos_no_renovables.get(pos, 0) > 0
+                _stock = self.model.recursos_no_renovables.get(pos, 0)
+                if _stock > 0 and getattr(self.model, 'destino_nr_pagable', False):  # 20261220: que alcance a pagar 1
+                    return self._unidades_security_parche(pos, _stock) > 0
+                return _stock > 0
             return True
         # Agente
         ag = destino[1] if isinstance(destino, tuple) else destino
@@ -11323,6 +11357,9 @@ class MaslowModel(Model):
         self._pendientes_al_abrir = set()
         self._n_pendientes_al_abrir = 0
         self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
+        self.destino_nr_pagable = bool(kwargs.get("DESTINO_NR_PAGABLE", DEFAULT_PARAMS["DESTINO_NR_PAGABLE"]))
+        self.tecnologia_valor_reposicion = bool(kwargs.get("TECNOLOGIA_VALOR_REPOSICION", DEFAULT_PARAMS["TECNOLOGIA_VALOR_REPOSICION"]))
+        self._nr_fallo_motivo = {}  # 20261220: (sitio, motivo) -> llegadas a un parche no renovable sin extraer (diagnóstico)
         self._nr_intentos = {}   # 20261220: llegadas a cada parche no renovable para extraer (diagnóstico)
         self._nr_fallos_pos = {}
         self.mercado_cierre_fraccion = float(kwargs.get("MERCADO_CIERRE_FRACCION", DEFAULT_PARAMS["MERCADO_CIERRE_FRACCION"]))
@@ -15523,6 +15560,8 @@ def obtener_resumen_optimizado(model):
         'mercado_energia_pagada_total': model._mercado_acum['E'],
         'mercado_security_creada_total': model._mercado_acum['seg_creada'],
         'nivel_parches_promedio_final': getattr(model, '_promedio_nivel_no_renovable', 0.0),
+        **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
+           if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
         **({'eras_mercado_aperturas': model._eras_mercado['aperturas'], 'eras_mercado_cierres': model._eras_mercado['cierres'],
             'eras_mercado_dias_abierto': model._eras_mercado['dias_abierto'],
             'eras_ticks_cambio_global': list(getattr(model, '_ticks_era_global', [])),
@@ -15860,6 +15899,11 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ESCASEZ_ERAS", getattr(model, 'escasez_eras', False), "20261220: era entera por parche, costo BASE_ERA**tau, T = tau + 1, mercado por era global")
     _reg_param("MERCADO_CIERRE_MODO", getattr(model, 'mercado_cierre_modo', 'primera'), "20261220: cierre del mercado con ESCASEZ_ERAS: primera / todos_al_abrir")
     _reg_param("REGISTRO_MERCADO_ERAS", getattr(model, 'registro_mercado_eras', False), "20261220: diagnostico diario del mercado y de los parches pendientes de reactivacion (solo registro)")
+    _reg_param("STOCK_INICIAL_FUNDADORES", getattr(model, 'stock_inicial_fundadores', None), "20261220: no se registraba; fraccion del stock inicial de satisfactores de los fundadores")
+    _reg_param("STOCK_INICIAL_NACIDOS", getattr(model, 'stock_inicial_nacidos', None), "20261220: no se registraba; stock inicial de los nacidos")
+    _reg_param("RUTAS_A_EVALUAR", getattr(model, 'rutas_a_evaluar', None), "20261220: no se registraba; destinos finalistas que se evaluan con el trayecto completo")
+    _reg_param("DESTINO_NR_PAGABLE", getattr(model, 'destino_nr_pagable', False), "20261220: el destino no renovable se suelta si la persona ya no puede pagar una unidad ahi")
+    _reg_param("TECNOLOGIA_VALOR_REPOSICION", getattr(model, 'tecnologia_valor_reposicion', False), "20261220: al elegir T, la Seguridad se valora con su costo de reposicion desde donde esta la persona (no 0.08*kappa)")
     _reg_param("MERCADO_CIERRE_FRACCION", getattr(model, 'mercado_cierre_fraccion', 1.0), "20261220: con todos_al_abrir, fraccion de los parches pendientes al abrir que debe reactivarse para cerrar")
     _reg_param("BASE_ERA", getattr(model, 'base_era', 2.718281828459045), "20261220: base del costo por era con ESCASEZ_ERAS")
     _reg_param("TECNOLOGIA_MODO", getattr(model, 'tecnologia_modo', 'tau'), "tau = factor tau por parche (tau*(1+gamma) al rellenar; gamma = X_nr / suma de umbrales de seguridad); F = factor global F")

@@ -181,3 +181,20 @@
 | **Razón global de Energía** (`RAZON_LOCAL_ABSOLUTA = "global"`) | Energía renovable del mundo / suma de umbrales de Energía de todos los vivos. Igual para todos ese día: un deterioro general sube la mortalidad de todos. Ojo: compara el inventario en pie (lo que queda en las celdas) con el umbral de reserva del agente, no lo que se regenera por día. Medido: vale ~0.37 (término −0.7 a −1.0) aunque la población come y sobrevive. |
 | **Razón local absoluta** (`RAZON_LOCAL_ABSOLUTA = "propio"`) | Energía renovable de las 9 celdas cercanas / umbral de Energía del propio agente. Vale 0 si la zona alcanza justo para él, protege si sobra y suma riesgo si falta. Capta el agotamiento del entorno (lo que otros ya comieron), pero no cuenta cabezas, y por eso no repite el hacinamiento. No equivale a log(global) + log(local/global): esa suma da exactamente la abundancia local retirada. Medido (ronda 15): castiga a quien acaba de cosechar su propia celda (media −3, muchos en el piso −6.9) y llevó a la extinción en ambos brazos (97, 99). Para usarla haría falta medir el flujo que se regenera, no el inventario. |
 | **Hacinamiento** (`DENSIDAD_MODO = "mismo_parche"`) | Con n agentes en la misma celda, a cada uno le falta x = 1 − 1/n de su lugar: resta Seguridad y Social y frena el paso. Entra al motor de forma indirecta, por esos dos satisfactores. |
+
+## 8. Escasez entre eras y mercado de Seguridad (20 dic 2026)
+
+*Términos de Edgar. Si un término nuevo genera duda, se le pregunta a él y se agrega aquí.*
+
+| Término | Qué significa, en palabras llanas |
+|---|---|
+| **Era** (τ) | Número entero de cada parche no renovable. Empieza en 0. Cada unidad de Seguridad que da el parche cuesta e^τ de energía en las líneas base (10^τ en el nivel del OFAT). |
+| **Era local** | La era de un parche. Sube en 1 cuando el parche se agota y se rellena al instante (`ESCASEZ_ERAS`). |
+| **Era global** | La parte entera del promedio de las eras de todos los parches. Cuando sube, abre el mercado de Seguridad. |
+| **T** (nivel tecnológico) | Energía que da cada unidad de renovable. T = era local + 1 del parche del que la persona extrajo Seguridad; nunca baja. Usarla cobra T − 1 de Seguridad por extracción. La persona elige cada vez la T que le deja más beneficio neto (`_mejor_T`). |
+| **Regla de cierre "primera"** | El mercado cierra cuando alguien extrae del primer parche recién rellenado. Duraba 1 o 2 días. |
+| **Regla de cierre "todos al abrir"** | Cierra cuando se reactivan todos los parches que esperaban al abrir. Nunca cerró. Con fracción 0.5 ("la mitad") funcionaba, pero Edgar la rechazó por arbitraria. |
+| **Regla de cierre "hasta la era global"** (`hasta_era_global`) | Como la anterior, pero solo cuentan los parches que no van por delante de la era global. Sin números puestos a mano. |
+| **Parche adelantado** | Parche cuya era local es mayor que la era global: más caro que lo que usa la sociedad. |
+| **Valor de reposición de la Seguridad** (`TECNOLOGIA_VALOR_REPOSICION`) | Al elegir su T, la persona valora la Seguridad que paga con lo que le costaría reponerla desde donde está (camino incluido), no con el peso fijo 0.08·κ. |
+| **Destino que se puede pagar** (`DESTINO_NR_PAGABLE`) | Corrección del 20 dic: un parche no renovable elegido como destino deja de valer cuando la persona ya no puede pagar ni una unidad ahí. Antes solo se soltaba si el parche se vaciaba, y con la escasez entre eras se rellena al instante, así que nunca se soltaba. |

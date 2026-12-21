@@ -9,6 +9,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 Última actualización: 20 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
 - **Escasez entre eras y mercado de Seguridad:** programada y encendida en las líneas base el 20 dic. Ronda 41 en curso (244 a 249): elegir la regla de cierre del mercado y encontrar la causa de las muertes que suben en 166 y 170. Después, mi visto bueno a la implementación.
+  - **Por decidir (revisión de Claude, 20 dic):** (1) con el mercado cerrado nadie vende Seguridad, ni siquiera la que ya tiene guardada, y los menores dejan de recibirla de su familia por esa vía; ¿solo la transmutación debe depender del mercado? (2) La T también se hereda y se pasa por regalo y comercio, no solo por extracción; ¿así debe quedar con la escasez? (3) ¿Las rondas 43 y 44 se vuelven nueva línea base si funcionan? (4) La Seguridad sigue en cero aun con las correcciones.
 - **Calibración, etapa 1:** detenida en 87 de 160 corridas. Se repite con el diseño nuevo.
 - **Plan de corridas (C3):** unas 2,780 corridas y 33 días. ¿Quito la fila 0 (ronda 40, ya terminada)?
 - **OFAT:** 23 niveles en las tres ramas, 32 semillas por nivel.
@@ -66,6 +67,16 @@ _____________________________________________________________________________
 - **Causa de las muertes (medido en las mismas corridas, día 730 y perfil de muerte).** Con la escasez, la Seguridad media de los vivos cae de 20 a 0.1, y los días-persona con Seguridad en cero suben de 18 a 227 a entre 22,700 y 32,800. Quienes mueren lo hacen con Seguridad de 0.1 a 0.9 (antes 18 a 20), y el término de Seguridad de la fórmula de muerte baja de −0.2 a −0.6. La Seguridad extraída cae a casi la mitad, y lo que se va en tecnología sube de 400-500 a 1,500-2,600: entre el 40 y el 60 % de lo extraído.
 - **Deducido, sin medir: por qué se gasta tanto en tecnología.** Al elegir su T, la persona valora la Seguridad con el peso fijo 0.08·κ (el de la pirámide), no con lo que cuesta reponerla (e^τ, de 20 a 55 de energía). La subestima, así que la gasta en tecnología. **[Por decidir: valorar la Seguridad, al elegir T, con su costo de reposición e^τ de la era más barata. Claude lo recomienda porque el precio ya lo da el modelo; no lo programó sin tu visto bueno.]**
 - **En curso: ronda 42 (250 a 255).** Regla «hasta_era_global» en las tres líneas, y aparte RENOVABLE_POR_UNIDAD encendido con la regla «primera», para comparar con 244, 246 y 248 de la ronda 41. 4 semillas, 30 años, edad 33.5, con el registro del mercado. Corre a la vez que la ronda 41.
+
+**20 dic (noche, tarde): valor de reposición, destino que se puede pagar y revisión del código (Claude).**
+
+- **Lo que pedí:** que al elegir su T la persona valore la Seguridad con lo que le cuesta reponerla desde donde está, con interruptor y prueba de identidad, y un piloto contra la ronda 42. También revisar por qué hay gente que llega a parches que no puede pagar, y una revisión completa del código.
+- **Programado:** TECNOLOGIA_VALOR_REPOSICION (apagado por omisión). La identidad con el interruptor apagado salió igual.
+- **Por qué la gente llegaba a parches que no podía pagar (leído en el código y medido):** el destino elegido se guarda y solo se soltaba si el parche se vaciaba. Con la escasez entre eras el parche se rellena al instante, así que nunca se soltaba, y la persona volvía cada día a un parche que ya no podía pagar. Se corrigió con un interruptor nuevo, DESTINO_NR_PAGABLE (apagado por omisión): el destino se suelta si la persona ya no puede pagar ni una unidad ahí. Las llegadas fallidas al destino bajaron de unas 9,000-10,000 a unas 40-50 en 1,000 días.
+- **Medido (1,000 días, una semilla):** con el valor de reposición, la parte de la Seguridad que se va en tecnología baja de tres cuartos a un tercio. Muertes en la 166: 34, luego 18 con el valor y 17 con el destino. En la 170: 27, luego 26 y 19. La Seguridad media de los vivos sigue cerca de cero.
+- **En curso:** ronda 43 (256 a 258, valor de reposición) y ronda 44 (259 a 261, más el destino que se puede pagar). Las dos con la regla «hasta la era global», 4 semillas y 30 años.
+- **Glosario:** sección 8 nueva con mis términos (era, era local, era global, T, reglas de cierre, parche adelantado).
+- **Revisión del código:** el informe está en el chat del 20 dic. Los puntos que piden mi decisión quedan en Pendientes.
 
 ✍ **Edgar, 20 dic (noche): cierre del mercado y extracción por unidad**
 
