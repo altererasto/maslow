@@ -6260,6 +6260,69 @@ def vd_seguridad_cero(carpetas, salida, desde_dia=365):
     print(dp.round(4).to_string()); print(df.round(2).to_string())
     return dp, df
 
+def sd_seguridad_diaria(carpetas, salida, desde_dia=365):
+    """
+    20261221 (usuario): por piloto (NOMBRE=CARPETA con varias semillas), desde el día `desde_dia`:
+    1. Tasa de muerte por cada 1,000 personas-año (muertes ÷ suma diaria de vivos / 365), además del conteo.
+    2. Seguridad media de los vivos (Seguridad_avg de datos_simulacion, cada 50 días).
+    3. Efecto piso: porcentaje de vivos con Seguridad > 0 y, entre ellos, su mediana. Por día si la corrida trae las
+       columnas nuevas de seguridad_diaria (código del 21 dic); si no, por año desde agentes_foto (aproximación).
+       Justificación (usuario): con efecto piso, la media y el Gini no distinguen "pocos tienen algo" de "nadie tiene nada".
+       "> 0" se toma como > 1e-6 (la Seguridad es un número con decimales y el cero exacto puede salir como 1e-15).
+    4. Parte de la Seguridad que se va en tecnología: salida por tecnología ÷ entradas (extraída + comprada o recibida +
+       regalo a menores), con los incrementos anuales de agentes_foto. Aproximación: no cuenta lo de quien murió entre
+       dos fotos anuales.
+    5. Gini_Material medio. OJO (verificado en el simulador, _calcular_desigualdad): el Gini se calcula sobre
+       Energía + Seguridad de cada vivo, no sobre la Seguridad sola. Con la Seguridad en cero, mide la Energía.
+    """
+    os.makedirs(salida, exist_ok=True)
+    filas, diarias = [], []
+    for nombre, c in carpetas.items():
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj)
+            sem = json.load(open(rj, encoding='utf-8'))['semilla']
+            e = pd.read_csv(glob.glob(os.path.join(d, 'exposicion_edad_S*.csv'))[0])
+            e = e[e['Tick'] >= desde_dia]
+            pa = e[[x for x in e.columns if x.startswith('Pob_')]].sum(axis=1).sum() / 365
+            m = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])
+            nm = int((m['Tick'] >= desde_dia).sum())
+            ds = pd.read_csv(glob.glob(os.path.join(d, 'datos_simulacion_S*.csv'))[0], usecols=['Tick', 'Seguridad_avg', 'Gini_Material'])
+            ds = ds[ds['Tick'] >= desde_dia]
+            fila = dict(piloto=nombre, semilla=sem, muertes=nm, personas_anio=round(pa, 1),
+                        tasa_muerte_por_mil=1000 * nm / pa if pa else np.nan,
+                        seguridad_media_vivos=ds['Seguridad_avg'].mean(), gini_material=ds['Gini_Material'].mean())
+            sd = pd.read_csv(glob.glob(os.path.join(d, 'seguridad_diaria_S*.csv'))[0])
+            if 'Vivos_seg_positiva' in sd.columns:
+                sd = sd[sd['Tick'] >= desde_dia]
+                fila['fuente_piso'] = 'diaria'
+                fila['pct_vivos_seg_positiva'] = 100 * (sd['Vivos_seg_positiva'] / sd['Vivos'].where(sd['Vivos'] > 0)).mean()
+                fila['mediana_seg_entre_positivos'] = sd['Mediana_seg_positiva'].median()
+                fila['dias_sin_nadie_con_seguridad'] = int((sd['Vivos_seg_positiva'] == 0).sum())
+                x = sd[['Tick', 'Vivos', 'Vivos_seg_positiva', 'Mediana_seg_positiva']].copy(); x['piloto'] = nombre; x['semilla'] = sem
+                diarias.append(x)
+            fo = pd.read_csv(glob.glob(os.path.join(d, 'agentes_foto_S*.csv'))[0])
+            fo = fo[fo['Tick'] >= desde_dia]
+            if 'fuente_piso' not in fila:
+                g = fo.groupby('Tick')['Seguridad']
+                fila['fuente_piso'] = 'anual'
+                fila['pct_vivos_seg_positiva'] = 100 * g.apply(lambda v: (v > 1e-6).mean()).mean()
+                fila['mediana_seg_entre_positivos'] = fo.loc[fo['Seguridad'] > 1e-6, 'Seguridad'].median()
+            fo = fo.sort_values(['Agente_ID', 'Tick'])
+            inc = fo.groupby('Agente_ID')[['Seguridad_extraida', 'Seguridad_recibida', 'Seguridad_regalo_menor',
+                                           'Seg_sale_tecnologia']].diff().clip(lower=0).sum()
+            ent = inc['Seguridad_extraida'] + inc['Seguridad_recibida'] + inc['Seguridad_regalo_menor']
+            fila['parte_seguridad_a_tecnologia'] = inc['Seg_sale_tecnologia'] / ent if ent > 0 else np.nan
+            filas.append(fila)
+    df = pd.DataFrame(filas)
+    df.to_csv(os.path.join(salida, 'seguridad_diaria_por_semilla.csv'), index=False, encoding='utf-8-sig')
+    res = df.drop(columns=['semilla', 'fuente_piso']).groupby('piloto', sort=False).mean(numeric_only=True)
+    res.insert(0, 'semillas', df.groupby('piloto', sort=False).size())
+    res.to_csv(os.path.join(salida, 'seguridad_diaria_por_piloto.csv'), encoding='utf-8-sig')
+    if diarias:
+        pd.concat(diarias).to_csv(os.path.join(salida, 'seguridad_diaria_serie.csv'), index=False, encoding='utf-8-sig')
+    print(res.round(3).to_string())
+    return res
+
 def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     """Tablero de validación (2 dic 2026). Por piloto (12 semillas):
     1. Probabilidad anual de morir por franja, TODAS las causas, desde el día `desde_dia` (el primer año se excluye por
@@ -8234,6 +8297,8 @@ if __name__ == "__main__":
                         help='Pilotos 26-28: compara pilotos de hacinamiento (pares nombre=carpeta); requiere --salida')
     parser.add_argument('--calibrar-motores', default=None, dest='calibrar_motores', metavar='CARPETA',
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
+    parser.add_argument('--seguridad-diaria', nargs='+', default=None, dest='seguridad_diaria', metavar='NOMBRE=CARPETA',
+                        help='20261221: tasa de muerte, Seguridad media, %% de vivos con Seguridad > 0 y su mediana, parte a tecnología y Gini')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
     parser.add_argument('--regalos', nargs='+', default=None, dest='regalos', metavar='NOMBRE=CARPETA',
@@ -8305,6 +8370,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if getattr(args, 'calibrar_motores', None):
         vd_calibrar_motores(args.calibrar_motores, salida=args.salida)
+        sys.exit(0)
+    if args.seguridad_diaria:
+        sd_seguridad_diaria(dict(x.split('=', 1) for x in args.seguridad_diaria), salida=args.salida or '_seguridad_diaria')
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)

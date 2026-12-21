@@ -6,10 +6,12 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # PENDIENTES
 
-Última actualización: 20 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
+Última actualización: 21 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
-- **Escasez entre eras y mercado de Seguridad:** programada y encendida en las líneas base el 20 dic. Ronda 41 en curso (244 a 249): elegir la regla de cierre del mercado y encontrar la causa de las muertes que suben en 166 y 170. Después, mi visto bueno a la implementación.
-  - **Por decidir (revisión de Claude, 20 dic):** (1) con el mercado cerrado nadie vende Seguridad, ni siquiera la que ya tiene guardada, y los menores dejan de recibirla de su familia por esa vía; ¿solo la transmutación debe depender del mercado? (2) La T también se hereda y se pasa por regalo y comercio, no solo por extracción; ¿así debe quedar con la escasez? (3) ¿Las rondas 43 y 44 se vuelven nueva línea base si funcionan? (4) La Seguridad sigue en cero aun con las correcciones.
+- **Escasez entre eras y mercado de Seguridad:** línea base nueva de las tres ramas desde el 21 dic, la de la ronda 43 (valor de reposición, regla «hasta la era global») más las correcciones del 21 dic. Ronda 45 en curso (262 a 267): la base nueva contra E16 (BASE_ERA = 1). Después, mi visto bueno a la implementación.
+  - **Por decidir (21 dic):** (1) El mercado no vuelve a cerrar porque nadie puede pagar los parches de la era vigente (55, 148 o 403 de Energía por unidad). Una lista acumulada no lo resolvería, porque esos parches seguirían pendientes. ¿Qué hacemos con eso? (2) ¿La Seguridad sigue en cero por su costo o por cuánta se consume? E16 lo dirá en parte. (3) ¿Extracción por bloque o por unidad en las líneas base? Las dos son enteras y el único ahorro que existe es el del parto. (4) ¿Encender DESTINO_VALIDO_COMO_EXTRACCION? (5) La Estima solo la da quien te considera amigo: del 50 al 63 % de los viajes por Estima no ganan nada.
+  - **Para esta noche:** la revisión línea por línea de todo el código, incluidos los motores de muerte y reproducción.
+  - **Después:** comparar las muertes de la rama sin motor de muerte con las de las ramas con motor (de acuerdo, 21 dic).
 - **Calibración, etapa 1:** detenida en 87 de 160 corridas. Se repite con el diseño nuevo.
 - **Plan de corridas (C3):** unas 2,780 corridas y 33 días. ¿Quito la fila 0 (ronda 40, ya terminada)?
 - **OFAT:** 23 niveles en las tres ramas, 32 semillas por nivel.
@@ -21,6 +23,44 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+**21 dic: correcciones de la revisión, validez de los destinos y por qué el mercado no cierra (Claude).**
+
+- **Lo que pedí:** que el destino que se puede pagar sea una corrección permanente y no un interruptor. Revisar la validez de los destinos de cada satisfactor y corregir los huecos con un interruptor apagado. Medir las llegadas fallidas. Medir por qué el mercado no cierra con la regla «hasta la era global» antes de corregirla. Agregar al Analytics el porcentaje de vivos con Seguridad mayor que cero y su mediana. El escenario E16. La revisión línea por línea de todo el código, para la noche.
+- **Decidí:** la ronda 43 (valor de reposición con la regla «hasta la era global») es la línea base de las tres ramas. La regla «primera» queda obsoleta. Las correcciones no llevan interruptor. La venta de Seguridad solo ocurre con el mercado abierto y la donación a los hijos es independiente del mercado. La T se hereda y pasa por regalo y comercio. El efecto postapocalipsis va a la tesis.
+- **Correcciones programadas (sin interruptor):** destino que se puede pagar, permanente. Venta solo con el mercado abierto (medido en la ronda 43: antes ocurría de 0 a 2 veces por corrida). Donación al menor sin pasar por el mercado, también sin la exigencia (leído: con la exigencia encendida, como en las líneas base, ya era independiente; la revisión del 20 dic se equivocó en eso). Orden de los parches con el mismo costo de camino con que se cobra. Contador de Seguridad creada solo con lo transmutado. Error de la formación de amistades ya no se ignora. Notas viejas del código con su nota actualizada al lado.
+- **Comprobado (identidad, 1,000 días, una semilla, las tres ramas con la configuración de la ronda 43):** con el interruptor nuevo apagado y sin la corrección del orden de parches, los archivos salen iguales al código anterior salvo el contador corregido. Con la corrección del orden, la rama sin motor de muerte (159) y la monoanclada (166) no cambian. La bianclada (170) se aparta un poco: 101 vivos contra 102.
+- **Leído en el código, validez de los destinos.** Energía en parche: se pregunta si queda una unidad sobre el piso, y eso basta en las líneas base (medido: 0 llegadas fallidas). Seguridad en parche: antes «le queda algo», ahora «puede pagar una unidad». Seguridad con otra persona: se preguntaba solo si tiene algo vendible, no si el mercado está abierto ni si al comprador le alcanza. Energía con otra persona: se preguntaba si tiene más de 20, no si tiene sobrante sobre su umbral ni si el que busca lo necesita. Social y Estima: solo si sigue viva, y el resultado depende del azar de la reciprocidad. La Estima solo la da quien te considera amigo.
+- **Medido, llegadas fallidas (1,000 días, una semilla):** Seguridad en parche, del 6 al 7 %. Seguridad con otra persona, del 5 al 8 %. Energía con otra persona, del 6 al 8 %, casi todas de menores cuyo donador ya no tenía sobrante. Social sin ganancia, del 22 al 34 %, y Estima, del 50 al 63 %. Con el interruptor DESTINO_VALIDO_COMO_EXTRACCION encendido bajan sobre todo las rechazadas por el techo del comprador (de 17 a 4, de 45 a 7 y de 27 a 9). Las demás casi no cambian, porque vienen de destinos recién elegidos o de lo que cambia entre elegir y llegar.
+- **Medido, por qué el mercado no cierra (rondas 42 a 44, 36 corridas de 30 años):** en 28 quedó abierto después de su última apertura. Los parches pendientes son de la misma era que la era global, cuestan 55, 148 o 403 de Energía por unidad (lo mismo que el parche más barato del mapa), nadie extrajo de ellos desde la apertura y hubo de cientos a 125,000 intentos fallidos con la persona más cercana a 1 o 2 casillas. Causa: nadie puede pagarlos. No es un error del código. Me avisó antes de programar la lista acumulada.
+- **Medido, efecto piso (rondas 41 a 44, fotos anuales):** solo del 2 al 6 % de los vivos tiene Seguridad mayor que cero. El valor de reposición sí se nota ahí aunque no en las muertes: la mediana entre quienes tienen Seguridad sube de 3.5 a 5.4 (sin motor), de 2.2 a 12.4 (monoanclada) y de 1.0 a 10.2 (bianclada). Tasa de muerte por mil personas-año: unas 52 sin motor, de 31 a 41 en la monoanclada y de 36 a 38 en la bianclada. Comprobado en el código: el Gini material mide Energía más Seguridad, no la Seguridad sola.
+- **Corrijo una premisa mía:** la extracción de renovables nunca fue fraccionaria. Las dos opciones son en unidades enteras. Por bloque saca hasta 10 en cada viaje y por unidad saca solo lo que le falta para su umbral o para el ahorro del parto. El único ahorro que existe es el del parto.
+- **En curso:** ronda 45 (262 a 267): la base nueva de las tres ramas contra E16 (BASE_ERA = 1), 4 semillas, 30 años.
+- **Tesis:** párrafo «Efecto postapocalipsis» después de la lista del mercado de Seguridad. La herencia de la T ya estaba declarada en «Extracción de renovables y nivel tecnológico».
+
+✍ **Edgar, 21 dic: respuestas a la revisión del código**
+
+*“No debe ser un interruptor porque es una corrección y no pretendo apagarlo”.*
+
+*“La venta solo debe darse en el mercado abierto”.*
+
+*“Hay un error de concepto. Una cosa es la venta de seguridad que se habilita con el mercado abierto y otra cosa es el embutido/donación de seguridad de los padres a los hijos, y por tanto, ambas situaciones deben manejarse de manera independiente”.*
+
+*“Sí, es heredable por herencia, regalo y comercio. Decláralo”.*
+
+*“Primero debe venderse la seguridad que se tiene por arriba del umbral, antes de transmutar. Llamémosle el ‘efecto postapocalipsis’: un colapso civilizatorio por agotamiento de recursos no renovables causa que el que tiene más recursos renovables (energía) le pague al que tiene más poder/potencial de otorgar seguridad. Un policía, un militar, un millonario o un ‘prepper’ tienen seguridad reservada y están en posibilidad de intercambiarla al iniciar la escasez. Eventualmente pueden convertirse en los guardaespaldas o señores de la guerra que protegen a otros a cambio de un pago”.*
+
+*“Si hay un traslape de periodos de escasez pero está dentro de las reglas, está bien. No está mal”.*
+
+*“La regla ‘primera’ […] debe dejarse obsoleta. La correcta es la regla más reciente, la que sigue a la era global”.*
+
+*Ronda 43 (valor de reposición): “Esto es línea base para las tres ramas”.*
+
+*“En el Analytics, agregar por día el porcentaje de vivos con Seguridad > 0 y, entre ellos, su mediana. Justificación: con efecto piso, la media y el Gini no distinguen entre ‘pocos tienen algo’ y ‘nadie tiene nada’”.*
+
+*“E16: BASE_ERA = 1, en lugar de e. Todo lo demás igual que en E1. […] Qué se busca comprobar: que con esa disponibilidad no hay colapso ni caída de la población. Por qué solo base 1: es el único extremo con significado propio, sin encarecimiento. Otra base sería arbitraria”.*
+
+---
 
 **19-20 dic [CL]: lo que estamos trabajando ahora.** La tabla de decisiones sobre la escasez entre eras quedó cerrada el 20 dic. Claude pasó sus renglones a la narrativa «Cómo debe funcionar» y al registro «Renglones cerrados» que sigue, y borró la tabla.
 
