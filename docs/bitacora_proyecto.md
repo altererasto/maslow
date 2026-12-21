@@ -46,6 +46,24 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+**21 dic (noche): mis decisiones.**
+
+✍ **Edgar, 21 dic: ahorro de Seguridad para la tecnología**
+
+*“Simplifiquemos: cuando el agente esté extrayendo seguridad, debe extraer siempre el adicional necesario para su pagar con seguridad el uso de tecnología cuando extraiga energía”*
+
+✍ **Edgar, 21 dic: decisiones pendientes**
+
+*“parches impagables: se queda como parte del modelo. el destino válido como extracción: es corrección, va a todas las líneas base. La información local es la linea base, la información global va para el OFAT. Estima: se queda como está actualmente”*
+
+- **Sociedad de referencia: Hadza.** Lo decidí el 21 dic.
+- **Destino válido.** Quedó como corrección permanente en el código, sin interruptor, para todas las ramas.
+- **Información local.** Ya es la de las líneas base 159, 166 y 170. La información plena pasa a ser la prueba del OFAT.
+- **Ronda 46.** Se detuvo porque corría con las bases anteriores. Se relanza a 10 años con las bases nuevas.
+- **Ahorro de Seguridad para la tecnología.** Claude me pregunta cómo lo entendió antes de programarlo.
+
+---
+
 **21 dic (noche): sociedad de referencia, anclas y validación (Claude).** Pedí cambiar los lobos de Isla Royale por una sola sociedad humana de referencia, porque coincidir con las anclas no prueba nada. Claude revisó la literatura. Lo verificado lo comprobó contra el PDF original; lo demás está marcado como sin verificar.
 
 | Dato | Hadza | Aché (bosque) | !Kung | Tsimane | Fuente verificada |
@@ -451,7 +469,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Cantidad de renovables** (E28/E29) | Recursos renovables y su reposición | ×1 | ×0.5 y ×2 | Ninguna. Sin rango | Sí |
 | **Extracción cooperativa** (E31) | Cada quien saca solo lo suyo | Cooperativa | Individual | Ninguna | Sí |
 | **Vecindad de intercambio** (E37/E38) | Alcance de los encuentros | Moore (8 vecinos) | von Neumann (4) y Moore 2 (24) | Ninguna. Son las tres vecindades usuales en autómatas celulares | Sí |
-| **Información del mercado** (nuevo, 21 dic) | Desde lejos la persona no sabe si su destino sigue sirviendo; lo revisa al tenerlo al lado | Plena | Local (INFORMACION_MERCADO) | Ninguna: es un interruptor. Holland y Miller (1991) como marco de información local | Sí (pedido el 21 dic) |
+| **Información del mercado** (nuevo, 21 dic) | Si la persona sabe desde lejos que su destino ya no sirve (plena) o solo lo descubre al tenerlo al lado (local) | Local (desde el 21 dic) | Plena (INFORMACION_MERCADO) | Ninguna: es un interruptor. Holland y Miller (1991) como marco de información local | Sí (pedido el 21 dic) |
 | **Base del costo por era** (E16 nuevo, 21 dic) | Qué tan rápido se encarece la Seguridad de una era a la siguiente | e ≈ 2.718 | Fibonacci, φ ≈ 1.618 (la base 1 se descartó) | Cook (1971) para e. Fibonacci no viene de datos de energía | Sí (ronda 46) |
 
 #### B. Factores que siguen, pero la base cambió y hay que redefinirlos

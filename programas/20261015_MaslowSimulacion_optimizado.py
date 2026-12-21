@@ -1141,10 +1141,9 @@ DEFAULT_PARAMS = {
     # el destino no se soltaba nunca: la persona volvía cada día a un parche que no podía pagar).
     # 20261221 (usuario: "No debe ser un interruptor porque es una corrección"): DESTINO_NR_PAGABLE se retira como
     # interruptor; la corrección queda siempre activa (ver _destino_sigue_valido).
-    # 20261221 (usuario): True = un destino guardado (parche o persona, de cualquier satisfactor) deja de valer cuando al
-    # llegar hoy no podría obtener nada, con las MISMAS condiciones que revisa la extracción o el intercambio al llegar
-    # (antes, para varios casos, solo se preguntaba si al parche le quedaba algo o si la persona seguía viva).
-    "DESTINO_VALIDO_COMO_EXTRACCION": False,
+    # 20261221 (corrección, usuario: "es corrección, va a todas las líneas base"): un destino guardado deja de valer cuando
+    # al llegar hoy no podría obtener nada, con las MISMAS condiciones que la extracción o el intercambio. Antes era el
+    # interruptor DESTINO_VALIDO_COMO_EXTRACCION; ahora es permanente en _destino_sigue_valido.
     "REGISTRO_LLEGADAS_FALLIDAS": False,  # 20261221: diagnóstico: llegadas al destino sin obtener nada, por satisfactor y motivo
     # 20261221 (diseño del usuario, "validez del destino según la información"). "plena" (como siempre): la validez del
     # destino guardado se revisa cada día, desde donde esté la persona; si ya no sirve, elige otro. "local": desde lejos
@@ -10494,7 +10493,7 @@ class TurtleAgent(Agent):
             ag = destino[1]
             if not getattr(ag, 'is_alive', False):
                 return False
-            if getattr(self.model, 'destino_valido_como_extraccion', False) and necesidad in ("Energy", "Security"):
+            if necesidad in ("Energy", "Security"):  # 20261221: corrección permanente (antes DESTINO_VALIDO_COMO_EXTRACCION)
                 return self._motivo_no_recibe_de(ag, necesidad) is None  # 20261221: lo mismo que el intercambio al llegar
             if necesidad == "Energy":
                 if getattr(self.model, 'KillSwitch', False):
@@ -10507,9 +10506,8 @@ class TurtleAgent(Agent):
         if isinstance(destino, tuple):
             pos = destino[1]
             if necesidad == "Energy":
-                if getattr(self.model, 'destino_valido_como_extraccion', False):  # 20261221: lo mismo que la extracción
-                    return self._motivo_no_extrae_renovable(pos, destino[3] if len(destino) > 3 else 0) is None
-                return self.model.renovable_disponible(pos)  # 20261014: con piso, extraíble >= 1 (antes: stock > 0)
+                # 20261221: corrección permanente (antes DESTINO_VALIDO_COMO_EXTRACCION): lo mismo que la extracción
+                return self._motivo_no_extrae_renovable(pos, destino[3] if len(destino) > 3 else 0) is None
             if necesidad == "Security":
                 _stock = self.model.recursos_no_renovables.get(pos, 0)
                 if _stock > 0:  # 20261220, permanente desde el 21 dic (antes interruptor DESTINO_NR_PAGABLE): que alcance a pagar 1
@@ -11617,7 +11615,6 @@ class MaslowModel(Model):
         self._pendientes_al_abrir = set()
         self._n_pendientes_al_abrir = 0
         self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
-        self.destino_valido_como_extraccion = bool(kwargs.get("DESTINO_VALIDO_COMO_EXTRACCION", DEFAULT_PARAMS["DESTINO_VALIDO_COMO_EXTRACCION"]))
         self.registro_llegadas_fallidas = bool(kwargs.get("REGISTRO_LLEGADAS_FALLIDAS", DEFAULT_PARAMS["REGISTRO_LLEGADAS_FALLIDAS"]))
         self._llegadas = {}   # 20261221: (satisfactor, tipo de destino, resultado/motivo) -> número de llegadas (diagnóstico)
         self._pasos = {}      # 20261221: (satisfactor, 'util'/'llegada_fallida'/'abandono') -> casillas caminadas (diagnóstico)
@@ -16210,7 +16207,6 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("STOCK_INICIAL_FUNDADORES", getattr(model, 'stock_inicial_fundadores', None), "20261220: no se registraba; fraccion del stock inicial de satisfactores de los fundadores")
     _reg_param("STOCK_INICIAL_NACIDOS", getattr(model, 'stock_inicial_nacidos', None), "20261220: no se registraba; stock inicial de los nacidos")
     _reg_param("RUTAS_A_EVALUAR", getattr(model, 'rutas_a_evaluar', None), "20261220: no se registraba; destinos finalistas que se evaluan con el trayecto completo")
-    _reg_param("DESTINO_VALIDO_COMO_EXTRACCION", getattr(model, 'destino_valido_como_extraccion', False), "20261221: un destino guardado vale solo si al llegar hoy podria obtener algo (mismas condiciones que la extraccion o el intercambio)")
     _reg_param("INFORMACION_MERCADO", getattr(model, 'informacion_mercado', 'plena'), "20261221: plena = la validez del destino se revisa cada dia desde donde este; local = solo cuando el destino entra en la vecindad de intercambio")
     _reg_param("REGISTRO_LLEGADAS_FALLIDAS", getattr(model, 'registro_llegadas_fallidas', False), "20261221: diagnostico de llegadas al destino sin obtener nada, por satisfactor y motivo (solo registro)")
     _reg_param("TECNOLOGIA_VALOR_REPOSICION", getattr(model, 'tecnologia_valor_reposicion', False), "20261220: al elegir T, la Seguridad se valora con su costo de reposicion desde donde esta la persona (no 0.08*kappa)")
