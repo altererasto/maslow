@@ -24,6 +24,10 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # PENDIENTES
 
+- **Sociedad de referencia (21 dic):** decidir si son los Hadza, que es lo que recomienda Claude. Conseguir Blurton Jones (2016) para verificar el crecimiento, los hijos por mujer, el intervalo entre nacimientos y las edades al primer y al último hijo. También verificar Hill y Hurtado (1996) para los Aché y Howell (1979) para los !Kung.
+- **Tabla de validación para la tesis:** con cada dato, su fuente, el valor en las tres ramas (159, sin motor de muerte; 166, monoanclada; 170, bianclada) y si es ancla o validación. Se llena con la ronda 46 cuando termine.
+- **Contador de tecnología no pagada:** contar cuántas veces alguien usa menos tecnología de la que tiene por falta de Seguridad. Sin eso no se puede decidir el ahorro de Seguridad para la tecnología.
+
 Última actualización: 21 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
 - **Escasez entre eras y mercado de Seguridad:** línea base nueva de las tres ramas desde el 21 dic, la de la ronda 43 (valor de reposición, regla «hasta la era global») más las correcciones del 21 dic. Desde la tarde del 21 dic, con extracción por unidad y ahorro para Seguridad corregido. Ronda 46 en curso (268 a 273): la base nueva contra E16 de Fibonacci (BASE_ERA = 1.618). Después, mi visto bueno a la implementación.
@@ -41,6 +45,35 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+**21 dic (noche): sociedad de referencia, anclas y validación (Claude).** Pedí cambiar los lobos de Isla Royale por una sola sociedad humana de referencia, porque coincidir con las anclas no prueba nada. Claude revisó la literatura. Lo verificado lo comprobó contra el PDF original; lo demás está marcado como sin verificar.
+
+| Dato | Hadza | Aché (bosque) | !Kung | Tsimane | Fuente verificada |
+| --- | --- | --- | --- | --- | --- |
+| Crecimiento anual | 1.4 a 1.6 % (sin verificar) | sin dato | sin dato | cerca de 3 % (sin verificar; Kaplan et al. 2015 da 3 a 5 % para pueblos amerindios en contacto) | Gurven y Kaplan 2007: promedio de cazadores-recolectores, cerca de 1 % |
+| Hijos por mujer (TFR) | 6.1 a 6.2 (sin verificar) | 8 (sin verificar) | 4.7 (sin verificar) | 8.8 (2002-2010) | Kaplan et al. 2015 (Tsimane) |
+| Supervivencia a los 15 (mujeres) | 0.58 | 0.61 | 0.60 | sin dato limpio | Kaplan et al. 2000, Tabla 1 |
+| Edad al primer hijo | sin dato | 19.5 | 19.2 | sin dato | Kaplan et al. 2000, Tabla 1 |
+| Edad al último hijo | sin dato | 42.1 | 37.0 | sin dato | Kaplan et al. 2000, Tabla 1 |
+| Intervalo entre nacimientos (meses) | sin dato | 37.6 | 41.3 | sin dato | Kaplan et al. 2000, Tabla 1 |
+| Gini de riqueza material | sin dato propio | sin dato propio | sin dato propio | 0.33 (riqueza del hogar) | Borgerhoff Mulder et al. 2009, material suplementario, Tablas S4 y S5. El promedio de cazadores-recolectores es 0.36 |
+
+- **Recomendación de Claude: Hadza.** Su crecimiento ronda el 1 % del ancla. Son cazadores-recolectores sin agricultura, como los parches del modelo. Tienen la demografía publicada más completa, en el libro de Blurton Jones (2016). Lo que falta: el libro es de pago y hay que conseguirlo para verificar las cifras. No tienen Gini material propio, así que se usaría el promedio de los cazadores-recolectores, 0.36.
+- **Por qué no los Tsimane.** Crecen cerca de 3 % porque están en transición: tienen contacto con el mercado y con la medicina, y además cultivan. Para usarlos habría que recalibrar la constante de reproducción a 3 %, y el modelo no tiene ninguno de esos mecanismos.
+- **Lo que implica para la calibración.** El ancla de 1 % ya es el promedio de los cazadores-recolectores según Gurven y Kaplan (2007). Con los Hadza la constante de reproducción se queda como está mientras no se verifiquen sus cifras. Si el libro confirma 1.6 %, se propone recalibrar.
+- **Qué pasa hoy si alguien no puede pagar T − 1 (leído en el código, no medido).** La persona no se queda sin extraer. Usa la tecnología más alta que sí puede pagar, que es 1 más su Seguridad redondeada hacia abajo (`_T_usable`). Con menos de 1 de Seguridad extrae sin tecnología y no paga nada. Entre las T que puede pagar, `_mejor_T` elige la que le deja más ganancia. Hoy no se cuenta cuántas veces una persona usa menos tecnología de la que tiene, así que todavía no se puede medir si el ahorro de Seguridad para la tecnología hace falta.
+
+---
+
+**21 dic (noche): lo que se quitó de la tesis sobre Isla Royale (Claude).** Pedí quitar los lobos de Isla Royale porque no son una sociedad humana ni tienen la jerarquía de Maslow, así que no sirven para validar el modelo. Lo confirmé el 21 dic. Esto es lo que se borró, textual:
+
+- **`main.tex`, sección «Estrategia de Validación Demográfica», párrafo completo:** «El sistema de referencia principal es la población de lobos (Canis lupus) de la isla Isle Royale, Michigan (EUA): una isla de 544 km² en el Lago Superior, aislada desde 1949, con registro demográfico anual ininterrumpido desde 1959 [IsleRoyale2024, Vucetich2012]. Sus dinámicas de mortalidad, natalidad, estructura social y dependencia de los recursos (principalmente alce) comparten con el modelo la escala pequeña, el aislamiento, la jerarquía social y la variabilidad estocástica interanual.»
+- **`main.tex`, trabajo futuro, se quitó la mención a Isla Royale de este renglón:** «Contrastar con datos de Isle Royale y otras poblaciones de referencia. Sistematizar la comparación de los indicadores demográficos emergentes del modelo (ya completo, 2,087 corridas) con los registros anuales de Isle Royale (lobos, 1959-presente), las ovejas Soay de St. Kilda y los gorilas del Virunga, como referencia empírica de mamíferos sociales en sistemas aislados.»
+- **`referencias.bib`:** IsleRoyale2024 (Vucetich y Peterson, *The Wolves and Moose of Isle Royale: Annual Report 2022-2023*, Michigan Technological University, 2024, https://isleroyalewolf.org/) y Vucetich2012 (Vucetich y Peterson, *The Population Biology of Isle Royale Wolves and Moose: An Overview*, Isle Royale Wolf-Moose Project, 2012, https://www.isleroyalewolf.org/population-dynamics, consultada el 18 dic 2026).
+- **`docs/literatura`:** IsleRoyale_InsightMaker_apendiceA.docx (48 KB), Vucetich2012_reconstruccion_DeepSeek.pdf (328 KB), Vucetich2012_web_biologia_poblacional.pdf (11.6 MB) y Vucetich2012_web_el_estudio.pdf (20.2 MB). Esa carpeta no está en git, así que el borrado de estos archivos no se puede deshacer.
+- **Figuras y anexos:** no había ninguna figura ni anexo de Isla Royale en `main.tex`.
+
+---
 
 **21 dic (tarde): ahorro para Seguridad, extracción por unidad en las bases, información local y E16 de Fibonacci (Claude).**
 
@@ -406,7 +439,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Hacinamiento que resta Seguridad y Social** (E11) | El amontonamiento ya no resta | Resta | No resta | Sphere 2018: 3.5 m² cubiertos por persona (en el código; falta cita textual) | Sí |
 | **Hacinamiento que frena el paso** (E32) | El amontonamiento ya no frena | Frena: la velocidad baja hasta quedar en 40 % de la normal | No frena | **Sin fuente.** El 0.4 lo propuso DeepSeek el 18 dic 2025 al programar la densidad como estrés; mi pedido de ese día no traía el valor. Burstedde 2001 no lo respalda. Candidata: el diagrama de velocidad contra densidad de peatones (Weidmann 1993), sin revisar | Sí → **sale (17 dic)**: se quitó el frenado de la base. Weidmann 1993 relaciona la velocidad con personas por m², y el modelo no le da m² a la celda, así que no hay número traducible |
 | **KillSwitch** (E2) | Se puede quitar toda la Energía a otro | Apagado | Encendido | Ninguna: es un interruptor | Sí |
-| **Unidad de extracción** (E10) | Se toma solo lo que falta, no un paquete de 10 | Paquete | Solo lo que falta | Ninguna | Sí |
+| **Unidad de extracción** (E10) | Extracción por bloque (hasta 10 por viaje) contra extracción por unidad (lo que falta). Desde el 21 dic la base es por unidad | Por unidad | Por bloque | Ninguna | Sí |
 | **Dotación de los fundadores** (E12/E13) | Recursos con que empiezan los 100 iniciales | ×1 | ×3 y ×1/3 | Ninguna. Sin rango, propongo dejarlo en interruptor o en un solo nivel | Sí |
 | **Dotación de los nacidos** (E14/E15) | Recursos con que nace cada hijo | ×1 | ×3 y ×1/3 | Igual que el anterior | Sí |
 | **Tecnología que rinde** (E17) | T se queda en 1 | T crece | T fijo | Ninguna | Sí |
@@ -418,6 +451,8 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Cantidad de renovables** (E28/E29) | Recursos renovables y su reposición | ×1 | ×0.5 y ×2 | Ninguna. Sin rango | Sí |
 | **Extracción cooperativa** (E31) | Cada quien saca solo lo suyo | Cooperativa | Individual | Ninguna | Sí |
 | **Vecindad de intercambio** (E37/E38) | Alcance de los encuentros | Moore (8 vecinos) | von Neumann (4) y Moore 2 (24) | Ninguna. Son las tres vecindades usuales en autómatas celulares | Sí |
+| **Información del mercado** (nuevo, 21 dic) | Desde lejos la persona no sabe si su destino sigue sirviendo; lo revisa al tenerlo al lado | Plena | Local (INFORMACION_MERCADO) | Ninguna: es un interruptor. Holland y Miller (1991) como marco de información local | Sí (pedido el 21 dic) |
+| **Base del costo por era** (E16 nuevo, 21 dic) | Qué tan rápido se encarece la Seguridad de una era a la siguiente | e ≈ 2.718 | Fibonacci, φ ≈ 1.618 (la base 1 se descartó) | Cook (1971) para e. Fibonacci no viene de datos de energía | Sí (ronda 46) |
 
 #### B. Factores que siguen, pero la base cambió y hay que redefinirlos
 
