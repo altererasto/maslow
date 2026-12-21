@@ -6298,6 +6298,11 @@ def sd_seguridad_diaria(carpetas, salida, desde_dia=365):
                 fila['pct_vivos_seg_positiva'] = 100 * (sd['Vivos_seg_positiva'] / sd['Vivos'].where(sd['Vivos'] > 0)).mean()
                 fila['mediana_seg_entre_positivos'] = sd['Mediana_seg_positiva'].median()
                 fila['dias_sin_nadie_con_seguridad'] = int((sd['Vivos_seg_positiva'] == 0).sum())
+                # 20261221 (usuario: "Debe haber 3 Gini"): de Energía + Seguridad, de Energía y de Seguridad (diarios)
+                for _c, _n in (('Gini_Energia_Seguridad', 'gini_energia_seguridad'), ('Gini_Energia', 'gini_energia'),
+                               ('Gini_Seguridad', 'gini_seguridad')):
+                    if _c in sd.columns:
+                        fila[_n] = sd[_c].mean()
                 x = sd[['Tick', 'Vivos', 'Vivos_seg_positiva', 'Mediana_seg_positiva']].copy(); x['piloto'] = nombre; x['semilla'] = sem
                 diarias.append(x)
             fo = pd.read_csv(glob.glob(os.path.join(d, 'agentes_foto_S*.csv'))[0])

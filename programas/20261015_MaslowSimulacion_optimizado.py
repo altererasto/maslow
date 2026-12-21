@@ -1146,6 +1146,12 @@ DEFAULT_PARAMS = {
     # (antes, para varios casos, solo se preguntaba si al parche le quedaba algo o si la persona seguía viva).
     "DESTINO_VALIDO_COMO_EXTRACCION": False,
     "REGISTRO_LLEGADAS_FALLIDAS": False,  # 20261221: diagnóstico: llegadas al destino sin obtener nada, por satisfactor y motivo
+    # 20261221 (diseño del usuario, "validez del destino según la información"). "plena" (como siempre): la validez del
+    # destino guardado se revisa cada día, desde donde esté la persona; si ya no sirve, elige otro. "local": desde lejos
+    # la persona no sabe si el destino cambió; solo lo revisa cuando el destino entra en su vecindad de intercambio
+    # (VECINDAD_INTERCAMBIO). Desde lejos solo se entera de que alguien murió. Se usa la vecindad de intercambio y no la
+    # de búsqueda porque la de búsqueda (vision = 30 en un mapa de 30) cubre todo el mapa: "local" daría lo mismo que "plena".
+    "INFORMACION_MERCADO": "plena",
     "MERCADO_CIERRE_FRACCION": 1.0,  # 20261220: con "todos_al_abrir", fracción de esos parches que debe reactivarse para cerrar
     "BASE_ERA": 2.718281828459045,  # 20261220: e en las líneas base (Cook 1971); 10 como nivel del OFAT
     "MOVIMIENTO_CRECE": True,
@@ -2444,6 +2450,17 @@ def _safe_mean(data):
     return max(1e-6, mean_val)
 
 # 20260129 se elimina _safe_max
+
+def _gini_lista(valores):
+    """20261221 (usuario: "Debe haber 3 Gini"): Gini de una lista de valores >= 0, misma fórmula que Gini_Material
+    (_calcular_desigualdad, equivalente a Sugarscape). 0 si hay menos de 2 valores o si todos son 0."""
+    v = np.sort(np.maximum(np.asarray(valores, dtype=float), 0.0))
+    n = len(v)
+    if n < 2 or v.sum() == 0:
+        return 0.0
+    idx = np.arange(1, n + 1)
+    return float(max(0.0, min(1.0, (2.0 * np.sum(idx * v) / (n * v.sum())) - (n + 1) / n)))
+
 
 def box_count_agents(agent_positions, grid_size, box_size):
     if not agent_positions:
@@ -8026,8 +8043,11 @@ class TurtleAgent(Agent):
         # Social y Estima pasan a unidades de energía con su peso de la pirámide (regla del 27 nov: ruta y PIB).
         _completo = getattr(m, 'valor_dano_completo', False)
         _conv_s, _conv_e = (0.06 * k, 0.04 * k) if getattr(m, 'valor_en_energia', False) else (1.0, 1.0)
+        self._ult_encuentro = {'Social': None, 'Esteem': None}  # 20261221: registro de llegadas (solo lectura)
         for rec, dad in ((self, otro), (otro, self)):
             sg = 1 if random.random() < p[rec] else -1
+            if rec is self:
+                self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
             _mov = sg * 0.06 * k * tam
@@ -8038,6 +8058,8 @@ class TurtleAgent(Agent):
             rec._enc_tick[dad.unique_id] = sg > 0
             if (rec in dad.amigos) if getattr(m, 'amistad_unilateral', False) else amigos:  # 20261215: la da quien considera amigo
                 se = 1 if random.random() < p[rec] else -1
+                if rec is self:
+                    self._ult_encuentro['Esteem'] = se
                 _antes = rec.satisfactores["Esteem"]
                 _mov = se * 0.04 * k * tam
                 rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + _mov)
@@ -8072,7 +8094,7 @@ class TurtleAgent(Agent):
         "normal" sin el despojo del KillSwitch. Separado de interact(), sin cambios, para que la validez del destino use
         exactamente el mismo cálculo. max_mov = factor de vínculo × energiaminima."""
         deficit_self = max(0.0, self.umbral_energia_personal - self.recursos)
-        _meta = self._meta_energia_parto()
+        _meta = self._meta_energia_total()  # 20261221: parto o Seguridad (antes solo parto)
         if _meta is not None:
             deficit_self = max(deficit_self, _meta - self.recursos)
         energia_a_pasar = min(max_mov, vecino._excedente_energia_regalable(), deficit_self)
@@ -8128,7 +8150,7 @@ class TurtleAgent(Agent):
     def _excedente_energia_regalable(self):
         """20261128: Energía que este agente puede regalar sin bajar de su umbral (ni de su meta de ahorro para el parto)."""
         base = self.umbral_energia_personal
-        meta = self._meta_energia_parto()
+        meta = self._meta_energia_total()  # 20261221: no regala lo que ahorra para el parto ni para la Seguridad
         if meta is not None:
             base = max(base, meta)
         return max(0.0, self.recursos - base)
@@ -8350,7 +8372,7 @@ class TurtleAgent(Agent):
             return 0.0
         if not getattr(self.model, 'renovable_por_unidad', False):
             return float(tope)
-        _meta = self._meta_energia_parto()   # 20261127: con ahorro para el parto, el déficit es contra la dote
+        _meta = self._meta_energia_total()   # 20261127: dote; 20261221: también la meta del ahorro para Seguridad
         deficit = (self.umbral_energia_personal if _meta is None else _meta) - self.recursos
         n = int(ceil(deficit / self._T_usable() - 1e-9)) if deficit > 0 else 1
         return float(max(1, min(tope, n)))
@@ -8585,7 +8607,7 @@ class TurtleAgent(Agent):
         tmax = int(self._T_usable() + 1e-9)
         if tmax <= 1:
             return 1.0
-        _meta = self._meta_energia_parto()
+        _meta = self._meta_energia_total()  # 20261221: parto o Seguridad
         falta = (self.umbral_energia_personal if _meta is None else max(self.umbral_energia_personal, _meta)) - self.recursos
         peso = 0.08 * self.model.escala_consumo_piramide
         mejor_t, mejor_v = 1, None
@@ -8614,16 +8636,44 @@ class TurtleAgent(Agent):
         # para salir a buscar seguridad. Una vez que puede pagar una unidad, compra o extrae lo que su
         # energía permita (hasta lo que requiere). Con la meta de TODAS las unidades, entre 87% y 100% de los
         # adultos quedaban con la energía como necesidad activa aunque tuvieran 360-800 de energía.
-        unidades = 1
-        costo = getattr(self.model, '_costo_unidad_minimo_parches', None)
-        if getattr(self.model, 'transmutation_switch', True) and self.model._mercado_seguridad_abierto():
-            pm = getattr(self.model, '_precio_promedio_mercado_venta', None)
+        # 20261221 (corrección, usuario: "Debe haber mecanismo de ahorro para que los agentes a quienes no les alcance
+        # su energía para pagar seguridad, ahorren para conseguirla"). El ahorro ya existía (5 oct) pero su meta era
+        # el costo por unidad del parche más barato SIN el camino: la persona juntaba el precio, caminaba, gastaba en el
+        # camino y llegaba sin poder pagar (medido el 21 dic: 39-48 llegadas 'no_alcanza_pagar' en 1,000 días). Ahora la
+        # meta del parche es lo mismo que costaría extraer UNA unidad desde donde está: costo por unidad + camino (paso
+        # de la persona × casillas) + comisión fija, con costo_extraccion_desde, la misma función que da el techo del
+        # comprador. NOTA ANTERIOR (se conserva): meta = umbral + disminucion + costo por unidad del parche más barato.
+        m = self.model
+        costo_total = None
+        if getattr(m, '_costo_unidad_minimo_parches', None) is not None:
+            c1 = m.costo_extraccion_desde(self.pos, 1, self._paso())
+            costo_total = c1 if c1 is not None else m._costo_unidad_minimo_parches + m.disminucion
+        if getattr(m, 'transmutation_switch', True) and m._mercado_seguridad_abierto():
+            pm = getattr(m, '_precio_promedio_mercado_venta', None)
             if pm and pm > 0:
-                costo = pm if costo is None else min(costo, pm)
-        if costo is None:
+                costo_total = pm + m.disminucion if costo_total is None else min(costo_total, pm + m.disminucion)
+        if costo_total is None:
             return self.umbral_energia_personal
-        base = 0.0 if getattr(self.model, 'KillSwitch', False) else self.umbral_energia_personal
-        return base + self.model.disminucion + costo * unidades
+        base = 0.0 if getattr(m, 'KillSwitch', False) else self.umbral_energia_personal
+        return base + costo_total
+
+    def _meta_energia_total(self):
+        """
+        20261221 (corrección): Energía que la persona junta y protege: la mayor entre la meta del parto
+        (_meta_energia_parto) y la del ahorro para Seguridad (_meta_energia_ahorro, solo si le falta Seguridad y puede
+        comprar). None si no está ahorrando. Antes las cuentas de cuánto extraer, cuánto puede regalar y cuánto le falta
+        solo veían la meta del parto: con la extracción por unidad, quien ahorraba para Seguridad sacaba una unidad por
+        viaje, y podía regalar lo que estaba ahorrando.
+        """
+        _mp = self._meta_energia_parto()
+        _ms = None
+        if self._puede_transar() and self.satisfactores["Security"] < self.umbral_seguridad_personal:
+            _ms = self._meta_energia_ahorro()
+        if _mp is None:
+            return _ms
+        if _ms is None:
+            return _mp
+        return max(_mp, _ms)
 
     def _pagar_gasto_recepcion(self):
         """
@@ -9149,7 +9199,7 @@ class TurtleAgent(Agent):
                 if getattr(self.model, 'energia_agente_esperada_real', False) and self.age >= 12 * 365:
                     # 20261216: lo que espera recibir es lo que interact() le daría de verdad: a lo más el factor del
                     # vínculo × energiaminima, sin bajar al otro de su umbral ni de su meta de ahorro, hasta lo que le falta
-                    _meta = self._meta_energia_parto()
+                    _meta = self._meta_energia_total()  # 20261221: parto o Seguridad
                     _falta = max(0.0, max(self.umbral_energia_personal, _meta or 0.0) - self.recursos)
                     if self.model.KillSwitch:
                         beneficio = min(_falta, max(0.0, agente_destino.recursos))
@@ -10214,13 +10264,20 @@ class TurtleAgent(Agent):
         m = self.model
         if not m.registro_llegadas_fallidas:
             return
-        k = (necesidad, tipo, 'exito' if motivo is None else motivo)
-        m._llegadas[k] = m._llegadas.get(k, 0) + 1
+        # 20261221 (usuario: "Solo se registran las fallidas y su causa"): se cuentan las fallidas por motivo y, aparte,
+        # el total de llegadas, que solo sirve de denominador para el porcentaje.
+        self._ult_llegada = (necesidad, motivo)  # 20261221: para clasificar los pasos caminados (útiles o desperdiciados)
+        kt = (necesidad, tipo, 'total')
+        m._llegadas[kt] = m._llegadas.get(kt, 0) + 1
+        if motivo is not None:
+            k = (necesidad, tipo, motivo)
+            m._llegadas[k] = m._llegadas.get(k, 0) + 1
 
     def _foto_llegada(self):
         """20261221: lo que tiene la persona antes de intercambiar con su destino (para saber si obtuvo algo)."""
         if not self.model.registro_llegadas_fallidas:
             return None
+        self._ult_encuentro = None  # 20261221: lo llena _encuentro_social si el intercambio ocurre
         return (self.recursos, self.satisfactores["Security"], self.satisfactores["Social"], self.satisfactores["Esteem"],
                 self.model._mercado_acum.get('rechazos_techo', 0))
 
@@ -10231,10 +10288,19 @@ class TurtleAgent(Agent):
             return
         i = {"Energy": 0, "Security": 1, "Social": 2, "Esteem": 3}[necesidad]
         ahora = (self.recursos, self.satisfactores["Security"], self.satisfactores["Social"], self.satisfactores["Esteem"])
-        if ahora[i] > antes[i] + 1e-12:
+        if necesidad in ("Energy", "Security") and ahora[i] > antes[i] + 1e-12:
             return self._registrar_llegada(necesidad, 'persona', None)
         if necesidad in ("Social", "Esteem"):
-            mot = 'sin_ganancia'
+            # 20261221 (usuario): "fallida significa que el intercambio no ocurrió o fue cero. Ser negativo no lo hace
+            # fallido". Se juzga el intercambio (lo que la otra persona dio, con su signo), no el cambio del satisfactor
+            # tras el piso de 0: un intercambio negativo que el piso deja en cero sigue siendo un intercambio.
+            enc = getattr(self, '_ult_encuentro', None)
+            if enc is None:
+                mot = 'no_hubo_intercambio'
+            elif necesidad == "Esteem" and enc.get('Esteem') is None:
+                mot = 'no_lo_considera_amigo'
+            else:
+                return self._registrar_llegada(necesidad, 'persona', None)
         elif self.age < 12 * 365:
             mot = 'sin_sobrante_para_regalar'
         elif necesidad == "Energy":
@@ -10292,7 +10358,18 @@ class TurtleAgent(Agent):
                                           "Social": None, "Esteem": None}
 
         guardado = self.destinos_persistentes.get(n)
-        if not self._destino_sigue_valido(guardado, n):
+        _reg_pasos = self.model.registro_llegadas_fallidas
+        if (guardado is not None and self.model.informacion_mercado == "local"
+                and not self._destino_en_vecindad_local(guardado)):
+            # 20261221 INFORMACION_MERCADO="local": desde lejos no revisa si el destino sigue sirviendo; solo si murió.
+            _valido = self._destino_sigue_vivo(guardado)
+        else:
+            _valido = self._destino_sigue_valido(guardado, n)
+        if not _valido:
+            if _reg_pasos and guardado is not None:  # 20261221: lo caminado hacia un destino que se abandona
+                _pp = self.__dict__.setdefault('_pasos_dest', {}).pop(n, 0)
+                if _pp:
+                    self.model._pasos[(n, 'abandono')] = self.model._pasos.get((n, 'abandono'), 0) + _pp
             # 20260817 (petición del usuario -- trayectos_ACUMULADO, HANDOFF
             # §2.10, punto 10 de Tanda 2): si había un trayecto abierto para
             # esta necesidad, se cierra aquí como ABANDONADO -- antes de
@@ -10345,7 +10422,17 @@ class TurtleAgent(Agent):
             self._racha_destino_actual[n] = (_id_destino_actual, 1)
 
         # 4. Ejecutar búsqueda hacia el destino (da el paso y extrae si llega)
+        _pos0 = self.pos
+        self._ult_llegada = None
         accion_tomada, exito = self._ejecutar_busqueda(n, guardado)
+        if _reg_pasos:  # 20261221: casillas caminadas hacia el destino; al llegar se clasifican (solo registro)
+            _pd = self.__dict__.setdefault('_pasos_dest', {})
+            if self.pos is not None and _pos0 is not None and self.pos != _pos0:
+                _pd[n] = _pd.get(n, 0) + chebyshev_distance(_pos0, self.pos)
+            if self._ult_llegada is not None and self._ult_llegada[0] == n:
+                _pp = _pd.pop(n, 0)
+                _cl = 'util' if self._ult_llegada[1] is None else 'llegada_fallida'
+                self.model._pasos[(n, _cl)] = self.model._pasos.get((n, _cl), 0) + _pp
 
         # 20260719 FIX-T2, CORREGIDO 20260814 (petición del usuario): antes se
         # soltaba el destino con CUALQUIER `resultado` truthy — incluido
@@ -10365,6 +10452,29 @@ class TurtleAgent(Agent):
             self._cerrar_trayecto_acumulado(n, completado=True, causa_abandono="NA")
 
         return accion_tomada
+
+    def _destino_pos(self, destino):
+        """20261221: casilla de un destino guardado (parche o persona); None si la persona ya no está en el mapa."""
+        if isinstance(destino, tuple):
+            if destino[0] == "agente":
+                return getattr(destino[1], 'pos', None)
+            return destino[1]
+        return getattr(destino, 'pos', None)
+
+    def _destino_en_vecindad_local(self, destino):
+        """20261221 INFORMACION_MERCADO="local": True si el destino está en la vecindad de intercambio de la persona."""
+        pos = self._destino_pos(destino)
+        if pos is None or self.pos is None:
+            return True  # sin casilla: se revisa normal (la revisión plena lo invalida si murió)
+        return _en_vecindad(self.pos, pos, getattr(self.model, "vecindad_intercambio", "moore"))
+
+    def _destino_sigue_vivo(self, destino):
+        """20261221 INFORMACION_MERCADO="local": lo único que se sabe desde lejos. Un parche sigue ahí; una persona,
+        si vive."""
+        if isinstance(destino, tuple) and destino[0] == "parche":
+            return True
+        ag = destino[1] if isinstance(destino, tuple) else destino
+        return bool(getattr(ag, 'is_alive', False))
 
     def _destino_sigue_valido(self, destino, necesidad):
         """
@@ -11510,6 +11620,9 @@ class MaslowModel(Model):
         self.destino_valido_como_extraccion = bool(kwargs.get("DESTINO_VALIDO_COMO_EXTRACCION", DEFAULT_PARAMS["DESTINO_VALIDO_COMO_EXTRACCION"]))
         self.registro_llegadas_fallidas = bool(kwargs.get("REGISTRO_LLEGADAS_FALLIDAS", DEFAULT_PARAMS["REGISTRO_LLEGADAS_FALLIDAS"]))
         self._llegadas = {}   # 20261221: (satisfactor, tipo de destino, resultado/motivo) -> número de llegadas (diagnóstico)
+        self._pasos = {}      # 20261221: (satisfactor, 'util'/'llegada_fallida'/'abandono') -> casillas caminadas (diagnóstico)
+        self.informacion_mercado = str(kwargs.get("INFORMACION_MERCADO", DEFAULT_PARAMS["INFORMACION_MERCADO"]))
+        assert self.informacion_mercado in ("plena", "local"), self.informacion_mercado
         self._errores_silenciados = {}  # 20261221: errores atrapados que antes se ignoraban sin aviso (nombre -> veces)
         self.tecnologia_valor_reposicion = bool(kwargs.get("TECNOLOGIA_VALOR_REPOSICION", DEFAULT_PARAMS["TECNOLOGIA_VALOR_REPOSICION"]))
         self._nr_fallo_motivo = {}  # 20261220: (sitio, motivo) -> llegadas a un parche no renovable sin extraer (diagnóstico)
@@ -12568,17 +12681,23 @@ class MaslowModel(Model):
             d = self._seg_dia
             # 20261221 (usuario): efecto piso. Vivos, vivos con Seguridad > 0 (> 1e-6), su mediana y la media de todos.
             # Solo lectura del estado; no cambia la corrida.
-            _segs = [a.satisfactores["Security"] for a in self.get_agentes_vivos()]
+            _vivos_g = self.get_agentes_vivos()
+            _segs = [a.satisfactores["Security"] for a in _vivos_g]
+            _ens = [a.recursos for a in _vivos_g]
+            # 20261221 (usuario): tres Gini, de Energía + Seguridad (el mismo que Gini_Material), de Energía y de Seguridad
+            _g_mat = _gini_lista([e + q for e, q in zip(_ens, _segs)])
+            _g_ene = _gini_lista(_ens)
+            _g_seg = _gini_lista(_segs)
             _pos = sorted(v for v in _segs if v > 1e-6)
             _med = (_pos[len(_pos) // 2] if len(_pos) % 2 else 0.5 * (_pos[len(_pos) // 2 - 1] + _pos[len(_pos) // 2])) if _pos else 0.0
             _media = sum(_segs) / len(_segs) if _segs else 0.0
             _buf_fila(self, f"seguridad_diaria_S{_sid:04d}_{self.sim_start_time}.csv",
                       "Simulacion_ID,Tick,Seguridad_extraida_parches,Seguridad_creada_transmutada,Seguridad_vendida_existencias,"
                       "Energia_transmutada,Energia_consumida_metabolismo,Ventas_por_energia,Mercado_abierto,Era_global,"
-                      "Vivos,Vivos_seg_positiva,Mediana_seg_positiva,Media_seg_vivos",
+                      "Vivos,Vivos_seg_positiva,Mediana_seg_positiva,Media_seg_vivos,Gini_Energia_Seguridad,Gini_Energia,Gini_Seguridad",
                       f"{_sid},{tick},{x_nr:.6g},{d['transmutada']:.6g},{d['existencias']:.6g},{d['energia_transmutada']:.6g},"
                       f"{_met:.6g},{d['ventas_por_energia']},{int(self._mercado_eras_abierto)},{int(getattr(self, '_ultimo_piso_nivel_no_renovable', 0))},"
-                      f"{len(_segs)},{len(_pos)},{_med:.6g},{_media:.6g}")
+                      f"{len(_segs)},{len(_pos)},{_med:.6g},{_media:.6g},{_g_mat:.6g},{_g_ene:.6g},{_g_seg:.6g}")
             self._seg_dia = {'existencias': 0.0, 'transmutada': 0.0, 'energia_transmutada': 0.0, 'ventas_por_energia': 0}
             if self.registro_mercado_eras:  # 20261220: diagnóstico del cierre del mercado (solo registro)
                 vivos = self.get_agentes_vivos()
@@ -15145,15 +15264,28 @@ class MaslowModel(Model):
             self._reinicio_precio_disparado_este_tick = True
             if self.escasez_eras:
                 self.__dict__.setdefault('_ticks_era_global', []).append(self.schedule.steps)
+            _abre_ahora = False
             if self.escasez_eras and not self._mercado_eras_abierto:  # 20261220: abre con la era global
                 self._mercado_eras_abierto = True
                 self._eras_mercado['aperturas'] += 1
+                _abre_ahora = True
             if self.escasez_eras and self._mercado_eras_abierto:  # 20261220: parches que esperan reactivación
-                self._pendientes_al_abrir = {p for p, v in self._parche_recien_rellenado.items() if v}
+                _nuevos = {p for p, v in self._parche_recien_rellenado.items() if v}
                 if self.mercado_cierre_modo == "hasta_era_global":  # 20261220: solo los que no van por delante de la sociedad
-                    self._pendientes_al_abrir = {p for p in self._pendientes_al_abrir
-                                                 if self.nivel_no_renovable.get(p, 0) <= self._ultimo_piso_nivel_no_renovable}
-                self._n_pendientes_al_abrir = len(self._pendientes_al_abrir)
+                    _nuevos = {p for p in _nuevos
+                               if self.nivel_no_renovable.get(p, 0) <= self._ultimo_piso_nivel_no_renovable}
+                if _abre_ahora or self.mercado_cierre_modo != "hasta_era_global":
+                    self._pendientes_al_abrir = _nuevos
+                    self._n_pendientes_al_abrir = len(_nuevos)
+                else:
+                    # 20261221 (corrección, usuario: "la lista única hace más claro el proceso"): con el mercado ya
+                    # abierto, un nuevo cambio de era global AGREGA sus parches a la misma lista en vez de rehacerla.
+                    # La lista nace al abrir, solo crece con cada cambio de era y el mercado cierra cuando se vacía.
+                    # Deducido: los parches que siguen en la lista siguen esperando y su era no supera la nueva era
+                    # global, así que el conjunto es el mismo que al rehacerla; cambia el conteo acumulado.
+                    _agregados = _nuevos - self._pendientes_al_abrir
+                    self._pendientes_al_abrir |= _nuevos
+                    self._n_pendientes_al_abrir += len(_agregados)
         if self.escasez_eras and self._mercado_eras_abierto:
             self._eras_mercado['dias_abierto'] += 1
 
@@ -15734,7 +15866,8 @@ def obtener_resumen_optimizado(model):
         'nivel_parches_promedio_final': getattr(model, '_promedio_nivel_no_renovable', 0.0),
         **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
            if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
-        **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())}}
+        **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())},
+            'pasos_por_satisfactor': {f"{a}|{b}": v for (a, b), v in sorted(model._pasos.items())}}
            if getattr(model, 'registro_llegadas_fallidas', False) else {}),  # 20261221: diagnóstico
         **({'errores_silenciados': dict(model._errores_silenciados)} if getattr(model, '_errores_silenciados', None) else {}),
         **({'eras_mercado_aperturas': model._eras_mercado['aperturas'], 'eras_mercado_cierres': model._eras_mercado['cierres'],
@@ -16078,6 +16211,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("STOCK_INICIAL_NACIDOS", getattr(model, 'stock_inicial_nacidos', None), "20261220: no se registraba; stock inicial de los nacidos")
     _reg_param("RUTAS_A_EVALUAR", getattr(model, 'rutas_a_evaluar', None), "20261220: no se registraba; destinos finalistas que se evaluan con el trayecto completo")
     _reg_param("DESTINO_VALIDO_COMO_EXTRACCION", getattr(model, 'destino_valido_como_extraccion', False), "20261221: un destino guardado vale solo si al llegar hoy podria obtener algo (mismas condiciones que la extraccion o el intercambio)")
+    _reg_param("INFORMACION_MERCADO", getattr(model, 'informacion_mercado', 'plena'), "20261221: plena = la validez del destino se revisa cada dia desde donde este; local = solo cuando el destino entra en la vecindad de intercambio")
     _reg_param("REGISTRO_LLEGADAS_FALLIDAS", getattr(model, 'registro_llegadas_fallidas', False), "20261221: diagnostico de llegadas al destino sin obtener nada, por satisfactor y motivo (solo registro)")
     _reg_param("TECNOLOGIA_VALOR_REPOSICION", getattr(model, 'tecnologia_valor_reposicion', False), "20261220: al elegir T, la Seguridad se valora con su costo de reposicion desde donde esta la persona (no 0.08*kappa)")
     _reg_param("MERCADO_CIERRE_FRACCION", getattr(model, 'mercado_cierre_fraccion', 1.0), "20261220: con todos_al_abrir, fraccion de los parches pendientes al abrir que debe reactivarse para cerrar")

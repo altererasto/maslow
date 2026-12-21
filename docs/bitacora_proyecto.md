@@ -4,12 +4,30 @@ Un solo archivo con tres partes: los pendientes (lista viva, arriba), la bitáco
 
 Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/VcKiJcetX3BBGjdWWDoeGT), con una sola pestaña (este archivo, con mis textos, los factores del OFAT y la lista de variantes por día), y el Claude Sheets "Pizarra de pilotos Maslow" (https://claude.ai/artifact/G4a6AyLiMkmZcHjhek3axf). Antes de trabajar, los cambios hechos ahí se pasan a estos archivos.
 
+# LÍNEAS BASE VIGENTES
+
+Última actualización: 21 dic 2026. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+
+- **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
+- **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
+- **170, bianclada:** dos anclas, la de muerte (1 % al año en el punto neutro) y la de reproducción (−6, calibrada para 1 % de crecimiento al año), con pendiente b = 1. También lleva protección del umbral propio y cuidado de los padres.
+
+**Lo que comparten las tres:**
+
+- **Escasez entre eras:** cada parche no renovable tiene su era local. Una unidad cuesta e^era de Energía. La T de cada persona es la era local más uno, y usar T cobra T − 1 de Seguridad, con su valor de reposición.
+- **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista única de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto. La donación de padres a hijos menores va aparte.
+- **Extracción por unidad:** cada viaje saca solo lo que falta para la meta, que es la mayor entre el umbral de Energía, el ahorro para el parto y el ahorro para Seguridad (este último ya incluye el camino).
+- **Reproducción:** gestación real de 268 días, dote apartada al concebir, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto.
+- **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores.
+- **Crecimiento:** los umbrales y el metabolismo crecen con el PIB per cápita. La velocidad de marcha depende de la edad.
+- **Herencia:** al morir solo se heredan Energía y Seguridad. La T se hereda y también pasa por regalo y comercio.
+
 # PENDIENTES
 
 Última actualización: 21 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
-- **Escasez entre eras y mercado de Seguridad:** línea base nueva de las tres ramas desde el 21 dic, la de la ronda 43 (valor de reposición, regla «hasta la era global») más las correcciones del 21 dic. Ronda 45 en curso (262 a 267): la base nueva contra E16 (BASE_ERA = 1). Después, mi visto bueno a la implementación.
-  - **Por decidir (21 dic):** (1) El mercado no vuelve a cerrar porque nadie puede pagar los parches de la era vigente (55, 148 o 403 de Energía por unidad). Una lista acumulada no lo resolvería, porque esos parches seguirían pendientes. ¿Qué hacemos con eso? (2) ¿La Seguridad sigue en cero por su costo o por cuánta se consume? E16 lo dirá en parte. (3) ¿Extracción por bloque o por unidad en las líneas base? Las dos son enteras y el único ahorro que existe es el del parto. (4) ¿Encender DESTINO_VALIDO_COMO_EXTRACCION? (5) La Estima solo la da quien te considera amigo: del 50 al 63 % de los viajes por Estima no ganan nada.
+- **Escasez entre eras y mercado de Seguridad:** línea base nueva de las tres ramas desde el 21 dic, la de la ronda 43 (valor de reposición, regla «hasta la era global») más las correcciones del 21 dic. Desde la tarde del 21 dic, con extracción por unidad y ahorro para Seguridad corregido. Ronda 46 en curso (268 a 273): la base nueva contra E16 de Fibonacci (BASE_ERA = 1.618). Después, mi visto bueno a la implementación.
+  - **Por decidir (21 dic, tarde):** (1) El mercado no vuelve a cerrar porque nadie puede pagar los parches de la era vigente. La lista única ya está, pero no lo resuelve. La ronda 46 dirá si el ahorro con camino y la extracción por unidad ayudan. (2) ¿Encender DESTINO_VALIDO_COMO_EXTRACCION? (3) ¿Información local en las bases? (4) La Estima solo la da quien te considera amigo: del 39 al 55 % de las llegadas por Estima fallan.
   - **Para esta noche:** la revisión línea por línea de todo el código, incluidos los motores de muerte y reproducción.
   - **Después:** comparar las muertes de la rama sin motor de muerte con las de las ramas con motor (de acuerdo, 21 dic).
 - **Calibración, etapa 1:** detenida en 87 de 160 corridas. Se repite con el diseño nuevo.
@@ -23,6 +41,34 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+**21 dic (tarde): ahorro para Seguridad, extracción por unidad en las bases, información local y E16 de Fibonacci (Claude).**
+
+- **Decidí:** las correcciones van sin interruptor (ahorro para Seguridad, extracción por unidad en las tres líneas base, lista única de pendientes). Llegada fallida quiere decir que el intercambio no ocurrió o fue cero. Un intercambio negativo no es fallido. La base e queda como línea base y Fibonacci entra como comparativo del OFAT (E16). La base 1 se descarta.
+- **Corrección de Claude:** el ahorro para Seguridad sí existía desde el 5 oct (ahorro dirigido). Tenía dos huecos. Su meta no contaba el camino al parche, y con la extracción por unidad solo sacaba una unidad por viaje. Los dos quedaron corregidos.
+- **Leído en el código:** no existe un parámetro de información plena o local. El más cercano es el radio de visión (30), que en un mapa de 30 por 30 cubre todo. Por eso la información local usa la vecindad de intercambio y no la de búsqueda.
+- **Comprobado (identidad, 1,000 días, una semilla, las tres ramas):** la nueva definición de llegada fallida, la lista única, los tres Gini y el interruptor de información apagado no cambian la corrida.
+- **Medido (1,000 días, una semilla, extracción por unidad):** con información local, las llegadas fallidas a parches de Seguridad suben del 11 % a entre 29 y 32 %, y las de Energía de 0 % a entre 13 y 23 %. En cambio, se abandonan muchos menos destinos. Los pasos desperdiciados en Energía bajan (en la monoanclada, de 21,209 a 8,472) y en Seguridad suben un poco. Social ya no tiene llegadas fallidas. En la Estima fallan del 39 al 55 %, porque la otra persona no la considera amiga.
+- **Tres Gini:** de Energía más Seguridad, de Energía y de Seguridad, diarios. A 1,000 días, el de Seguridad sale entre 0.89 y 0.98 y el de Energía entre 0.16 y 0.23. El Gini material casi copia al de Energía.
+- **Tesis:** párrafo «Justificación del mercado de Seguridad» con Wittfogel (1957), Olson (1993) y Tilly (1985) como analogía. Referencias verificadas y en el .bib. Tilly y Olson (traducción autorizada) descargados en `docs/literatura`.
+- **Anclas de la bianclada:** la constante de muerte, fijada para 1 % de muerte al año en el punto neutro, y la de reproducción, calibrada para 1 % de crecimiento al año. La distancia a la literatura sirve de referencia.
+- **Corridas:** detuve las de base 1 de la ronda 45 (carpetas en `_detenidas_E16_base1`). Ronda 46 en curso (268 a 273): la base nueva de las tres ramas contra E16 de Fibonacci, 4 semillas, 30 años.
+
+✍ **Edgar, 21 dic (tarde): mis respuestas**
+
+*“Lo correcto es que fallida significa que el intercambio no ocurrió o fue cero. Ser negativo no lo hace fallido. Solo se registran las fallidas y su causa”.*
+
+*“Si el problema es el precio por extraer, definitivamente la lista única no lo resuelve. Sin embargo, la lista única hace más claro el proceso. Implementémosla. Es una corrección, no un diseño”.*
+
+*“Debe haber mecanismo de ahorro para que los agentes a quienes no les alcance su energía para pagar seguridad, ahorren para conseguirla. Esto es una corrección, no un cambio de diseño”.*
+
+*“Todas las líneas base deben ser extracción por unidad. Es una corrección, no un cambio de diseño”.*
+
+*“Me parece que 1 no es la base correcta ni para comparación porque el T-1 sigue creciendo sin que crezca la capacidad de extraer más energía. La base e debe ser la línea base y como comparativo OFAT debe añadirse fibonacci”.*
+
+*Justificación del mercado de Seguridad: “En el modelo no hay cuidado entre agentes, salvo la transferencia de padres a hijos. [...] El intercambio es voluntario, pero la necesidad lo impone. Quien controla un recurso indispensable tiene poder”.*
+
+---
 
 **21 dic: correcciones de la revisión, validez de los destinos y por qué el mercado no cierra (Claude).**
 
