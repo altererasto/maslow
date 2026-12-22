@@ -46,6 +46,33 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+**21 dic (noche): reserva de Seguridad para la tecnología y ronda 47 (Claude).**
+
+- **Programada como corrección, sin interruptor.** Cuando la persona extrae Seguridad de un parche, saca también T − 1 unidades para su próxima extracción de Energía, y esa reserva no la vende. Los regalos a menores no cambian.
+- **Medido a 1,000 días, con una semilla, sin reserva y con reserva:** las extracciones con tecnología mayor a 1 en las que no alcanzaba la Seguridad para pagar toda la T fueron 78 → 77 % en la 159 (sin motor de muerte), 70 → 68 % en la 166 (monoanclada) y 68 → 71 % en la 170 (bianclada). **La reserva casi no cambia nada.** La razón es que la mayoría no tiene Seguridad: solo entre 3 y 16 % de los vivos tiene más de 0, y casi nadie va a extraerla.
+- **Ronda 47:** es la ronda 46 con las bases nuevas, pilotos 274 a 279. Se lanzó primero a 1,000 días y la de 10 años va después. Pedí borrar las carpetas inconclusas de la ronda 46 y se borraron. Queda la 269 (monoanclada), que terminó sus 4 semillas con las bases anteriores.
+
+---
+
+**21 dic (noche): cifras verificadas en los libros de docs/literatura (Claude).** Claude verificó en los libros que subí lo que antes estaba sin verificar. Lo principal no es la sociedad de referencia sino la tabla de validación: los datos que no se usaron para calibrar. La sociedad solo da de dónde salen esos datos.
+
+| Dato | Hadza (Blurton Jones 2016) | Aché, bosque (Hill y Hurtado 1996) | !Kung (Howell 1979) | Uso en el modelo |
+| --- | --- | --- | --- | --- |
+| Crecimiento anual | 1.56 % predicho (0.0156); observado 1.23 % de 1985 a 2000 y 1.76 % de 1987 a 2000 (p. 173) | cerca de 2 % antes del contacto (p. 123 del PDF) | 0.26 % (r = .0026, antes de 1950, Tabla 11.1) | Ancla |
+| Hijos por mujer (TFR) | 6.17 (p. 181) | 8.08 (Tabla 8.1, citado por Blurton Jones) | 4.69 (Tabla 6.1) | Validación |
+| Edad al primer hijo (mediana) | 19 (p. 181) | 19.5 (Kaplan et al. 2000) | 19.2 (Kaplan et al. 2000) | Validación |
+| Edad al último hijo (mediana) | 38 (p. 181) | 42.1 (Kaplan et al. 2000) | 37.0 (Kaplan et al. 2000) | Validación |
+| Intervalo entre nacimientos | 2.81 años de media, 2.45 de mediana (p. 335) | 37.6 meses (Kaplan et al. 2000) | 41.3 meses (Kaplan et al. 2000) | Validación |
+| Mortalidad infantil | 21.8 % (p. 181) | sin buscar | sin buscar | Validación |
+| Supervivencia a los 15 | 0.5565 (p. 181) | 0.61 (Kaplan et al. 2000) | 0.60 (Kaplan et al. 2000) | Validación |
+| Esperanza de vida al nacer | 32.7 años (p. 181) | 37.1 mujeres, 37.8 hombres (citado por Blurton Jones) | 30.0 mujeres, 27.7 hombres (citado por Blurton Jones) | Validación |
+
+- **Los Hadza confirman el ancla.** Su crecimiento, 1.2 a 1.8 % al año, está cerca del 1 % que usa la bianclada. Blurton Jones los llama «close to the median for huntergatherer populations» (p. 179).
+- **Problema de método con la desigualdad material.** El 0.36 de Borgerhoff Mulder et al. (2009) para cazadores-recolectores sale de los Lamalera (balleneros con botes y casas) y los Meriam, no de cazadores móviles. Smith et al. (2010, Tabla 5) solo tienen riqueza material de los Lamalera. Para los Hadza no hay Gini material publicado, porque casi no acumulan bienes. Así que la comparación del Gini de Seguridad del modelo con 0.36 es débil y hay que decirlo en la tesis.
+- **Kaplan et al. (2015), capítulo de los Tsimane:** Claude lo bajó de la página de Gurven (UCSB) y lo copió a docs/literatura como Kaplan2015_Tsimane_cap12.pdf.
+
+---
+
 **21 dic (noche): mis decisiones.**
 
 ✍ **Edgar, 21 dic: ahorro de Seguridad para la tecnología**
