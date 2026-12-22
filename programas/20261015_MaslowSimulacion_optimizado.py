@@ -1595,6 +1595,11 @@ DEFAULT_PARAMS = {
     "REGLA_PARTO": "dote",  # 20261127: igual que la línea base del lote (revisión de congruencia)
     # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E17, y E28-E29): sin tecnología del agente.
     "TECNOLOGIA_AGENTE_FIJA": False,
+    # 20261222 (usuario: "esa regla de tolerancia debe aplicar a todas las necesidades"): la persona llena una necesidad hasta
+    # su umbral y no vuelve a buscarla hasta que baja de esta fracción de él (Energía, Seguridad, Social, Estima). Cifras de
+    # Maslow (1943, pp. 388-389): 85, 70, 50 y 40 %, que él mismo llama arbitrarias e ilustrativas. La regla de esperar a
+    # bajar de esa fracción es de este trabajo, no de Maslow. None = sin tolerancia: la busca en cuanto baja del umbral.
+    "TOLERANCIA_NECESIDADES": (0.85, 0.70, 0.50, 0.40),
     # 20261222 (diseño del usuario): cómo rinde la tecnología al extraer de un renovable. Son sustitutos: solo opera uno.
     #  - "Extraccion_Paquetes_Kurzweil" (línea base): cada unidad extraída da k! de Energía, con k = la era del
     #    agente = t - 1 (rendimientos acelerados).
@@ -4225,6 +4230,7 @@ class TurtleAgent(Agent):
         # MOTIVO: _actualizar_necesidades_y_umbrales() necesita estados anteriores
         # CAMBIO: Inicializar atributos para seguimiento de satisfacción
         # ======================================================================
+        self._buscando = [None] * 4             # 20261222: TOLERANCIA_NECESIDADES (None = aún sin evaluar)
         self._umbral_habilitado = [True] * 4    # 20261222: umbral congelado mientras busca necesidades superiores
         self._umbral_por_aumento = [False] * 4  # 20261222: descubierta por el propio aumento del umbral
         self.energia_satisfecha_anterior = True
@@ -5471,10 +5477,11 @@ class TurtleAgent(Agent):
         - Estado anterior almacenado en atributos específicos
         """
         # Estado actual de satisfacción
-        energia_satisfecha_ahora = self.recursos >= self.umbral_energia_personal
-        seguridad_satisfecha_ahora = self.satisfactores["Security"] >= self.umbral_seguridad_personal
-        social_satisfecha_ahora = self.satisfactores["Social"] >= self.umbral_social_personal
-        estima_satisfecha_ahora = self.satisfactores["Esteem"] >= self.umbral_estima_personal
+        # 20261222: "cubierta" = no la busca. Sin TOLERANCIA_NECESIDADES es lo mismo que estar en su umbral o arriba.
+        energia_satisfecha_ahora = not self._busca_necesidad(0)
+        seguridad_satisfecha_ahora = not self._busca_necesidad(1)
+        social_satisfecha_ahora = not self._busca_necesidad(2)
+        estima_satisfecha_ahora = not self._busca_necesidad(3)
 
         _xp = getattr(self, '_extra_umbral_parto', None)  # 20261209: la subida temporal del parto no crece
         if _xp:
@@ -5493,7 +5500,7 @@ class TurtleAgent(Agent):
         _crece = [False] * 4
         for _i, _attr in enumerate(('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal')):
             _u = getattr(self, _attr)
-            if _tiene[_i] < _u:
+            if (_tiene[_i] < _u) if self.model.tolerancia_necesidades is None else self._buscando[_i]:
                 if not self._umbral_por_aumento[_i]:
                     self._umbral_habilitado[_i] = True
             else:
@@ -5503,7 +5510,8 @@ class TurtleAgent(Agent):
                 setattr(self, _attr, _u)
                 _crece[_i] = True
                 self._umbral_habilitado[_i] = False
-                self._umbral_por_aumento[_i] = _tiene[_i] < _u
+                self._umbral_por_aumento[_i] = _tiene[_i] < (_u if self.model.tolerancia_necesidades is None
+                                                            else self.model.tolerancia_necesidades[_i] * _u)
                 self.model._umbral_cambios[_i] += 1
 
         # 20261204 HERENCIA_UMBRALES="gradual": mientras es menor, el umbral efectivo mezcla el propio con el heredado
@@ -8782,7 +8790,7 @@ class TurtleAgent(Agent):
         """
         _mp = self._meta_energia_parto()
         _ms = None
-        if self._puede_transar() and self.satisfactores["Security"] < self.umbral_seguridad_personal:
+        if self._puede_transar() and self._busca_necesidad(1):
             _ms = self._meta_energia_ahorro()
         if _mp is None:
             return _ms
@@ -8851,6 +8859,23 @@ class TurtleAgent(Agent):
     # 🆕 MÉTODOS NUEVOS PARA EL MOTOR DE BÚSQUEDA DE NETLOGO - CORREGIDOS
     # ======================================================================
 
+    def _busca_necesidad(self, i):
+        """20261222 TOLERANCIA_NECESIDADES: True si la persona busca la necesidad i (0 Energía, 1 Seguridad, 2 Social,
+        3 Estima). Con tolerancia: la busca hasta cubrir su umbral y no vuelve a buscarla hasta que baja de la fracción
+        tolerada de ese umbral. Sin tolerancia: la busca siempre que está bajo su umbral. Recuerda el estado en _buscando."""
+        v = self.recursos if i == 0 else self.satisfactores[("Security", "Social", "Esteem")[i - 1]]
+        u = (self.umbral_energia_personal, self.umbral_seguridad_personal, self.umbral_social_personal,
+             self.umbral_estima_personal)[i]
+        tol = self.model.tolerancia_necesidades
+        if v >= u:
+            b = False
+        elif tol is None or self._buscando[i] is None or v < tol[i] * u:
+            b = True
+        else:
+            b = self._buscando[i]
+        self._buscando[i] = b
+        return b
+
     def _identificar_necesidad_activa(self, contar=True):
         """
         Identifica la primera necesidad insatisfecha según el orden jerárquico.
@@ -8873,7 +8898,7 @@ class TurtleAgent(Agent):
             self.model._dbg_necesidad_activa = {"Energy": 0, "Security": 0, "Social": 0, "Esteem": 0, "None": 0}
 
         # 1. Energy - verificar si está por debajo del umbral
-        if self.recursos < self.umbral_energia_personal:
+        if self._busca_necesidad(0):
             if contar: self.model._dbg_necesidad_activa["Energy"] += 1
             return "Energy"
 
@@ -8887,7 +8912,7 @@ class TurtleAgent(Agent):
             return "Energy"
 
         # 2. Security - solo evaluar si Energy está satisfecha
-        if self.satisfactores["Security"] < self.umbral_seguridad_personal:
+        if self._busca_necesidad(1):
             # 20261005 (petición del usuario) -- AHORRO DIRIGIDO, regla INDIVIDUAL:
             # si el agente puede transar y su energía no alcanza para pagar ni UNA
             # unidad de seguridad en la fuente más barata que conoce (parche o
@@ -8903,12 +8928,12 @@ class TurtleAgent(Agent):
             return "Security"
 
         # 3. Social - solo evaluar si Energy y Security están satisfechas
-        if self.satisfactores["Social"] < self.umbral_social_personal:
+        if self._busca_necesidad(2):
             if contar: self.model._dbg_necesidad_activa["Social"] += 1
             return "Social"
 
         # 4. Esteem - solo evaluar si Energy, Security y Social están satisfechas
-        if self.satisfactores["Esteem"] < self.umbral_estima_personal:
+        if self._busca_necesidad(3):
             if contar: self.model._dbg_necesidad_activa["Esteem"] += 1
             return "Esteem"
 
@@ -11904,6 +11929,11 @@ class MaslowModel(Model):
         self.regla_parto = str(kwargs.get("REGLA_PARTO", DEFAULT_PARAMS["REGLA_PARTO"]))
         if self.regla_parto not in ("original", "dote"):
             raise ValueError(f"REGLA_PARTO desconocida: {self.regla_parto}")
+        _tol = kwargs.get("TOLERANCIA_NECESIDADES", DEFAULT_PARAMS["TOLERANCIA_NECESIDADES"])
+        self.tolerancia_necesidades = tuple(float(x) for x in _tol) if _tol else None
+        if self.tolerancia_necesidades is not None and (len(self.tolerancia_necesidades) != 4
+                                                        or not all(0.0 < x <= 1.0 for x in self.tolerancia_necesidades)):
+            raise ValueError(f"TOLERANCIA_NECESIDADES debe tener 4 fracciones entre 0 y 1: {_tol}")
         self.extraccion_tecnologia_modo = str(kwargs.get("EXTRACCION_TECNOLOGIA_MODO", DEFAULT_PARAMS["EXTRACCION_TECNOLOGIA_MODO"]))
         if self.extraccion_tecnologia_modo not in ("Extraccion_Paquetes_Kurzweil", "Extraccion_Multiplicacion_T"):
             raise ValueError(f"EXTRACCION_TECNOLOGIA_MODO desconocido: {self.extraccion_tecnologia_modo}")
@@ -16037,6 +16067,7 @@ def obtener_resumen_optimizado(model):
         'energia_metabolismo_total': getattr(model, '_flujo', {}).get('energia_metab', 0.0),
         'energia_movimiento_total': getattr(model, '_flujo', {}).get('energia_mov', 0.0),
         'extracciones_por_tecnologia_usada': dict(sorted(getattr(model, '_ext_por_t', {}).items())),  # 20261222
+        'dias_por_necesidad_activa': dict(getattr(model, '_dbg_necesidad_activa', {})),  # 20261222
         'umbral_cambios_por_regla': list(getattr(model, '_umbral_cambios', [])),  # 20261222
         'seguridad_tecnologia_total': getattr(model, '_seguridad_por_tecnologia', 0.0),  # 20261222
         'energia_pago_no_renov_total': getattr(model, '_flujo', {}).get('energia_pago_nr', 0.0),
@@ -16315,6 +16346,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("PAQUETES_RENOVABLES", getattr(model, 'paquetes_renovables', False), "Paquetes k! de los renovables (retirados)")
     _reg_param("METABOLISMO_CRECE", getattr(model, 'metabolismo_crece', True), "El metabolismo de cada agente crece x(1+NeedsGrowthFactor) al cruzar hacia arriba cualquier umbral")
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
+    _reg_param("TOLERANCIA_NECESIDADES", "|".join(str(x) for x in (getattr(model, 'tolerancia_necesidades', None) or ())) or "None", "Fraccion del umbral bajo la cual se vuelve a buscar cada necesidad (Energia|Seguridad|Social|Estima); None = en cuanto baja del umbral")
     _reg_param("METABOLISMO_PISO", getattr(model, 'metabolismo_piso', False), "True = el metabolismo nunca baja de su valor inicial (disminucion)")
     _reg_param("EXTRACCION_TECNOLOGIA_MODO", getattr(model, 'extraccion_tecnologia_modo', ""), "Energia por unidad de renovable segun la tecnologia t: Extraccion_Paquetes_Kurzweil = k!, k = era = t - 1; Extraccion_Multiplicacion_T = t")
     _reg_param("TECNOLOGIA_AGENTE_FIJA", model.tecnologia_agente_fija, "True = nadie adopta tecnologia y T = 1 siempre")

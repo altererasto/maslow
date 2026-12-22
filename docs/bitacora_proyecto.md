@@ -50,6 +50,24 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 22 dic 2026 (noche): tolerancia de Maslow y para qué sirve el simulador
+
+**El problema.** Estar un poco debajo del umbral no es pasar hambre, pero el modelo lo trataba como urgencia. Pedí confirmar en Maslow (1943) si hay tolerancia y, si coincidía, aplicarla a todas las necesidades.
+
+**Lo que dice Maslow (leído en el artículo, pp. 388-389).** Una necesidad no tiene que cubrirse al 100 % para que aparezca la siguiente. Da un ejemplo: 85 % fisiológicas, 70 % seguridad, 50 % afecto, 40 % autoestima y 10 % autorrealización. Él mismo llama arbitrarias a esas cifras. No dice nada de esperar a bajar de un porcentaje para volver a buscar: esa regla es de este trabajo.
+
+**Lo que se aplicó.** `TOLERANCIA_NECESIDADES` = 0.85, 0.70, 0.50 y 0.40 (Energía, Seguridad, Social, Estima). La persona llena la necesidad hasta su umbral y no vuelve a buscarla hasta que baja de esa fracción. Es línea base en la rama sin motor de muerte (159), la monoanclada (166) y la bianclada (170).
+
+**Prueba de código (1,000 días, una semilla, no es piloto).** Días-persona dedicados a buscar Energía: de 70 a 46 % (159), de 63 a 53 % (166) y de 64 a 47 % (170). Días con todo cubierto: de 5 a 11 %, de 9 a 19 % y de 9 a 19 %. La Seguridad no mejora: en los últimos 100 días solo la tiene del 4 al 6 % de los vivos, casi igual que antes (5 a 7 %). Apagada, la opción da los mismos resultados que el código anterior.
+
+**Mi postura.** El objetivo no es abaratar la Seguridad ni balancear los flujos, es apegar el simulador a la realidad: lo que da seguridad cambia con el tiempo y es cada vez más caro. Claude coincide y propone revisar la velocidad de las eras, no el precio. Queda por decidir.
+
+**Literatura.** Se bajaron de la carpeta Maslow/Artículos de Drive 16 PDF a `docs/literatura/`. Tres pasan del límite de 10 MB de la conexión y faltan: Epstein y Axtell (1996), AgentSociety (2025) y el manual de técnicas demográficas.
+
+#maslow #tolerancia #seguridad #eras #literatura
+
+---
+
 ## 22 dic (tarde): paquetes de Kurzweil, umbral congelado y piso del metabolismo
 
 Decidí cuatro cambios. Los tres primeros aplican en las tres ramas vigentes.
