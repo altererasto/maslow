@@ -7799,16 +7799,19 @@ class TurtleAgent(Agent):
             return
         m = self.model
         m._tec_extracciones = getattr(m, '_tec_extracciones', 0) + 1
-        _usa = int(self._T_usable() + 1e-9) if getattr(m, 'escasez_eras', False) else int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9)
-        if _usa < T:  # 20261222: con escasez de eras, usó una T más baja que la suya (la que eligió con _mejor_T)
+        if getattr(m, 'escasez_eras', False):  # 20261222: no le alcanza la Seguridad para el costo de toda su T
+            _no = max(0.0, self.satisfactores["Security"]) + 1e-12 < self._seg_tecnologia(T)
+        else:
+            _no = int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9) < T
+        if _no:
             m._tec_no_pagada = getattr(m, '_tec_no_pagada', 0) + 1
 
     def _reserva_seg_tecnologia(self):
         """20261221 (corrección, usuario: "cuando el agente esté extrayendo seguridad, debe extraer siempre el adicional
         necesario para pagar con seguridad el uso de tecnología cuando extraiga energía"; acordado: solo la PRÓXIMA
         extracción de Energía). Unidades enteras de Seguridad que cobra su tecnología en una extracción: T - 1."""
-        if getattr(self.model, 'escasez_eras', False):  # 20261222: la tecnología se paga con Energía; no hay reserva
-            return 0.0
+        if getattr(self.model, 'escasez_eras', False):  # 20261222: reserva = Seguridad que cobra su T, en unidades enteras
+            return float(int(ceil(self._seg_tecnologia(self._T()) - 1e-9)))
         T = self._T()
         if T <= 1.0:
             return 0.0
@@ -8632,21 +8635,32 @@ class TurtleAgent(Agent):
         T = self._T()
         if T <= 1.0:
             return T
-        if getattr(self.model, 'escasez_eras', False):  # 20261222: se paga con Energía (_costo_energia_tecnologia), no con
-            return float(int(T + 1e-9))                  # Seguridad: la Seguridad ya no limita la T (antes: 1 + su Seguridad)
+        if getattr(self.model, 'escasez_eras', False):  # 20261222: la T entera más alta cuyo costo en Seguridad
+            _seg = max(0.0, self.satisfactores["Security"])  # (_seg_tecnologia) alcanza a pagar
+            t = int(T + 1e-9)
+            while t > 1 and self._seg_tecnologia(t) > _seg + 1e-12:
+                t -= 1
+            return float(t)
         return min(T, 1.0 + max(0.0, self.satisfactores["Security"]))
 
     def _costo_energia_tecnologia(self, t):
-        """20261222 (usuario: "por usar la tecnología para extraer energía, el agente pagará con la energía equivalente a
-        tantos días de 'trabajo' como nivel tecnológico tenga"). Con ESCASEZ_ERAS sustituye al cobro de T - 1 unidades de
-        Seguridad: usar la tecnología t cuesta (t - 1) días de su consumo metabólico de Energía (su metabolismo por su
-        factor de edad). t - 1 es su era tecnológica: con t = 1 (era 0) no paga nada."""
+        """20261222: (t - 1) días del consumo metabólico de Energía de la persona (metabolismo por factor de edad). t - 1 es
+        su era tecnológica. Solo es la base de _seg_tecnologia, que lo pasa a Seguridad (× 0.8): la tecnología se paga con
+        Seguridad, no con Energía."""
         if t <= 1.0:
             return 0.0
         _m = self.metabolismo if getattr(self.model, 'metabolismo_crece', False) else self.model.disminucion
         if getattr(self.model, 'factor_edad_consumo', False):
             _m *= factor_edad_consumo(self.age)
         return (t - 1.0) * _m
+
+    def _seg_tecnologia(self, t):
+        """20261222 (usuario, corrige lo de la mañana: "El costo de uso de la tecnología debe ser una cantidad de seguridad
+        igual al consumo metabólico diario de energía del agente, multiplicado por la era tecnológica del agente,
+        multiplicado por la proporción de la pirámide (4/5)"). Con ESCASEZ_ERAS: unidades de SEGURIDAD que cobra usar la
+        tecnología t en una extracción = (t - 1) × metabolismo × factor de edad × 0.8, es decir, (t - 1) días de su consumo
+        metabólico de Seguridad. Sustituye al cobro de t - 1 unidades enteras."""
+        return 0.8 * self._costo_energia_tecnologia(t)
 
     def _costo_seg_tecnologia(self, k):
         """20261220: energía equivalente a las k unidades de Seguridad que cobra la tecnología. Con
@@ -8680,7 +8694,9 @@ class TurtleAgent(Agent):
         for t in range(1, tmax + 1):
             self._T_forzada = t
             n = self._unidades_renovable_necesarias(disponible)
-            v = (min(n * t, falta) if falta > 0 else n * t) - self._costo_energia_tecnologia(t)  # 20261222: costo en Energía
+            _k = self._seg_tecnologia(t)  # 20261222: Seguridad que cobra t, pasada a Energía como antes
+            v = (min(n * t, falta) if falta > 0 else n * t) - (self._costo_seg_tecnologia(_k)
+                                                              if self.model.tecnologia_valor_reposicion else _k * peso)
             if mejor_v is None or v > mejor_v + 1e-12:
                 mejor_t, mejor_v = t, v
         self._T_forzada = None
@@ -9210,9 +9226,8 @@ class TurtleAgent(Agent):
                             _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
                             self._T_forzada = _t
                         beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
-                                     - (self._costo_energia_tecnologia(_t) if self.model.escasez_eras  # 20261222
-                                        else (self._costo_seg_tecnologia(_t - 1.0) if self.model.tecnologia_valor_reposicion
-                                              else (_t - 1.0) * 0.8)))
+                                     - ((self._costo_seg_tecnologia(self._seg_tecnologia(_t)) if self.model.tecnologia_valor_reposicion
+                                         else self._seg_tecnologia(_t) * 0.8)))  # 20261222: Seguridad de (T - 1) días
                         self._T_forzada = None
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
@@ -9244,7 +9259,7 @@ class TurtleAgent(Agent):
                         if self.model.escasez_eras:  # 20261220: paquete al día (piso, T y su costo en Seguridad)
                             _t = self._T_usable()
                             beneficio = (min(_rendimiento_nominal, recurso_disponible - self.model._piso_renovable) * _t
-                                         - _costo_energia_paquete - self._costo_energia_tecnologia(_t))  # 20261222
+                                         - _costo_energia_paquete - self._seg_tecnologia(_t) * 0.8)  # 20261222
             else:
                 beneficio = 0
 
@@ -9701,17 +9716,14 @@ class TurtleAgent(Agent):
             self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
             self._T_forzada = None
-            _c_tec = 0.0
-            if _T > 1.0 and self.model.escasez_eras:  # 20261222: paga (T - 1) días de su metabolismo de Energía
-                _c_tec = self._costo_energia_tecnologia(_T)
-                self.model._flujo['energia_tec'] += _c_tec
-            elif _T > 1.0:
+            if _T > 1.0:
+                _k = self._seg_tecnologia(_T) if self.model.escasez_eras else (_T - 1.0)  # 20261222: días de metabolismo de Seguridad
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _k)
                 self._anotar_salida_seg('tecnologia', _seg_antes)
-                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
+                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + _k
             self._t_ultimo = _T
-            self.recursos = max(0.0, self.recursos + consumo * _T - _c_tec)
+            self.recursos += consumo * _T
             self.energy_extraida += consumo * _T
             self.ult_extraccion = consumo * _T  # 20261011: base del costo de oportunidad
             self.model.recursos_renovables[posicion] -= consumo
@@ -9734,10 +9746,14 @@ class TurtleAgent(Agent):
                 return False
             self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()
-            _c_tec = self._costo_energia_tecnologia(_T)  # 20261222: la tecnología se paga con Energía
-            self.model._flujo['energia_tec'] += _c_tec
+            if _T > 1.0:  # 20261222: la tecnología se paga con Seguridad, (T - 1) días de su metabolismo de Seguridad
+                _k = self._seg_tecnologia(_T)
+                _seg_antes = self.satisfactores["Security"]
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _k)
+                self._anotar_salida_seg('tecnologia', _seg_antes)
+                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + _k
             self._t_ultimo = _T
-            self.recursos = max(0.0, self.recursos + consumo * _T - costo_energia - _c_tec)
+            self.recursos += consumo * _T - costo_energia
             self.energy_extraida += consumo * _T
             self.ult_extraccion = consumo * _T
             self.model.recursos_renovables[posicion] -= consumo
@@ -11666,8 +11682,7 @@ class MaslowModel(Model):
         self._X_nr_tick = 0.0         # ... y hoy
         self._X_ren_tick = 0.0        # unidades extraídas de renovables hoy
         self._gamma_hist = []         # últimos 30 γ (para D suavizado)
-        self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0,
-                       'energia_tec': 0.0}  # 20261222: Energía pagada por usar tecnología
+        self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0}
         self._flujo_prev = dict(self._flujo)
         self._v10 = {'x_nr': 0.0, 'x_ren': 0.0}
         self._adopciones = {'extraccion': 0, 'descendencia': 0, 'regalo': 0, 'comercio': 0}
@@ -15975,7 +15990,7 @@ def obtener_resumen_optimizado(model):
         'energia_renov_total': getattr(model, '_flujo', {}).get('energia_renov', 0.0),
         'energia_metabolismo_total': getattr(model, '_flujo', {}).get('energia_metab', 0.0),
         'energia_movimiento_total': getattr(model, '_flujo', {}).get('energia_mov', 0.0),
-        'energia_tecnologia_total': getattr(model, '_flujo', {}).get('energia_tec', 0.0),  # 20261222
+        'seguridad_tecnologia_total': getattr(model, '_seguridad_por_tecnologia', 0.0),  # 20261222
         'energia_pago_no_renov_total': getattr(model, '_flujo', {}).get('energia_pago_nr', 0.0),
         'coop_parches_dia_total': model._coop['eventos'],
         'coop_n_extractores_max': model._coop['n_max'],
