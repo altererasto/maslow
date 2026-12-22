@@ -9767,6 +9767,8 @@ class TurtleAgent(Agent):
         # por extracción. El tope por necesidad solo aplica desde el nivel 1.
         alcanzable = int((self._presupuesto_energia_compra() - self.model.disminucion) / costo_por_unidad + 1e-9)
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else int(consumo + 1e-9)
+        if nivel >= 1 and tope_necesidad > 0:  # 20261222 (corrección, usuario: "Sí"): la reserva T-1 también en la extracción
+            tope_necesidad += int(self._reserva_seg_tecnologia())  # real, igual que en _unidades_security_parche
         consumo = float(min(int(consumo + 1e-9), alcanzable, tope_necesidad))  # unidades ENTERAS
         if self.model.registro_mercado_eras:  # 20261220: diagnóstico
             self.model._nr_intentos[posicion] = self.model._nr_intentos.get(posicion, 0) + 1
