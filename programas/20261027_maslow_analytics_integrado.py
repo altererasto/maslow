@@ -6521,7 +6521,38 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     print('\nResumen:'); print(dr.set_index('piloto').T.to_string())
     vd_deriva_anual(carpetas, salida)
     vd_fallos_reproduccion(carpetas, salida)
+    vd_dias_sin_comer(carpetas, salida)
     return dm, dr
+
+
+def vd_dias_sin_comer(carpetas, salida, reserva=20.0):
+    """21 dic 2026 (usuario: el 0.18 debe confirmarse con un resultado del Analytics, sin pilotos especiales).
+    Gasto de Energía por persona al día = (metabolismo + caminar, de resultado.json) / días-persona (integral de la
+    población de datos_simulacion). Días sin comer = reserva (umbral inicial de Energía, 20) / gasto. Referencia:
+    unos 60 días con agua (Kottusch 2009; 46 a 73 días en la huelga de hambre de 1981). Ojo: es el promedio de toda
+    la población (los niños gastan menos por el factor de edad), no el de un adulto que deja de comer."""
+    filas = []
+    for nombre, c in carpetas.items():
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj); r = json.load(open(rj, encoding='utf-8'))
+            fd = glob.glob(os.path.join(d, 'datos_simulacion_*.csv'))
+            if not fd or 'energia_metabolismo_total' not in r:
+                continue
+            ds = pd.read_csv(fd[0]); t = ds['Tick'].to_numpy(float); pob = ds['Poblacion_Total'].to_numpy(float)
+            if pob.ndim > 1: pob = pob[:, 0]
+            t = np.concatenate(([0.0], t)); pob = np.concatenate(([float(r.get('poblacion_inicial', pob[0]))], pob))
+            pd_ = float(np.trapezoid(pob, t))
+            met, mov = r['energia_metabolismo_total'], r.get('energia_movimiento_total', 0.0)
+            g = (met + mov) / pd_ if pd_ > 0 else np.nan
+            filas.append(dict(piloto=nombre, semilla=r.get('semilla'), dias_persona=pd_, metabolismo_dia=met / pd_,
+                              caminar_dia=mov / pd_, gasto_energia_dia=g, dias_sin_comer=reserva / g if g else np.nan))
+    if not filas:
+        return None
+    df = pd.DataFrame(filas)
+    df.to_csv(os.path.join(salida, 'validacion_dias_sin_comer.csv'), index=False, encoding='utf-8-sig')
+    print('\nDías hasta Energía cero sin comer (reserva 20 / gasto diario por persona; referencia ~60):')
+    print(df.groupby('piloto')[['metabolismo_dia', 'caminar_dia', 'gasto_energia_dia', 'dias_sin_comer']].agg(['mean', 'min', 'max']).round(3).to_string())
+    return df
 
 
 def vd_fallos_reproduccion(carpetas, salida, tramo_anios=10):

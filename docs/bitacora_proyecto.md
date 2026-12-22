@@ -50,6 +50,28 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+**21 dic (noche, 3): consumo metabólico, base de las eras y limpieza.**
+
+✍ **Edgar, 21 dic: consumo de Seguridad**
+
+*“No hay información en la literatura para calcular el consumo de seguridad, por eso usé mi interpretación del consumo con base en maslow (así debe quedar en la tesis)”*
+
+✍ **Edgar, 21 dic: el 0.18 y el 0.144**
+
+*“El 0.18 se confirma como consumo energético metabólico, los demás satisfactores deben consumirse metabólicamente en proporción 5:4:3:2 (o sea, la seguridad se consumo en 0.144 metabólicamente por día).”*
+
+✍ **Edgar, 21 dic: base de las eras**
+
+*“Conservemos la base e en todas las líneas base y Fibonacci para comparar en el OFAT”*
+
+- **Días sin comer en el Analytics.** Sin pilotos especiales: el Analytics calcula el gasto de Energía por persona al día y cuántos días tarda la reserva de 20 en llegar a cero. Ronda 47 a 1,000 días: 80 días en la rama sin motor de muerte (tiene muchos niños), 64 en la monoanclada y 68 en la bianclada. La referencia es de unos 60.
+- **Tesis.** Dice que el consumo de Seguridad, Social y Estima es mi interpretación de la pirámide porque la literatura no da con qué calcularlo. El código ya consumía 0.18 y 0.144, así que no cambia nada.
+- **Base de las eras.** e en las tres líneas base y Fibonacci como E16 del OFAT. Ya estaba así.
+- **Limpieza.** Pilotos 22 a 41, calibraciones 235 a 243 y OFAT definitivo (cuyos resultados ya no valen) se quedan solo con sus resúmenes. resultados_simulacion bajó de 8.9 GB a 1.4 GB.
+- **Ronda 47 a 10 años:** todavía no la apruebo.
+
+---
+
 **21 dic (noche, 2): revisión del 0.18 y aprobación de pilotos.**
 
 ✍ **Edgar, 21 dic: pilotos**
