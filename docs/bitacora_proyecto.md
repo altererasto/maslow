@@ -50,6 +50,31 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 22 dic (mañana): correcciones de la revisión y tecnología pagada con Energía
+
+Le pedí a Claude corregir los puntos de la revisión. Todo va directo, sin interruptor.
+
+- **Paso por edad:** no cambia. El costo del paso ya se multiplica por el factor de edad, así que se puede asumir que a los bebés los cargan.
+- **Comisión:** quitada en todo el código. No había justificación en los textos del proyecto.
+- **Herencia:** Energía y Seguridad completas, en partes iguales entre los hijos vivos. Sin hijos vivos, a los parches. Social y Estima se pierden.
+- **Hacinamiento:** la familia inmediata no cuenta: padres, pareja, hijos menores y hermanos menores.
+- **Metabolismo:** ya no crece por cruce de umbral. Cambia, según el PIB, el día que cambia el umbral de Energía, y los otros tres satisfactores cambian en proporción.
+- **Herencia y umbral:** la Energía heredada no sube el umbral. La Seguridad heredada lo sube en la fracción de vida que le falta al heredero si viviera tanto como el fallecido.
+- **Tecnología:** decidí que el costo de usarla sea el consumo metabólico diario de Energía multiplicado por la era tecnológica. Ya no se paga con Seguridad, así que la reserva de Seguridad deja de hacer falta.
+- **Contador del paso:** ahora suma solo lo que de verdad se gastó.
+
+Claude midió con una prueba de código de 1,000 días y una semilla (no es piloto), comparando el código de la mañana con todos los cambios juntos.
+
+| Rama | Vivos al final, antes | Vivos al final, todo junto | Muertes, antes | Muertes, todo junto | Era máxima, antes | Era máxima, todo junto |
+| --- | --- | --- | --- | --- | --- | --- |
+| 159, sin motor de muerte | 166 | 165 | 0 | 1 | 3 | 5 |
+| 166, monoanclada | 79 | 89 | 25 | 15 | 4 | 5 |
+| 170, bianclada | 94 | 106 | 27 | 16 | 4 | 5 |
+
+La Seguridad media de los vivos al final sigue entre 0.00 y 0.05 en las tres ramas, igual que antes. La falta de Seguridad no venía de la tecnología. Entre 61 y 73 % de las extracciones usan una tecnología menor que la propia, pero ahora es por elección: la tecnología más alta no les da Energía útil extra, porque solo sacan lo que les falta. Con una sola semilla, las diferencias no se atribuyen a los cambios. Los pilotos anteriores, incluida la ronda 47, ya no representan al código.
+
+---
+
 ## 22 dic (mañana): la reserva de Seguridad también en la extracción
 
 Aprobé corregir el error principal de la revisión. Ahora, al extraer Seguridad, la persona saca también las unidades que cobra su tecnología (T−1), igual que cuando elige el parche. Claude midió antes y después con una prueba de código de 1,000 días y una semilla (no es piloto).

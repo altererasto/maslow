@@ -2279,6 +2279,22 @@ def _son_hermanos(a, b):
     return any(p in pb for p in getattr(a, 'padres', ()))
 
 
+def _familia_inmediata(a, b):
+    """20261222 (usuario: "Los familiares inmediatos no cuentan para hacinamiento: pareja, padres, hijos menores, hermanos
+    menores"). True si b es, para a: uno de sus padres; un hijo suyo menor de 12 años; un hermano (o medio hermano) menor
+    de 12 años; o su pareja, es decir, quien tiene un hijo con a (solo existe con ReproduccionSexual)."""
+    if a is b:
+        return False
+    if b in getattr(a, 'padres', ()):
+        return True
+    _menor = b.age < 12 * 365
+    if _menor and a in getattr(b, 'padres', ()):
+        return True
+    if _menor and _son_hermanos(a, b):
+        return True
+    return any(b in getattr(h, 'padres', ()) for h in getattr(a, 'children', ()))
+
+
 def _get_agent_by_id(schedule, agent_id):
     """
     OPT-4: Busca en _agentes_dict del modelo si esta disponible (O(1)), sino escanea (O(N)).
@@ -5451,6 +5467,7 @@ class TurtleAgent(Agent):
         _xp = getattr(self, '_extra_umbral_parto', None)  # 20261209: la subida temporal del parto no crece
         if _xp:
             self.umbral_energia_personal -= _xp[0]; self.umbral_seguridad_personal -= _xp[1]
+        _ue_antes = self.umbral_energia_personal  # 20261222: para que el metabolismo siga al umbral de Energía
         # CRECIMIENTO DE UMBRALES (con retardo)
         # Solo crece si EN EL TICK ANTERIOR ya estaba satisfecho
         # 20261124 (REV-6): el retardo solo se aplicaba a Estima; la tesis y este docstring lo declaran para los cuatro.
@@ -5484,6 +5501,12 @@ class TurtleAgent(Agent):
                 self._umbrales_propios = tuple(u + g for u, g in zip(self._umbrales_propios, _rg))
             self._n_umbral_regalo = getattr(self, '_n_umbral_regalo', 0) + 1
             self._regalos_dia = [0.0, 0.0, 0.0, 0.0]
+        # 20261222 (usuario: "el consumo metabólico de energía debe cambiar (subir o bajar según el PIB) cuando haya un
+        # cambio en el umbral de energía"): el día que cambia el umbral de Energía (por la regla de crecimiento o por un
+        # regalo), el metabolismo se multiplica una vez por el factor del PIB (o 1 + NeedsGrowthFactor sin PIB). Como el
+        # metabolismo es uno solo para los cuatro satisfactores (0.8, 0.6 y 0.4 de él), los demás cambian en proporción.
+        if getattr(self.model, 'metabolismo_crece', False) and abs(self.umbral_energia_personal - _ue_antes) > 1e-12:
+            self.metabolismo *= self.model._g_metabolismo()
         if _xp:
             self.umbral_energia_personal += _xp[0]; self.umbral_seguridad_personal += _xp[1]
         # Guardar estado actual para próximo tick
@@ -5641,7 +5664,7 @@ class TurtleAgent(Agent):
         )
 
     def _repartir_herencia(self, causa):
-        """20261216 HERENCIA_AL_MORIR (diseño del usuario): lo que tiene sobre su último umbral en cada satisfactor (piso 0
+        """20261216 HERENCIA_AL_MORIR (diseño del usuario; 22 dic: Energía y Seguridad completas): lo que tiene sobre su último umbral en cada satisfactor (piso 0
         con KillSwitch) más la dote apartada si muere gestando, en partes iguales a sus hijos vivos. Sin hijos vivos, la
         Energía al parche de renovables más cercano y la Seguridad al de no renovables más cercano (aunque pase de su
         máximo); Social y Estima se pierden. Un renglón por muerte en herencias_S*.csv."""
@@ -5649,8 +5672,9 @@ class TurtleAgent(Agent):
         ks = m.KillSwitch
         st = self.satisfactores
         _sob = lambda v, u: max(0.0, v if ks else v - u)
-        e = _sob(self.recursos, self.umbral_energia_personal)
-        se = _sob(st["Security"], self.umbral_seguridad_personal)
+        # 20261222 (usuario: "Se hereda todo"): Energía y Seguridad se heredan completas, no solo lo que pasa del umbral
+        e = max(0.0, self.recursos)
+        se = max(0.0, st["Security"])
         so = _sob(st["Social"], self.umbral_social_personal)
         es = _sob(st["Esteem"], self.umbral_estima_personal)
         if getattr(m, 'herencia_solo_e_s', False):  # 20261218 (usuario): Social y Estima no se heredan
@@ -5669,8 +5693,13 @@ class TurtleAgent(Agent):
                 h.satisfactores["Security"] += se / k
                 h.satisfactores["Social"] += so / k
                 h.satisfactores["Esteem"] += es / k
-                for _i, _v in enumerate((e, se, so, es)):  # 20261217 UMBRAL_SUMA_REGALOS
-                    h._anotar_regalo(_i, _v / k, 'herencia')
+                # 20261222 (usuario): la herencia de Energía no sube el umbral de Energía. La de Seguridad lo sube solo en
+                # la fracción de vida que le falta al heredero si viviera tanto como el fallecido: (edad del fallecido −
+                # edad del heredero) / edad del fallecido, nunca menos de 0. Social y Estima, como antes.
+                _f_vida = max(0.0, (self.age - h.age) / self.age) if self.age > 0 else 0.0
+                h._anotar_regalo(1, se / k * _f_vida, 'herencia')
+                h._anotar_regalo(2, so / k, 'herencia')
+                h._anotar_regalo(3, es / k, 'herencia')
             destino = 'hijos'
         elif self.pos is not None and (e > 0 or se > 0):
             def _cercano(posiciones):
@@ -7282,8 +7311,8 @@ class TurtleAgent(Agent):
             # NetLogo aplica disminucion en cada movimiento (no solo en metabolismo)
             # 20260730: costo extendido a todo el vector, proporciones del metabolismo (HANDOFF §2.5).
             costo_movimiento = self._paso()  # 20261011: crece con el metabolismo del agente
+            self.model._flujo['energia_mov'] += min(max(0.0, self.recursos), costo_movimiento)  # 20261222: solo lo que de verdad gastó
             self.recursos = max(0.0, self.recursos - costo_movimiento)
-            self.model._flujo['energia_mov'] += costo_movimiento  # 20261010: contador de flujo
             self.model._diag['pasos'] += 1                        # 20261014: diagnóstico (solo lectura)
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
@@ -7303,8 +7332,8 @@ class TurtleAgent(Agent):
             # 🆕 COSTO POR MOVIMIENTO - EXACTA NETLOGO
             # 20260730: costo extendido a todo el vector, proporciones del metabolismo (HANDOFF §2.5).
             costo_movimiento = self._paso()  # 20261011: crece con el metabolismo del agente
+            self.model._flujo['energia_mov'] += min(max(0.0, self.recursos), costo_movimiento)  # 20261222: solo lo que de verdad gastó
             self.recursos = max(0.0, self.recursos - costo_movimiento)
-            self.model._flujo['energia_mov'] += costo_movimiento  # 20261010: contador de flujo
             self.model._diag['pasos'] += 1                        # 20261014: diagnóstico (solo lectura)
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
@@ -7366,8 +7395,8 @@ class TurtleAgent(Agent):
             # NetLogo aplica disminucion en cada movimiento hacia un objetivo
             # 20260730: costo extendido a todo el vector, proporciones del metabolismo (HANDOFF §2.5).
             costo_movimiento = self._paso()  # 20261011: crece con el metabolismo del agente
+            self.model._flujo['energia_mov'] += min(max(0.0, self.recursos), costo_movimiento)  # 20261222: solo lo que de verdad gastó
             self.recursos = max(0.0, self.recursos - costo_movimiento)
-            self.model._flujo['energia_mov'] += costo_movimiento  # 20261010: contador de flujo
             self.model._diag['pasos'] += 1                        # 20261014: diagnóstico (solo lectura)
             # 20260730 (2/2): interruptor COSTO_MOVIMIENTO_VECTORIAL (default True = decisión
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
@@ -7770,13 +7799,16 @@ class TurtleAgent(Agent):
             return
         m = self.model
         m._tec_extracciones = getattr(m, '_tec_extracciones', 0) + 1
-        if int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9) < T:
+        _usa = int(self._T_usable() + 1e-9) if getattr(m, 'escasez_eras', False) else int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9)
+        if _usa < T:  # 20261222: con escasez de eras, usó una T más baja que la suya (la que eligió con _mejor_T)
             m._tec_no_pagada = getattr(m, '_tec_no_pagada', 0) + 1
 
     def _reserva_seg_tecnologia(self):
         """20261221 (corrección, usuario: "cuando el agente esté extrayendo seguridad, debe extraer siempre el adicional
         necesario para pagar con seguridad el uso de tecnología cuando extraiga energía"; acordado: solo la PRÓXIMA
         extracción de Energía). Unidades enteras de Seguridad que cobra su tecnología en una extracción: T - 1."""
+        if getattr(self.model, 'escasez_eras', False):  # 20261222: la tecnología se paga con Energía; no hay reserva
+            return 0.0
         T = self._T()
         if T <= 1.0:
             return 0.0
@@ -7804,7 +7836,7 @@ class TurtleAgent(Agent):
         # nivel 0 se conserva el comportamiento anterior: hasta `energiaminima`).
         # 20261005 (petición del usuario: "siempre enteros"): las unidades de
         # seguridad extraídas son ENTERAS (los stocks de los parches ya lo son).
-        alcanzable = int((self._presupuesto_energia_compra() - self.model.disminucion) / self.model.costo_unidad_parche(posicion) + 1e-9)
+        alcanzable = int(self._presupuesto_energia_compra() / self.model.costo_unidad_parche(posicion) + 1e-9)  # 20261222 (usuario): sin comisión
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else consumo_max
         if nivel >= 1 and tope_necesidad > 0:  # 20261221 (corrección): ya que extrae, saca también lo que cobra su T
             tope_necesidad += int(self._reserva_seg_tecnologia())
@@ -7868,7 +7900,7 @@ class TurtleAgent(Agent):
                 c = cs * q
         alt = m.costo_extraccion_desde(self.pos, q, self._paso())
         if alt is not None:
-            techo = alt - (self._paso() * chebyshev_distance(self.pos, vendedor.pos) + m.disminucion)
+            techo = alt - self._paso() * chebyshev_distance(self.pos, vendedor.pos)  # 20261222 (usuario): sin comisión
             if q * p > techo + 1e-9 * abs(techo):
                 return p, 0.0, 0.0, 0.0, True
         return p, float(q), q * p, c, False
@@ -7890,7 +7922,7 @@ class TurtleAgent(Agent):
         q_max = min(int(ceil(requerida - 1e-9)), int(vendedor._security_vendible() + 1e-9))
         if getattr(m, 'escasez_eras', False) and m._mercado_seguridad_abierto():
             q_max = int(ceil(requerida - 1e-9))  # 20261220: vende existencias y, cuando se le acaban, transmuta
-        presupuesto = self._presupuesto_energia_compra() - m.disminucion
+        presupuesto = self._presupuesto_energia_compra()  # 20261222 (usuario): sin comisión
         paso = self._paso()
         dist = chebyshev_distance(self.pos, vendedor.pos)
         co_b = self._costo_oportunidad(False)
@@ -7904,7 +7936,7 @@ class TurtleAgent(Agent):
                 continue
             alt = m.costo_extraccion_desde(self.pos, q, paso)
             if alt is not None:
-                techo = alt + co_b - (paso * dist + m.disminucion)
+                techo = alt + co_b - paso * dist  # 20261222 (usuario): sin comisión
                 if E > techo + 1e-9 * abs(techo):
                     rechazo = True
                     continue
@@ -7927,7 +7959,7 @@ class TurtleAgent(Agent):
             return 0
         q = min(int(ceil(requerida - 1e-9)),
                 int(vendedor._security_vendible() + 1e-9),
-                int((self._presupuesto_energia_compra() - self.model.disminucion) / precio + 1e-9))
+                int(self._presupuesto_energia_compra() / precio + 1e-9))  # 20261222 (usuario): sin comisión
         return max(0, q)
 
     def _conteo_contactos(self):
@@ -8376,7 +8408,7 @@ class TurtleAgent(Agent):
         """
         deficit = max(0.0, self.umbral_energia_personal - self.recursos)
         co = max(self.ult_extraccion, deficit)
-        return co + (self.model.disminucion if incluir_fee else 0.0)
+        return co  # 20261222 (usuario): sin comisión; incluir_fee ya no suma nada
 
     def tasa_eleccion(self):
         """20261011: victorias ÷ evaluaciones de este agente como vendedor candidato."""
@@ -8467,7 +8499,8 @@ class TurtleAgent(Agent):
         self._estado_estima = estima_ahora
         m_._cruces_anio = getattr(m_, '_cruces_anio', 0) + n_cruces  # 20261217: solo registro
         if crece_m and n_cruces > 0:
-            self.metabolismo *= m_._g_metabolismo() ** n_cruces  # 20261210: NeedsGrowthFactor o el PIB
+            # 20261222 (usuario): el metabolismo ya no crece por cruce de umbral; cambia cuando cambia el umbral de
+            # Energía (ver _actualizar_necesidades_y_umbrales). Aquí solo queda el conteo.
             self.n_cruces_umbral += n_cruces
         if ganancia > 0:
             self.satisfactores["Esteem"] = (self.satisfactores["Esteem"] + ganancia)
@@ -8599,9 +8632,21 @@ class TurtleAgent(Agent):
         T = self._T()
         if T <= 1.0:
             return T
-        if getattr(self.model, 'escasez_eras', False):  # 20261220 (usuario): la T entera más alta que alcanza a pagar
-            return float(min(T, int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9)))
+        if getattr(self.model, 'escasez_eras', False):  # 20261222: se paga con Energía (_costo_energia_tecnologia), no con
+            return float(int(T + 1e-9))                  # Seguridad: la Seguridad ya no limita la T (antes: 1 + su Seguridad)
         return min(T, 1.0 + max(0.0, self.satisfactores["Security"]))
+
+    def _costo_energia_tecnologia(self, t):
+        """20261222 (usuario: "por usar la tecnología para extraer energía, el agente pagará con la energía equivalente a
+        tantos días de 'trabajo' como nivel tecnológico tenga"). Con ESCASEZ_ERAS sustituye al cobro de T - 1 unidades de
+        Seguridad: usar la tecnología t cuesta (t - 1) días de su consumo metabólico de Energía (su metabolismo por su
+        factor de edad). t - 1 es su era tecnológica: con t = 1 (era 0) no paga nada."""
+        if t <= 1.0:
+            return 0.0
+        _m = self.metabolismo if getattr(self.model, 'metabolismo_crece', False) else self.model.disminucion
+        if getattr(self.model, 'factor_edad_consumo', False):
+            _m *= factor_edad_consumo(self.age)
+        return (t - 1.0) * _m
 
     def _costo_seg_tecnologia(self, k):
         """20261220: energía equivalente a las k unidades de Seguridad que cobra la tecnología. Con
@@ -8635,8 +8680,7 @@ class TurtleAgent(Agent):
         for t in range(1, tmax + 1):
             self._T_forzada = t
             n = self._unidades_renovable_necesarias(disponible)
-            v = (min(n * t, falta) if falta > 0 else n * t) - (self._costo_seg_tecnologia(t - 1)
-                                                              if self.model.tecnologia_valor_reposicion else (t - 1) * peso)
+            v = (min(n * t, falta) if falta > 0 else n * t) - self._costo_energia_tecnologia(t)  # 20261222: costo en Energía
             if mejor_v is None or v > mejor_v + 1e-12:
                 mejor_t, mejor_v = t, v
         self._T_forzada = None
@@ -8668,11 +8712,11 @@ class TurtleAgent(Agent):
         costo_total = None
         if getattr(m, '_costo_unidad_minimo_parches', None) is not None:
             c1 = m.costo_extraccion_desde(self.pos, 1, self._paso())
-            costo_total = c1 if c1 is not None else m._costo_unidad_minimo_parches + m.disminucion
+            costo_total = c1 if c1 is not None else m._costo_unidad_minimo_parches  # 20261222 (usuario): sin comisión
         if getattr(m, 'transmutation_switch', True) and m._mercado_seguridad_abierto():
             pm = getattr(m, '_precio_promedio_mercado_venta', None)
             if pm and pm > 0:
-                costo_total = pm + m.disminucion if costo_total is None else min(costo_total, pm + m.disminucion)
+                costo_total = pm if costo_total is None else min(costo_total, pm)  # 20261222 (usuario): sin comisión
         if costo_total is None:
             return self.umbral_energia_personal
         base = 0.0 if getattr(m, 'KillSwitch', False) else self.umbral_energia_personal
@@ -8706,10 +8750,7 @@ class TurtleAgent(Agent):
         compraventa pagan ambos, porque ambos reciben (el comprador recibe
         seguridad; el vendedor, energía).
         """
-        g = self.model.disminucion
-        self.recursos = max(0.0, self.recursos - g)
-        registrar_cambio_energia_acumulativo(self.model, self.unique_id, "gasto_recepcion", -g,
-                                             self.model.sim_id_actual)
+        return  # 20261222 (usuario: "Quita la comisión en todo el código"): ya no se cobra nada al recibir
 
     def _puede_transar(self):
         """
@@ -9159,7 +9200,7 @@ class TurtleAgent(Agent):
                         beneficio = self._unidades_security_parche(posicion, recurso_disponible)
                         if self.model.eleccion_costo_total:
                             _total_energia = (beneficio * self.model.costo_unidad_parche(posicion) + costo_movimiento
-                                              + self.model.disminucion
+                                              + 0.0  # 20261222 (usuario): sin comisión
                                               + (self._costo_oportunidad(False) if self.model.mercado_recargo else 0.0))
                     else:
                         # 20261010: unidades extraíbles (sin el piso) × energía por unidad de MI nivel tecnológico
@@ -9169,8 +9210,9 @@ class TurtleAgent(Agent):
                             _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
                             self._T_forzada = _t
                         beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
-                                     - ((self._costo_seg_tecnologia(_t - 1.0) if self.model.tecnologia_valor_reposicion
-                                         else (_t - 1.0) * 0.8)))
+                                     - (self._costo_energia_tecnologia(_t) if self.model.escasez_eras  # 20261222
+                                        else (self._costo_seg_tecnologia(_t - 1.0) if self.model.tecnologia_valor_reposicion
+                                              else (_t - 1.0) * 0.8)))
                         self._T_forzada = None
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
@@ -9202,7 +9244,7 @@ class TurtleAgent(Agent):
                         if self.model.escasez_eras:  # 20261220: paquete al día (piso, T y su costo en Seguridad)
                             _t = self._T_usable()
                             beneficio = (min(_rendimiento_nominal, recurso_disponible - self.model._piso_renovable) * _t
-                                         - _costo_energia_paquete - (_t - 1.0) * 0.8)
+                                         - _costo_energia_paquete - self._costo_energia_tecnologia(_t))  # 20261222
             else:
                 beneficio = 0
 
@@ -9255,12 +9297,12 @@ class TurtleAgent(Agent):
                     beneficio = min(self._factor_vinculo(agente_destino) * self.model.energiaminima,
                                     agente_destino._security_vendible(), self._security_requerida())
                     if self.model.eleccion_costo_total:
-                        _total_energia = costo_movimiento + self.model.disminucion  # regalo: sin precio
+                        _total_energia = costo_movimiento  # regalo: sin precio
                 else:
                     _cond = self._condiciones_compra(agente_destino)  # 20261010: piso marginal y techo del comprador
                     beneficio = float(_cond[1])
                     if self.model.eleccion_costo_total:
-                        _total_energia = _cond[2] + costo_movimiento + self.model.disminucion
+                        _total_energia = _cond[2] + costo_movimiento  # 20261222 (usuario): sin comisión
                 # El costo de movimiento ya entra en la conveniencia final
                 # (beneficio ÷ costo_movimiento, más abajo) — no se resta el
                 # precio aparte para no contarlo dos veces: un precio malo ya
@@ -9355,7 +9397,9 @@ class TurtleAgent(Agent):
         # (b) hacinamiento
         if getattr(m, 'densidad_penaliza_satisfactores', False):
             if getattr(m, 'densidad_modo', 'relativo') == 'mismo_parche':
-                x = 1.0 - 1.0 / (n + 1)
+                _n_h = sum(1 for a in m.grid.get_cell_list_contents([pos])  # 20261222: sin la familia inmediata
+                           if a is not self and getattr(a, 'is_alive', False) and not _familia_inmediata(self, a))
+                x = 1.0 - 1.0 / (_n_h + 1)
             else:
                 x = 0.0  # el modo relativo depende de la densidad en un radio, no de la celda: no se anticipa
             if x > 0:
@@ -9657,13 +9701,17 @@ class TurtleAgent(Agent):
             self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
             self._T_forzada = None
-            if _T > 1.0:
+            _c_tec = 0.0
+            if _T > 1.0 and self.model.escasez_eras:  # 20261222: paga (T - 1) días de su metabolismo de Energía
+                _c_tec = self._costo_energia_tecnologia(_T)
+                self.model._flujo['energia_tec'] += _c_tec
+            elif _T > 1.0:
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
                 self._anotar_salida_seg('tecnologia', _seg_antes)
                 self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
             self._t_ultimo = _T
-            self.recursos += consumo * _T
+            self.recursos = max(0.0, self.recursos + consumo * _T - _c_tec)
             self.energy_extraida += consumo * _T
             self.ult_extraccion = consumo * _T  # 20261011: base del costo de oportunidad
             self.model.recursos_renovables[posicion] -= consumo
@@ -9686,13 +9734,10 @@ class TurtleAgent(Agent):
                 return False
             self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()
-            if _T > 1.0:
-                _seg_antes = self.satisfactores["Security"]
-                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (_T - 1.0))
-                self._anotar_salida_seg('tecnologia', _seg_antes)
-                self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + (_T - 1.0)
+            _c_tec = self._costo_energia_tecnologia(_T)  # 20261222: la tecnología se paga con Energía
+            self.model._flujo['energia_tec'] += _c_tec
             self._t_ultimo = _T
-            self.recursos += consumo * _T - costo_energia
+            self.recursos = max(0.0, self.recursos + consumo * _T - costo_energia - _c_tec)
             self.energy_extraida += consumo * _T
             self.ult_extraccion = consumo * _T
             self.model.recursos_renovables[posicion] -= consumo
@@ -9765,7 +9810,7 @@ class TurtleAgent(Agent):
         # nada, y un agente con menos de ~100 de energía en nivel 1 no
         # podía extraer nada). El gasto fijo `disminucion` se paga una vez
         # por extracción. El tope por necesidad solo aplica desde el nivel 1.
-        alcanzable = int((self._presupuesto_energia_compra() - self.model.disminucion) / costo_por_unidad + 1e-9)
+        alcanzable = int(self._presupuesto_energia_compra() / costo_por_unidad + 1e-9)  # 20261222 (usuario): sin comisión
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else int(consumo + 1e-9)
         if nivel >= 1 and tope_necesidad > 0:  # 20261222 (corrección, usuario: "Sí"): la reserva T-1 también en la extracción
             tope_necesidad += int(self._reserva_seg_tecnologia())  # real, igual que en _unidades_security_parche
@@ -9783,7 +9828,7 @@ class TurtleAgent(Agent):
             self._ult_motivo_fallo = ('no_necesita' if tope_necesidad <= 0 else 'no_alcanza_pagar' if alcanzable <= 0
                                       else 'otro')  # 20261221: diagnóstico de llegadas
             return False
-        costo_energia = consumo * costo_por_unidad + self.model.disminucion
+        costo_energia = consumo * costo_por_unidad  # 20261222 (usuario): sin comisión
 
         if self.recursos + 1e-9 < costo_energia:  # tolerancia de redondeo (extracción parcial)
             self.model._diag['nr_fallos'] += 1
@@ -11237,7 +11282,8 @@ class TurtleAgent(Agent):
 
         # 20261201: modo Sphere -- solo cuentan los agentes de la misma celda (ver DEFAULT_PARAMS["DENSIDAD_MODO"])
         if getattr(self.model, 'densidad_modo', 'relativo') == 'mismo_parche':
-            n_celda = sum(1 for a in self.model.grid.get_cell_list_contents([self.pos]) if getattr(a, 'is_alive', False))
+            n_celda = sum(1 for a in self.model.grid.get_cell_list_contents([self.pos])  # 20261222: sin la familia inmediata
+                          if getattr(a, 'is_alive', False) and not _familia_inmediata(self, a))
             self._n_mismo_parche = n_celda
             exceso_densidad = 1.0 - 1.0 / max(1, n_celda)  # regla de Sugarscape: un lugar por celda
             if exceso_densidad <= 0.0:
@@ -11620,7 +11666,8 @@ class MaslowModel(Model):
         self._X_nr_tick = 0.0         # ... y hoy
         self._X_ren_tick = 0.0        # unidades extraídas de renovables hoy
         self._gamma_hist = []         # últimos 30 γ (para D suavizado)
-        self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0}
+        self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0,
+                       'energia_tec': 0.0}  # 20261222: Energía pagada por usar tecnología
         self._flujo_prev = dict(self._flujo)
         self._v10 = {'x_nr': 0.0, 'x_ren': 0.0}
         self._adopciones = {'extraccion': 0, 'descendencia': 0, 'regalo': 0, 'comercio': 0}
@@ -12556,7 +12603,7 @@ class MaslowModel(Model):
         if q >= len(uk):
             return None
         paso = self.disminucion if paso is None else paso
-        return uk[q] + paso * sd[q] + self.disminucion * npat[q]
+        return uk[q] + paso * sd[q]  # 20261222 (usuario): sin comisión
 
     def _factor_al_rellenar(self, pos):
         """
@@ -12662,7 +12709,7 @@ class MaslowModel(Model):
         return 1.0 + self.NeedsGrowthFactor + max(0.0, r)
 
     def _g_metabolismo(self):
-        """20261210: factor por cruce de umbral del metabolismo. METABOLISMO_CRECE_PIB: 1 + r (r = tasa diaria del PIB per
+        """20261210: factor del metabolismo (desde el 22 dic se aplica el día que cambia el umbral de Energía, ya no por cruce). METABOLISMO_CRECE_PIB: 1 + r (r = tasa diaria del PIB per
         cápita a precios constantes, positiva o negativa, 0 antes del día 730). Si no, 1 + NeedsGrowthFactor."""
         if self.metabolismo_crece_pib:
             return (1.0 + self.pib_tasa_anual) ** (1.0 / 365.0) if self.pib_tasa_anual > -1.0 else 1.0
@@ -15928,6 +15975,7 @@ def obtener_resumen_optimizado(model):
         'energia_renov_total': getattr(model, '_flujo', {}).get('energia_renov', 0.0),
         'energia_metabolismo_total': getattr(model, '_flujo', {}).get('energia_metab', 0.0),
         'energia_movimiento_total': getattr(model, '_flujo', {}).get('energia_mov', 0.0),
+        'energia_tecnologia_total': getattr(model, '_flujo', {}).get('energia_tec', 0.0),  # 20261222
         'energia_pago_no_renov_total': getattr(model, '_flujo', {}).get('energia_pago_nr', 0.0),
         'coop_parches_dia_total': model._coop['eventos'],
         'coop_n_extractores_max': model._coop['n_max'],
@@ -16172,7 +16220,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("KillSwitch",                model.KillSwitch,                                  "Activar robo total de energía")
     _reg_param("UMBRAL_INTERACCIONES",      getattr(model, 'umbral_interacciones', 5),         "Umbral mínimo de interacciones")
     _reg_param("SocialBoost",               getattr(model, 'social_boost', 20),                "Boost social para interacciones")
-    _reg_param("disminucion",               model.disminucion,                                 "Tasa de disminución de recursos por tick [nota 20261221: en realidad es una comisión fija en energía por extracción no renovable y por compra; también es el costo de caminar sin MOVIMIENTO_CRECE]")
+    _reg_param("disminucion",               model.disminucion,                                 "Tasa de disminución de recursos por tick [metabolismo diario de Energía de un adulto. 20261222: ya no es comisión de nada (se quitó); también es el costo de caminar sin MOVIMIENTO_CRECE]")
     _reg_param("energiaminima",             model.energiaminima,                               "Energía mínima para supervivencia")
     _reg_param("ReproduccionSexual",        model.ReproduccionSexual,                          "Reproducción sexual (requiere pareja)")
     _reg_param("prob_ruleta",               model.prob_ruleta,                                 "Probabilidad de muerte por ruleta rusa")
