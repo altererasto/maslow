@@ -46,6 +46,25 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+**21 dic (noche): tabla de validación, primera versión, y causa de la falta de Seguridad (Claude).** Decidí quitar el Gini material como dato de validación. Los valores del modelo salen de la ronda 47 a 1,000 días, con las bases nuevas, base e y 4 semillas.
+
+| Dato | Hadza (Blurton Jones 2016) | 159 sin motor de muerte | 166 monoanclada | 170 bianclada | Ancla o validación |
+| --- | --- | --- | --- | --- | --- |
+| Crecimiento anual | 1.2 a 1.8 % | −0.1 % | −13.1 % | −8.7 % | Ancla (solo en la 170) |
+| Supervivencia a los 15 | 0.56 | 0.95 | 0.51 | 0.40 | Validación |
+| Nacimientos en 1,000 días (4 semillas) | sin referencia | 274 | 15 | 69 | Solo descriptivo |
+| Edad al primer hijo | 19 | 33.6 | 21.4 | 36.7 | Validación (no sirve a 1,000 días) |
+| Edad al último hijo | 38 | 54.4 | sin dato | 54.4 | Validación (no sirve a 1,000 días) |
+| Intervalo entre nacimientos | 2.81 años | sin dato | sin dato | sin dato | Validación (no sirve a 1,000 días) |
+| Mortalidad infantil | 21.8 % | por calcular | por calcular | por calcular | Validación |
+| Esperanza de vida al nacer | 32.7 años | por calcular | por calcular | por calcular | Validación |
+
+- **Problema de método.** A 1,000 días solo pueden tener hijos los fundadores, que empiezan con 33.5 años en promedio. Por eso la edad al primer hijo sale en 33 a 37 años y no hay intervalos completos entre nacimientos. Estas filas solo valen con la corrida de 10 años. El crecimiento negativo de la 166 y la 170 sí es una señal: con las bases nuevas, la población con motor de muerte baja.
+- **Causa de la falta de Seguridad (medido en el código y en la corrida).** El consumo diario de Seguridad es 0.08 × κ × metabolismo, con κ = 10 y metabolismo 0.18. Eso da 0.144 por día para un adulto: 0.8 de Seguridad por cada 1 de Energía que gasta, que es la proporción 5:4 de la pirámide. Con 36 unidades al nacer, un adulto se queda sin Seguridad en unos 250 días si no repone. La Energía se repone en parches renovables, pero la Seguridad sale de parches finitos que se encarecen con cada era. Por eso la necesidad se gasta casi tan rápido como la Energía mientras la oferta se encarece.
+- **El Analytics ya no falla** cuando una semilla no tiene muertes; el simulador no escribe ese archivo en ese caso.
+
+---
+
 **21 dic (noche): reserva de Seguridad para la tecnología y ronda 47 (Claude).**
 
 - **Programada como corrección, sin interruptor.** Cuando la persona extrae Seguridad de un parche, saca también T − 1 unidades para su próxima extracción de Energía, y esa reserva no la vende. Los regalos a menores no cambian.

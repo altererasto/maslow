@@ -6284,7 +6284,7 @@ def sd_seguridad_diaria(carpetas, salida, desde_dia=365):
             e = pd.read_csv(glob.glob(os.path.join(d, 'exposicion_edad_S*.csv'))[0])
             e = e[e['Tick'] >= desde_dia]
             pa = e[[x for x in e.columns if x.startswith('Pob_')]].sum(axis=1).sum() / 365
-            m = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])
+            m = _vd_leer_muertes(d)
             nm = int((m['Tick'] >= desde_dia).sum())
             ds = pd.read_csv(glob.glob(os.path.join(d, 'datos_simulacion_S*.csv'))[0], usecols=['Tick', 'Seguridad_avg', 'Gini_Material'])
             ds = ds[ds['Tick'] >= desde_dia]
@@ -6328,6 +6328,12 @@ def sd_seguridad_diaria(carpetas, salida, desde_dia=365):
     print(res.round(3).to_string())
     return res
 
+def _vd_leer_muertes(d):
+    """20261221: muertes de una semilla; sin muertes el simulador no escribe el archivo y se devuelve una tabla vacía."""
+    f = glob.glob(os.path.join(d, 'muertes_S*.csv'))
+    return pd.read_csv(f[0]) if f else pd.DataFrame(columns=['Agente_ID', 'Edad_Anos', 'Tick', 'Causa'])
+
+
 def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
     """Tablero de validación (2 dic 2026). Por piloto (12 semillas):
     1. Probabilidad anual de morir por franja, TODAS las causas, desde el día `desde_dia` (el primer año se excluye por
@@ -6362,7 +6368,8 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
             else:
                 r = np.nan
             pob.append(dict(semilla=sem, poblacion_final=tot.iloc[-1] if len(tot) else 0, crecimiento_anual=r))
-            m = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])
+            _fm = glob.glob(os.path.join(d, 'muertes_S*.csv'))  # 20261221: sin muertes el simulador no escribe el archivo
+            m = pd.read_csv(_fm[0]) if _fm else pd.DataFrame(columns=['Tick', 'Edad_Anos', 'Causa'])
             m = m[m['Tick'] >= desde_dia]
             m['franja'] = pd.cut(m['Edad_Anos'], VD_BORDES, right=False, labels=VD_FRANJAS).astype(str)
             muertes.append(m.groupby('franja').size().rename(sem))
@@ -6378,13 +6385,13 @@ def vd_validacion_demografica(carpetas, salida, desde_dia=365, anios_min=20):
                 n = pd.read_csv(fn[0]); n['semilla'] = sem
                 nac.append(n)
                 # 20261217: edad de muerte de cada agente y día final, para la edad media al último hijo
-                _mu = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])[['Agente_ID', 'Edad_Anos', 'Tick']].copy()
+                _mu = _vd_leer_muertes(d)[['Agente_ID', 'Edad_Anos', 'Tick']].copy()
                 _mu['semilla'] = sem; muertes_edad.append(_mu)
                 fin_dia[sem] = int(json.load(open(rj, encoding='utf-8')).get('dias', e['Tick'].max()))
                 # 20261202 (noche): mortalidad SOLO de los nacidos en la simulación (sin fundadores, que empiezan sin
                 # familia y todos iguales). Exposición exacta: de su nacimiento a su muerte o al último día, por franja.
                 fin = int(json.load(open(rj, encoding='utf-8')).get('dias', e['Tick'].max()))
-                mt = pd.read_csv(glob.glob(os.path.join(d, 'muertes_S*.csv'))[0])[['Agente_ID', 'Tick']].rename(columns={'Tick': 'muere'})
+                mt = _vd_leer_muertes(d)[['Agente_ID', 'Tick']].rename(columns={'Tick': 'muere'})
                 hijos = n[['Hijo', 'Tick']].rename(columns={'Hijo': 'Agente_ID', 'Tick': 'nace'}).merge(mt, on='Agente_ID', how='left')
                 hijos['sale'] = hijos['muere'].fillna(fin)
                 ex_n = {}
