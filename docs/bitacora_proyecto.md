@@ -50,6 +50,20 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 22 dic (mañana): la reserva de Seguridad también en la extracción
+
+Aprobé corregir el error principal de la revisión. Ahora, al extraer Seguridad, la persona saca también las unidades que cobra su tecnología (T−1), igual que cuando elige el parche. Claude midió antes y después con una prueba de código de 1,000 días y una semilla (no es piloto).
+
+| Rama | Tecnología no pagada antes | Tecnología no pagada después | Vivos al final antes | Vivos al final después |
+| --- | --- | --- | --- | --- |
+| 159, sin motor de muerte | 77 % | 77 % | 165 | 166 |
+| 166, monoanclada | 68 % | 69 % | 76 | 79 |
+| 170, bianclada | 71 % | 69 % | 86 | 94 |
+
+La corrección era necesaria pero casi no mueve la cifra. En 1,000 días se extraen de 3,000 a 4,000 unidades de Seguridad, mientras que hay de 18,000 a 25,000 extracciones de Energía que cobran tecnología. El cuello de botella no es el tope: es que nadie sale a buscar Seguridad para pagar la tecnología, porque la reserva no es una necesidad. Eso es el hueco número 6 de la revisión y requiere decisión de diseño.
+
+---
+
 ## 22 dic (madrugada): revisión línea por línea del simulador
 
 Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador completo (17,520 líneas) buscando errores, huecos de diseño, diferencias entre el diseño y el código y casos raros. Encontró un error importante, ocho puntos de diseño que cambian resultados y unos veinte detalles menores. No programó ningún arreglo. Solo limpió los comentarios que todavía decían «0.08·κ», sin cambio de comportamiento. (L) significa leído en el código y (M) medido en una corrida.
