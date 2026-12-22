@@ -24,7 +24,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # PENDIENTES
 
-- **Ronda 47 a 10 años (21 dic):** lanzarla cuando esté decidido lo de la falta de Seguridad. Con ella se llena la tabla de validación: edades al primer y al último hijo, intervalo entre nacimientos, mortalidad infantil y esperanza de vida.
+- **Ronda 47 a 10 años (21 dic):** lanzada el 21 dic por la noche, pilotos 280 a 285, sin κ (la prueba dio lo mismo). Pedí no esperar a decidir lo de la Seguridad. Con ella se llena la tabla de validación: edades al primer y al último hijo, intervalo entre nacimientos, mortalidad infantil y esperanza de vida.
 - **Falta de Seguridad (21 dic):** el consumo es 4/5 del de la Energía y la oferta (parches finitos que se encarecen con cada era) no alcanza. Decidí no escalar la oferta. Falta decidir si se acepta como resultado del modelo o se cambia otro mecanismo.
 - **Recalibración de la constante de reproducción de la bianclada:** todavía no (lo decidí el 21 dic).
 
@@ -49,6 +49,22 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+**21 dic (noche, 2): revisión del 0.18 y aprobación de pilotos.**
+
+✍ **Edgar, 21 dic: pilotos**
+
+*“En lo sucesivo, antes de correr un piloto, debes indicarme el detalle del mismo incluyendo sus otras opciones y el valor modificado y yo debo aprobarlo”*
+
+✍ **Edgar, 21 dic: el 0.18**
+
+*“Recupera ese cálculo para ver si el 0.18 es correcto.”*
+
+- **De dónde salió el 0.18.** Una persona que bebe agua pero no come sobrevive unos dos meses (Kottusch 2009; huelga de hambre de 1981, de 46 a 73 días). El umbral de Energía (20) es la reserva del cuerpo. Con 0.18, el gasto diario de un adulto (metabolismo más caminar) era de 0.32, y 20 / 0.32 ≈ 62 días.
+- **Revisión con la ronda 47 a 1,000 días (medido).** Gasto de Energía por persona al día: 0.25 a 0.26 en la rama sin motor de muerte (77 días), 0.32 a 0.34 en la monoanclada (60 a 63 días) y 0.30 a 0.32 en la bianclada (63 a 67 días). La rama sin motor de muerte da más días porque tiene muchos niños, que gastan menos. Para adultos el 0.18 sigue dando unos dos meses: es correcto.
+- **Lo que no dice.** El 0.18 calibra solo la Energía. El 0.144 de Seguridad sale de la proporción 5:4:3:2, no de esta cuenta.
+
+---
 
 **21 dic (noche): κ fuera y limpieza de resultados.**
 
