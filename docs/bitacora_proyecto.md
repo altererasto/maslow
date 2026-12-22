@@ -50,6 +50,14 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+**21 dic (madrugada): revisión nocturna del código (Claude).**
+
+- **Errores escondidos: no hay (medido).** Claude corrió una copia del simulador que cuenta cada vez que se atrapa un error, en las tres ramas a 1,000 días. Ninguno saltó durante la simulación. La población quedó igual que en la corrida normal: 165, 76 y 86.
+- **Un error de Claude, ya corregido.** Al quitar κ quedó una línea que usaba una variable borrada. Solo se ejecuta con el costo vectorial de caminar, que está apagado en las tres ramas y en el OFAT, así que no cambió ningún resultado. Lo encontró una revisión automática del código.
+- **Detalles sin efecto en las líneas base (leídos en el código):** nombres con subíndices (Rₘ) que Python guarda distinto y que solo usa la ruta vieja por cuantiles; una combinación de interruptores (muerte sí, reproducción no) que tronaría y nadie usa; y un parámetro de Kaplan-Meier que no se asigna en una ruta que no ocurre. Quedan anotados en el changelog. Arreglarlos sería parte de la optimización general.
+
+---
+
 **21 dic (noche, 3): consumo metabólico, base de las eras y limpieza.**
 
 ✍ **Edgar, 21 dic: consumo de Seguridad**

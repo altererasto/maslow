@@ -9452,7 +9452,7 @@ class TurtleAgent(Agent):
         celdas = self._celdas_trayecto_completo(self.pos, posicion_destino)
 
         # 20261127 (decisión del usuario, punto 3 del Listado): todo en EQUIVALENTES DE ENERGÍA. Cada cantidad se
-        # multiplica por su peso en la pirámide (Energía 1, Seguridad 0.08·κ, Social 0.06·κ, Estima 0.04·κ; con κ = 10,
+        # multiplica por su peso en la pirámide (Energía 1, Seguridad 0.8, Social 0.6, Estima 0.4,
         # 5:4:3:2 respecto de la Energía): "multiplicar la cantidad de cada satisfactor utilizando las proporciones de la
         # pirámide, así todo quedaría en unidades de energía". La etapa 2 es una ganancia neta: lo que obtiene en el
         # destino + lo que hay en el camino - lo que gasta caminando. Antes sumaba la calificación de la etapa 1 (un
@@ -9466,8 +9466,8 @@ class TurtleAgent(Agent):
         distancia_total = chebyshev_distance(self.pos, posicion_destino)
         costo_movimiento_total = distancia_total * self._paso()
         if getattr(self.model, 'costo_movimiento_vectorial', False):
-            costo_vectorial = costo_movimiento_total * (w["Energy"] + w["Security"] * 0.08 * k
-                                                        + w["Social"] * 0.06 * k + w["Esteem"] * 0.04 * k)
+            costo_vectorial = costo_movimiento_total * (w["Energy"] + w["Security"] * 0.8
+                                                        + w["Social"] * 0.6 + w["Esteem"] * 0.4)  # 20261221: sin κ (antes 0.08·k)
         else:
             costo_vectorial = costo_movimiento_total * w["Energy"]  # 20261128: caminar solo gasta Energía
 
