@@ -1020,7 +1020,8 @@ DEFAULT_PARAMS = {
     # valores anteriores al 6 oct. NOTA: los recursos de los parches y las dotes NO
     # se escalaron con este cambio.
     # ======================================================================
-    "ESCALA_CONSUMO_PIRAMIDE": 10.0,
+    # 20261221 (usuario: "Quita κ y escribe directo las proporciones 0.8, 0.6 y 0.4"): ESCALA_CONSUMO_PIRAMIDE ya no
+    # existe. El consumo de Seguridad, Social y Estima es 0.8, 0.6 y 0.4 por cada unidad de Energía (5:4:3:2).
     # ======================================================================
     # 20261007 (decidido con el usuario) -- LOS RENOVABLES ESCALAN CON LA ERA. Así como el costo de
     # la seguridad (no renovables) crece como 10^k con la era k, la CAPACIDAD de cada parche
@@ -7288,10 +7289,10 @@ class TurtleAgent(Agent):
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.8 * costo_movimiento))
                 self._anotar_salida_seg('movimiento', _seg_antes)
-                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
-                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.6 * costo_movimiento))
+                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.4 * costo_movimiento))
         else:
             new_position = random.choice(self._cached_neighbors)
             self.model.grid.move_agent(self, new_position)
@@ -7309,10 +7310,10 @@ class TurtleAgent(Agent):
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.8 * costo_movimiento))
                 self._anotar_salida_seg('movimiento', _seg_antes)
-                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
-                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.6 * costo_movimiento))
+                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.4 * costo_movimiento))
 
     #20260129se elimina _get_target_pos_combined
 
@@ -7372,10 +7373,10 @@ class TurtleAgent(Agent):
             # de Tanda 1) SOLO para el diseño 2x2 que investiga la extinción del piloto.
             if getattr(self.model, 'costo_movimiento_vectorial', False):
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.8 * costo_movimiento))
                 self._anotar_salida_seg('movimiento', _seg_antes)
-                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * self.model.escala_consumo_piramide * costo_movimiento))
-                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * self.model.escala_consumo_piramide * costo_movimiento))
+                self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.6 * costo_movimiento))
+                self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.4 * costo_movimiento))
 
             return True
 
@@ -7481,14 +7482,13 @@ class TurtleAgent(Agent):
         # registrar_cambio_energia_acumulativo(self.model, self.unique_id, "metabolismo", -disminucion_ajustada,
         #                                      self.model.sim_id_actual)
 
-        _esc = getattr(self.model, 'escala_consumo_piramide', 1.0)
         _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
-        self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.08 * _esc * disminucion_ajustada))
+        self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - (0.8 * disminucion_ajustada))
         self._anotar_salida_seg('consumo', _seg_antes)
         if _seg_antes < 0.05:  # 20261201: días que empezó con la Seguridad prácticamente en cero
             self._dias_seg_cero = getattr(self, '_dias_seg_cero', 0) + 1
-        self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.06 * _esc * disminucion_ajustada))
-        self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.04 * _esc * disminucion_ajustada))
+        self.satisfactores["Social"] = max(0.0, self.satisfactores["Social"] - (0.6 * disminucion_ajustada))
+        self.satisfactores["Esteem"] = max(0.0, self.satisfactores["Esteem"] - (0.4 * disminucion_ajustada))
 
     #20260129 se elimina search_and_consume#
 
@@ -8051,7 +8051,6 @@ class TurtleAgent(Agent):
         if otro is None or otro is self or not self.is_alive or not otro.is_alive:
             return
         m = self.model
-        k = m.escala_consumo_piramide
         tam = factor * m.energiaminima
         amigos = self._son_amigos(otro)
         _s0 = {self: self.satisfactores["Social"], otro: otro.satisfactores["Social"]}
@@ -8064,7 +8063,7 @@ class TurtleAgent(Agent):
         # 20261214 (usuario): punto 1, el valor neto anota el daño completo (el satisfactor sigue con piso 0); punto 5,
         # Social y Estima pasan a unidades de energía con su peso de la pirámide (regla del 27 nov: ruta y PIB).
         _completo = getattr(m, 'valor_dano_completo', False)
-        _conv_s, _conv_e = (0.06 * k, 0.04 * k) if getattr(m, 'valor_en_energia', False) else (1.0, 1.0)
+        _conv_s, _conv_e = (0.6, 0.4) if getattr(m, 'valor_en_energia', False) else (1.0, 1.0)
         self._ult_encuentro = {'Social': None, 'Esteem': None}  # 20261221: registro de llegadas (solo lectura)
         for rec, dad in ((self, otro), (otro, self)):
             sg = 1 if random.random() < p[rec] else -1
@@ -8072,7 +8071,7 @@ class TurtleAgent(Agent):
                 self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
-            _mov = sg * 0.06 * k * tam
+            _mov = sg * 0.6 * tam
             rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + _mov)
             rec._mem_registrar(dad, sg > 0)
             _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
@@ -8083,7 +8082,7 @@ class TurtleAgent(Agent):
                 if rec is self:
                     self._ult_encuentro['Esteem'] = se
                 _antes = rec.satisfactores["Esteem"]
-                _mov = se * 0.04 * k * tam
+                _mov = se * 0.4 * tam
                 rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + _mov)
                 rec._mem_registrar(dad, se > 0)
                 _dv = _mov if _completo else rec.satisfactores["Esteem"] - _antes
@@ -8222,10 +8221,10 @@ class TurtleAgent(Agent):
         tam = factor * m.energiaminima
         p = self._mem_prob_bueno(otro)
         if tipo == "Social":
-            b = (2.0 * p - 1.0) * 0.06 * m.escala_consumo_piramide * tam
+            b = (2.0 * p - 1.0) * 0.6 * tam
         else:
             _da = (self in otro.amigos) if getattr(m, 'amistad_unilateral', False) else self._son_amigos(otro)  # 20261215
-            b = (2.0 * p - 1.0) * 0.04 * m.escala_consumo_piramide * tam if _da else 0.0
+            b = (2.0 * p - 1.0) * 0.4 * tam if _da else 0.0
         dar_e = min(tam, self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
         dar_s = min(tam, self._security_vendible(),
                     max(0.0, otro.umbral_seguridad_personal - otro.satisfactores["Security"]))
@@ -8345,7 +8344,7 @@ class TurtleAgent(Agent):
         adulto_conjunta o fijo).
         """
         m = self.model
-        desgaste_dia = 0.04 * m.escala_consumo_piramide * m.disminucion
+        desgaste_dia = 0.4 * m.disminucion
         if not getattr(m, 'estima_bono_adaptativo', False):
             return m.estima_dias_cruce * desgaste_dia, "fijo", m.estima_dias_cruce
         grupo = 'menor' if self.age < (12 * 365) else 'adulto'
@@ -8617,7 +8616,7 @@ class TurtleAgent(Agent):
             if c is not None:
                 return float(c)
             return float(k) * float(getattr(m, '_costo_sistema', 1.0) or 1.0)
-        return k * 0.08 * m.escala_consumo_piramide
+        return k * 0.8
 
     def _mejor_T(self, disponible):
         """
@@ -8631,7 +8630,7 @@ class TurtleAgent(Agent):
             return 1.0
         _meta = self._meta_energia_total()  # 20261221: parto o Seguridad
         falta = (self.umbral_energia_personal if _meta is None else max(self.umbral_energia_personal, _meta)) - self.recursos
-        peso = 0.08 * self.model.escala_consumo_piramide
+        peso = 0.8
         mejor_t, mejor_v = 1, None
         for t in range(1, tmax + 1):
             self._T_forzada = t
@@ -9171,7 +9170,7 @@ class TurtleAgent(Agent):
                             self._T_forzada = _t
                         beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
                                      - ((self._costo_seg_tecnologia(_t - 1.0) if self.model.tecnologia_valor_reposicion
-                                         else (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)))
+                                         else (_t - 1.0) * 0.8)))
                         self._T_forzada = None
                 else:
                     # 20260810 (decidido con el usuario — "paquetes" de
@@ -9203,7 +9202,7 @@ class TurtleAgent(Agent):
                         if self.model.escasez_eras:  # 20261220: paquete al día (piso, T y su costo en Seguridad)
                             _t = self._T_usable()
                             beneficio = (min(_rendimiento_nominal, recurso_disponible - self.model._piso_renovable) * _t
-                                         - _costo_energia_paquete - (_t - 1.0) * 0.08 * self.model.escala_consumo_piramide)
+                                         - _costo_energia_paquete - (_t - 1.0) * 0.8)
             else:
                 beneficio = 0
 
@@ -9337,7 +9336,6 @@ class TurtleAgent(Agent):
         n = sum(1 for a in m.grid.get_cell_list_contents([pos]) if a is not self and getattr(a, 'is_alive', False))
         if n <= 0:
             return beneficio
-        esc = getattr(m, 'escala_consumo_piramide', 1.0)
         # (a) extracción cooperativa
         if (tipo_destino == "parche" and getattr(m, 'extraccion_cooperativa', False) and tipo_satisfactor in ("Energy", "Security")
                 and destino[3] == 0 and beneficio > 0):
@@ -9365,13 +9363,13 @@ class TurtleAgent(Agent):
                 if getattr(m, 'factor_edad_consumo', False):
                     _m *= factor_edad_consumo(self.age)
                 k = x * m.densidad_penalizacion_mult
-                p_seg, p_soc = k * 0.08 * esc * _m, k * 0.06 * esc * _m
+                p_seg, p_soc = k * 0.8 * _m, k * 0.6 * _m
                 if tipo_satisfactor == "Security":
                     beneficio -= p_seg
                 elif tipo_satisfactor == "Social":
                     beneficio -= p_soc
                 elif tipo_satisfactor == "Energy":
-                    beneficio -= p_seg * 0.08 * esc + p_soc * 0.06 * esc
+                    beneficio -= p_seg * 0.8 + p_soc * 0.6
         return beneficio
 
     def _celdas_trayecto_completo(self, origen, destino):
@@ -9459,8 +9457,7 @@ class TurtleAgent(Agent):
         # pirámide, así todo quedaría en unidades de energía". La etapa 2 es una ganancia neta: lo que obtiene en el
         # destino + lo que hay en el camino - lo que gasta caminando. Antes sumaba la calificación de la etapa 1 (un
         # cociente sin unidades) con unidades de recursos y costos de los cuatro satisfactores.
-        k = self.model.escala_consumo_piramide
-        w = {"Energy": 1.0, "Security": 0.08 * k, "Social": 0.06 * k, "Esteem": 0.04 * k}
+        w = {"Energy": 1.0, "Security": 0.8, "Social": 0.6, "Esteem": 0.4}  # 20261221: proporción 5:4:3:2 directa (antes 0.08·κ)
         beneficio_trayecto = 0.0
         for celda in celdas:
             beneficio_trayecto += w["Energy"] * self.model.recursos_renovables.get(celda, 0.0)
@@ -11295,10 +11292,9 @@ class TurtleAgent(Agent):
             _m = self.metabolismo if getattr(self.model, 'metabolismo_crece', False) else self.model.disminucion
             if getattr(self.model, 'factor_edad_consumo', False):  # 20261130: el tope es "el consumo diario que paga", ya con la edad
                 _m *= factor_edad_consumo(self.age)
-            _esc = getattr(self.model, 'escala_consumo_piramide', 1.0)
             _k = exceso_densidad * self.model.densidad_penalizacion_mult
-            _ps = _k * 0.08 * _esc * _m
-            _pc = _k * 0.06 * _esc * _m
+            _ps = _k * 0.8 * _m
+            _pc = _k * 0.6 * _m
             _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _ps)
             self._anotar_salida_seg('hacinamiento', _seg_antes)
@@ -11590,7 +11586,6 @@ class MaslowModel(Model):
         self.transmutation_switch = kwargs.get("TRANSMUTATION_SWITCH", True)
         # 20261006 (decidido con el usuario): escala del consumo metabólico y de movimiento de
         # seguridad, social y estima (10.0 = proporción de la pirámide de Maslow). Ver DEFAULT_PARAMS.
-        self.escala_consumo_piramide = kwargs.get("ESCALA_CONSUMO_PIRAMIDE", DEFAULT_PARAMS["ESCALA_CONSUMO_PIRAMIDE"])
         self.escala_renovables_por_era = kwargs.get("ESCALA_RENOVABLES_POR_ERA", DEFAULT_PARAMS["ESCALA_RENOVABLES_POR_ERA"])
         self.estima_dias_cruce = kwargs.get("ESTIMA_DIAS_POR_CRUCE_UMBRAL", DEFAULT_PARAMS["ESTIMA_DIAS_POR_CRUCE_UMBRAL"])
         self._estima_cruces = {'eventos': 0, 'cantidad': 0.0}
@@ -12740,7 +12735,7 @@ class MaslowModel(Model):
                                   f"{self.recursos_no_renovables.get(p, 0):.6g},{min(ds)},{sum(ds) / len(ds):.4g},"
                                   f"{self._nr_intentos.get(p, 0)},{self._nr_fallos_pos.get(p, 0)}")
         vivos = sum(1 for a in self.schedule.agents if getattr(a, 'is_alive', False))
-        valor_s = {'constantes': x_nr * p0, 'corrientes': x_nr * precio, 'piramide': x_nr * 0.08 * float(self.escala_consumo_piramide)}
+        valor_s = {'constantes': x_nr * p0, 'corrientes': x_nr * precio, 'piramide': x_nr * 0.8}
 
         def _pc(seg):
             v = sum(b for _, b in seg) / len(seg) if seg else 0.0
@@ -12861,7 +12856,7 @@ class MaslowModel(Model):
         g = self.g_renovable
         t_med = (sum(a._T() for a in vivos) / n) if n else 1.0
         m_med = (sum(a.metabolismo for a in vivos) / n) if (n and self.metabolismo_crece) else self.disminucion
-        ds_med = 0.08 * self.escala_consumo_piramide * m_med
+        ds_med = 0.8 * m_med
         c_sis = getattr(self, '_costo_sistema', 1.0) or 1.0
         n_estrella = (p_parches * g * t_med / (m_med + c_sis * ds_med)) if p_parches else 0.0
         x_ren_dia = v['x_ren'] / 10.0
@@ -14753,7 +14748,7 @@ class MaslowModel(Model):
             if getattr(self, 'amistad_medida', 'contactos') == "valor":
                 # 20261128: con la amistad por valor, el umbral fijo (E23) se traduce a las mismas unidades: el valor de
                 # UMBRAL_INTERACCIONES encuentros sociales buenos con un desconocido (factor 0.1): N × 0.06·κ × 0.1 × energiaminima.
-                self.umbral_amistad_actual = (self.umbral_interacciones * 0.06 * self.escala_consumo_piramide
+                self.umbral_amistad_actual = (self.umbral_interacciones * 0.6
                                               * 0.1 * self.energiaminima)
             else:
                 self.umbral_amistad_actual = self.umbral_interacciones
@@ -16200,7 +16195,6 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("AMISTAD_GRACIA_TICKS",      getattr(model, 'amistad_gracia_ticks', 90),          "Piso del periodo de gracia inicial")
     _reg_param("AMISTAD_GRACIA_FRAC",       getattr(model, 'amistad_gracia_frac', 0.10),         "Fracción de MAX_TICKS para el periodo de gracia (se toma el mayor)")
     _reg_param("CUPO_RECORTE_POR_CICLO",    getattr(model, 'cupo_recorte_por_ciclo', 1),         "Amigos recortados por ciclo al exceder el cupo (recorte gradual)")
-    _reg_param("ESCALA_CONSUMO_PIRAMIDE",   getattr(model, 'escala_consumo_piramide', 10.0),    "Escala del consumo de Seguridad Social y Estima: 10 = proporcion 5:4:3:2 de la piramide respecto de la Energia (0.18 en la linea base)")
     _reg_param("ESTIMA_DIAS_POR_CRUCE_UMBRAL", getattr(model, 'estima_dias_cruce', 30.0), "Valor FIJO de dias de metabolismo de estima (0.02 por dia) que suma la estima al cruzar un umbral; solo se usa si ESTIMA_BONO_ADAPTATIVO es False (0 apaga la regla)")
     _reg_param("ESTIMA_BONO_ADAPTATIVO", getattr(model, 'estima_bono_adaptativo', True), "Si True, el bono por cruce = agente-dias acumulados / cruces acumulados del GRUPO del agente (menores de 12 anos o adultos) x 0.02; mientras el grupo no tiene cruces previos se usa la cuenta conjunta")
     _reg_param("FACTOR_EMERGENTE", getattr(model, 'factor_emergente', True), "Un solo factor F emergente (ecuacion en diferencias) para el costo de la seguridad y la tecnologia; nivel tecnologico individual")

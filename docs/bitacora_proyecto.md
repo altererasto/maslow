@@ -24,9 +24,13 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # PENDIENTES
 
-- **Sociedad de referencia (21 dic):** decidir si son los Hadza, que es lo que recomienda Claude. Conseguir Blurton Jones (2016) para verificar el crecimiento, los hijos por mujer, el intervalo entre nacimientos y las edades al primer y al último hijo. También verificar Hill y Hurtado (1996) para los Aché y Howell (1979) para los !Kung.
-- **Tabla de validación para la tesis:** con cada dato, su fuente, el valor en las tres ramas (159, sin motor de muerte; 166, monoanclada; 170, bianclada) y si es ancla o validación. Se llena con la ronda 46 cuando termine.
-- **Contador de tecnología no pagada:** contar cuántas veces alguien usa menos tecnología de la que tiene por falta de Seguridad. Sin eso no se puede decidir el ahorro de Seguridad para la tecnología.
+- **Ronda 47 a 10 años (21 dic):** lanzarla cuando esté decidido lo de la falta de Seguridad. Con ella se llena la tabla de validación: edades al primer y al último hijo, intervalo entre nacimientos, mortalidad infantil y esperanza de vida.
+- **Falta de Seguridad (21 dic):** el consumo es 4/5 del de la Energía y la oferta (parches finitos que se encarecen con cada era) no alcanza. Decidí no escalar la oferta. Falta decidir si se acepta como resultado del modelo o se cambia otro mecanismo.
+- **Recalibración de la constante de reproducción de la bianclada:** todavía no (lo decidí el 21 dic).
+
+* **Sociedad de referencia (21 dic):** resuelto. Son los Hadza, y sus cifras ya están verificadas en Blurton Jones (2016). Las de los Aché y los !Kung, en sus libros.
+* **Tabla de validación para la tesis:** hay una primera versión con la ronda 47 a 1,000 días. Las edades, el intervalo entre nacimientos, la mortalidad infantil y la esperanza de vida se llenan con la corrida de 10 años. El Gini material ya no se usa.
+* **Contador de tecnología no pagada:** resuelto (21 dic). Entre 68 y 78 % de las extracciones con T > 1 no pueden pagar toda su T, y la reserva de Seguridad para la tecnología casi no lo cambia.
 
 Última actualización: 21 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
 
@@ -45,6 +49,23 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+**21 dic (noche): κ fuera y limpieza de resultados.**
+
+✍ **Edgar, 21 dic: κ y la pirámide**
+
+*“Quita κ y escribe directo las proporciones 0.8, 0.6 y 0.4, no dará lo mismo. Leer el área de cada nivel de la pirámide como ritmo de consumo es una decisión de diseño mía, y en la tesis hay que presentarla así. No escales”*
+
+✍ **Edgar, 21 dic: limpieza**
+
+*“Borra las carpetas crudas de las rondas 1 a 45, los pilotos 07 a 20 y las calibraciones 224 a 234 y los zip.”*
+
+- **De dónde salió κ (según el changelog).** El 6 oct fijé la proporción 5:4:3:2. El código gastaba una décima parte de eso (0.004, 0.003 y 0.002), y en vez de cambiar los coeficientes se agregó un multiplicador κ = 10. Los parches y las dotes no se escalaron. κ no medía nada.
+- **Hecho.** El código usa directo 0.8, 0.6 y 0.4 por cada unidad de Energía. La tesis ya no tiene κ y presenta el 5:4:3:2 como decisión de diseño mía. La oferta no se escala. Claude está comparando el código nuevo con el anterior a 1,000 días en las tres ramas.
+- **Limpieza.** Se borraron 220 carpetas y `resultados_simulacion` bajó de 135 GB a 8 GB. Se conservan el OFAT definitivo, las carpetas de resumen, los pilotos 22 a 41, las calibraciones 235 a 243 y la ronda 47.
+- **Gini material.** Lo quité como dato de validación.
+
+---
 
 **21 dic (noche): tabla de validación, primera versión, y causa de la falta de Seguridad (Claude).** Decidí quitar el Gini material como dato de validación. Los valores del modelo salen de la ronda 47 a 1,000 días, con las bases nuevas, base e y 4 semillas.
 
