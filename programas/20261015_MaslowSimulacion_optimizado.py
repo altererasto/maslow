@@ -7759,7 +7759,28 @@ class TurtleAgent(Agent):
         seguridad = self.satisfactores["Security"]
         if getattr(self.model, 'KillSwitch', False):
             return max(0.0, seguridad)
-        return max(0.0, seguridad - self.umbral_seguridad_personal)
+        # 20261221 (corrección): la reserva para pagar la tecnología (T - 1) no se vende
+        return max(0.0, seguridad - self.umbral_seguridad_personal - self._reserva_seg_tecnologia())
+
+    def _contar_tec_no_pagada(self):
+        """20261221 (registro, solo lectura): en cada extracción de renovable con tecnología T > 1, cuenta si la Seguridad
+        no le alcanzaba para pagar toda su T (T - 1 unidades) y tuvo que usar una más baja."""
+        T = int(self._T() + 1e-9)
+        if T <= 1:
+            return
+        m = self.model
+        m._tec_extracciones = getattr(m, '_tec_extracciones', 0) + 1
+        if int(1.0 + max(0.0, self.satisfactores["Security"]) + 1e-9) < T:
+            m._tec_no_pagada = getattr(m, '_tec_no_pagada', 0) + 1
+
+    def _reserva_seg_tecnologia(self):
+        """20261221 (corrección, usuario: "cuando el agente esté extrayendo seguridad, debe extraer siempre el adicional
+        necesario para pagar con seguridad el uso de tecnología cuando extraiga energía"; acordado: solo la PRÓXIMA
+        extracción de Energía). Unidades enteras de Seguridad que cobra su tecnología en una extracción: T - 1."""
+        T = self._T()
+        if T <= 1.0:
+            return 0.0
+        return float(int(ceil(T - 1.0 - 1e-9)))
 
     def _unidades_security_parche(self, posicion, recurso_disponible):
         """
@@ -7785,6 +7806,8 @@ class TurtleAgent(Agent):
         # seguridad extraídas son ENTERAS (los stocks de los parches ya lo son).
         alcanzable = int((self._presupuesto_energia_compra() - self.model.disminucion) / self.model.costo_unidad_parche(posicion) + 1e-9)
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else consumo_max
+        if nivel >= 1 and tope_necesidad > 0:  # 20261221 (corrección): ya que extrae, saca también lo que cobra su T
+            tope_necesidad += int(self._reserva_seg_tecnologia())
         return float(max(0, min(consumo_max, alcanzable, tope_necesidad)))
 
     def _presupuesto_energia_compra(self):
@@ -9634,6 +9657,7 @@ class TurtleAgent(Agent):
                 self.model._diag['ren_fallos'] += 1  # 20261014: el parche no tenía una unidad extraíble
                 self._T_forzada = None
                 return False
+            self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()  # 20261127: la tecnología que puede pagar con Seguridad (punto 4, opción c)
             self._T_forzada = None
             if _T > 1.0:
@@ -9663,6 +9687,7 @@ class TurtleAgent(Agent):
             if consumo <= 0:
                 self.model._diag['ren_fallos'] += 1
                 return False
+            self._contar_tec_no_pagada()  # 20261221: registro: ¿le alcanzó la Seguridad para toda su tecnología?
             _T = self._T_usable()
             if _T > 1.0:
                 _seg_antes = self.satisfactores["Security"]
@@ -15864,7 +15889,9 @@ def obtener_resumen_optimizado(model):
         **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
            if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
         **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())},
-            'pasos_por_satisfactor': {f"{a}|{b}": v for (a, b), v in sorted(model._pasos.items())}}
+            'pasos_por_satisfactor': {f"{a}|{b}": v for (a, b), v in sorted(model._pasos.items())},
+            'tecnologia_no_pagada': {'extracciones_con_T_mayor_1': getattr(model, '_tec_extracciones', 0),
+                                     'sin_seguridad_para_toda_T': getattr(model, '_tec_no_pagada', 0)}}
            if getattr(model, 'registro_llegadas_fallidas', False) else {}),  # 20261221: diagnóstico
         **({'errores_silenciados': dict(model._errores_silenciados)} if getattr(model, '_errores_silenciados', None) else {}),
         **({'eras_mercado_aperturas': model._eras_mercado['aperturas'], 'eras_mercado_cierres': model._eras_mercado['cierres'],
