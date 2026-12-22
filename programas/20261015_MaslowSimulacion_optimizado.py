@@ -1596,7 +1596,8 @@ DEFAULT_PARAMS = {
     # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E17, y E28-E29): sin tecnología del agente.
     "TECNOLOGIA_AGENTE_FIJA": False,
     # 20261222 (diseño del usuario): cómo rinde la tecnología al extraer de un renovable. Son sustitutos: solo opera uno.
-    #  - "Extraccion_Paquetes_Kurzweil" (línea base): cada unidad extraída da t! de Energía (rendimientos acelerados).
+    #  - "Extraccion_Paquetes_Kurzweil" (línea base): cada unidad extraída da k! de Energía, con k = la era del
+    #    agente = t - 1 (rendimientos acelerados).
     #  - "Extraccion_Multiplicacion_T": cada unidad extraída da t de Energía (lo de antes; reproduce los pilotos hasta el 291).
     # t es la tecnología del agente (la que extrajo o adoptó) que puede pagar con Seguridad. El costo es el mismo en ambos y
     # el parche pierde las mismas unidades: rinde más cada unidad, no se extraen más.
@@ -1798,6 +1799,9 @@ DEFAULT_PARAMS = {
     #    nace. GESTACION_REAL_COLA = cociente entre el pago del último día y el del primero (constante arbitraria).
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
     "METABOLISMO_CRECE_PIB": True,
+    # 20261222 (usuario: "Apruebo programar el piso de 0.18 para el metabolismo"): True = el metabolismo nunca baja de su
+    # valor inicial (`disminucion`, 0.18 en las líneas base). False = puede bajar sin límite si el PIB per cápita cae.
+    "METABOLISMO_PISO": True,
     "VELOCIDAD_TASA": 1.0E-4,
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes 1.0E-4. 0 = sin desgaste de la memoria por diseño (14 dic); 4.1e-4 (Roberts y Dunbar 2015) queda como factor del OFAT.
     "TASA_OLVIDO": 0.0,
@@ -4221,6 +4225,8 @@ class TurtleAgent(Agent):
         # MOTIVO: _actualizar_necesidades_y_umbrales() necesita estados anteriores
         # CAMBIO: Inicializar atributos para seguimiento de satisfacción
         # ======================================================================
+        self._umbral_habilitado = [True] * 4    # 20261222: umbral congelado mientras busca necesidades superiores
+        self._umbral_por_aumento = [False] * 4  # 20261222: descubierta por el propio aumento del umbral
         self.energia_satisfecha_anterior = True
         self.seguridad_satisfecha_anterior = True
         self.social_satisfecha_anterior = True
@@ -5473,28 +5479,36 @@ class TurtleAgent(Agent):
         _xp = getattr(self, '_extra_umbral_parto', None)  # 20261209: la subida temporal del parto no crece
         if _xp:
             self.umbral_energia_personal -= _xp[0]; self.umbral_seguridad_personal -= _xp[1]
-        _ue_antes = self.umbral_energia_personal  # 20261222: para que el metabolismo siga al umbral de Energía
-        # CRECIMIENTO DE UMBRALES (con retardo)
-        # Solo crece si EN EL TICK ANTERIOR ya estaba satisfecho
-        # 20261124 (REV-6): el retardo solo se aplicaba a Estima; la tesis y este docstring lo declaran para los cuatro.
-        if self.energia_satisfecha_anterior and energia_satisfecha_ahora:
-            self.umbral_energia_personal *= self.model._g_umbral()
-
-        if self.seguridad_satisfecha_anterior and seguridad_satisfecha_ahora:
-            self.umbral_seguridad_personal *= self.model._g_umbral()
-
-        if self.social_satisfecha_anterior and social_satisfecha_ahora:
-            self.umbral_social_personal *= self.model._g_umbral()
-
-        if self.estima_satisfecha_anterior and estima_satisfecha_ahora:
-            self.umbral_estima_personal *= self.model._g_umbral()
+        # CRECIMIENTO DE UMBRALES (con retardo): cambia si la necesidad estuvo cubierta ayer y hoy (REV-6: los cuatro).
+        # 20261222 (corrección, usuario: "Mientras esté buscando seguridad (o necesidades superiores) no debe moverse el
+        # umbral de energía (o de la necesidad inmediata anterior), hasta que la energía regrese a ser la necesidad
+        # buscada"): cambia UNA vez y queda congelado (_umbral_habilitado = False). Se vuelve a habilitar cuando la
+        # necesidad cae bajo su umbral por el gasto; la búsqueda que provoca el propio aumento no lo habilita
+        # (_umbral_por_aumento, hasta cubrir el umbral nuevo). Antes cambiaba todos los días en que seguía cubierta.
+        _g = self.model._g_umbral()
+        _cubierta_ayer = (self.energia_satisfecha_anterior, self.seguridad_satisfecha_anterior,
+                          self.social_satisfecha_anterior, self.estima_satisfecha_anterior)
+        _cubierta_hoy = (energia_satisfecha_ahora, seguridad_satisfecha_ahora, social_satisfecha_ahora, estima_satisfecha_ahora)
+        _tiene = (self.recursos, self.satisfactores["Security"], self.satisfactores["Social"], self.satisfactores["Esteem"])
+        _crece = [False] * 4
+        for _i, _attr in enumerate(('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal')):
+            _u = getattr(self, _attr)
+            if _tiene[_i] < _u:
+                if not self._umbral_por_aumento[_i]:
+                    self._umbral_habilitado[_i] = True
+            else:
+                self._umbral_por_aumento[_i] = False
+            if self._umbral_habilitado[_i] and _cubierta_ayer[_i] and _cubierta_hoy[_i] and _g != 1.0:
+                _u *= _g
+                setattr(self, _attr, _u)
+                _crece[_i] = True
+                self._umbral_habilitado[_i] = False
+                self._umbral_por_aumento[_i] = _tiene[_i] < _u
+                self.model._umbral_cambios[_i] += 1
 
         # 20261204 HERENCIA_UMBRALES="gradual": mientras es menor, el umbral efectivo mezcla el propio con el heredado
         if self._umbrales_heredados is not None:
-            self._mezclar_umbrales_heredados((self.energia_satisfecha_anterior and energia_satisfecha_ahora,
-                                              self.seguridad_satisfecha_anterior and seguridad_satisfecha_ahora,
-                                              self.social_satisfecha_anterior and social_satisfecha_ahora,
-                                              self.estima_satisfecha_anterior and estima_satisfecha_ahora))
+            self._mezclar_umbrales_heredados(tuple(_crece))
 
         # 20261217 UMBRAL_SUMA_REGALOS: el regalo puro del día suma 1 a 1 a su umbral, esté cubierta o no la necesidad
         if getattr(self.model, 'umbral_suma_regalos', False) and any(self._regalos_dia):
@@ -5508,11 +5522,14 @@ class TurtleAgent(Agent):
             self._n_umbral_regalo = getattr(self, '_n_umbral_regalo', 0) + 1
             self._regalos_dia = [0.0, 0.0, 0.0, 0.0]
         # 20261222 (usuario: "el consumo metabólico de energía debe cambiar (subir o bajar según el PIB) cuando haya un
-        # cambio en el umbral de energía"): el día que cambia el umbral de Energía (por la regla de crecimiento o por un
-        # regalo), el metabolismo se multiplica una vez por el factor del PIB (o 1 + NeedsGrowthFactor sin PIB). Como el
-        # metabolismo es uno solo para los cuatro satisfactores (0.8, 0.6 y 0.4 de él), los demás cambian en proporción.
-        if getattr(self.model, 'metabolismo_crece', False) and abs(self.umbral_energia_personal - _ue_antes) > 1e-12:
+        # cambio en el umbral de energía"; "Los regalos no deben mover el metabolismo, deben mover los umbrales"): cambia
+        # solo cuando el umbral de Energía cambia por la regla de crecimiento, una vez, por el factor del PIB (o 1 +
+        # NeedsGrowthFactor sin PIB). Es uno solo para los cuatro satisfactores (0.8, 0.6 y 0.4 de él). Con
+        # METABOLISMO_PISO nunca baja de su valor inicial (`disminucion`): un cuerpo tiene un consumo mínimo.
+        if _crece[0] and getattr(self.model, 'metabolismo_crece', False):
             self.metabolismo *= self.model._g_metabolismo()
+            if self.model.metabolismo_piso:
+                self.metabolismo = max(self.model.disminucion, self.metabolismo)
         if _xp:
             self.umbral_energia_personal += _xp[0]; self.umbral_seguridad_personal += _xp[1]
         # Guardar estado actual para próximo tick
@@ -8445,9 +8462,10 @@ class TurtleAgent(Agent):
 
     def _rinde(self, t):
         """20261222: Energía que da cada unidad de renovable extraída con la tecnología t. Extraccion_Paquetes_Kurzweil:
-        t! (con t entera); Extraccion_Multiplicacion_T: t. Ver EXTRACCION_TECNOLOGIA_MODO."""
+        k!, con k = t - 1, la era del agente (usuario: "k es la era actual del agente"): 1, 1, 2, 6, 24...;
+        Extraccion_Multiplicacion_T: t. Ver EXTRACCION_TECNOLOGIA_MODO."""
         if getattr(self.model, 'extraccion_kurzweil', False):
-            return float(factorial(max(1, int(t + 1e-9))))
+            return float(factorial(max(0, int(t + 1e-9) - 1)))
         return t
 
     def _adoptar_tec(self, nivel, factor, canal, fuente):
@@ -8658,7 +8676,7 @@ class TurtleAgent(Agent):
 
     def _costo_energia_tecnologia(self, t):
         """20261222: (t - 1) días del consumo metabólico de Energía de la persona (metabolismo por factor de edad). t - 1 es
-        su era tecnológica. Solo es la base de _seg_tecnologia, que lo pasa a Seguridad (× 0.8): la tecnología se paga con
+        su era tecnológica. Solo es la base de _seg_tecnologia, que la cobra en Seguridad: la tecnología se paga con
         Seguridad, no con Energía."""
         if t <= 1.0:
             return 0.0
@@ -8672,8 +8690,10 @@ class TurtleAgent(Agent):
         igual al consumo metabólico diario de energía del agente, multiplicado por la era tecnológica del agente,
         multiplicado por la proporción de la pirámide (4/5)"). Con ESCASEZ_ERAS: unidades de SEGURIDAD que cobra usar la
         tecnología t en una extracción = (t - 1) × metabolismo × factor de edad × 0.8, es decir, (t - 1) días de su consumo
-        metabólico de Seguridad. Sustituye al cobro de t - 1 unidades enteras."""
-        return 0.8 * self._costo_energia_tecnologia(t)
+        metabólico de Seguridad. Sustituye al cobro de t - 1 unidades enteras.
+        20261222 (tarde, usuario: "quita el 4/5"): sin el 0.8. Son k = t - 1 días de consumo metabólico de Energía, pagados
+        con la misma cantidad de Seguridad."""
+        return self._costo_energia_tecnologia(t)
 
     def _costo_seg_tecnologia(self, k):
         """20261220: energía equivalente a las k unidades de Seguridad que cobra la tecnología. Con
@@ -8708,7 +8728,7 @@ class TurtleAgent(Agent):
             self._T_forzada = t
             n = self._unidades_renovable_necesarias(disponible)
             _k = self._seg_tecnologia(t)  # 20261222: Seguridad que cobra t, pasada a Energía como antes
-            _r = self._rinde(t)  # 20261222: Energía por unidad (t o t!)
+            _r = self._rinde(t)  # 20261222: Energía por unidad (t o k!)
             v = (min(n * _r, falta) if falta > 0 else n * _r) - (self._costo_seg_tecnologia(_k)
                                                               if self.model.tecnologia_valor_reposicion else _k * peso)
             if mejor_v is None or v > mejor_v + 1e-12:
@@ -9737,7 +9757,7 @@ class TurtleAgent(Agent):
                 self._anotar_salida_seg('tecnologia', _seg_antes)
                 self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + _k
             self._t_ultimo = _T
-            _r = self._rinde(_T)  # 20261222: Energía que da cada unidad (t o t!)
+            _r = self._rinde(_T)  # 20261222: Energía que da cada unidad (t o k!)
             self.model._ext_por_t[int(_T + 1e-9)] = self.model._ext_por_t.get(int(_T + 1e-9), 0) + 1
             self.recursos += consumo * _r
             self.energy_extraida += consumo * _r
@@ -11698,6 +11718,7 @@ class MaslowModel(Model):
         self._X_nr_tick = 0.0         # ... y hoy
         self._X_ren_tick = 0.0        # unidades extraídas de renovables hoy
         self._gamma_hist = []         # últimos 30 γ (para D suavizado)
+        self._umbral_cambios = [0, 0, 0, 0]  # 20261222: cambios de umbral por la regla (E, S, Social, Estima)
         self._ext_por_t = {}  # 20261222: extracciones de renovable por tecnología usada
         self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0}
         self._flujo_prev = dict(self._flujo)
@@ -11834,6 +11855,7 @@ class MaslowModel(Model):
         self.edad_maxima_uniforme = list(_emu) if _emu else None
         self.costo_parto_en_umbral = _b(kwargs.get("COSTO_PARTO_EN_UMBRAL", DEFAULT_PARAMS["COSTO_PARTO_EN_UMBRAL"]))  # 20261209
         # 20261210: NeedsGrowthFactor separado según lo que representa (ver DEFAULT_PARAMS)
+        self.metabolismo_piso = bool(kwargs.get("METABOLISMO_PISO", DEFAULT_PARAMS["METABOLISMO_PISO"]))
         self.metabolismo_crece_pib = _b(kwargs.get("METABOLISMO_CRECE_PIB", DEFAULT_PARAMS["METABOLISMO_CRECE_PIB"]))
         self.velocidad_tasa = float(kwargs.get("VELOCIDAD_TASA", DEFAULT_PARAMS["VELOCIDAD_TASA"]))
         self.tasa_olvido = float(kwargs.get("TASA_OLVIDO", DEFAULT_PARAMS["TASA_OLVIDO"]))
@@ -13158,7 +13180,7 @@ class MaslowModel(Model):
                     continue
                 if tipo == 'R':
                     _T = getattr(ag, '_t_ultimo', 1.0)  # 20261127: la tecnología que ya pagó en su extracción de hoy
-                    _T = ag._rinde(_T)  # 20261222: Energía por unidad (t o t!)
+                    _T = ag._rinde(_T)  # 20261222: Energía por unidad (t o k!)
                     ag.recursos += extra * _T
                     ag.energy_extraida += extra * _T
                     ag.ult_extraccion += extra * _T  # 20261011
@@ -16015,6 +16037,7 @@ def obtener_resumen_optimizado(model):
         'energia_metabolismo_total': getattr(model, '_flujo', {}).get('energia_metab', 0.0),
         'energia_movimiento_total': getattr(model, '_flujo', {}).get('energia_mov', 0.0),
         'extracciones_por_tecnologia_usada': dict(sorted(getattr(model, '_ext_por_t', {}).items())),  # 20261222
+        'umbral_cambios_por_regla': list(getattr(model, '_umbral_cambios', [])),  # 20261222
         'seguridad_tecnologia_total': getattr(model, '_seguridad_por_tecnologia', 0.0),  # 20261222
         'energia_pago_no_renov_total': getattr(model, '_flujo', {}).get('energia_pago_nr', 0.0),
         'coop_parches_dia_total': model._coop['eventos'],
@@ -16292,7 +16315,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("PAQUETES_RENOVABLES", getattr(model, 'paquetes_renovables', False), "Paquetes k! de los renovables (retirados)")
     _reg_param("METABOLISMO_CRECE", getattr(model, 'metabolismo_crece', True), "El metabolismo de cada agente crece x(1+NeedsGrowthFactor) al cruzar hacia arriba cualquier umbral")
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
-    _reg_param("EXTRACCION_TECNOLOGIA_MODO", getattr(model, 'extraccion_tecnologia_modo', ""), "Energia por unidad de renovable segun la tecnologia t: Extraccion_Paquetes_Kurzweil = t!; Extraccion_Multiplicacion_T = t")
+    _reg_param("METABOLISMO_PISO", getattr(model, 'metabolismo_piso', False), "True = el metabolismo nunca baja de su valor inicial (disminucion)")
+    _reg_param("EXTRACCION_TECNOLOGIA_MODO", getattr(model, 'extraccion_tecnologia_modo', ""), "Energia por unidad de renovable segun la tecnologia t: Extraccion_Paquetes_Kurzweil = k!, k = era = t - 1; Extraccion_Multiplicacion_T = t")
     _reg_param("TECNOLOGIA_AGENTE_FIJA", model.tecnologia_agente_fija, "True = nadie adopta tecnologia y T = 1 siempre")
     _reg_param("NO_RENOVABLES_SIN_REPOSICION", getattr(model, 'nr_sin_reposicion', False), "True = un parche no renovable agotado se queda en 0 (no se rellena; tau y T se quedan en 1)")
     _reg_param("TAU_PARCHES_FIJO", model.tau_parches_fijo, "True = tau de los parches no renovables se queda en 1 (y por tanto T = 1)")

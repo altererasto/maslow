@@ -50,6 +50,27 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 22 dic (tarde): paquetes de Kurzweil, umbral congelado y piso del metabolismo
+
+Decidí cuatro cambios. Los tres primeros aplican en las tres ramas vigentes.
+
+- **Extracción con paquetes de Kurzweil, nueva línea base.** Cada unidad que se extrae de un renovable da k! de Energía, donde k es la era de la persona que puede pagar. No se extraen más unidades, así que el parche no se agota más rápido. Se paga con Seguridad: k días del consumo metabólico de Energía, ya sin el 4/5. Sustituye a la multiplicación por T, y nunca operan las dos a la vez.
+- **Umbral congelado.** Encontré un error: el umbral cambiaba todos los días en que la necesidad seguía cubierta. Lo correcto es que cambie una sola vez y se quede quieto mientras la persona busca una necesidad superior. Vuelve a poder cambiar cuando la necesidad cae bajo su umbral por el gasto. El propio aumento no habilita otro.
+- **Metabolismo.** Cambia solo cuando esa regla cambia el umbral de Energía. Los regalos mueven los umbrales, 1 a 1, pero no el metabolismo. Nunca baja de 0.18.
+- **Descartado: k = t (1, 2, 3...).** En una prueba de código de 1,000 días la economía se disparó: hasta 38 eras, precios enormes y 78 muertes por hambre en la rama sin motor de muerte.
+
+Prueba de código con todo junto (1,000 días, una semilla, no es piloto):
+
+| Rama | Vivos, multiplicación por T | Vivos, Kurzweil | Era máxima, ambas |
+| --- | --- | --- | --- |
+| 159, sin motor de muerte | 158 | 156 | 4 |
+| 166, monoanclada | 78 | 78 | 4 |
+| 170, bianclada | 103 | 95 | 4 |
+
+Con k = era ya no se dispara en 1,000 días. El umbral de Energía cambia ahora una vez cada 19 a 33 días por persona. La Seguridad sigue faltando: en los últimos 100 días solo entre 5 y 7 % de los vivos tiene algo. Falta comprobar a 10 años si el desplome de la ronda 48 desapareció.
+
+---
+
 ## 22 dic (mediodía): tecnología pagada con Seguridad y ronda 48
 
 Corregí mi decisión de la mañana: usar la tecnología se paga con Seguridad, no con Energía. El costo es el consumo metabólico diario de Energía, por la era tecnológica, por 4/5. La reserva de Seguridad vuelve a estar activa. Aprobé la ronda 48: pilotos 286 a 291, las tres ramas con base e y con base Fibonacci, 4 semillas, 10 años. Terminó completa, sin días duplicados.
