@@ -1595,6 +1595,12 @@ DEFAULT_PARAMS = {
     "REGLA_PARTO": "dote",  # 20261127: igual que la línea base del lote (revisión de congruencia)
     # 20261217 (optimización acotada): apagado en las tres líneas base porque escenario del OFAT (E17, y E28-E29): sin tecnología del agente.
     "TECNOLOGIA_AGENTE_FIJA": False,
+    # 20261222 (diseño del usuario): cómo rinde la tecnología al extraer de un renovable. Son sustitutos: solo opera uno.
+    #  - "Extraccion_Paquetes_Kurzweil" (línea base): cada unidad extraída da t! de Energía (rendimientos acelerados).
+    #  - "Extraccion_Multiplicacion_T": cada unidad extraída da t de Energía (lo de antes; reproduce los pilotos hasta el 291).
+    # t es la tecnología del agente (la que extrajo o adoptó) que puede pagar con Seguridad. El costo es el mismo en ambos y
+    # el parche pierde las mismas unidades: rinde más cada unidad, no se extraen más.
+    "EXTRACCION_TECNOLOGIA_MODO": "Extraccion_Paquetes_Kurzweil",
     # 20261125 (petición del usuario): TAU_PARCHES_FIJO: True = tau de cada parche no renovable se queda en 1 (el parche se
     # rellena y sube de nivel igual, pero extraer Seguridad cuesta siempre C0 por unidad). Como T de un agente es el mayor
     # tau que adoptó, tau fijo implica T = 1: la combinación "tau fijo y T creciente" no existe en el modelo.
@@ -8430,12 +8436,19 @@ class TurtleAgent(Agent):
             return float(tope)
         _meta = self._meta_energia_total()   # 20261127: dote; 20261221: también la meta del ahorro para Seguridad
         deficit = (self.umbral_energia_personal if _meta is None else _meta) - self.recursos
-        n = int(ceil(deficit / self._T_usable() - 1e-9)) if deficit > 0 else 1
+        n = int(ceil(deficit / self._rinde(self._T_usable()) - 1e-9)) if deficit > 0 else 1
         return float(max(1, min(tope, n)))
 
     def _T(self):
         """20261010: energía que da una unidad de recurso renovable a este agente (su nivel tecnológico)."""
         return self.tec_factor if getattr(self.model, 'factor_emergente', False) else 1.0
+
+    def _rinde(self, t):
+        """20261222: Energía que da cada unidad de renovable extraída con la tecnología t. Extraccion_Paquetes_Kurzweil:
+        t! (con t entera); Extraccion_Multiplicacion_T: t. Ver EXTRACCION_TECNOLOGIA_MODO."""
+        if getattr(self.model, 'extraccion_kurzweil', False):
+            return float(factorial(max(1, int(t + 1e-9))))
+        return t
 
     def _adoptar_tec(self, nivel, factor, canal, fuente):
         """
@@ -8695,7 +8708,8 @@ class TurtleAgent(Agent):
             self._T_forzada = t
             n = self._unidades_renovable_necesarias(disponible)
             _k = self._seg_tecnologia(t)  # 20261222: Seguridad que cobra t, pasada a Energía como antes
-            v = (min(n * t, falta) if falta > 0 else n * t) - (self._costo_seg_tecnologia(_k)
+            _r = self._rinde(t)  # 20261222: Energía por unidad (t o t!)
+            v = (min(n * _r, falta) if falta > 0 else n * _r) - (self._costo_seg_tecnologia(_k)
                                                               if self.model.tecnologia_valor_reposicion else _k * peso)
             if mejor_v is None or v > mejor_v + 1e-12:
                 mejor_t, mejor_v = t, v
@@ -9225,7 +9239,7 @@ class TurtleAgent(Agent):
                         if self.model.escasez_eras:  # 20261220: la T que más le conviene
                             _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
                             self._T_forzada = _t
-                        beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * _t
+                        beneficio = (self._unidades_renovable_necesarias(recurso_disponible - self.model._piso_renovable) * self._rinde(_t)
                                      - ((self._costo_seg_tecnologia(self._seg_tecnologia(_t)) if self.model.tecnologia_valor_reposicion
                                          else self._seg_tecnologia(_t) * 0.8)))  # 20261222: Seguridad de (T - 1) días
                         self._T_forzada = None
@@ -9405,7 +9419,7 @@ class TurtleAgent(Agent):
                 base = self._unidades_renovable_necesarias(recurso - m._piso_renovable)
                 self._T_forzada = None
                 sobra = max(0.0, recurso - m._piso_renovable - base)
-                beneficio += min(n * base, sobra) * _t
+                beneficio += min(n * base, sobra) * self._rinde(_t)
             else:
                 base = beneficio  # unidades de Seguridad que extraería él solo
                 beneficio += float(int(min(n * base, max(0.0, recurso - base)) + 1e-9))
@@ -9723,16 +9737,18 @@ class TurtleAgent(Agent):
                 self._anotar_salida_seg('tecnologia', _seg_antes)
                 self.model._seguridad_por_tecnologia = getattr(self.model, '_seguridad_por_tecnologia', 0.0) + _k
             self._t_ultimo = _T
-            self.recursos += consumo * _T
-            self.energy_extraida += consumo * _T
-            self.ult_extraccion = consumo * _T  # 20261011: base del costo de oportunidad
+            _r = self._rinde(_T)  # 20261222: Energía que da cada unidad (t o t!)
+            self.model._ext_por_t[int(_T + 1e-9)] = self.model._ext_por_t.get(int(_T + 1e-9), 0) + 1
+            self.recursos += consumo * _r
+            self.energy_extraida += consumo * _r
+            self.ult_extraccion = consumo * _r  # 20261011: base del costo de oportunidad
             self.model.recursos_renovables[posicion] -= consumo
             self.model._X_ren_tick += consumo
             self.model._diag['ren_ev'] += 1            # 20261014: diagnóstico (solo lectura)
             self.model._diag['ren_unid'] += consumo
             self.model._ren_parches_dia.add(posicion)
             self.model._trab_dia["R"].add(self.unique_id)  # 20261209: día de trabajo en energía
-            self.model._flujo['energia_renov'] += consumo * _T
+            self.model._flujo['energia_renov'] += consumo * _r
             self.model._registrar_extraccion_tick('R', posicion, self, consumo)  # 20261008: cooperativa
             return True
 
@@ -11682,6 +11698,7 @@ class MaslowModel(Model):
         self._X_nr_tick = 0.0         # ... y hoy
         self._X_ren_tick = 0.0        # unidades extraídas de renovables hoy
         self._gamma_hist = []         # últimos 30 γ (para D suavizado)
+        self._ext_por_t = {}  # 20261222: extracciones de renovable por tecnología usada
         self._flujo = {'energia_renov': 0.0, 'energia_metab': 0.0, 'energia_mov': 0.0, 'energia_pago_nr': 0.0}
         self._flujo_prev = dict(self._flujo)
         self._v10 = {'x_nr': 0.0, 'x_ren': 0.0}
@@ -11865,6 +11882,12 @@ class MaslowModel(Model):
         self.regla_parto = str(kwargs.get("REGLA_PARTO", DEFAULT_PARAMS["REGLA_PARTO"]))
         if self.regla_parto not in ("original", "dote"):
             raise ValueError(f"REGLA_PARTO desconocida: {self.regla_parto}")
+        self.extraccion_tecnologia_modo = str(kwargs.get("EXTRACCION_TECNOLOGIA_MODO", DEFAULT_PARAMS["EXTRACCION_TECNOLOGIA_MODO"]))
+        if self.extraccion_tecnologia_modo not in ("Extraccion_Paquetes_Kurzweil", "Extraccion_Multiplicacion_T"):
+            raise ValueError(f"EXTRACCION_TECNOLOGIA_MODO desconocido: {self.extraccion_tecnologia_modo}")
+        self.extraccion_kurzweil = self.extraccion_tecnologia_modo == "Extraccion_Paquetes_Kurzweil"
+        if self.extraccion_kurzweil and self.paquetes_renovables:
+            raise ValueError("PAQUETES_RENOVABLES (paquetes viejos, k por k!) no se combina con Extraccion_Paquetes_Kurzweil")
         self.tecnologia_agente_fija = bool(kwargs.get("TECNOLOGIA_AGENTE_FIJA", DEFAULT_PARAMS["TECNOLOGIA_AGENTE_FIJA"]))
         self.tau_parches_fijo = bool(kwargs.get("TAU_PARCHES_FIJO", DEFAULT_PARAMS["TAU_PARCHES_FIJO"]))
         self.nr_sin_reposicion = bool(kwargs.get("NO_RENOVABLES_SIN_REPOSICION", DEFAULT_PARAMS["NO_RENOVABLES_SIN_REPOSICION"]))  # 20261218
@@ -12918,7 +12941,7 @@ class MaslowModel(Model):
         capmax = getattr(self, 'capacidad_maxima_renovable', {})
         p_parches = len(capmax)
         g = self.g_renovable
-        t_med = (sum(a._T() for a in vivos) / n) if n else 1.0
+        t_med = (sum(a._rinde(a._T()) for a in vivos) / n) if n else 1.0  # 20261222: Energía por unidad
         m_med = (sum(a.metabolismo for a in vivos) / n) if (n and self.metabolismo_crece) else self.disminucion
         ds_med = 0.8 * m_med
         c_sis = getattr(self, '_costo_sistema', 1.0) or 1.0
@@ -13135,6 +13158,7 @@ class MaslowModel(Model):
                     continue
                 if tipo == 'R':
                     _T = getattr(ag, '_t_ultimo', 1.0)  # 20261127: la tecnología que ya pagó en su extracción de hoy
+                    _T = ag._rinde(_T)  # 20261222: Energía por unidad (t o t!)
                     ag.recursos += extra * _T
                     ag.energy_extraida += extra * _T
                     ag.ult_extraccion += extra * _T  # 20261011
@@ -15990,6 +16014,7 @@ def obtener_resumen_optimizado(model):
         'energia_renov_total': getattr(model, '_flujo', {}).get('energia_renov', 0.0),
         'energia_metabolismo_total': getattr(model, '_flujo', {}).get('energia_metab', 0.0),
         'energia_movimiento_total': getattr(model, '_flujo', {}).get('energia_mov', 0.0),
+        'extracciones_por_tecnologia_usada': dict(sorted(getattr(model, '_ext_por_t', {}).items())),  # 20261222
         'seguridad_tecnologia_total': getattr(model, '_seguridad_por_tecnologia', 0.0),  # 20261222
         'energia_pago_no_renov_total': getattr(model, '_flujo', {}).get('energia_pago_nr', 0.0),
         'coop_parches_dia_total': model._coop['eventos'],
@@ -16267,6 +16292,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("PAQUETES_RENOVABLES", getattr(model, 'paquetes_renovables', False), "Paquetes k! de los renovables (retirados)")
     _reg_param("METABOLISMO_CRECE", getattr(model, 'metabolismo_crece', True), "El metabolismo de cada agente crece x(1+NeedsGrowthFactor) al cruzar hacia arriba cualquier umbral")
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
+    _reg_param("EXTRACCION_TECNOLOGIA_MODO", getattr(model, 'extraccion_tecnologia_modo', ""), "Energia por unidad de renovable segun la tecnologia t: Extraccion_Paquetes_Kurzweil = t!; Extraccion_Multiplicacion_T = t")
     _reg_param("TECNOLOGIA_AGENTE_FIJA", model.tecnologia_agente_fija, "True = nadie adopta tecnologia y T = 1 siempre")
     _reg_param("NO_RENOVABLES_SIN_REPOSICION", getattr(model, 'nr_sin_reposicion', False), "True = un parche no renovable agotado se queda en 0 (no se rellena; tau y T se quedan en 1)")
     _reg_param("TAU_PARCHES_FIJO", model.tau_parches_fijo, "True = tau de los parches no renovables se queda en 1 (y por tanto T = 1)")
