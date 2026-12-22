@@ -50,6 +50,17 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 22 dic (mediodía): tecnología pagada con Seguridad y ronda 48
+
+Corregí mi decisión de la mañana: usar la tecnología se paga con Seguridad, no con Energía. El costo es el consumo metabólico diario de Energía, por la era tecnológica, por 4/5. La reserva de Seguridad vuelve a estar activa. Aprobé la ronda 48: pilotos 286 a 291, las tres ramas con base e y con base Fibonacci, 4 semillas, 10 años. Terminó completa, sin días duplicados.
+
+Claude encontró dos cosas:
+
+- **La Seguridad se acaba desde el segundo año, porque no se puede pagar.** Con base e, el precio medio por unidad en los parches pasa de unas 3 de Energía en el primer año a entre 50 y 71 desde el quinto. Una persona obtiene entre 0.2 y 0.8 de Energía al día en los primeros cinco años. En el décimo año, entre 0 y 2 % de los vivos tiene algo de Seguridad. En la ronda 47 pasaba lo mismo.
+- **La economía se desploma en la monoanclada y en la bianclada.** Con base e, el metabolismo mediano baja de 0.18 a cerca de 0.01 y la Energía obtenida por persona cae de unas 0.7 a unas 0.03 al día. En la ronda 47 el metabolismo se quedó en 0.18. Claude deduce que viene de la regla nueva: el metabolismo cambia con el PIB cada día que cambia el umbral de Energía. Si baja el PIB, la gente necesita menos, extrae menos y el PIB baja más. Falta probarlo aislando ese cambio.
+
+---
+
 ## 22 dic (mañana): correcciones de la revisión y tecnología pagada con Energía
 
 Le pedí a Claude corregir los puntos de la revisión. Todo va directo, sin interruptor.
