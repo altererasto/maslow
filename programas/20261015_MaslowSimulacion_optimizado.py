@@ -1135,7 +1135,7 @@ DEFAULT_PARAMS = {
     "MERCADO_CIERRE_MODO": "hasta_era_global",
     "REGISTRO_MERCADO_ERAS": False,
     # 20261220 (usuario): True = al elegir su T (y al evaluar un parche renovable), la persona valora la Seguridad que paga
-    # por la tecnología con lo que le cuesta reponerla desde donde está (costo_extraccion_desde), no con 0.08·κ.
+    # por la tecnología con lo que le cuesta reponerla desde donde está (costo_extraccion_desde), no con 0.8.
     "TECNOLOGIA_VALOR_REPOSICION": False,
     # 20261220 (revisión de Claude): True = un parche no renovable guardado como destino deja de valer cuando la persona
     # ya no puede pagar ni una unidad ahí (antes solo si el parche se vaciaba; con ESCASEZ_ERAS se rellena al instante y
@@ -1815,7 +1815,7 @@ DEFAULT_PARAMS = {
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
     "VALOR_DANO_COMPLETO": True,
     # VALOR_EN_ENERGIA (punto 5): el Social y la Estima de cada intercambio se convierten a unidades de energía antes de
-    #   sumarse al valor neto, con la regla del 27 nov 2026 (ruta y PIB): Social × 0.06·κ, Estima × 0.04·κ.
+    #   sumarse al valor neto, con la regla del 27 nov 2026 (ruta y PIB): Social × 0.6, Estima × 0.4.
     # 20261217 (optimización acotada): valor de las tres líneas base vigentes (159, 166 y 170); antes False.
     "VALOR_EN_ENERGIA": True,
     # AMISTAD_CIERRE_POR_MUERTE (punto 6, registro completo de cada amistad): al morir alguien, sus amistades se
@@ -7953,7 +7953,7 @@ class TurtleAgent(Agent):
     # 20261128 (decisión del usuario): MEMORIA, RECIPROCIDAD Y ENCUENTRO SOCIAL
     # ----------------------------------------------------------------------
     # Comentarios textuales en changelog_maslow_v3.md, entrada (6) del 20261128. Resumen:
-    #  - Social y Estima sin tope; el tamaño de lo que se mueve es proporcional a la pirámide (0.06·κ y 0.04·κ de la
+    #  - Social y Estima sin tope; el tamaño de lo que se mueve es proporcional a la pirámide (0.6 y 0.4 de la
     #    Energía que se movería entre los dos, los mismos pesos del consumo).
     #  - Encuentro social solo cuando dos personas hacen algo juntas en la misma celda (intercambio real de un
     #    satisfactor o extracción del mismo parche el mismo día). Social con cualquiera; Estima solo entre amigos.
@@ -8046,7 +8046,7 @@ class TurtleAgent(Agent):
         """
         20261128: encuentro social entre dos personas que hicieron algo juntas en la misma celda. Cada una recibe de
         la otra Social (signo por reciprocidad) y, si son amigos, también Estima (signo por reciprocidad, sorteo
-        aparte). Tamaño: factor de vínculo × energiaminima × peso de la pirámide (0.06·κ Social, 0.04·κ Estima).
+        aparte). Tamaño: factor de vínculo × energiaminima × peso de la pirámide (0.6 Social, 0.4 Estima).
         """
         if otro is None or otro is self or not self.is_alive or not otro.is_alive:
             return
@@ -8607,7 +8607,7 @@ class TurtleAgent(Agent):
         """20261220: energía equivalente a las k unidades de Seguridad que cobra la tecnología. Con
         TECNOLOGIA_VALOR_REPOSICION: lo que le cuesta reponerlas desde donde está (costo_extraccion_desde: unidades más
         baratas todo incluido, camino y comisión); si el sistema no tiene k unidades, el costo de la unidad más cara
-        conocida por k. Sin el interruptor: k·0.08·κ, como antes."""
+        conocida por k. Sin el interruptor: k·0.8, como antes."""
         if k <= 0:
             return 0.0
         m = self.model
@@ -8622,7 +8622,7 @@ class TurtleAgent(Agent):
         """
         20261220 (usuario): con ESCASEZ_ERAS el agente elige qué T usar. Compara cada T entera de 1 a la más alta que
         puede pagar y se queda con la de mayor beneficio neto: la energía que le sirve (a lo más lo que le falta para su
-        umbral o su meta de ahorro) menos el costo T - 1 de Seguridad pasado a energía (peso 0.08·κ). Empate: la T menor.
+        umbral o su meta de ahorro) menos el costo T - 1 de Seguridad pasado a energía (peso 0.8). Empate: la T menor.
         """
         self._T_forzada = None
         tmax = int(self._T_usable() + 1e-9)
@@ -9163,7 +9163,7 @@ class TurtleAgent(Agent):
                                               + (self._costo_oportunidad(False) if self.model.mercado_recargo else 0.0))
                     else:
                         # 20261010: unidades extraíbles (sin el piso) × energía por unidad de MI nivel tecnológico
-                        # 20261127: con la tecnología que puede pagar, menos su costo en Seguridad pasado a Energía (peso 0.08·κ)
+                        # 20261127: con la tecnología que puede pagar, menos su costo en Seguridad pasado a Energía (peso 0.8)
                         _t = self._T_usable()
                         if self.model.escasez_eras:  # 20261220: la T que más le conviene
                             _t = self._mejor_T(recurso_disponible - self.model._piso_renovable)
@@ -9326,7 +9326,7 @@ class TurtleAgent(Agent):
         (b) Hacinamiento (si quita satisfactores): con n+1 en la celda, x = 1 - 1/(n+1) y un día ahí le quita
             x·MULT veces su consumo diario de Seguridad y de Social. Se descuenta en las unidades de lo que busca:
             Seguridad si busca Seguridad, Social si busca Social; si busca Energía, ambas pérdidas pasadas a Energía
-            con los mismos pesos de la pirámide que ya usa el costo de la tecnología (0.08·κ y 0.06·κ).
+            con los mismos pesos de la pirámide que ya usa el costo de la tecnología (0.8 y 0.6).
         Solo lee; no usa azar.
         """
         m = self.model
@@ -9467,7 +9467,7 @@ class TurtleAgent(Agent):
         costo_movimiento_total = distancia_total * self._paso()
         if getattr(self.model, 'costo_movimiento_vectorial', False):
             costo_vectorial = costo_movimiento_total * (w["Energy"] + w["Security"] * 0.8
-                                                        + w["Social"] * 0.6 + w["Esteem"] * 0.4)  # 20261221: sin κ (antes 0.08·k)
+                                                        + w["Social"] * 0.6 + w["Esteem"] * 0.4)  # 20261221: sin κ. Seguridad gastada (0.8 × paso) por su peso 0.8 = 0.64, igual que antes
         else:
             costo_vectorial = costo_movimiento_total * w["Energy"]  # 20261128: caminar solo gasta Energía
 
@@ -14747,7 +14747,7 @@ class MaslowModel(Model):
         if self.umbral_amistad_tipo != "percentil":
             if getattr(self, 'amistad_medida', 'contactos') == "valor":
                 # 20261128: con la amistad por valor, el umbral fijo (E23) se traduce a las mismas unidades: el valor de
-                # UMBRAL_INTERACCIONES encuentros sociales buenos con un desconocido (factor 0.1): N × 0.06·κ × 0.1 × energiaminima.
+                # UMBRAL_INTERACCIONES encuentros sociales buenos con un desconocido (factor 0.1): N × 0.6 × 0.1 × energiaminima.
                 self.umbral_amistad_actual = (self.umbral_interacciones * 0.6
                                               * 0.1 * self.energiaminima)
             else:

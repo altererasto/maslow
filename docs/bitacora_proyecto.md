@@ -50,6 +50,52 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 22 dic (madrugada): revisión línea por línea del simulador
+
+Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador completo (17,520 líneas) buscando errores, huecos de diseño, diferencias entre el diseño y el código y casos raros. Encontró un error importante, ocho puntos de diseño que cambian resultados y unos veinte detalles menores. No programó ningún arreglo. Solo limpió los comentarios que todavía decían «0.08·κ», sin cambio de comportamiento. (L) significa leído en el código y (M) medido en una corrida.
+
+### Lo que cambia resultados, del más grave al menos grave
+
+| Número | Qué pasa | Tipo | Fuente | Lo que recomienda Claude |
+| --- | --- | --- | --- | --- |
+| 1 | La reserva de Seguridad para pagar la tecnología (T−1 unidades) se cuenta al elegir el parche, pero al extraer el código recalcula su propio tope sin la reserva y recorta. El destino promete más de lo que da. Explica por qué la tecnología no pagada bajó solo de 78 % a 77 %. | Error | L y M | Sumar la reserva también al tope de la extracción. Es una línea y va directa, sin interruptor, porque es corrección. |
+| 2 | Las tres ramas usan velocidad «marcha», que vale 1 desde el nacimiento hasta los 45 años. Un bebé camina solo, a la velocidad de un adulto, y extrae por su cuenta. Nadie lo lleva. | Hueco | L y M | Decidir cómo se mueven los menores: seguir a la madre hasta cierta edad o velocidad reducida en la infancia. Es diseño, con interruptor. |
+| 3 | La comisión por recibir, por extraer y del mercado es la misma variable que el metabolismo (0.18). Al calibrar el metabolismo a 0.18, las comisiones se triplicaron (el comentario dice 0.05). | Acople | L | Separar la comisión del metabolismo o declararlo en la tesis. |
+| 4 | Herencia: sin KillSwitch solo se hereda lo que está sobre el umbral. Hasta 20 de Energía y 16 de Seguridad del muerto desaparecen. | Hueco | L | Confirmar si es lo deseado. Si no, heredar todo. |
+| 5 | Al parir, la madre gana Social y Estima igual a (hijos que ha tenido + 1) × 10, contando a los hijos muertos. Con el sexto hijo gana 60. | Diseño por confirmar | L | Contar solo hijos vivos, como ya hace la dote. |
+| 6 | La necesidad de Seguridad se activa solo bajo el umbral. Quien está en su umbral pero no tiene la reserva para su tecnología no sale a buscarla. La meta de ahorro tampoco incluye la reserva. | Hueco | L | Va junto con el número 1. |
+| 7 | Hacinamiento «mismo parche»: dos personas en la misma celda pierden Seguridad. Una madre con su bebé en la misma celda se castiga a sí misma. | Hueco por confirmar | L | Medir con el Analytics cuánta Seguridad pierden las familias por esto. |
+| 8 | Cruces de umbral: cada cruce hacia arriba da Estima y sube el metabolismo. Medido en la ronda 47 a 10 años: 4 a 9 cruces por adulto al año y 13 a 16 por menor al año. No es un vaivén diario. | Diseño | M | Sin urgencia. |
+| 9 | Con UMBRAL_SUMA_REGALOS, la herencia y la dote también suben el umbral, para siempre. Quien hereda 30 de Energía queda con umbral 30 más alto. | Diseño por confirmar | L | Confirmar si la herencia debe contar como regalo. |
+
+### Casos raros que no ocurren en las líneas base
+
+- Con KillSwitch encendido, el costo del parto puede dejar la Energía negativa.
+- Con TAU_PARCHES_FIJO y ESCASEZ_ERAS juntos, el mercado entre personas nunca vuelve a cerrar.
+- Con MuerteProb encendido y ProbabilidadReproduccion apagado aparece una variable sin valor.
+
+### Detalles menores
+
+- Cálculos que corren y nadie usa: el multiplicador población contra semilla, Rm y Rr emergentes cada 7 días, el umbral de densidad en modo «mismo parche» y dos funciones que nunca se llaman.
+- El registro de términos de la fórmula solo guarda 7 de los términos vigentes.
+- El paso al azar no aplica la velocidad por edad ni el hacinamiento.
+- El contador de Energía gastada al caminar suma el paso completo aunque la persona tenga menos. Por eso los días sin comer del Analytics salen un poco cortos, en contra de lo que se quiere probar.
+- Los paquetes de renovables valoran la tecnología con una regla distinta a la de la extracción normal.
+- Cuatro parámetros tienen un valor por omisión distinto dentro del modelo y en la lista general. Hoy no afecta porque la corrida parte de la lista general.
+- El registro de rachas de destino crece sin límite y el conteo de fértiles es cuadrático.
+
+### Lo que Claude comprobó que está bien
+
+- El orden diario: los recién nacidos no actúan el día que nacen y los muertos no actúan después de morir.
+- El umbral solo crece si la necesidad estuvo cubierta ayer y hoy.
+- El presupuesto de compra no deja al comprador bajo su umbral.
+- La extracción no renovable no deja Energía negativa.
+- La regeneración de renovables no pasa de la capacidad de su era.
+- Padres iniciales con al menos 15 años de diferencia.
+- El peso 0.64 del costo vectorial (0.8 de Seguridad gastada por su peso 0.8) es el mismo de antes de quitar κ.
+
+---
+
 **21 dic (madrugada): revisión nocturna del código (Claude).**
 
 - **Errores escondidos: no hay (medido).** Claude corrió una copia del simulador que cuenta cada vez que se atrapa un error, en las tres ramas a 1,000 días. Ninguno saltó durante la simulación. La población quedó igual que en la corrida normal: 165, 76 y 86.
