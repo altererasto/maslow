@@ -1095,6 +1095,10 @@ DEFAULT_PARAMS = {
     # no cambie: con la reposición logística, cambiar solo K no cambia cuánto se repone al día como máximo (g), solo el
     # colchón inicial. 1.0 = sin cambio.
     "RENOVABLES_FACTOR": 1.0,
+    # 20261223 (usuario: "La cantidad de recursos iniciales debe ser parte del OFAT"): multiplica SOLO el total de no
+    # renovables (la capacidad de cada parche, que es también lo que se rellena en cada era). RecursosNoRenovables no
+    # sirve para esto porque fija a la vez el total de renovables. 1.0 = las 1,000 unidades de siempre.
+    "NO_RENOVABLES_FACTOR": 1.0,
     # 20261010 (decidido con el usuario): MERCADO_COSTO_LOCAL -- piso y techo del precio de venta de seguridad.
     #  - PISO (costo de producir del vendedor): costo MARGINAL del sistema: las q unidades más baratas
     #    (primero las del parche más barato; si éste no tiene stock suficiente, las del siguiente). El vendedor
@@ -7253,7 +7257,10 @@ class TurtleAgent(Agent):
         # ======================================================================
         # 3. CONDUCTA (movido aquí desde posición 6)
         # ======================================================================
+        _e0_busq = self.energy_extraida  # 20261223: registro, Energía extraída por día de búsqueda
         accion_ejecutada = self._motor_busqueda_netlogo()
+        if self.model.registro_llegadas_fallidas and self.necesidad_activa == "Energy":
+            self._anotar_dia_busqueda(_e0_busq)
         if not accion_ejecutada:
             self._move_randomly()
 
@@ -8899,6 +8906,7 @@ class TurtleAgent(Agent):
 
         # 1. Energy - verificar si está por debajo del umbral
         if self._busca_necesidad(0):
+            if contar: self._motivo_energia = 'necesidad'  # 20261223: registro
             if contar: self.model._dbg_necesidad_activa["Energy"] += 1
             return "Energy"
 
@@ -8908,6 +8916,7 @@ class TurtleAgent(Agent):
         _meta_parto = self._meta_energia_parto()
         if _meta_parto is not None and self.recursos < _meta_parto:
             if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+            if contar: self._motivo_energia = 'ahorro_parto'  # 20261223: registro
             if contar: self.model._ahorro_parto_ticks = getattr(self.model, '_ahorro_parto_ticks', 0) + 1
             return "Energy"
 
@@ -8922,6 +8931,7 @@ class TurtleAgent(Agent):
             # ambas (en el camino recoge lo que encuentre).
             if self._puede_transar() and self.recursos < self._meta_energia_ahorro():
                 if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+                if contar: self._motivo_energia = 'ahorro_seguridad'  # 20261223: registro
                 if contar: self.model._ahorro_dirigido_ticks = getattr(self.model, '_ahorro_dirigido_ticks', 0) + 1
                 return "Energy"
             if contar: self.model._dbg_necesidad_activa["Security"] += 1
@@ -9891,7 +9901,15 @@ class TurtleAgent(Agent):
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if nivel >= 1 else int(consumo + 1e-9)
         if nivel >= 1 and tope_necesidad > 0:  # 20261222 (corrección, usuario: "Sí"): la reserva T-1 también en la extracción
             tope_necesidad += int(self._reserva_seg_tecnologia())  # real, igual que en _unidades_security_parche
+        _pedido = int(consumo + 1e-9)
         consumo = float(min(int(consumo + 1e-9), alcanzable, tope_necesidad))  # unidades ENTERAS
+        if self.model.registro_llegadas_fallidas and nivel >= 1 and consumo > 0:  # 20261223: registro de la reserva
+            _nec = int(ceil(self._security_requerida() - 1e-9))
+            _r = self.model._reserva_reg.setdefault(int(self._T() + 1e-9), [0, 0, 0, 0])
+            _r[0] += 1                                     # extracciones de Seguridad desde la era 1
+            _r[1] += int(self._reserva_seg_tecnologia()) == 0   # la reserva vale 0
+            _r[2] += alcanzable > _nec and _pedido > _nec  # podía pagar más que lo que necesita
+            _r[3] += consumo > _nec                        # sacó unidades de reserva
         if self.model.registro_mercado_eras:  # 20261220: diagnóstico
             self.model._nr_intentos[posicion] = self.model._nr_intentos.get(posicion, 0) + 1
             if consumo <= 0:
@@ -10403,6 +10421,43 @@ class TurtleAgent(Agent):
                 # igual más arriba, rama "parche").
                 return movio, False
 
+    def _anotar_dia_busqueda(self, e0):
+        """20261223 (registro, solo lectura; usuario: medir "Energía extraída en los días en que la persona busca Energía ÷
+        número de esos días"). Cuenta un día de búsqueda de Energía, con lo extraído ese día en la búsqueda (0 si nada),
+        por año, grupo (menor de 12 o adulto), motivo, tecnología que tiene y tecnología que usó (0 = no extrajo)."""
+        m = self.model
+        e = self.energy_extraida - e0
+        k = (int((m.schedule.steps - 1) // 365) + 1, 'menor' if self.age < 12 * 365 else 'adulto',
+             getattr(self, '_motivo_energia', '?'), int(self._T() + 1e-9),
+             int(getattr(self, '_t_ultimo', 1.0) + 1e-9) if e > 0 else 0)
+        d = m._dias_busqueda.setdefault(k, [0, 0.0])
+        d[0] += 1
+        d[1] += e
+
+    def _anotar_fallo_pago(self):
+        """20261223 (registro, solo lectura; usuario): llegada a un parche de Seguridad sin poder pagar. Compara lo que
+        esperaba al elegirlo (precio, Energía, umbral, día) con lo que encontró, y clasifica la causa. Presupuesto =
+        Energía - umbral de Energía, lo que puede gastar."""
+        plan = getattr(self, '_plan_seg', None)
+        if plan is None:
+            return
+        m = self.model
+        pos, p0, e0, u0, t0 = plan
+        p1, e1, u1 = m.costo_unidad_parche(pos), self.recursos, self.umbral_energia_personal
+        b0, b1 = e0 - u0, e1 - u1
+        if p1 > p0 * (1 + 1e-9):
+            causa = 'precio_subio' if b1 + 1e-9 >= p0 else 'precio_subio_y_ademas_gasto'
+        elif b0 + 1e-9 < p0:
+            causa = 'salio_sin_alcanzar'
+        else:
+            causa = 'umbral_subio' if (u1 - u0) > (e0 - e1) else 'gasto_en_el_trayecto'
+        _sid = getattr(m, 'sim_id_actual', 1)
+        _buf_fila(m, f"llegadas_sin_pagar_S{_sid:04d}_{m.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Agente_ID,Edad_anios,Dias_desde_que_eligio,Precio_esperado,Precio_encontrado,"
+                  "Energia_al_elegir,Energia_al_llegar,Umbral_al_elegir,Umbral_al_llegar,Causa",
+                  f"{_sid},{m.schedule.steps},{self.unique_id},{self.age / 365:.2f},{m.schedule.steps - t0},{p0:.6g},{p1:.6g},"
+                  f"{e0:.6g},{e1:.6g},{u0:.6g},{u1:.6g},{causa}")
+
     def _registrar_llegada(self, necesidad, tipo, motivo):
         """20261221 (diagnóstico, REGISTRO_LLEGADAS_FALLIDAS): cuenta una llegada al destino elegido, por satisfactor,
         tipo de destino (parche o persona) y resultado ('exito' o el motivo por el que no obtuvo nada). Solo registra."""
@@ -10411,6 +10466,8 @@ class TurtleAgent(Agent):
             return
         # 20261221 (usuario: "Solo se registran las fallidas y su causa"): se cuentan las fallidas por motivo y, aparte,
         # el total de llegadas, que solo sirve de denominador para el porcentaje.
+        if necesidad == "Security" and tipo == 'parche' and motivo == 'no_alcanza_pagar':
+            self._anotar_fallo_pago()  # 20261223
         self._ult_llegada = (necesidad, motivo)  # 20261221: para clasificar los pasos caminados (útiles o desperdiciados)
         kt = (necesidad, tipo, 'total')
         m._llegadas[kt] = m._llegadas.get(kt, 0) + 1
@@ -10537,6 +10594,9 @@ class TurtleAgent(Agent):
             if not guardado:
                 return False
             self.destinos_persistentes[n] = guardado
+            if _reg_pasos and n == "Security" and isinstance(guardado, tuple) and guardado[0] == "parche":
+                self._plan_seg = (guardado[1], self.model.costo_unidad_parche(guardado[1]), self.recursos,
+                                  self.umbral_energia_personal, self.model.schedule.steps)  # 20261223: registro
             # 20260817: abre el registro del trayecto NUEVO -- ver
             # _iniciar_trayecto_acumulado.
             self._iniciar_trayecto_acumulado(n, guardado, len(destinos_candidatos))
@@ -11734,6 +11794,7 @@ class MaslowModel(Model):
         self.metabolismo_crece = bool(kwargs.get("METABOLISMO_CRECE", DEFAULT_PARAMS["METABOLISMO_CRECE"]))
         self.g_renovable = float(kwargs.get("REPOSICION_RENOVABLE_G", DEFAULT_PARAMS["REPOSICION_RENOVABLE_G"]))
         self.renovables_factor = float(kwargs.get("RENOVABLES_FACTOR", DEFAULT_PARAMS["RENOVABLES_FACTOR"]))
+        self.no_renovables_factor = float(kwargs.get("NO_RENOVABLES_FACTOR", DEFAULT_PARAMS["NO_RENOVABLES_FACTOR"]))  # 20261223
         self.g_renovable *= self.renovables_factor          # 20261126: ver RENOVABLES_FACTOR
         self.costo_base = 1.0
         self._piso_renovable = 1.0 if self.reposicion_logistica else 0.0
@@ -11763,6 +11824,8 @@ class MaslowModel(Model):
         self._n_pendientes_al_abrir = 0
         self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
         self.registro_llegadas_fallidas = bool(kwargs.get("REGISTRO_LLEGADAS_FALLIDAS", DEFAULT_PARAMS["REGISTRO_LLEGADAS_FALLIDAS"]))
+        self._dias_busqueda = {}  # 20261223: ver _anotar_dia_busqueda
+        self._reserva_reg = {}    # 20261223: T -> [extracciones, reserva en 0, le alcanzaba, sacó reserva]
         self._llegadas = {}   # 20261221: (satisfactor, tipo de destino, resultado/motivo) -> número de llegadas (diagnóstico)
         self._pasos = {}      # 20261221: (satisfactor, 'util'/'llegada_fallida'/'abandono') -> casillas caminadas (diagnóstico)
         self.informacion_mercado = str(kwargs.get("INFORMACION_MERCADO", DEFAULT_PARAMS["INFORMACION_MERCADO"]))
@@ -13466,6 +13529,9 @@ class MaslowModel(Model):
         # ----------------------------------------------------------------------
         total_no_renovables = self.RecursosNoRenovables
         total_renovables = total_no_renovables  # 🆕 MISMA CANTIDAD PARA RENOVABLES
+        _total_nr_clave = total_no_renovables   # 20261223: la clave de la caché de posiciones no cambia con el factor
+        if getattr(self, 'no_renovables_factor', 1.0) != 1.0:  # 20261223: ver NO_RENOVABLES_FACTOR
+            total_no_renovables = int(round(total_no_renovables * self.no_renovables_factor))
         _fr = getattr(self, 'renovables_factor', 1.0)       # 20261126: ver RENOVABLES_FACTOR
         if _fr != 1.0:
             total_renovables = int(round(total_renovables * _fr))
@@ -13487,10 +13553,10 @@ class MaslowModel(Model):
             _pre_res = getattr(self, '_resource_positions_precalculadas', None)
             if _pre_res is not None:
                 _sr_set, _snr_set = _pre_res
-                _RESOURCE_POS_CACHE[(max_x, total_no_renovables)] = (_sr_set, _snr_set)
+                _RESOURCE_POS_CACHE[(max_x, _total_nr_clave)] = (_sr_set, _snr_set)
                 print(f"  Vector recursos inyectado desde parametros ({len(_sr_set)} ren, {len(_snr_set)} no-ren)")
 
-            _cache_key_res = (max_x, total_no_renovables)
+            _cache_key_res = (max_x, _total_nr_clave)
             # 20260708 BUG-FIX-B: usar posiciones del pool initializer si disponibles
             if _WORKER_POS_REN is not None and _WORKER_POS_NR is not None:
                 if _cache_key_res not in _RESOURCE_POS_CACHE:
@@ -16024,6 +16090,8 @@ def obtener_resumen_optimizado(model):
         **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
            if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
         **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())},
+            'dias_busqueda_energia': {"|".join(map(str, k)): v for k, v in sorted(model._dias_busqueda.items())},  # 20261223
+            'reserva_seguridad_por_T': {str(k): v for k, v in sorted(model._reserva_reg.items())},  # 20261223
             'pasos_por_satisfactor': {f"{a}|{b}": v for (a, b), v in sorted(model._pasos.items())},
             'tecnologia_no_pagada': {'extracciones_con_T_mayor_1': getattr(model, '_tec_extracciones', 0),
                                      'sin_seguridad_para_toda_T': getattr(model, '_tec_no_pagada', 0)}}
@@ -16450,6 +16518,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DENSIDAD_PENALIZACION_MULT", getattr(model, 'densidad_penalizacion_mult', 1.0), "Penalizacion maxima diaria por hacinamiento, en veces el consumo diario de Security y de Social del agente")
     _reg_param("RENOVABLE_POR_UNIDAD", getattr(model, 'renovable_por_unidad', True), "Renovables: se extraen solo las unidades necesarias para cubrir el deficit de energia (hasta energiaminima)")
     _reg_param("MERCADO_COSTO_LOCAL", getattr(model, 'mercado_costo_local', True), "Piso del precio de venta de seguridad = costo marginal de producir q unidades (las mas baratas del sistema); techo = lo que le cuesta al comprador extraerlas el mismo desde donde esta")
+    _reg_param("NO_RENOVABLES_FACTOR", getattr(model, 'no_renovables_factor', 1.0), "Multiplica solo el total de no renovables (capacidad inicial y de cada relleno)")
     _reg_param("RENOVABLES_FACTOR", getattr(model, 'renovables_factor', 1.0), "Multiplica el total inicial de renovables y la reposicion maxima g (r0 = 4g/K no cambia)")
     _reg_param("REPOSICION_RENOVABLE_G", getattr(model, 'g_renovable', 1.0), "g: reposicion maxima por tick de un renovable (unidades por parche por dia)")
     _reg_param("EXTRACCION_COOPERATIVA", getattr(model, 'extraccion_cooperativa', True), "Si True, lo que cada agente extrae de un parche se multiplica por el numero de agentes que extraen de ese parche el mismo dia, sin costo adicional (se liquida al final del dia)")

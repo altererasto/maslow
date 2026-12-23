@@ -50,6 +50,29 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 23 dic 2026: qué es la Energía, recursos iniciales en el OFAT y por qué no alcanza para la Seguridad
+
+**Decisiones mías.**
+
+- La Energía es comida, grasa corporal y riqueza juntas. El modelo no las distingue. Los 105 días de reserva no se comparan con la comida almacenada de los hadza.
+- Sustituir el umbral de Energía por tasas de consumo queda como trabajo futuro.
+- Que la Seguridad se encarezca es correcto: cuesta más extraer y refinar petróleo para hacer ropa de nylon que usar lino o pieles. No busco abaratarla.
+- La cantidad inicial de no renovables es factor del OFAT. Parámetro nuevo: `NO_RENOVABLES_FACTOR`, línea base ×1. Los demás niveles están por decidir.
+- Las tolerancias son línea base.
+- Aprobé la regla de prever la reserva de Seguridad para la tecnología. Falta resolver sus dudas antes de programarla.
+
+**Medido (1,000 días, una semilla, no es piloto).** En orden: sin motor de muerte (159), monoanclada (166) y bianclada (170).
+
+- **Por qué no alcanza para pagar:** el precio subió después de elegir el destino en 85, 81 y 87 % de los casos. Solo el gasto del camino explica 15, 19 y 13 %. El destino se había elegido 31, 17 y 25 días antes (mediana).
+- **La reserva no se redondea a cero.** Casi nunca se compra porque no alcanza: con tecnología 4, solo en 1.5, 5.5 y 4.6 % de las extracciones de Seguridad se podía pagar más de lo necesario.
+- **Energía extraída por día de búsqueda** de un adulto que ahorra para Seguridad: 0.82, 0.92 y 0.91.
+- **50 veces más no renovables:** ningún cambio de era en 1,000 días (antes tres), y del 97 al 100 % de los vivos con Seguridad (antes del 4 al 6 %). Los parches y las extracciones funcionan. Lo que frena es el precio.
+- **Efecto por revisar:** en la era 0 la extracción de Seguridad no tiene tope por necesidad, y con 50 veces más recursos la gente acumula de 42 a 199 unidades en promedio, contra un umbral de unas 16.
+
+#energia #seguridad #ofat #eras #tolerancia
+
+---
+
 ### 22 dic 2026 (noche): tolerancia de Maslow y para qué sirve el simulador
 
 **El problema.** Estar un poco debajo del umbral no es pasar hambre, pero el modelo lo trataba como urgencia. Pedí confirmar en Maslow (1943) si hay tolerancia y, si coincidía, aplicarla a todas las necesidades.
@@ -715,6 +738,7 @@ OFAT (*one factor at a time*, un factor a la vez) cambia una sola cosa respecto 
 | **Recargo por demanda** (E21) | El vendedor no sube el precio al ser elegido | Sube | No sube | Ninguna | Sí |
 | **Elección por costo total** (E22) | Se elige el vendedor más cercano | Por costo total | Por distancia | Ninguna | Sí |
 | **Cantidad de renovables** (E28/E29) | Recursos renovables y su reposición | ×1 | ×0.5 y ×2 | Ninguna. Sin rango | Sí |
+| Cantidad inicial de no renovables (nuevo, 23 dic) | Unidades de Seguridad en los parches al inicio y en cada relleno (NO_RENOVABLES_FACTOR). Fija cuánto dura una era | ×1 (1,000 unidades) | Por decidir. Propuesta de Claude: ×10 y ×1,540 | Ninguna para ×1 ni ×10. ×1,540 sale de comparar 7.7 mil millones (metaanálisis de la capacidad de la Tierra) con unos 5 millones de personas hacia 10,000 a. C. | Sí (pedido el 23 dic) |
 | **Extracción cooperativa** (E31) | Cada quien saca solo lo suyo | Cooperativa | Individual | Ninguna | Sí |
 | **Vecindad de intercambio** (E37/E38) | Alcance de los encuentros | Moore (8 vecinos) | von Neumann (4) y Moore 2 (24) | Ninguna. Son las tres vecindades usuales en autómatas celulares | Sí |
 | **Información del mercado** (nuevo, 21 dic) | Si la persona sabe desde lejos que su destino ya no sirve (plena) o solo lo descubre al tenerlo al lado (local) | Local (desde el 21 dic) | Plena (INFORMACION_MERCADO) | Ninguna: es un interruptor. Holland y Miller (1991) como marco de información local | Sí (pedido el 21 dic) |
