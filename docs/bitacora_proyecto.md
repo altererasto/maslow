@@ -50,6 +50,26 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 23 dic 2026 (madrugada): resultados de la ronda 49
+
+**Qué corrió:** pilotos 292 a 300, 36 corridas de 10 años con 100 personas al inicio y 4 semillas por piloto. Todas terminaron sin errores. Llevan todos los cambios del 22 y 23 de diciembre, sin tope por necesidad y con el ahorro del parto protegido.
+
+Cada celda es la media de 4 semillas, en este orden: sin motor de muerte (159) / monoanclada (166) / bianclada (170).
+
+| Unidades de Seguridad en los parches, al inicio y en cada relleno | Personas vivas al final | Vivos con Seguridad mayor que cero en el año 10, en % | Cambios de era global en 10 años |
+| --- | --- | --- | --- |
+| 1,000 (línea base) | 242 / 8 / 21 | 0.1 / 0.7 / 0.5 | 3.8 / 2 / 2 |
+| 10,000 | 221 / 30 / 58 | 4.4 / 9.5 / 6.4 | 1.5 / 1 / 1 |
+| 1,540,000 (capacidad de la Tierra) | 231 / 115 / 186 | 16.2 / 89.1 / 59.0 | 0 / 0 / 0 |
+
+- **Con 1,000 unidades de Seguridad, 166 y 170 casi se extinguen.** En la ronda 48 terminaban con 71 y 122 personas. La causa más probable es proteger el ahorro del parto, porque en las pruebas de 1,000 días ese cambio subió las muertes a más del doble. La ronda no lo prueba, porque mezcla varios cambios.
+- **Casi nadie usó tecnología:** 0.01 % o menos de las extracciones de Energía en los nueve pilotos.
+- **Con 1,540,000 unidades de Seguridad** la población crece 1.9 % al año en 166 y 6.9 % en 170, contra una referencia de 1 % al año.
+
+#ronda49 #seguridad #parto #ofat
+
+---
+
 ### 23 dic 2026 (noche): Seguridad sin tope por necesidad y ahorro del parto protegido
 
 **Decisiones mías.**
