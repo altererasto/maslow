@@ -1,5 +1,7 @@
 # Tabla OFAT del lote nuevo
 
+**Aviso (23 dic 2026): esta tabla y el lanzador están atrasados.** Describen el diseño de noviembre: 3 edades, 45 semillas y 10 años sobre una sola línea base. Lo decidido el 17 y 18 de diciembre es otro diseño: las tres ramas (sin motor de muerte, monoanclada y bianclada), 32 semillas por nivel, 30 años y edad inicial de 33.5 años. La lista de niveles vigente está en la bitácora (ANEXOS, punto C3), más los escenarios agregados después: cantidad inicial de Seguridad en los parches, información plena del mercado, precio con Fibonacci y rendimiento k!. El lanzador `OFAT_lanzador_1547.py` no tiene ninguno de estos cambios y hay que actualizarlo antes de correr.
+
 OFAT (*one factor at a time*, un factor a la vez): cada escenario cambia **una sola cosa** respecto a E1. Todos, 3 edades iniciales (12, 33.5 y 55 años) por 45 semillas = 135 corridas de 10 años (3,650 días).
 
 | Escenario | Qué es el mecanismo | Qué cambia respecto a E1 | Parámetro |
@@ -38,6 +40,13 @@ OFAT (*one factor at a time*, un factor a la vez): cada escenario cambia **una s
 | E35 | Límite de amigos (Dunbar): la población se parte en 10 grupos por el Social + Estima positivo total que ha recibido y el límite de cada quien es el promedio, en su grupo, de personas que le han dado valor positivo; quien lo rebasa pierde al amigo que menos valor le ha dado, uno cada 7 días | Sin límite: las amistades solo se pierden por olvido | `CUPO_AMISTAD_ACTIVO=False` |
 | E37 | Dos personas intercambian cualquier satisfactor (Energía, Seguridad, Social, Estima), cuentan como "juntas" para la amistad y pueden ser pareja si están en la misma celda o en una de las 8 que la rodean (vecindad de Moore) | Solo la misma celda y las 4 de los lados (vecindad de von Neumann) | `VECINDAD_INTERCAMBIO="von_neumann"` |
 | E38 | Igual que E37 | La misma celda y las 24 a dos pasos (Moore de alcance 2) | `VECINDAD_INTERCAMBIO="moore2"` |
+
+**Escenarios decididos para el OFAT definitivo y todavía sin agregar al lanzador (23 dic):**
+
+| Escenario | Línea base | Cambio | Interruptor |
+|---|---|---|---|
+| Rendimiento de la tecnología con k! (Kurzweil) | Cada unidad de renovable da T unidades de Energía (1, 2, 3, 4...) | Da k! unidades de Energía (1, 1, 2, 6, 24...), con k = era de la persona. Se espera un crecimiento sin freno desde la era 6 | `EXTRACCION_TECNOLOGIA_MODO="Extraccion_Paquetes_Kurzweil"` |
+| Precio de la Seguridad con Fibonacci | 1 unidad de Seguridad cuesta e^τ unidades de Energía | Cuesta 1.618^τ | `BASE_ERA=1.618` |
 
 **Interruptores que existen pero no son escenario:** `AMISTAD_MEDIDA` (28 nov: "valor" en la base = amigos por Social + Estima neto recibido; "contactos" = regla anterior por frecuencia en la ventana de 100 contactos), `VINCULO_MODO` (emergente en la base, parentesco o ninguno), `VELOCIDAD_EDAD_INICIO` (edad en que empieza a bajar la velocidad), `VELOCIDAD_PISO` (mínimo de la velocidad, 0 en la base), `VINCULO_ACTIVO` (en falso, nadie tiene vínculo: 0.1 para todos) (parentesco y amistad), `TRANSMISION_TECNOLOGIA` (canales de transmisión), `normalizacion_tipo` (no cambió nada en la prueba de 4 años). `CUPO_AMISTAD_ACTIVO` pasó a ser E35 el 27 nov.
 

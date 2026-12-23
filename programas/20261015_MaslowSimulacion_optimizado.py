@@ -1628,14 +1628,15 @@ DEFAULT_PARAMS = {
     "META_ENERGIA_MODO": "anterior",
     # 20261223 (usuario): True = quien ya cubrió su umbral de Seguridad busca, antes que lo Social, la Seguridad con que pagará
     # la tecnología de su próxima extracción de Energía, solo si le conviene: U·(k! - 1) > C·P (ver _previene_tecnologia).
+    # DESCARTADA por el usuario el mismo 23 dic: se queda apagada.
     "PREVISION_SEGURIDAD_TECNOLOGIA": False,
     # 20261223 (usuario, regla 4): True = al volver a buscar Seguridad después de atender otra necesidad elige destino de
     # nuevo, con los precios de ese día. False = conserva el destino elegido antes, aunque el precio haya cambiado.
     "REELEGIR_DESTINO_SEGURIDAD": False,
     # 20261222 (diseño del usuario): cómo rinde la tecnología al extraer de un renovable. Son sustitutos: solo opera uno.
-    #  - "Extraccion_Paquetes_Kurzweil" (línea base): cada unidad extraída da k! de Energía, con k = la era del
+    #  - "Extraccion_Paquetes_Kurzweil" (solo escenario del OFAT desde el 23 dic; con META_ENERGIA_MODO nuevo, crece sin freno): cada unidad extraída da k! de Energía, con k = la era del
     #    agente = t - 1 (rendimientos acelerados).
-    #  - "Extraccion_Multiplicacion_T": cada unidad extraída da t de Energía (lo de antes; reproduce los pilotos hasta el 291).
+    #  - "Extraccion_Multiplicacion_T" (línea base desde el 23 dic): cada unidad extraída da t de Energía (lo de antes; reproduce los pilotos hasta el 291).
     # t es la tecnología del agente (la que extrajo o adoptó) que puede pagar con Seguridad. El costo es el mismo en ambos y
     # el parche pierde las mismas unidades: rinde más cada unidad, no se extraen más.
     "EXTRACCION_TECNOLOGIA_MODO": "Extraccion_Paquetes_Kurzweil",
@@ -7292,7 +7293,11 @@ class TurtleAgent(Agent):
         accion_ejecutada = self._motor_busqueda_netlogo()
         if self.model.registro_llegadas_fallidas and self.necesidad_activa == "Energy":
             self._anotar_dia_busqueda(_e0_busq, _p0_busq)
-        if not accion_ejecutada:
+        # 20261223 (corrección, usuario: "No debiera dar pasos aleatorios si tiene un destino"): el paso al azar queda solo para
+        # quien no busca nada o no tiene destino. Antes también lo daba quien no avanzó ese día por su velocidad o quien
+        # llegó a su destino y no obtuvo nada; ahora se queda en su lugar y al día siguiente revisa su destino.
+        _dest_hoy = getattr(self, 'destinos_persistentes', {}).get(self.necesidad_activa) if self.necesidad_activa else None
+        if not accion_ejecutada and _dest_hoy is None:
             _p_azar = self.pos
             self._move_randomly()
             if self._reg_no_avanzo is not None and self.pos != _p_azar:

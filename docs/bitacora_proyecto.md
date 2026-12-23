@@ -6,7 +6,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 21 dic 2026. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 23 dic 2026 (noche). Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
@@ -14,41 +14,103 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Lo que comparten las tres:**
 
-- **Escasez entre eras:** cada parche no renovable tiene su era local. Una unidad cuesta e^era de Energía. La T de cada persona es la era local más uno, y usar T cobra T − 1 de Seguridad, con su valor de reposición.
-- **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista única de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto. La donación de padres a hijos menores va aparte.
-- **Extracción por unidad:** cada viaje saca solo lo que falta para la meta, que es la mayor entre el umbral de Energía, el ahorro para el parto y el ahorro para Seguridad (este último ya incluye el camino).
-- **Reproducción:** gestación real de 268 días, dote apartada al concebir, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto.
+- **Precio de la Seguridad:** cada parche no renovable tiene su era local. Extraer 1 unidad de Seguridad cuesta e^era unidades de Energía (1, 2.7, 7.4, 20, 55). La cantidad de Seguridad en los parches es la original (×1, `RecursosNoRenovables` = 1,000).
+- **Tecnología:** T es la era local más uno. Cada unidad de recurso renovable da T unidades de Energía (1, 2, 3, 4). Usarla cuesta, en cada extracción de Energía, (T − 1) × el consumo diario de Energía de la persona, y se paga con unidades de Seguridad.
+- **Meta de Energía extendida:** la persona sale a comprar Seguridad cuando puede pagar 1 unidad de Seguridad en el parche que eligió, más la caminata y el metabolismo del camino. Si no cubrió su necesidad, antes de volver a salir junta la Energía para toda la Seguridad que le falta y para su parto.
+- **Tolerancia:** busca cada satisfactor hasta su umbral y lo vuelve a buscar al bajar de 85 % (Energía), 70 % (Seguridad), 50 % (Social) o 40 % (Estima) de ese umbral. Aplica a todas las edades. La opción de aplicarla solo desde los 12 años está en prueba.
+- **Movimiento:** la velocidad baja con la edad desde los 45 años. Quien tiene destino no da pasos al azar. El mundo es plano.
+- **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto y cada persona decide con información local. La donación de padres a hijos menores va aparte.
+- **Reproducción:** gestación de 268 días, dote apartada al concebir, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad.
 - **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores.
-- **Crecimiento:** los umbrales y el metabolismo crecen con el PIB per cápita. La velocidad de marcha depende de la edad.
-- **Herencia:** al morir solo se heredan Energía y Seguridad. La T se hereda y también pasa por regalo y comercio.
+- **Crecimiento:** los umbrales crecen con el PIB por persona, y el metabolismo cambia cuando el PIB mueve el umbral de Energía, con piso de 0.18 unidades de Energía al día en un adulto. El umbral de una necesidad no se mueve mientras la persona busca necesidades superiores. Los regalos suben los umbrales y no el metabolismo.
+- **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches.
 
 # PENDIENTES
 
-- **Ronda 47 a 10 años (21 dic):** lanzada el 21 dic por la noche, pilotos 280 a 285, sin κ (la prueba dio lo mismo). Pedí no esperar a decidir lo de la Seguridad. Con ella se llena la tabla de validación: edades al primer y al último hijo, intervalo entre nacimientos, mortalidad infantil y esperanza de vida.
-- **Falta de Seguridad (21 dic):** el consumo es 4/5 del de la Energía y la oferta (parches finitos que se encarecen con cada era) no alcanza. Decidí no escalar la oferta. Falta decidir si se acepta como resultado del modelo o se cambia otro mecanismo.
-- **Recalibración de la constante de reproducción de la bianclada:** todavía no (lo decidí el 21 dic).
+**Por decidir yo**
 
-* **Sociedad de referencia (21 dic):** resuelto. Son los Hadza, y sus cifras ya están verificadas en Blurton Jones (2016). Las de los Aché y los !Kung, en sus libros.
-* **Tabla de validación para la tesis:** hay una primera versión con la ronda 47 a 1,000 días. Las edades, el intervalo entre nacimientos, la mortalidad infantil y la esperanza de vida se llenan con la corrida de 10 años. El Gini material ya no se usa.
-* **Contador de tecnología no pagada:** resuelto (21 dic). Entre 68 y 78 % de las extracciones con T > 1 no pueden pagar toda su T, y la reserva de Seguridad para la tecnología casi no lo cambia.
+- **Ronda 51 (10 años):** líneas base nuevas, con la tolerancia a todas las edades contra la tolerancia desde los 12 años. No se ha corrido.
+- **Falta de Seguridad:** con la cantidad original de Seguridad en los parches (×1), casi nadie la conserva después del segundo año. Decidí no abaratarla ni escalar la oferta. Falta decidir si se reporta como resultado del modelo.
+- **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
+- **Validación con ovejas y gorilas:** la tesis todavía los usa como referencia, y la sociedad de referencia ya son los hadza.
 
-Última actualización: 21 dic 2026. Lista breve; el detalle de cada punto está en ANEXOS, al final.
+**Simulador y corridas, en este orden**
 
-- **Escasez entre eras y mercado de Seguridad:** línea base nueva de las tres ramas desde el 21 dic, la de la ronda 43 (valor de reposición, regla «hasta la era global») más las correcciones del 21 dic. Desde la tarde del 21 dic, con extracción por unidad y ahorro para Seguridad corregido. Ronda 46 en curso (268 a 273): la base nueva contra E16 de Fibonacci (BASE_ERA = 1.618). Después, mi visto bueno a la implementación.
-  - **Por decidir (21 dic, tarde):** (1) El mercado no vuelve a cerrar porque nadie puede pagar los parches de la era vigente. La lista única ya está, pero no lo resuelve. La ronda 46 dirá si el ahorro con camino y la extracción por unidad ayudan. (2) ¿Encender DESTINO_VALIDO_COMO_EXTRACCION? (3) ¿Información local en las bases? (4) La Estima solo la da quien te considera amigo: del 39 al 55 % de las llegadas por Estima fallan.
-  - **Para esta noche:** la revisión línea por línea de todo el código, incluidos los motores de muerte y reproducción.
-  - **Después:** comparar las muertes de la rama sin motor de muerte con las de las ramas con motor (de acuerdo, 21 dic).
-- **Calibración, etapa 1:** detenida en 87 de 160 corridas. Se repite con el diseño nuevo.
-- **Plan de corridas (C3):** unas 2,780 corridas y 33 días. ¿Quito la fila 0 (ronda 40, ya terminada)?
-- **OFAT:** 23 niveles en las tres ramas, 32 semillas por nivel.
-- **Tesis:** revisar la versión compilada (191 páginas), Capítulo 5 con las líneas base finales, tabla lado a lado día-código-ecuaciones y árbol del diseño completo.
-- **Al final:** diagrama de flujo o pseudocódigo, y la optimización general cuando yo dé la señal.
+- Ronda 51 y tabla de validación con corridas de 10 años.
+- Revisar si el mercado de Seguridad vuelve a cerrar con las líneas base nuevas. En las rondas 42 a 44 se quedó abierto en 28 de 36 corridas.
+- Comparar las muertes de la rama sin motor de muerte con las de las dos ramas con motor.
+- Recalibrar la constante de reproducción de la bianclada. La etapa 1 se detuvo en 87 de 160 corridas.
+- Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
+- Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
+
+**Tesis**
+
+- Capítulo 5, resumen, conclusiones y limitaciones: describen el lote de 2,087 corridas, anterior a las reglas actuales. Se rehacen con el OFAT nuevo.
+- Limitaciones y trabajo futuro: hay puntos que el modelo ya resolvió o descartó, como la herencia de umbrales y la sustitución tecnológica.
+- Cuadro de parámetros declarados: es del 14 dic. Faltan la tolerancia, la base e, el cobro de la tecnología y la meta de Energía.
+- PIB, precios, inflación y productividad laboral: pedí el 11 dic que se consideraran. El Analytics ya los calcula y la tesis no menciona la inflación.
+- Tabla que ponga lado a lado el día de una persona, el código, las ecuaciones y las referencias.
+- Árbol completo del diseño desde NetLogo, con lo probado y descartado.
+- Fecha de la portada: dice 14 de mayo de 2026.
+
+**Fuentes por leer antes de citar**
+
+- Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables.
+- Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
+
+**Al final**
+
+- Diagrama de flujo o pseudocódigo, con el código definitivo.
+- Optimización general del simulador, el Analytics y la tesis, cuando yo dé la señal.
+
+Última actualización: 23 dic 2026 (noche). El detalle de algunos puntos está en ANEXOS, al final. Salieron de esta lista por estar resueltos: ronda 47, sociedad de referencia, contador de tecnología no pagada, destino que se puede pagar, información local y revisión línea por línea del código.
 
 _____________________________________________________________________________
 
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+## 23 dic 2026 (noche): documentos al día y revisión de pendientes
+
+Pedí actualizar los documentos y revisar el historial, los documentos y las fuentes para saber qué falta.
+
+**Claude encontró pedidos míos que no se habían hecho y los atendió:**
+
+- Citar a Kemp (1971) y Rappaport (1971) en la justificación del cobro de la tecnología (pedido el 20 dic).
+- Corregir «toroidal» en la tesis: el mundo es plano desde el 26 de noviembre (pedido el 27 nov).
+- Poner la dinámica de opiniones como trabajo futuro (pedido el 17 dic).
+
+**También actualizó** la descripción de las líneas base en la tesis y en esta bitácora, el glosario y la lista de PENDIENTES. La tabla del OFAT lleva ahora un aviso: ella y el lanzador siguen el diseño de noviembre.
+
+---
+
+## 23 dic 2026 (tarde, segunda vuelta): líneas base con la meta extendida y T
+
+**Decidí:**
+
+- La meta de Energía extendida entra a las tres líneas base.
+- Se descarta la previsión de Seguridad para la tecnología. El interruptor queda en el código, apagado.
+- Cada unidad de recurso renovable da T unidades de Energía (1, 2, 3, 4...) en las líneas base. k! queda solo como escenario del OFAT.
+- Una persona que tiene destino no da pasos al azar.
+
+**Corrección comprobada.** En 1,000 días, con una semilla y las tres ramas, hubo 3,310 días en que alguien no avanzó por su velocidad. En ninguno dio después un paso al azar. La misma corrección aplica a quien llega a su destino y no obtiene nada: se queda ahí y al día siguiente revisa su destino.
+
+**Las líneas base nuevas, con los dos tipos de tolerancia.** Pruebas de 1,000 días, una semilla, 1,000 unidades de Seguridad en los parches. Cada celda va en orden: sin motor de muerte (159) / monoanclada (166) / bianclada (170).
+
+| Qué se midió | Tolerancia a todas las edades | Solo desde los 12 años |
+| --- | --- | --- |
+| Muertes en 1,000 días (número) | 2 / 28 / 35 | 1 / 35 / 43 |
+| Nacimientos en 1,000 días (número) | 66 / 1 / 10 | 65 / 8 / 19 |
+| Personas vivas al día 1,000 | 164 / 73 / 75 | 164 / 73 / 76 |
+| Social promedio por persona viva al final (unidades de Social) | 1.3 / 0.4 / 1.7 | 151 / 144 / 214 |
+| Vivos con Seguridad mayor que cero, días 901 a 1,000 (%) | 1.4 / 5.2 / 9.5 | 2.0 / 4.4 / 7.0 |
+
+La meta extendida corrige las llegadas sin poder pagar, pero no la falta de Seguridad: casi nadie la conserva después del segundo año.
+
+**Pendiente:** mi aprobación de la ronda 51 y agregar k! al lanzador del OFAT definitivo.
+
+---
 
 ## 23 dic 2026 (tarde): nueva meta de Energía, previsión para la tecnología y un crecimiento sin freno
 
