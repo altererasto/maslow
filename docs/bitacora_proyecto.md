@@ -71,6 +71,36 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 23 dic 2026 (noche, segunda vuelta): ronda 51 en curso, mercado y muertes por rama en el Analytics
+
+**Qué pedí:** que la apertura y el cierre del mercado de Seguridad y el comparativo de muertes por rama salgan del simulador y se procesen en el Analytics, y que se actualice la tesis salvo los resultados. Aprobé la ronda 51. Para decidir cómo reportar la falta de Seguridad, quiero ver antes qué sucede con k!.
+
+**Ronda 51 en curso:** pilotos 307 a 312, líneas base nuevas de las tres ramas, con la tolerancia a todas las edades (307 a 309) contra la tolerancia desde los 12 años (310 a 312). 4 semillas por piloto y 10 años.
+
+**Analytics:** Claude agregó los dos análisis (`--mercado-aperturas` y `--muertes-por-rama`) y los probó con la ronda 50, que usaba las reglas anteriores (k! y la meta de Energía anterior). Medido, 4 semillas y 10 años, con 1,000 unidades de Seguridad en los parches:
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Aperturas del mercado por corrida, media | 3.25 | 3.5 | 3.5 |
+| Cierres del mercado por corrida, media | 2.25 | 2.5 | 2.5 |
+| Días con el mercado abierto, % de los días de la corrida | 93 | 81 | 83 |
+| Corridas que terminan con el mercado abierto, de 4 | 4 | 4 | 4 |
+| Muertes por cada 1,000 personas-año, desde el día 365 | 17.9 | 188.9 | 184.1 |
+| Las mismas, con igual mezcla de edades en las tres ramas | 25.1 | 157.2 | 162.6 |
+| De ellas, por falta de Energía, por cada 1,000 personas-año (sin igualar edades) | 17.9 | 1.7 | 0.6 |
+
+- **El mercado abierto no significa que haya comercio.** En los episodios que empiezan en la era global 4 o 5 no se vendió ninguna unidad de Seguridad en las 12 corridas.
+- **Cuidado de método:** la diferencia de muertes entre ramas no mide solo el motor de muerte. En la rama sin motor la población crece más y compite por los mismos parches.
+
+**k! y la falta de Seguridad, medido en pruebas de 1,000 días con una semilla:** con k! y la meta de Energía extendida, 91.5, 99.0 y 96.7 % de las personas vivas tiene Seguridad en los últimos 100 días (159, 166 y 170). Con T son 1.4, 5.2 y 9.5 %. Las pruebas de k! son anteriores a la corrección de los pasos al azar. La abundancia viene del crecimiento sin freno: la era global llegó a 20, 16 y 17, contra 3, 4 y 4 con T.
+
+- **Interpretación de Claude, por discutir:** la falta de Seguridad depende de qué crece más rápido, el rendimiento de la tecnología o el precio. Con T gana el precio y con k! gana el rendimiento. Se reportaría como un resultado condicionado a ese supuesto.
+- **Por aprobar:** un piloto de 10 años con k! en las tres ramas.
+
+**Tesis, sin tocar resultados:** cuadro de parámetros declarados al 23 de diciembre, medidas económicas (PIB por persona, precios, inflación y productividad), tabla del día de una persona junto al código, las ecuaciones y las referencias, cuadro de lo probado y descartado, los dos análisis nuevos, el OFAT de las tres ramas como diseño previsto, y limitaciones y trabajo futuro al día. Las ovejas y los gorilas quedan como una estrategia inicial que se abandonó por los cazadores-recolectores. Se corrigió un error: la tesis decía que en la rama sin motor de muerte hace falta pareja para reproducirse, y no es así.
+
+---
+
 ## 23 dic 2026 (noche): documentos al día y revisión de pendientes
 
 Pedí actualizar los documentos y revisar el historial, los documentos y las fuentes para saber qué falta.

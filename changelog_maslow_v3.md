@@ -4075,3 +4075,14 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Ronda 45 lanzada (262 a 267):** base nueva de las tres ramas contra E16 (`BASE_ERA = 1`), 4 semillas, 30 años, con los dos registros.
 - `lineas_base.json`: 159, 166 y 170 ganan `MERCADO_CIERRE_MODO = hasta_era_global` y `TECNOLOGIA_VALOR_REPOSICION` (usuario: la ronda 43 "es línea base para las tres ramas").
 - Tesis: párrafo "Efecto postapocalipsis" después de la lista del mercado de Seguridad.
+
+
+## 23 dic 2026 (noche, segunda vuelta): mercado y muertes por rama en el Analytics, tesis al día
+
+- **Analytics, dos análisis nuevos** (el simulador no cambió, ya registraba los datos): `--mercado-aperturas` (episodios, por semilla, por piloto y línea de tiempo) y `--muertes-por-rama` (muertes por 1,000 personas-año desde el día 365, por causa y franja, cruda y estandarizada por edad). Pueden pedirse juntos.
+- **Probados con la ronda 50** (pilotos 301 a 303, 10 años, 4 semillas, 1,000 unidades de Seguridad en los parches; reglas anteriores: k! y meta de Energía anterior). Orden sin motor de muerte (159) / monoanclada (166) / bianclada (170):
+  - mercado: 3.25/3.5/3.5 aperturas, 2.25/2.5/2.5 cierres, abierto 93/81/83 % de los días, abierto al final en las 12 corridas. En los episodios que empiezan en la era global 4 o 5 no hubo ninguna venta.
+  - muertes por 1,000 personas-año: cruda 17.9/188.9/184.1, estandarizada por edad 25.1/157.2/162.6. En 159 todas por falta de Energía; en 166 y 170 casi todas por sorteo (falta de Energía 1.7 y 0.6).
+- **Ronda 51 lanzada** (pilotos 307 a 312, aprobada por el usuario), con REGISTRO_MERCADO_ERAS y REGISTRO_LLEGADAS_FALLIDAS encendidos.
+- **Medido, k! y la falta de Seguridad** (pruebas de 1,000 días ya hechas, semilla 1011201, k! con meta extendida, antes de corregir los pasos al azar): 91.5/99.0/96.7 % de los vivos con Seguridad mayor que cero en los últimos 100 días, contra 1.4/5.2/9.5 % con T. Era global final 20/16/17 contra 3/4/4.
+- **Tesis** (sin tocar resultados): cuadro de parámetros al 23 dic, medidas económicas, tabla día-código-ecuación-referencia, cuadro de lo probado y descartado, los dos análisis nuevos, OFAT de las tres ramas como diseño previsto, limitaciones y trabajo futuro al día, ovejas y gorilas como estrategia abandonada, frenado por hacinamiento retirado de las líneas base, y la rama sin motor sin pareja (el texto decía que la exigía).

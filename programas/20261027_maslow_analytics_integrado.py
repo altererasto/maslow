@@ -6369,6 +6369,144 @@ def ga_gini_abundancia(carpetas, salida):
     return res
 
 
+def ms_mercado_aperturas(carpetas, salida):
+    """
+    20261223 (usuario: "Mercado de Seguridad apertura y cierre [...] debe salir del simulador y procesarse en el
+    Analytics"). Lee mercado_eras_diario, mercado_eras_pendientes y transacciones_seguridad (el simulador los escribe con
+    REGISTRO_MERCADO_ERAS y ESCASEZ_ERAS). Salidas:
+      mercado_episodios.csv    un renglón por apertura: día en que abrió y cerró, duración, era global, ventas.
+      mercado_por_semilla.csv  aperturas, cierres, % de días abierto, si terminó abierto y qué parches lo impiden.
+      mercado_por_piloto.csv   media de las semillas.
+      mercado_aperturas.png    línea de tiempo: abierto o cerrado, por semilla.
+    El mercado cierra cuando se vacía la lista de parches pendientes. Una apertura sin cierre está cortada por el final
+    de la corrida: su duración es un mínimo, no la duración real (columna cerro = 0).
+    """
+    os.makedirs(salida, exist_ok=True)
+    epis, filas = [], []
+    for nombre, c in carpetas.items():
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj); sem = json.load(open(rj, encoding='utf-8'))['semilla']
+            fm = glob.glob(os.path.join(d, 'mercado_eras_diario_S*.csv'))
+            if not fm:
+                print(f'  {nombre} semilla {sem}: sin mercado_eras_diario (REGISTRO_MERCADO_ERAS apagado)'); continue
+            m = pd.read_csv(fm[0]).sort_values('Tick').drop_duplicates('Tick').reset_index(drop=True)
+            ft = glob.glob(os.path.join(d, 'transacciones_seguridad_S*.csv'))
+            t = pd.read_csv(ft[0]) if ft else pd.DataFrame(columns=['Tick', 'Seguridad'])
+            ab = m['Mercado_abierto'].to_numpy(int); tk = m['Tick'].to_numpy(int)
+            cambio = np.diff(np.concatenate(([0], ab, [0])))
+            ini, fin = np.flatnonzero(cambio == 1), np.flatnonzero(cambio == -1) - 1
+            for k, (i, j) in enumerate(zip(ini, fin), 1):
+                v = t[(t['Tick'] >= tk[i]) & (t['Tick'] <= tk[j])]
+                epis.append(dict(piloto=nombre, semilla=sem, apertura=k, dia_abre=tk[i], dia_cierra=tk[j] + 1 if j < len(m) - 1 else np.nan,
+                                 cerro=int(j < len(m) - 1), dias_abierto=j - i + 1, era_global_al_abrir=m['Era_global'][i],
+                                 era_global_al_final=m['Era_global'][j], ventas=len(v), seguridad_vendida=v['Seguridad'].sum()))
+            fila = dict(piloto=nombre, semilla=sem, dias=len(m), aperturas=len(ini), cierres=int(sum(j < len(m) - 1 for j in fin)),
+                        pct_dias_abierto=100 * ab.mean(), termina_abierto=int(ab[-1]), ultimo_dia_abre=tk[ini[-1]] if len(ini) else np.nan,
+                        era_global_final=m['Era_global'].iloc[-1], cambios_era_global=int(m['Era_global'].max()),
+                        ventas=len(t), seguridad_vendida=t['Seguridad'].sum())
+            fp = glob.glob(os.path.join(d, 'mercado_eras_pendientes_S*.csv'))
+            if fp and ab[-1]:
+                p = pd.read_csv(fp[0], usecols=['Tick', 'X', 'Y', 'Nivel', 'Costo_unidad', 'Dist_min', 'Intentos_acum', 'Fallos_acum'])
+                u = p[p['Tick'] == p['Tick'].max()]
+                if u['Tick'].max() >= tk[-1] - 1:
+                    fila.update(pendientes_al_final=len(u), costo_medio_pendientes=u['Costo_unidad'].mean(), nivel_medio_pendientes=u['Nivel'].mean(),
+                                dist_min_media_pendientes=u['Dist_min'].mean(), costo_min_parches_final=pd.to_numeric(m['Costo_min_parches'], errors='coerce').iloc[-1])
+                    # intentos fallidos durante el último año, solo en los parches que siguen pendientes
+                    q = p[p['Tick'] >= tk[-1] - 365].merge(u[['X', 'Y']], on=['X', 'Y']).groupby(['X', 'Y'])[['Intentos_acum', 'Fallos_acum']]
+                    fila.update(intentos_ultimo_anio=(q.max() - q.min())['Intentos_acum'].sum(), fallos_ultimo_anio=(q.max() - q.min())['Fallos_acum'].sum())
+            filas.append(fila)
+    if not filas:
+        return None
+    de, df = pd.DataFrame(epis), pd.DataFrame(filas)
+    de.to_csv(os.path.join(salida, 'mercado_episodios.csv'), index=False, encoding='utf-8-sig')
+    df.to_csv(os.path.join(salida, 'mercado_por_semilla.csv'), index=False, encoding='utf-8-sig')
+    g = df.drop(columns='semilla').groupby('piloto', sort=False)
+    res = g.mean(numeric_only=True); res.insert(0, 'semillas', g.size())
+    if len(de):
+        res['dias_por_apertura_cerrada'] = de[de['cerro'] == 1].groupby('piloto')['dias_abierto'].median()
+        res['dias_abierto_sin_cerrar'] = de[de['cerro'] == 0].groupby('piloto')['dias_abierto'].median()
+    res.to_csv(os.path.join(salida, 'mercado_por_piloto.csv'), encoding='utf-8-sig')
+    fig, ax = plt.subplots(figsize=(11, 1.2 + 0.24 * len(df)))
+    for y, r in df.iterrows():
+        ax.plot([0, r['dias'] / 365], [y, y], color='#d9d9d6', lw=5, solid_capstyle='butt', zorder=1)
+        if len(de):
+            for _, e in de[(de['piloto'] == r['piloto']) & (de['semilla'] == r['semilla'])].iterrows():
+                ax.plot([(e['dia_abre'] - 1) / 365, (e['dia_abre'] - 1 + e['dias_abierto']) / 365], [y, y], color='#2a78d6', lw=5, solid_capstyle='butt', zorder=2)
+    ax.set_yticks(range(len(df))); ax.set_yticklabels([f"{r['piloto']} · {r['semilla']}" for _, r in df.iterrows()], fontsize=7)
+    ax.invert_yaxis(); ax.set_xlabel('Años de la corrida'); ax.set_title('Mercado de Seguridad: abierto (azul) o cerrado (gris), por piloto y semilla', fontsize=10, loc='left')
+    for s in ('top', 'right', 'left'): ax.spines[s].set_visible(False)
+    fig.tight_layout(); fig.savefig(os.path.join(salida, 'mercado_aperturas.png'), dpi=150); plt.close(fig)
+    print(res.round(2).T.to_string())
+    return res
+
+
+def mr_muertes_por_rama(carpetas, salida, desde_dia=365):
+    """
+    20261223 (usuario: "comparativos de muertes por rama [...] debe salir del simulador y procesarse en el Analytics").
+    Muertes por cada 1,000 personas-año desde el día `desde_dia`, por piloto, causa y franja de edad, con cada semilla
+    como una observación. Tres medidas:
+      cruda          muertes ÷ personas-año. Depende de cuántos niños y viejos haya en cada rama.
+      estandarizada  la misma tasa si todas las ramas tuvieran la misma mezcla de edades (la de todas las corridas
+                     comparadas, juntas). Es la que se debe usar para comparar ramas. Una franja sin nadie en una
+                     semilla usa la tasa del piloto completo, y la columna pct_peso_cubierto dice cuánto del peso tenía gente.
+      por causa      falta de Energía, sorteo del motor de muerte y ruleta de los 100 años.
+    La rama se toma del nombre del piloto o de la carpeta (sin_motor, monoanclada, bianclada). La rama sin motor de muerte no tiene
+    sorteo: la diferencia contra ella mezcla las muertes del sorteo y el efecto de tener otra población.
+    """
+    os.makedirs(salida, exist_ok=True)
+    def _causa(x):
+        x = str(x)
+        return 'falta_energia' if 'energ' in x else 'sorteo' if x.startswith('probabilidad') else 'ruleta_100' if 'ruleta' in x else 'otra'
+    reg = []
+    for nombre, c in carpetas.items():
+        b = (nombre + ' ' + os.path.basename(os.path.normpath(c))).lower()
+        rama = 'monoanclada' if 'mono' in b else 'bianclada' if 'biancl' in b else 'sin motor de muerte' if 'sin_motor' in b or 'sin motor' in b else '?'
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj); sem = json.load(open(rj, encoding='utf-8'))['semilla']
+            e = pd.read_csv(glob.glob(os.path.join(d, 'exposicion_edad_S*.csv'))[0]); e = e[e['Tick'] >= desde_dia]
+            m = _vd_leer_muertes(d); m = m[m['Tick'] >= desde_dia].copy()
+            m['franja'] = pd.cut(m['Edad_Anos'].clip(upper=99.99), VD_BORDES, right=False, labels=VD_FRANJAS).astype(str)
+            m['causa'] = m['Causa'].map(_causa) if len(m) else []
+            for fr in VD_FRANJAS:
+                mf = m[m['franja'] == fr]
+                r = dict(piloto=nombre, rama=rama, semilla=sem, franja=fr, personas_anio=e['Pob_' + fr].sum() / 365, muertes=len(mf))
+                for k in ('falta_energia', 'sorteo', 'ruleta_100', 'otra'):
+                    r['m_' + k] = int((mf['causa'] == k).sum())
+                reg.append(r)
+    R = pd.DataFrame(reg)
+    peso = R.groupby('franja')['personas_anio'].sum(); peso = peso / peso.sum()
+    pil = R.groupby(['piloto', 'franja'])[['muertes', 'personas_anio']].sum()
+    pil['tasa'] = 1000 * pil['muertes'] / pil['personas_anio'].where(pil['personas_anio'] > 0)
+    fs = []
+    for (nombre, rama, sem), x in R.groupby(['piloto', 'rama', 'semilla'], sort=False):
+        pa = x['personas_anio'].sum(); x = x.set_index('franja')
+        con = x['personas_anio'] >= 1
+        ta = (1000 * x['muertes'] / x['personas_anio'].where(con)).fillna(pil.loc[nombre, 'tasa']).fillna(0)
+        f = dict(piloto=nombre, rama=rama, semilla=sem, muertes=int(x['muertes'].sum()), personas_anio=pa,
+                 tasa_cruda=1000 * x['muertes'].sum() / pa if pa else np.nan, tasa_estandarizada=(ta * peso.reindex(x.index)).sum(),
+                 pct_peso_cubierto=100 * peso.reindex(x.index)[con].sum())
+        for k in ('falta_energia', 'sorteo', 'ruleta_100', 'otra'):
+            f['tasa_' + k] = 1000 * x['m_' + k].sum() / pa if pa else np.nan
+        men = x.loc[['0_1', '1_5', '5_12']]; adu = x.drop(['0_1', '1_5', '5_12'])
+        f['tasa_menores_12'] = 1000 * men['muertes'].sum() / men['personas_anio'].sum() if men['personas_anio'].sum() else np.nan
+        f['tasa_12_o_mas'] = 1000 * adu['muertes'].sum() / adu['personas_anio'].sum() if adu['personas_anio'].sum() else np.nan
+        fs.append(f)
+    df = pd.DataFrame(fs)
+    df.to_csv(os.path.join(salida, 'muertes_por_rama_semilla.csv'), index=False, encoding='utf-8-sig')
+    fr_ = R.groupby(['piloto', 'rama', 'franja'], sort=False)[['personas_anio', 'muertes', 'm_falta_energia', 'm_sorteo', 'm_ruleta_100', 'm_otra']].sum().reset_index()
+    fr_['tasa_por_mil'] = 1000 * fr_['muertes'] / fr_['personas_anio'].where(fr_['personas_anio'] > 0)
+    fr_.to_csv(os.path.join(salida, 'muertes_por_rama_franja.csv'), index=False, encoding='utf-8-sig')
+    g = df.drop(columns='semilla').groupby(['piloto', 'rama'], sort=False)
+    res = g.mean(numeric_only=True); res.insert(0, 'semillas', g.size())
+    for k in ('tasa_cruda', 'tasa_estandarizada'):
+        res[k + '_min'], res[k + '_max'] = g[k].min(), g[k].max()
+    res.to_csv(os.path.join(salida, 'muertes_por_rama_piloto.csv'), encoding='utf-8-sig')
+    print('Muertes por cada 1,000 personas-año, media de las semillas:'); print(res.round(1).T.to_string())
+    print('\nPor franja de edad (todas las semillas juntas):')
+    print(fr_.pivot(index='franja', columns='piloto', values='tasa_por_mil').reindex(VD_FRANJAS)[list(dict.fromkeys(fr_['piloto']))].round(1).to_string())
+    return res
+
+
 def _vd_leer_muertes(d):
     """20261221: muertes de una semilla; sin muertes el simulador no escribe el archivo y se devuelve una tabla vacía."""
     f = glob.glob(os.path.join(d, 'muertes_S*.csv'))
@@ -8385,6 +8523,10 @@ if __name__ == "__main__":
                         help='20261221: tasa de muerte, Seguridad media, %% de vivos con Seguridad > 0 y su mediana, parte a tecnología y Gini')
     parser.add_argument('--gini-abundancia', nargs='+', default=None, dest='gini_abundancia', metavar='NOMBRE=CARPETA',
                         help='20261223: los tres Gini del último año según la Seguridad inicial de los parches')
+    parser.add_argument('--mercado-aperturas', nargs='+', default=None, dest='mercado_aperturas', metavar='NOMBRE=CARPETA',
+                        help='20261223: aperturas y cierres del mercado de Seguridad, parches que impiden cerrar y ventas')
+    parser.add_argument('--muertes-por-rama', nargs='+', default=None, dest='muertes_por_rama', metavar='NOMBRE=CARPETA',
+                        help='20261223: muertes por 1,000 personas-anio por rama, causa y edad, cruda y estandarizada por edad')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
     parser.add_argument('--regalos', nargs='+', default=None, dest='regalos', metavar='NOMBRE=CARPETA',
@@ -8462,6 +8604,11 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.gini_abundancia:
         ga_gini_abundancia(dict(x.split('=', 1) for x in args.gini_abundancia), salida=args.salida or '_gini_abundancia')
+        sys.exit(0)
+    if args.mercado_aperturas or args.muertes_por_rama:  # pueden pedirse juntas
+        for _a, _f in ((args.mercado_aperturas, ms_mercado_aperturas), (args.muertes_por_rama, mr_muertes_por_rama)):
+            if _a:
+                _f(dict(x.split('=', 1) for x in _a), salida=args.salida or '_mercado_y_muertes')
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)

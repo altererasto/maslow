@@ -688,6 +688,17 @@ El criterio de término de cada simulación es el primero de los dos eventos sig
 \subsection{Descripción de Escenarios}
 \label{sec:escenarios}
 
+\paragraph{Diseño del OFAT de las tres ramas (previsto).} El lote que se describe en el resto de esta sección se corrió antes de las reglas de diciembre. El diseño que lo sustituye varía un factor a la vez sobre cada una de las tres líneas base (Sección~\ref{sec:ramas_lineas_base}), con 32~semillas por nivel, 30~años simulados y una edad promedio inicial de 33.5~años. Todavía no se ha corrido, así que ningún resultado de esta tesis proviene de él. Sus factores son los siguientes.
+\begin{itemize}
+    \item \textbf{Espacio y población.} Recursos concentrados, agentes concentrados y ambos a la vez. Hacinamiento sin penalización. Vecindad de intercambio de 4, 8 o 24~celdas. Edad promedio inicial de 12, 33.5 o 55~años.
+    \item \textbf{Recursos.} La mitad y el doble de recursos renovables. Una cantidad inicial de Seguridad en los parches mayor que las 1\,000~unidades de la línea base, con los niveles por fijar. Extracción por bloque en vez de por unidad. Extracción individual en vez de cooperativa. Parches que no se rellenan.
+    \item \textbf{Precio y tecnología.} Base de Fibonacci en vez de $e$ para el precio por era. Precio fijo. Tecnología fija. Rendimiento $k!$ en vez de $t$.
+    \item \textbf{Mercado.} Sin compraventa de Seguridad. Sin recargo por demanda. Elección del vendedor por distancia en vez de por costo total. Información plena en vez de local.
+    \item \textbf{Cuidado y herencia.} Dotación de los fundadores y de los nacidos al triple y a un tercio. Sin regalos a menores. Sin herencia al morir. Infecundidad posterior al parto de 581 y de 810~días.
+    \item \textbf{Economía y conflicto.} Umbrales y metabolismo que no crecen con el PIB per cápita. Robo de Energía entre agentes.
+\end{itemize}
+
+
 El experimento definitivo (OFAT, 15 de octubre a 1 de noviembre de 2026) se organiza en \textbf{quince escenarios}: la línea base E1 y catorce variantes (E2 a E15). Los siete primeros provienen del diseño de agosto de 2026, en el que E6 y E7 se llamaban E8 y E9, y los demás se agregaron en octubre. E5 es el único que cambia dos parámetros a la vez, y forma con E1, E3 y E4 el cruce $2\times2$. Los quince se corrieron bajo \textbf{tres edades promedio iniciales} atadas a los límites de la ventana de edad fértil del modelo (12--55 años): \texttt{edad\_objetivo=12} (límite inferior), \texttt{33.5} (mediana) y \texttt{55} (límite superior)\footnote{Las tres edades las definió el autor a partir de la ventana fértil del modelo: 12~años es su límite inferior, 55~años su límite superior y 33.5~años la mediana entre ambos. El límite superior se apoya en la revisión de Lachman~\cite{Lachman2004} sobre la adultez media, la etapa de la vida en la que se ubica el fin de la ventana fértil. Lachman advierte que esa etapa se reconoce más por los roles y transiciones de cada persona (crianza, trabajo, cuidado de los padres) que por una edad exacta, de modo que 55~años es un valor razonable dentro de ella y no una frontera que la literatura fije.}. Los parámetros fijos en todos los escenarios son: \texttt{N\_AGENTS=100}, \texttt{GridSize=30}, \texttt{normalizacion\_tipo=percentiles}, \texttt{HAZARD\_DISPARO\_MODO=directa}, \texttt{FIX\_AE\_MORTALIDAD\_LOGISTICA=True}, \texttt{FIX\_AF\_REPRODUCCION\_LOGISTICA=True}, \texttt{FIX\_Y\_PROTECCION\_ACTIVA=False} y límite de 3\,650 ticks.
 
 \begin{description}
@@ -1016,7 +1027,7 @@ Con los valores por defecto los decrementos absolutos diarios de un adulto son: 
 \paragraph{Consumo según la edad.} El gasto de energía de una persona depende de su tamaño y, por lo tanto, de su edad. Para que el consumo diario de los agentes refleje esa diferencia, $\delta_m$ se multiplica por un factor de edad tomado del metabolismo basal, que es la energía que el cuerpo gasta en reposo. Se usa el metabolismo basal y no el gasto total porque el gasto por actividad física ya se cobra en el modelo cada vez que el agente camina. El metabolismo basal por edad se calcula con las ecuaciones de Schofield~\cite{Schofield1985}, que lo estiman a partir del peso para cada sexo y franja de edad, y que el informe de la FAO, la OMS y la Universidad de las Naciones Unidas sobre requerimientos de energía conserva como estándar~\cite{FAO2004}. Los pesos son las medianas por mes del primer año y por año de 1 a 18 años del mismo informe. Al recalcular con esas ecuaciones y esos pesos el metabolismo basal de cada edad entre 1 y 18 años, el resultado coincide con el que publica el informe, con una diferencia máxima de 1~kcal al día. El factor es el cociente entre el metabolismo basal de cada edad y el de un adulto de 18 a 30 años del mismo sexo, promediado entre hombres y mujeres porque los agentes no tienen sexo. Para los adultos se supone el peso de los 17 a 18 años, ya que el informe no fija un peso adulto de referencia. El factor vale 0.15 en el primer mes de vida, 0.29 a los seis meses, 0.42 al año y medio, 0.60 a los cinco años y medio, 0.80 a los diez años y medio y llega a 1 hacia los 14 años. Sigue subiendo hasta 1.09 a los 17 años y medio, porque las ecuaciones de Schofield para adolescentes dan un metabolismo basal algo mayor que el del adulto joven con el mismo peso. Cada franja adulta de Schofield se representa con su edad central: 1 a los 24 años, 0.97 a los 45 y 0.85 a los 70, valor que se mantiene hasta los 100. Entre dos puntos de la tabla el valor se une con una interpolación monótona por tramos (PCHIP), que pasa exactamente por cada punto, no crea subidas ni bajadas que los datos no tengan y no agrega ningún parámetro. Al modelo solo le importa esta proporción respecto del adulto, no el valor absoluto en kilocalorías. El factor multiplica todo lo que depende de $\delta_m$: el consumo diario de Energía, Seguridad, Social y Estima, el costo de cada casilla recorrida y la pérdida por hacinamiento. Así un niño gasta menos que un adulto tanto en reposo como al moverse, y el adulto joven conserva la calibración de unos 60 días sin comer descrita en el párrafo anterior. El factor se activa con \texttt{FACTOR\_EDAD\_CONSUMO=True} y forma parte de la línea base desde el 1 de diciembre de 2026. Las 2\,087 corridas del lote definitivo se hicieron sin él, con el mismo consumo para todas las edades.
 
 \paragraph{2. Efectos de densidad.}
-Se cuentan los agentes vivos que comparten la celda del agente ($n$), sin contar a su familia inmediata: sus padres, su pareja (quien tiene un hijo con él), sus hijos menores de 12 años y sus hermanos menores de 12 años. Si hay más de uno, se rebasa la regla de un agente por celda y su intensidad de hacinamiento es $x = 1 - 1/n$ (Ecuación~\ref{eq:hacinamiento_sphere}). Ese día pierde $x$ veces su consumo diario de Seguridad y de Social, y su velocidad de movimiento baja hasta un mínimo del 40\% de su valor base.
+Se cuentan los agentes vivos que comparten la celda del agente ($n$), sin contar a su familia inmediata: sus padres, su pareja (quien tiene un hijo con él), sus hijos menores de 12 años y sus hermanos menores de 12 años. Si hay más de uno, se rebasa la regla de un agente por celda y su intensidad de hacinamiento es $x = 1 - 1/n$ (Ecuación~\ref{eq:hacinamiento_sphere}). Ese día pierde $x$ veces su consumo diario de Seguridad y de Social, y, en el lote definitivo, su velocidad de movimiento bajaba hasta un mínimo del 40\% de su valor base. Desde el 17 de diciembre de 2026 las líneas base ya no frenan el paso, porque ese 40\% no tenía una fuente.
 
 \paragraph{3. Cálculo de $R_m$ y $R_r$ (solo en ticks múltiplos de 7).}
 El sistema reúne datos de todos los agentes vivos y calcula los índices individuales de riesgo de muerte y aptitud reproductiva para cada agente (véanse Tablas~\ref{tab:factores_Rm} y~\ref{tab:factores_Rr}).
@@ -1218,6 +1229,10 @@ El script opera en tres modos, cada uno invocable sin interacción desde la lín
 
 \textbf{Modo~3: Posproceso de un lote OFAT} (\texttt{--ofat --raiz~<carpeta>}, agregado en octubre de 2026): opera sobre la carpeta raíz de un lote completo (por ejemplo, las 2\,087 corridas del diseño definitivo) y encadena cinco pasos: (1)~verificación de que el lote esté completo y sin corridas dañadas, (2)~consolidación de un resumen de una fila por corrida, (3)~prueba de reproducibilidad (Sección~\ref{sec:replicas}), (4)~diagnóstico ligero por bloque, y (5)~las preguntas P21--P30: una prueba de Mann-Whitney con corrección de Holm-Bonferroni de cada escenario contra la línea base E1, por edad, en nueve variables de resultado. Es el modo que responde P21--P30 y el que verifica el lote completo antes de confiar en cualquier otra pregunta.
 
+\paragraph{Aperturas y cierres del mercado de Seguridad.} El simulador anota cada día si el mercado está abierto, la era global y los parches que faltan para que cierre. El Analytics (\texttt{--mercado-aperturas}) convierte ese registro en episodios. Cada episodio tiene el día en que el mercado abrió, el día en que cerró, la era global de ambos momentos y las unidades de Seguridad vendidas en ese lapso. Hay dos cuidados al leerlo. Un episodio que sigue abierto al terminar la corrida está cortado por el horizonte, de modo que su duración es un mínimo y se reporta aparte de los que sí cerraron. Que el mercado esté abierto tampoco significa que haya comercio, y por eso junto a los días abiertos se reportan las ventas.
+
+\paragraph{Comparación de muertes entre ramas.} El Analytics (\texttt{--muertes-por-rama}) calcula las muertes por cada 1\,000 personas-año desde el día 365, por causa y por franja de edad, con cada semilla como una observación. Una persona-año es un agente vivo durante 365 días. La tasa cruda no basta para comparar ramas, porque una rama con muchos niños tiene otra mortalidad solo por su mezcla de edades. Por eso se reporta además una tasa estandarizada por edad. Se aplica a todas las ramas la misma mezcla de edades, que es la de todas las corridas comparadas en conjunto. En la rama sin motor de muerte nadie muere por sorteo. Su diferencia con las otras dos incluye esas muertes y también el efecto de que su población crece más y compite por los mismos parches, así que no mide el motor de manera aislada.
+
 El flujo de trabajo completo consta de tres fases: (1)~análisis individual de cada carpeta de escenario (Modo~1). (2)~combinación de carpetas para los análisis cruzados (Modo~2). Y (3)~comparación formal entre escenarios mediante pruebas estadísticas (Mann-Whitney~U para el Nivel~A, magnitud del efecto para el Nivel~B), que se ejecuta con los archivos \texttt{estadisticas\_completas\_*.csv} generados en las fases anteriores, o automáticamente dentro del Modo~3 para P21--P30.
 Para garantizar la estabilidad del sistema de referencia, los percentiles P25, P50 y P75 de la distribución de edades inicial se congelan al inicio de la simulación y sirven como ancla de referencia durante toda su duración, independientemente de cómo evolucione la población. Esto permite comparar estados futuros con la línea base original y evita artefactos de retroalimentación estadística.
 
@@ -1237,7 +1252,7 @@ El motor demográfico decide cada semana si un agente muere y si se reproduce. D
 \begin{itemize}
     \item \textbf{Bianclada.} Muerte y reproducción usan la fórmula logística sobre el índice $D$ (protección menos riesgo), cada una con su propia constante de anclaje. La pendiente es $b = 1$, la constante de muerte se fija para que un agente en el punto neutro tenga 1~\% de probabilidad anual de morir, y la de reproducción vale $-6$. Su línea base es el piloto 170: la configuración del piloto 157 más gestación real de 268 días, dote apartada al concebir, metabolismo que crece con el PIB per cápita y velocidad de marcha que depende de la edad.
     \item \textbf{Monoanclada.} Una sola constante $k$ sirve para los dos motores: la probabilidad de morir es $\sigma(D - k)$ y la de reproducirse $\sigma(D_r - k)$. Su línea base es el piloto 166, con $k = 8.551$, que da 1~\% de muerte anual en el punto neutro. Lleva además la protección por umbral propio, que compara cada satisfactor con el umbral personal del agente, y el cuidado de los padres.
-    \item \textbf{Sin motor de muerte.} No hay sorteo de muerte ni de reproducción. Los agentes mueren solo de hambre, cuando su Energía se agota, y se reproducen cuando tienen pareja, edad y dote suficiente, al modo de Sugarscape \cite{epstein1996growing}. Su línea base es el piloto 159. Se conserva aunque da cerca de 9 hijos por mujer, muy por encima de las poblaciones de referencia, porque es la única rama cuya escala de mortalidad sale de la dinámica de los recursos y no de una constante.
+    \item \textbf{Sin motor de muerte.} No hay sorteo de muerte ni de reproducción. Los agentes mueren solo de hambre, cuando su Energía se agota, y se reproducen cuando tienen la edad, están en su ventana fértil y juntaron la dote, sin necesidad de pareja. La idea de condicionar la reproducción a los recursos acumulados viene de Sugarscape \cite{epstein1996growing}. Su línea base es el piloto 159. Se conserva aunque da cerca de 9 hijos por mujer, muy por encima de las poblaciones de referencia, porque es la única rama cuya escala de mortalidad sale de la dinámica de los recursos y no de una constante.
 \end{itemize}
 
 Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciembre de 2026) reúne el costo del parto, la exigencia en cascada de los menores a su familia, el cobro del costo solo sobre el umbral de la madre, la subida de ese umbral después del parto, el crecimiento de los umbrales a la tasa del PIB per cápita y la herencia gradual de umbrales. El segundo (14 de diciembre de 2026) reúne los ajustes de la amistad y la memoria descritos en el paso~10 de la Sección~\ref{sec:descripcion_operacional}.
@@ -1247,7 +1262,7 @@ Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciem
     \item \textbf{Vínculos.} La amistad es de un solo lado y no tiene cupo.
     \item \textbf{Umbrales.} Los hijos ya no heredan umbrales. Lo que un agente recibe como regalo sube su propio umbral. El umbral de una necesidad no cambia mientras el agente busca necesidades superiores.
     \item \textbf{Herencia.} Al morir un agente, sus hijos vivos reciben su Energía y su Seguridad en partes iguales. Si no tiene hijos vivos, vuelven a los parches.
-    \item \textbf{Seguridad.} Cada parche no renovable tiene su era y una unidad de Seguridad cuesta $e^{\tau}$ unidades de Energía. El mercado abre con cada cambio de era global, y cada agente decide con información local.
+    \item \textbf{Seguridad.} Cada parche no renovable tiene su era y una unidad de Seguridad cuesta $e^{\tau}$ unidades de Energía. El mercado abre con cada cambio de era global. Al abrir se anotan los parches rellenados que nadie ha vuelto a explotar y cuya era no supera la era global, y cierra cuando esa lista se vacía. Cada agente decide con información local.
     \item \textbf{Extracción.} El agente extrae unidades enteras de recurso renovable, solo las que necesita, y cada una le da $t$ unidades de Energía. Usar tecnología se paga con Seguridad.
     \item \textbf{Tolerancia.} El agente busca un satisfactor hasta llegar a su umbral y lo vuelve a buscar cuando baja del 85, 70, 50 o 40~\% de ese umbral en Energía, Seguridad, Social y Estima.
     \item \textbf{Meta de Energía.} Es la meta extendida que se describe en el paso de búsqueda de satisfactores.
@@ -1283,8 +1298,8 @@ La regla recoge la idea de que un niño criado con abundancia busca conservar es
 
 Algunos valores del modelo no salen de un dato empírico ni de la dinámica. Son decisiones de diseño o resultados de calibración y se declaran aquí para que el lector pueda juzgarlos. El Cuadro~\ref{tab:parametros_declarados} los reúne.
 
-\begin{longtable}{p{4.2cm}p{2.3cm}p{7.2cm}}
-\caption{Parámetros de diseño de las líneas base vigentes (14 de diciembre de 2026).}\label{tab:parametros_declarados}\\
+\begin{longtable}{p{3.5cm}p{2.2cm}p{5.6cm}}
+\caption{Parámetros de diseño de las líneas base vigentes (23 de diciembre de 2026).}\label{tab:parametros_declarados}\\
 \toprule
 \textbf{Parámetro} & \textbf{Valor} & \textbf{Dónde actúa y de dónde sale} \\
 \midrule
@@ -1304,6 +1319,21 @@ Constante $k$ & 8.551 & Monoanclada. Se deduce de la muerte de 1~\% anual en el 
 Gestación & 268 días & De la concepción u ovulación al parto (266 a 268~días, unos 8.8~meses) \cite{Jukic2013}. Hasta el 17 de diciembre de 2026 eran 273. \\
 Infecundidad después del parto & 694 días & Calibrada en pilotos (3 de diciembre de 2026) para acercar el intervalo entre nacimientos al observado \cite{Kaplan2000}. \\
 \midrule
+\multicolumn{3}{l}{\textit{Consumo y umbrales}} \\
+Consumo de Energía de un adulto & 0.18 unidades al día & Calibrado con la supervivencia sin alimento de unos dos meses \cite{Kottusch2009}. Se multiplica por el factor de edad de Schofield \cite{Schofield1985}. \\
+Consumo de Seguridad, Social y Estima & 0.8, 0.6 y 0.4 del de Energía & Interpretación propia de la pirámide, sin dato empírico. \\
+Tolerancia & 0.85, 0.70, 0.50 y 0.40 & Fracción del umbral de Energía, Seguridad, Social y Estima a la que el agente vuelve a buscar esa necesidad. El orden sigue la jerarquía. Los valores son decisión de diseño. \\
+Crecimiento de los umbrales & tasa del PIB per cápita & Sale de la dinámica y no de una constante. Vale cero antes del día 730, porque hacen falta dos años para calcularla. \\
+Piso del metabolismo & 0.18 unidades al día & El metabolismo de un adulto no baja de su valor inicial aunque el PIB per cápita caiga. Decisión de diseño. \\
+\midrule
+\multicolumn{3}{l}{\textit{Seguridad, mercado y tecnología}} \\
+Seguridad inicial en los parches & 1\,000 unidades & Se reparte entre los parches no renovables y se repone completa en cada relleno. Fija cuánto dura una era. Decisión de diseño, factor del OFAT. \\
+Base del precio por era & $e$ & Una unidad de Seguridad cuesta $e^{\tau}$ unidades de Energía. Analogía con las etapas de Cook \cite{Cook1971}. \\
+Rendimiento de la tecnología & $t$ & Cada unidad de renovable da $t$ unidades de Energía. Decisión de diseño. El OFAT prueba $k!$. \\
+Cobro de la tecnología & $k\,m_i\,f(a)$ & Unidades de Seguridad por cada extracción de Energía hecha con tecnología. Su existencia tiene antecedentes \cite{Kemp1971, Rappaport1971}. Su tamaño es decisión de diseño. \\
+Meta de Energía & extendida & Cuánta Energía se junta antes de salir por Seguridad. Decisión de diseño. \\
+Cierre del mercado & al vaciar la lista de parches pendientes & Decisión de diseño, sin constante numérica. \\
+\midrule
 \multicolumn{3}{l}{\textit{Amistad}} \\
 Corte para formar amistad & percentil 90 & Del valor neto recibido en toda la población. Decisión de diseño. \\
 Corte para disolverla & percentil 10 & Misma distribución. Decisión de diseño. \\
@@ -1315,6 +1345,61 @@ Peso de Social y Estima & $0.6$ y $0.4$ & Su lugar en la pirámide de consumo. C
 \bottomrule
 \end{longtable}
 
+\subsection{Medidas económicas del modelo}
+\label{sec:medidas_economicas}
+
+El simulador registra cada día cuatro medidas económicas en el archivo \texttt{pib\_per\_capita}. Son definiciones del modelo que toman el nombre de la medida real a la que se parecen, y no deben compararse con las cifras de un país.
+
+\begin{itemize}
+    \item \textbf{Producto por persona (PIB per cápita).} Es la suma de la Energía que los agentes obtuvieron ese día de los parches renovables, la Seguridad que extrajeron de los no renovables y el valor agregado de la transmutación, que es el precio de la Seguridad creada menos lo que costó crearla. Se divide entre los agentes vivos. Todo se mide en unidades de Energía por persona al día.
+    \item \textbf{Precios constantes y corrientes.} Para sumar Seguridad con Energía hace falta un precio. A precios constantes se usa el primero que tuvo la Seguridad en la corrida. A precios corrientes se usa el de cada día. La tasa que mueve los umbrales sale del producto a precios constantes, para que un aumento de precio no se confunda con un aumento de lo producido. Compara el producto por persona de los últimos 365 días con el de los 365 anteriores.
+    \item \textbf{Inflación.} En el modelo solo la Seguridad tiene precio, así que la inflación se reduce al cambio anual del precio medio de una unidad de Seguridad, en unidades de Energía. No es un índice de precios al consumidor.
+    \item \textbf{Productividad laboral.} Es el producto del día a precios constantes dividido entre el número de agentes que extrajeron algo ese día. Un día de trabajo es un día en que el agente extrajo de algún parche, sin importar cuánto.
+\end{itemize}
+
+\subsection{El día de un agente, el código y las ecuaciones}
+\label{sec:lado_a_lado}
+
+El Cuadro~\ref{tab:lado_a_lado} pone en paralelo lo que le ocurre a un agente en un día, la función del simulador que lo ejecuta, la ecuación o el paso donde se explica y la referencia que lo respalda. El orden es el de ejecución. Cuando la última columna dice «decisión de diseño», no hay una fuente detrás del mecanismo.
+
+{\footnotesize
+\begin{longtable}{p{3.1cm}p{3.9cm}p{1.9cm}p{1.9cm}}
+\caption{Un día en el modelo: narración, código, ecuación y referencia.}\label{tab:lado_a_lado}\\
+\toprule
+\textbf{Lo que ocurre} & \textbf{Función del simulador} & \textbf{Ecuación o paso} & \textbf{Referencia} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Lo que ocurre} & \textbf{Función del simulador} & \textbf{Ecuación o paso} & \textbf{Referencia} \\
+\midrule
+\endhead
+\multicolumn{4}{l}{\textit{Antes de que actúen los agentes}} \\
+Se calculan las medianas de la población, contra las que cada quien se compara & \texttt{\_actualizar\_medianas\_}\newline\texttt{poblacion\_actual} & Sección~\ref{sec:normalizacion} & \cite{FerrerCarbonell2005} \\
+\midrule
+\multicolumn{4}{l}{\textit{Cada agente, uno tras otro}} \\
+Envejece un día y gasta de sus cuatro satisfactores & \texttt{\_run\_contadores} & Paso 1 & \cite{Schofield1985, Kottusch2009} \\
+Si tuvo un hijo, paga el parto y la lactancia & \texttt{step} (agente) & Sección~\ref{sec:ramas_lineas_base} & Decisión de diseño \\
+Si comparte celda con extraños, pierde Seguridad y Social & \texttt{\_aplicar\_efectos\_}\newline\texttt{densidad} & Paso 2, Ec.~\ref{eq:hacinamiento_sphere} & \cite{Sphere2018} \\
+Cada 7 días se calculan su riesgo de morir y su aptitud para reproducirse & \texttt{\_calcular\_Rm} y \texttt{\_Rr\_emergente} & Paso 3, Ec.~\ref{eq:logistica_calibrada} & \cite{Gurven2007} \\
+Elige la necesidad más urgente, camina hacia su destino y obtiene lo que busca & \texttt{\_motor\_busqueda\_}\newline\texttt{netlogo} & Paso 4 & \cite{Maslow1943} \\
+Paga la Seguridad al precio de la era del parche & \texttt{costo\_unidad\_parche} & Paso 4, $e^{\tau}$ & \cite{Cook1971} \\
+Muere si se quedó sin Energía & \texttt{\_check\_death\_}\newline\texttt{resource\_exhaustion} & Paso 5 & \cite{Kottusch2009} \\
+Cada 7 días se sortea si muere (ramas con motor) & \texttt{\_check\_mortality\_}\newline\texttt{hazard\_acumulado} & Paso 6, Ec.~\ref{eq:logistica_calibrada} & \cite{Gurven2007} \\
+Cada 7 días se evalúa si se reproduce & \texttt{\_check\_reproduction\_}\newline\texttt{hazard\_acumulado} & Paso 7 & \cite{Kaplan2000, Jukic2013} \\
+Sus umbrales crecen con la economía y con lo que le regalaron & \texttt{\_actualizar\_}\newline\texttt{necesidades\_y\_umbrales} & Paso 8, Ec.~\ref{eq:regla_regalos} & \cite{BrickmanCampbell1971} \\
+Su Estima sube si cruzó un umbral & \texttt{\_estima\_por\_}\newline\texttt{cruce\_umbral} & Paso 8 & Decisión de diseño \\
+Se revisa si está autorrealizado & \texttt{\_actualizar\_}\newline\texttt{autorealizacion\_binaria} & Paso 9 & \cite{Maslow1943} \\
+Se forman, se conservan o se deshacen sus amistades & \texttt{\_formar\_amistades\_}\newline\texttt{netlogo} & Paso 10 & \cite{Dunbar1996} \\
+\midrule
+\multicolumn{4}{l}{\textit{Después de que actuaron todos}} \\
+Se reparte lo extraído en equipo & \texttt{\_liquidar\_extraccion\_}\newline\texttt{cooperativa} & Paso 4 & Decisión de diseño \\
+Se mide el producto por persona & \texttt{\_registrar\_pib\_}\newline\texttt{per\_capita} & Sección~\ref{sec:medidas_economicas} & Decisión de diseño \\
+Se rellenan los parches agotados, sube su era y se revisa si abre el mercado & \texttt{step} (modelo) & Sección~\ref{sec:ramas_lineas_base} & Decisión de diseño \\
+Vuelven a crecer los parches renovables & \texttt{step} (modelo) & Ec.~\ref{eq:reposicion_logistica} & Decisión de diseño \\
+\bottomrule
+\end{longtable}
+}
+
 \subsection{El diseño como proceso evolutivo}
 \label{sec:arbol_diseno}
 
@@ -1324,6 +1409,7 @@ Hay dos diferencias con la evolución natural que deben quedar claras. La primer
 
 \begin{figure}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   every node/.style={draw, rounded corners, align=center, font=\scriptsize, inner sep=3pt},
   viva/.style={fill=green!12, very thick},
@@ -1343,10 +1429,38 @@ Hay dos diferencias con la evolución natural que deben quedar claras. La primer
         child {node[viva] {\textbf{159}\\línea base}}}
     }
   };
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{Árbol simplificado del diseño del motor demográfico. También se probaron y descartaron variantes que no aparecen como rama propia: vara suma, edad máxima uniforme, destete, suavizado de Laplace, memoria viva de los fundadores y olvido por desgaste. La historia completa está en el registro de cambios del simulador.}
 \label{fig:arbol_diseno}
 \end{figure}
+
+El Cuadro~\ref{tab:probado_descartado} completa el árbol con lo que se probó y se dejó fuera de las líneas base, y con la razón de cada cierre. Algunas de esas reglas no se borraron del código. Siguen ahí apagadas, y las que sirven de contraste son niveles del OFAT.
+
+\begin{longtable}{p{3.6cm}p{2.3cm}p{5.4cm}}
+\caption{Mecanismos probados y descartados o archivados durante el diseño.}\label{tab:probado_descartado}\\
+\toprule
+\textbf{Mecanismo} & \textbf{Cierre (2026)} & \textbf{Razón} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mecanismo} & \textbf{Cierre (2026)} & \textbf{Razón} \\
+\midrule
+\endhead
+Mortalidad por ranking de cuantiles & agosto & La población se extinguía casi de inmediato sin protección social. \\
+Precio de $10^{k}$ por era & 10 de octubre & Multiplicaba el precio por diez en cada era, sin relación con el ritmo de explotación. \\
+Ramas desancladas & diciembre & La de forma acotada se extinguió en todas las corridas. Equivale a la monoanclada con $k = 0$. \\
+Vara cómoda (la referencia más favorable) & 6 de diciembre & Se había elegido por viabilidad y no por fundamento teórico. Se archivó. \\
+Vara suma & 7 de diciembre & Dio peor ajuste que el promedio de las tres referencias. \\
+Cupo de amistades & diciembre & El número de amigos resulta pequeño por sí solo. \\
+Frenado del paso por hacinamiento & 17 de diciembre & La reducción a 40\,\% de la velocidad no tenía fuente. El hacinamiento sigue restando Seguridad y Social. \\
+Herencia de umbrales & 18 de diciembre & Los umbrales no pasan de una persona a otra. Se sustituyó por lo que el hijo recibe. \\
+Ahorro del parto intocable & 23 de diciembre & Con él, dos de las tres ramas casi se extinguían en diez años. \\
+Rendimiento $k!$ de la tecnología & 23 de diciembre & Hace crecer la Energía sin freno. Queda como nivel del OFAT. \\
+Previsión de Seguridad para la tecnología & 23 de diciembre & Se probó junto con la meta de Energía extendida y se conservó solo esta. \\
+\bottomrule
+\end{longtable}
+
+El cuadro también muestra el costo del método. Varias reglas se eligieron o se cerraron mirando si la población sobrevivía, así que la sobrevivencia no es una prueba del modelo.
 
 \section{Plan de Análisis por Pregunta de Investigación}
 \label{sec:plan_analisis}
@@ -1546,11 +1660,13 @@ Toda validación empírica de un modelo requiere datos de un sistema real que co
 
 Las únicas comunidades humanas que se aproximan a estas condiciones, como el pueblo Sentinelés de las Islas Andamán del Norte, no tienen datos demográficos precisos precisamente porque el nivel de aislamiento que los hace relevantes impide el contacto necesario para obtenerlos. Esta es una limitación estructural, no técnica: tener los datos destruiría la condición que los hace comparables con el modelo.
 
-\subsection{Alternativa: Mamíferos Sociales en Poblaciones Aisladas Monitoreadas}
+\subsection{De los mamíferos sociales a los cazadores-recolectores}
 
-Ante la imposibilidad de validación con datos humanos, la estrategia adoptada utiliza como referencia empírica bases de datos demográficas de mamíferos sociales en poblaciones naturalmente aisladas con monitoreo continuo. Los criterios de selección fueron: (a)~aislamiento real sin inmigración posible, (b)~dependencia directa del entorno para alimentación y protección, (c)~estructuras sociales con vínculos parentales y territoriales, y (d)~series de datos anuales de al menos 30~años.
+La primera estrategia de este trabajo fue buscar la referencia empírica fuera de la especie humana, en bases de datos demográficas de mamíferos sociales en poblaciones naturalmente aisladas con monitoreo continuo. Los criterios de selección fueron: (a)~aislamiento real sin inmigración posible, (b)~dependencia directa del entorno para alimentación y protección, (c)~estructuras sociales con vínculos parentales y territoriales, y (d)~series de datos anuales de al menos 30~años.
 
-Como sistemas de referencia se consideran: (a)~las ovejas Soay (\textit{Ovis aries}) de la isla de St.~Kilda, Escocia, una población naturalizada en una isla atlántica remota desde el siglo~IV~a.C., con monitoreo individual continuo desde 1985 y series de datos publicadas sobre natalidad, mortalidad, estructura etaria y vínculos entre individuos \cite{CluttonBrock2004, CluttonBrock1991}. Y (b)~los gorilas de montaña (\textit{Gorilla beringei beringei}) del macizo Virunga, en la frontera de República Democrática del Congo, Rwanda y Uganda, cuya población de aproximadamente 600 individuos ha sido monitoreada individualmente de forma ininterrumpida desde la década de 1960, con registros de estructura social, tasas demográficas y vínculos de parentesco \cite{Robbins2011, Granjon2020}.
+Los candidatos fueron dos: (a)~las ovejas Soay (\textit{Ovis aries}) de la isla de St.~Kilda, Escocia, una población naturalizada en una isla atlántica remota desde el siglo~IV~a.C., con monitoreo individual continuo desde 1985 y series de datos publicadas sobre natalidad, mortalidad, estructura etaria y vínculos entre individuos \cite{CluttonBrock2004, CluttonBrock1991}. Y (b)~los gorilas de montaña (\textit{Gorilla beringei beringei}) del macizo Virunga, en la frontera de República Democrática del Congo, Rwanda y Uganda, cuya población de aproximadamente 600 individuos ha sido monitoreada individualmente de forma ininterrumpida desde la década de 1960, con registros de estructura social, tasas demográficas y vínculos de parentesco \cite{Robbins2011, Granjon2020}.
+
+Esa estrategia se abandonó en diciembre de 2026 y ninguna comparación de esta tesis la usa. Las ovejas y los gorilas cumplen el aislamiento, pero no comparten con el modelo la duración de la infancia, el intervalo entre nacimientos ni el intercambio, que son los mecanismos que se quieren poner a prueba. La referencia vigente son poblaciones humanas de cazadores-recolectores, en particular los hadza y el promedio de cinco grupos que reúnen Gurven y Kaplan \cite{Gurven2007}. No están aisladas por completo, y esa diferencia se acepta como un límite de la comparación (Sección~\ref{sec:tablero_validacion}).
 
 \subsection{Criterio de Validación Adoptado}
 
@@ -2158,11 +2274,13 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 
 \item \textbf{Clasificación de recursos: resuelta.} La incapacidad del programa de análisis para clasificar el tipo de recurso en los parches más visitados (PI~13/P9, resultado ``Desconocido'' en abril de 2026) se corrigió el 14 de octubre de 2026 mediante el registro \texttt{parches\_tipo\_S*.csv} del simulador: con recursos dispersos, la distribución del top-5 de parches más visitados ya no da ``Desconocido'' en el 100\,\% de los casos (sin recurso~44\,\%, no renovable~29\,\%, renovable~27\,\%, en la corrida de prueba de la corrección).
 
-\item \textbf{Ausencia de validación cruzada con datos empíricos humanos.} Por su naturaleza generativa y teórica, el modelo no fue calibrado contra datos demográficos de poblaciones humanas. Ello se debe a que las condiciones del modelo, aislamiento total, una tecnología reducida a un solo número por agente, dependencia directa del entorno, no tienen equivalente en ninguna base de datos demográfica disponible. La estrategia de validación adoptada, descrita en la Sección~\ref{sec:validacion_demografica}, utiliza en su lugar datos de mamíferos sociales en poblaciones aisladas monitoreadas.
+\item \textbf{La referencia humana es indirecta.} El modelo se compara con poblaciones de cazadores-recolectores (Sección~\ref{sec:tablero_validacion}), que comparten con él la escala pequeña y la dependencia directa del entorno, pero no el aislamiento total, la tecnología reducida a un solo número por agente ni la ausencia de enfermedades. Por eso la comparación sirve para juzgar órdenes de magnitud y la forma de las curvas, no para afirmar que el modelo reproduce a una sociedad en particular. El lote de 2\,087~corridas es anterior a ese tablero y no se calibró contra ninguna población.
 
 \item \textbf{Mundo sin geografía heterogénea.} La cuadrícula homogénea de 30$\times$30 celdas simplifica el entorno real. La incorporación de geografía heterogénea (barreras, corredores, gradientes de recursos) podría producir patrones espaciales más ricos y más cercanos a los observados en sistemas socioecológicos reales.
 
-\item \textbf{Recursos no renovables sin sustitución tecnológica.} El modelo asume que los recursos no renovables se agotan sin ningún mecanismo de sustitución, innovación o descubrimiento de nuevas fuentes. Esta simplificación modela el escenario de colapso análogo al de la Isla de Pascua, donde la sociedad Rapa Nui no desarrolló alternativas al recurso crítico agotado (madera para construcción y rituales) a tiempo. La evidencia histórica general muestra que las sociedades suelen responder al agotamiento de un recurso con cambios tecnológicos que amplían el conjunto disponible, del sílex al bronce, del carbón al petróleo, del petróleo a las energías renovables. Esta capacidad de sustitución tecnológica endógena no está modelada y limita la generalización de los resultados sobre dinámica de largo plazo.
+\item \textbf{La tecnología no sustituye al recurso no renovable.} En el modelo la tecnología hace rendir más la Energía, y un parche agotado se rellena a un precio mayor. Los agentes también pueden crear Seguridad a partir de Energía y venderla. Lo que no existe es un recurso nuevo que reemplace al que se agota, como ocurrió en la historia del sílex al bronce o del carbón al petróleo. Quien ya no puede pagar la Seguridad no tiene otra fuente. Esta simplificación limita lo que se puede decir sobre la dinámica de largo plazo.
+
+\item \textbf{El precio de la Seguridad en los parches solo sube.} La era de un parche nunca baja, de modo que el modelo no representa un abaratamiento por descubrimientos, competencia o menor demanda. El precio se multiplica por $e$ en cada era y el rendimiento de la tecnología crece de uno en uno. Con esas dos reglas, que la Seguridad se vuelva difícil de pagar con el tiempo es en parte una consecuencia del diseño y no solo un resultado.
 
 \item \textbf{Series temporales insuficientes para detección de ciclos (PI~22/P17), resuelta solo para el bloque de corridas largas.} En el lote definitivo, las corridas de 10~años no generan suficientes ciclos registrados para el ajuste de Lotka-Volterra, igual que ocurría en abril de 2026 por el motivo opuesto (extinción temprana). Sobre el bloque E\_largas (20\,000~días, 20~corridas) sí se detecta oscilación cíclica, tanto en población como en recursos renovables (Sección~\ref{sec:analisis_demografico}): la ausencia de ciclos en el lote principal es un artefacto del horizonte de observación, no evidencia de que el sistema no oscile. Repetir este análisis con más réplicas de corridas largas, y para más escenarios que solo E1 y E7, queda como línea de trabajo futura.
 
@@ -2182,17 +2300,17 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 
 \item \textbf{Calibrar parámetros para viabilidad demográfica: lograda, no solo propuesta.} El rediseño de la mortalidad (FIX-AE), el mercado de Seguridad entre agentes y la penalización por hacinamiento (Apéndice~\ref{ap:narrativa_diseno}) produjeron, sin que fuera el objetivo original de ninguno por separado, crecimiento natural neutro o positivo en diez de los quince escenarios (Sección~\ref{sec:analisis_demografico}). Queda como línea futura, no calibrar la viabilidad en sí, sino estudiar la emergencia de estructuras sociales estables \emph{dentro} de los escenarios ya viables, por ejemplo, las preguntas de riqueza por rol y jerarquía de red más adelante en esta misma lista.
 
-\item \textbf{Probar una regla de reproducción que verifique el pago.} Repetir la línea base y las corridas largas con un solo cambio: que el sorteo de reproducción solo proceda si el progenitor puede pagar el parto y conservar Energía (Sección~\ref{sec:muertes_adultas}). Es el experimento que diría cuánto de la estructura de edades depende de esa regla. La Ecuación~\ref{eq:dote} es una de las alternativas.
+\item \textbf{Regla de reproducción que verifica el pago: ya forma parte de las líneas base.} Desde diciembre de 2026 el agente ahorra para el parto, aparta la dote al concebir y paga después el costo real del parto (Sección~\ref{sec:ramas_lineas_base}). La propuesta original, que se conserva como registro, era repetir la línea base y las corridas largas con un solo cambio: que el sorteo de reproducción solo proceda si el progenitor puede pagar el parto y conservar Energía (Sección~\ref{sec:muertes_adultas}). Es el experimento que diría cuánto de la estructura de edades depende de esa regla. La Ecuación~\ref{eq:dote} es una de las alternativas.
 
 \item \textbf{Extender el análisis a preguntas de escala meso.} Examinar la emergencia de estructuras de red (centralidad, modularidad, coeficiente de agrupamiento) y su relación con la resiliencia poblacional.
 
-\item \textbf{Incorporar transmisión cultural de umbrales.} Implementar herencia de umbrales hedónicos de padres a hijos con variación, para explorar si la Escalada Hedónica se amplifica o se amortigua intergeneracionalmente.
+\item \textbf{Transmisión de umbrales entre generaciones: probada y descartada.} En diciembre de 2026 se probó que los hijos heredaran poco a poco los umbrales de su progenitor. Se descartó porque los umbrales no pasan de una persona a otra. Se sustituyó por una regla en la que lo que el hijo recibe como regalo sube su propio umbral (Sección~\ref{sec:regla_regalos}). Queda por estudiar si esa regla amplifica o amortigua la escalada hedónica a lo largo de varias generaciones, para lo que hacen falta corridas largas.
 
-\item \textbf{Incorporar sustitución tecnológica de recursos no renovables.} Agregar un mecanismo por el cual la presión de agotamiento de un recurso no renovable desencadene, con cierta probabilidad, la aparición de un recurso sustituto, modelando el tránsito tecnológico histórico. Esto permitiría explorar si el modelo puede sostener poblaciones a largo plazo bajo diferentes regímenes de innovación, y contrastar el escenario de colapso tipo Isla de Pascua con escenarios de resiliencia tecnológica.
+\item \textbf{Incorporar un recurso que sustituya al no renovable.} El modelo ya vincula la tecnología con el agotamiento, pero no crea recursos nuevos. Se propone agregar un mecanismo por el cual la presión de agotamiento de un recurso no renovable desencadene, con cierta probabilidad, la aparición de un recurso sustituto, modelando el tránsito tecnológico histórico. Esto permitiría explorar si el modelo puede sostener poblaciones a largo plazo bajo diferentes regímenes de innovación, y contrastar el escenario de colapso tipo Isla de Pascua con escenarios de resiliencia tecnológica.
 
-\item \textbf{Medir el impacto del avance tecnológico simulado sobre la dinámica poblacional} (pregunta exploratoria). En el modelo el avance tecnológico está representado por el factor $\tau_p$ de cada parche no renovable, que sube cada vez que el parche se agota (Ecuación~\ref{eq:tau_parche}), y por el nivel tecnológico $T_i$ de cada agente, que hace rendir más cada unidad de renovable y se transmite por herencia, regalo y comercio (Sección~\ref{sec:ciclo_diario}). Ni uno ni otro es un parámetro del diseño OFAT: ambos resultan del propio ritmo de explotación. Con las 2\,087~corridas se puede describir cómo cambian la población y la seguridad al subir el nivel tecnológico, y cómo se difunde la tecnología por la red (archivo \texttt{adopciones\_tecnologia}), pero no atribuir a la tecnología un efecto causal. Para eso haría falta un escenario que apague la transmisión o fije $T_i = 1$ y lo compare contra la línea base.
+\item \textbf{Medir el impacto del avance tecnológico simulado sobre la dinámica poblacional} (pregunta exploratoria). En el modelo el avance tecnológico está representado por el factor $\tau_p$ de cada parche no renovable, que sube cada vez que el parche se agota (Ecuación~\ref{eq:tau_parche}), y por el nivel tecnológico $T_i$ de cada agente, que hace rendir más cada unidad de renovable y se transmite por herencia, regalo y comercio (Sección~\ref{sec:ciclo_diario}). Ni uno ni otro es un parámetro del diseño OFAT: ambos resultan del propio ritmo de explotación. Con las 2\,087~corridas se puede describir cómo cambian la población y la seguridad al subir el nivel tecnológico, y cómo se difunde la tecnología por la red (archivo \texttt{adopciones\_tecnologia}), pero no atribuir a la tecnología un efecto causal. Para eso hace falta un escenario que fije $T_i = 1$ y lo compare contra la línea base, que ya está previsto en el OFAT de las tres ramas (Sección~\ref{sec:escenarios}).
 
-\item \textbf{Contrastar con otras poblaciones de referencia.} Sistematizar la comparación de los indicadores demográficos emergentes del modelo (ya completo, 2\,087 corridas) con las ovejas Soay de St.~Kilda y los gorilas del Virunga, como referencia empírica de mamíferos sociales en sistemas aislados.
+\item \textbf{Ampliar las poblaciones de referencia.} El tablero de validación usa el promedio de cinco grupos de cazadores-recolectores. Se propone comparar con cada grupo por separado, para saber si el modelo cae dentro de la variación que hay entre ellos y no solo cerca de su promedio.
 
 \item \textbf{Comparar con estudios de comunidades pequeñas.} Contrastar las distribuciones de roles, la concentración reproductiva y los patrones de longevidad emergentes con estudios antropológicos de comunidades de cazadores-recolectores, que comparten con el modelo la escala de población (20--200~individuos) y la dependencia directa del entorno.
 
