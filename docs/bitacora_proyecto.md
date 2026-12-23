@@ -50,6 +50,44 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+## 23 dic 2026 (tarde): nueva meta de Energía, previsión para la tecnología y un crecimiento sin freno
+
+**Descuentos en unidades enteras.** Pregunté si en algún lugar se descuentan unidades enteras de Energía o de Seguridad a las personas. Claude lo leyó en el código: sí en la Seguridad que una persona vende de la que ya tenía, y en la dote del parto (10 unidades de Energía y hasta 8 de Seguridad). Quien extrae Seguridad en la era 0 paga 1 unidad entera de Energía por cada unidad de Seguridad. El metabolismo, la caminata, la tecnología, el hacinamiento, los regalos y la lactancia se descuentan en fracciones.
+
+**Lo que decidí:**
+
+- La persona sale a comprar Seguridad cuando su Energía alcanza para su umbral, el precio de 1 unidad de Seguridad en el parche que eligió, la caminata y el metabolismo de los días de camino. Si no cubre su necesidad, antes de volver a salir junta la meta completa.
+- La tecnología entra en la meta desde la era 0, para tener un solo mecanismo.
+- Los regalos siguen con la regla actual. Solo los padres están obligados a dar satisfactores a los menores. La cascada sigue en sus propios términos.
+- El ahorro del parto queda sin protección en las tres líneas base.
+- El Social alto de los menores se queda así.
+- El precio e^τ se queda así, a falta de un mecanismo o parámetro válido y congruente.
+- La Seguridad transmutada se explica en la tesis como un servicio que no reduce los parches.
+
+**Curiosidad que quiero conservar.** Proteger el ahorro del parto debiera aumentar la población y sucedió lo contrario. La misma Energía paga la Seguridad que mantiene viva a la persona. *Primum vivere* (primero, vivir).
+
+**La meta funciona, pero destapó un problema.** Pruebas de 1,000 días, una semilla, 1,000 unidades de Seguridad en los parches. Cada celda va en orden: sin motor de muerte (159) / monoanclada (166) / bianclada (170).
+
+| Qué se midió | Meta anterior, con k! | Meta nueva, con k! | Meta anterior, con T | Meta nueva, con T |
+| --- | --- | --- | --- | --- |
+| Llegadas a un parche sin poder pagar 1 unidad de Seguridad (número) | 219 / 99 / 108 | 58 / 29 / 26 | 207 / 96 / 103 | 63 / 12 / 11 |
+| De ellas, por el gasto del trayecto (número) | 146 / 55 / 65 | 9 / 4 / 7 | 151 / 54 / 69 | 7 / 2 / 1 |
+| Muertes en 1,000 días (número) | 9 / 20 / 28 | 0 / 3 / 10 | 10 / 23 / 28 | 3 / 27 / 32 |
+| Energía por adulto al día 730 (mediana, unidades de Energía) | 25 / 48 / 42 | 1,430 / 200 / 397 millones | 24 / 44 / 31 | 45 / 50 / 56 |
+| Era global al día 1,000 | 3 / 4 / 4 | 20 / 16 / 17 | 3 / 4 / 3 | 3 / 4 / 4 |
+
+Con k!, las pocas muertes no son una mejora. Desde la era 6, una unidad de recurso renovable da 720 unidades de Energía (6!) y una unidad de Seguridad cuesta 403 (e^6). Cada era abarata la siguiente y la Energía crece sin freno. La meta anterior lo ocultaba, porque nadie juntaba Energía suficiente para llegar a la era 6. Con un rendimiento igual a T (2, 3, 4...) no ocurre.
+
+**Previsión para la tecnología.** Sola cambia poco: provocó de 23 a 39 extracciones de Seguridad por corrida, y las extracciones de Energía hechas con tecnología subieron medio punto porcentual o menos. Junto con la meta nueva no se puede separar del crecimiento sin freno.
+
+**Personas con destino que no se mueven.** Señalé que eso no debiera suceder. La causa es la velocidad por edad: desde los 45 años no siempre dan el paso del día. No avanzaron en 4.0 % de los intentos entre 45 y 64 años y en 9.3 % desde los 65, casi lo esperado. Ningún menor de 45 años dejó de avanzar. Apareció un defecto: en 94 % de esos casos la persona da después un paso al azar y gasta Energía en él. Claude propone quitar ese paso. Está sin corregir, en espera de mi aprobación.
+
+**Extraer juntos da Social.** Confirmado: quienes extraen del mismo parche el mismo día tienen un encuentro social. Hubo de 1,842 a 2,261 encuentros así por corrida de 1,000 días. Lo Social recibido puede ser positivo o negativo, según la memoria de cada par.
+
+**Pendiente:** decidir si el rendimiento de la tecnología deja de ser k!. La ronda 51 no se ha corrido.
+
+---
+
 ### 23 dic 2026 (mediodía): tolerancia desde los 12 años, Gini según la abundancia y dudas de la nueva meta de Energía
 
 **Decidí:**

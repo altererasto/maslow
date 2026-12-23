@@ -1617,6 +1617,18 @@ DEFAULT_PARAMS = {
     # Seguridad (parche o vendedor) la Energía que pasa de su meta de parto; la meta de ahorro para Seguridad se suma
     # sobre esa Energía protegida. False = solo protege su umbral de Energía.
     "PROTEGER_AHORRO_PARTO": False,
+    # 20261223 (usuario): cuánta Energía junta una persona antes de dejar de buscarla.
+    # "anterior": la mayor entre la meta del parto y el costo de 1 unidad de Seguridad más caminar (lo del 21 dic).
+    # "completa_tras_primera": sale a comprar en cuanto puede pagar 1 unidad de Seguridad en el parche elegido, con el
+    #   camino (caminar + metabolismo de esos días); si lo que consiguió no cubre su necesidad, antes de volver a salir
+    #   junta la meta completa: umbral de Energía + ahorro del parto + toda la Seguridad que le falta (umbral, tecnología de su
+    #   próxima extracción y dote si ahorra para un parto) + camino.
+    # "completa_sin_esperar": la meta completa decide cuántas unidades extrae por viaje, pero siempre sale con 1 pagable.
+    # Los regalos de Energía siguen con la regla anterior en los tres modos.
+    "META_ENERGIA_MODO": "anterior",
+    # 20261223 (usuario): True = quien ya cubrió su umbral de Seguridad busca, antes que lo Social, la Seguridad con que pagará
+    # la tecnología de su próxima extracción de Energía, solo si le conviene: U·(k! - 1) > C·P (ver _previene_tecnologia).
+    "PREVISION_SEGURIDAD_TECNOLOGIA": False,
     # 20261223 (usuario, regla 4): True = al volver a buscar Seguridad después de atender otra necesidad elige destino de
     # nuevo, con los precios de ese día. False = conserva el destino elegido antes, aunque el precio haya cambiado.
     "REELEGIR_DESTINO_SEGURIDAD": False,
@@ -7276,11 +7288,15 @@ class TurtleAgent(Agent):
         _e0_busq = self.energy_extraida  # 20261223: registro, Energía extraída por día de búsqueda
         _p0_busq = self.pos
         self._dia_llegada = None
+        self._reg_no_avanzo = None
         accion_ejecutada = self._motor_busqueda_netlogo()
         if self.model.registro_llegadas_fallidas and self.necesidad_activa == "Energy":
             self._anotar_dia_busqueda(_e0_busq, _p0_busq)
         if not accion_ejecutada:
+            _p_azar = self.pos
             self._move_randomly()
+            if self._reg_no_avanzo is not None and self.pos != _p_azar:
+                self._reg_no_avanzo[3] += 1  # 20261223: registro
 
         # 20260716 FIX-K4: la bandera actuo_este_tick queda prendida si hubo
         # extracción o intercambio; el modelo la lee y la apaga tras registrar.
@@ -7422,7 +7438,18 @@ class TurtleAgent(Agent):
         factor_velocidad_base = self._report_velocidad_ajustada()
         factor_velocidad_final = factor_velocidad_base * self.factor_velocidad_densidad
 
-        if random.random() > factor_velocidad_final:
+        _no_avanza = random.random() > factor_velocidad_final
+        # 20261223 (registro, usuario: "eso no debiera suceder"): intentos de dar un paso hacia el destino, cuántos no avanzó,
+        # cuántos se esperaban por la velocidad, y cuántos de esos días terminó dando un paso al azar (lo anota step())
+        _ed = self.age / 365.0
+        _cr = self.model._caminar_reg.setdefault(
+            ('0-11' if _ed < 12 else '12-44' if _ed < 45 else '45-64' if _ed < 65 else '65+',
+             'hacinado' if self.factor_velocidad_densidad < 1.0 else 'sin_hacinar'), [0, 0, 0.0, 0])
+        _cr[0] += 1
+        _cr[1] += _no_avanza
+        _cr[2] += max(0.0, 1.0 - factor_velocidad_final)
+        if _no_avanza:
+            self._reg_no_avanzo = _cr
             return False
 
         current_x, current_y = self.pos
@@ -7698,6 +7725,7 @@ class TurtleAgent(Agent):
                 self.recursos = max(0.0, self.recursos - energia_a_pasar)
                 self.satisfactores["Security"] = self.satisfactores["Security"] + security_comprada
                 self.security_recibida += security_comprada
+                self._seg_ya_obtuvo = True  # 20261223: ver META_ENERGIA_MODO
                 self._adquirir_tecnologia_de(vecino, "comercio")  # 20261010: el comprador adquiere la tecnología del vendedor
                 _energia_transmutada = min(energia_a_pasar, _costo_producir)  # 20261010: costo marginal de producir q
                 _q_exist = 0.0
@@ -7895,7 +7923,8 @@ class TurtleAgent(Agent):
         # nivel 0 se conserva el comportamiento anterior: hasta `energiaminima`).
         # 20261005 (petición del usuario: "siempre enteros"): las unidades de
         # seguridad extraídas son ENTERAS (los stocks de los parches ya lo son).
-        alcanzable = int(self._presupuesto_energia_compra() / self.model.costo_unidad_parche(posicion) + 1e-9)  # 20261222 (usuario): sin comisión
+        alcanzable = int(max(0.0, self._presupuesto_energia_compra() - self._energia_viaje(posicion))  # 20261223: viaje
+                         / self.model.costo_unidad_parche(posicion) + 1e-9)  # 20261222 (usuario): sin comisión
         _con_tope = nivel >= 1 and self.model.tope_necesidad_seguridad  # 20261223: ver TOPE_NECESIDAD_SEGURIDAD
         tope_necesidad = int(ceil(self._security_requerida() - 1e-9)) if _con_tope else consumo_max
         if _con_tope and tope_necesidad > 0:  # 20261221 (corrección): ya que extrae, saca también lo que cobra su T
@@ -8012,7 +8041,7 @@ class TurtleAgent(Agent):
         q_max = min(int(ceil(requerida - 1e-9)), int(vendedor._security_vendible() + 1e-9))
         if getattr(m, 'escasez_eras', False) and m._mercado_seguridad_abierto():
             q_max = int(ceil(requerida - 1e-9))  # 20261220: vende existencias y, cuando se le acaban, transmuta
-        presupuesto = self._presupuesto_energia_compra()  # 20261222 (usuario): sin comisión
+        presupuesto = self._presupuesto_energia_compra() - self._energia_viaje(vendedor.pos)  # 20261223: menos el viaje
         paso = self._paso()
         dist = chebyshev_distance(self.pos, vendedor.pos)
         co_b = self._costo_oportunidad(False)
@@ -8515,7 +8544,7 @@ class TurtleAgent(Agent):
             return 0.0
         if not getattr(self.model, 'renovable_por_unidad', False):
             return float(tope)
-        _meta = self._meta_energia_total()   # 20261127: dote; 20261221: también la meta del ahorro para Seguridad
+        _meta = self._meta_energia_busqueda()   # 20261127: dote; 20261221: también la meta del ahorro para Seguridad
         deficit = (self.umbral_energia_personal if _meta is None else _meta) - self.recursos
         n = int(ceil(deficit / self._rinde(self._T_usable()) - 1e-9)) if deficit > 0 else 1
         return float(max(1, min(tope, n)))
@@ -8784,7 +8813,7 @@ class TurtleAgent(Agent):
         tmax = int(self._T_usable() + 1e-9)
         if tmax <= 1:
             return 1.0
-        _meta = self._meta_energia_total()  # 20261221: parto o Seguridad
+        _meta = self._meta_energia_busqueda()  # 20261221: parto o Seguridad
         falta = (self.umbral_energia_personal if _meta is None else max(self.umbral_energia_personal, _meta)) - self.recursos
         peso = 0.8
         mejor_t, mejor_v = 1, None
@@ -8845,13 +8874,93 @@ class TurtleAgent(Agent):
         """
         _mp = self._meta_energia_parto()
         _ms = None
-        if self._puede_transar() and self._busca_necesidad(1):
+        if self._puede_transar() and (self._busca_necesidad(1) or self._previene_tecnologia()):
             _ms = self._meta_energia_ahorro()
         if _mp is None:
             return _ms
         if _ms is None:
             return _mp
         return max(_mp, _ms)
+
+    # ---- 20261223: META_ENERGIA_MODO y PREVISION_SEGURIDAD_TECNOLOGIA (ver DEFAULT_PARAMS) ----
+    def _costo_casilla(self):
+        """Energía que gasta por casilla de camino: el paso más el metabolismo de los días que tarda (1 casilla al día si su
+        velocidad por edad es 1; más días si es menor)."""
+        return self._paso() + self._costo_energia_tecnologia(2.0) / max(0.05, self._report_velocidad_ajustada())
+
+    def _energia_viaje(self, pos):
+        """Energía que gastará en llegar a `pos` (0 si ya puede extraer o comprar ahí, o con META_ENERGIA_MODO anterior)."""
+        if not self.model.meta_energia_nueva:
+            return 0.0
+        d = chebyshev_distance(self.pos, pos)
+        return d * self._costo_casilla() if d > 1 else 0.0
+
+    def _energia_para_seguridad(self, q):
+        """Energía para conseguir q unidades de Seguridad, camino incluido: en el parche al que ya va; si no va a ninguno, en
+        el de menor costo total desde donde está; o al precio promedio de los vendedores si el mercado está abierto y es
+        menor. None si no conoce ninguna fuente."""
+        m = self.model
+        costo = None
+        dest = self.destinos_persistentes.get("Security") if getattr(self, '_nec_busqueda_previa', None) == "Security" else None
+        if isinstance(dest, tuple) and dest[0] == "parche" and m.recursos_no_renovables.get(dest[1], 0) > 0:
+            costo = q * m.costo_unidad_parche(dest[1]) + self._energia_viaje(dest[1])
+        elif getattr(m, '_costo_unidad_minimo_parches', None) is not None:
+            costo = m.costo_extraccion_desde(self.pos, q, self._costo_casilla())
+            if costo is None:
+                costo = q * m._costo_unidad_minimo_parches
+        if getattr(m, 'transmutation_switch', True) and m._mercado_seguridad_abierto():
+            pm = getattr(m, '_precio_promedio_mercado_venta', None)
+            if pm and pm > 0:
+                costo = q * pm if costo is None else min(costo, q * pm)
+        return costo
+
+    def _seguridad_que_falta(self):
+        """Unidades enteras de Seguridad: hasta su umbral, más lo que cobra su tecnología en su próxima extracción de Energía
+        (0 en la era 0), más la dote de Seguridad si ahorra para un parto."""
+        falta = self.umbral_seguridad_personal - self.satisfactores["Security"] + self._seg_tecnologia(self._T())
+        if self._meta_parto_lectura() is not None and 'dote' not in (getattr(self, '_gestacion', None) or {}):
+            falta += self.model.energiaminima * 4.0 / 5.0
+        return max(1, int(ceil(falta - 1e-9)))
+
+    def _meta_energia_busqueda(self):
+        """Energía que junta quien la está buscando: decide cuántas unidades extrae por viaje. None si no ahorra."""
+        if not self.model.meta_energia_nueva:
+            return self._meta_energia_total()
+        base = self._energia_protegida()
+        mp = self._meta_energia_parto()
+        seg = None
+        if self._puede_transar() and (self._busca_necesidad(1) or self._previene_tecnologia()):
+            seg = self._energia_para_seguridad(self._seguridad_que_falta())
+        if mp is None and seg is None:
+            return None
+        return base + max(0.0, (mp or 0.0) - base) + (seg or 0.0)
+
+    def _alcanza_para_seguridad(self):
+        """True si ya puede salir a comprar Seguridad (ver META_ENERGIA_MODO)."""
+        if self.model.meta_energia_modo == "completa_tras_primera" and getattr(self, '_seg_ya_obtuvo', False):
+            return self.recursos >= self._meta_energia_busqueda()
+        c = self._energia_para_seguridad(1)
+        return c is None or self.recursos >= self._energia_protegida() + c
+
+    def _previene_tecnologia(self):
+        """PREVISION_SEGURIDAD_TECNOLOGIA: True si, con su umbral de Seguridad ya cubierto y sin buscar Energía ni ahorrar para
+        el parto, le falta Seguridad para pagar la tecnología de su próxima extracción (C = k × metabolismo × factor de
+        edad) y le conviene: U·(k! - 1) > C·P. U = unidades de renovable de su última extracción; P = Energía por 1 unidad
+        de Seguridad en la fuente más barata, camino incluido. En las eras 0 y 1, k! - 1 = 0 y nunca conviene."""
+        m = self.model
+        if not m.prevision_seg_tec or not self._puede_transar():
+            return False
+        k_f = self._rinde(self._T())
+        if k_f <= 1.0:
+            return False
+        c, s, u = self._seg_tecnologia(self._T()), self.satisfactores["Security"], self.umbral_seguridad_personal
+        if not (u <= s < u + c) or self._busca_necesidad(0) or self._busca_necesidad(1):
+            return False
+        mp = self._meta_parto_lectura()
+        if mp is not None and self.recursos < mp:
+            return False
+        p = self._energia_para_seguridad(1)
+        return p is not None and getattr(self, '_ult_unid_renov', 0.0) * (k_f - 1.0) > c * p
 
     def _pagar_gasto_recepcion(self):
         """
@@ -8881,7 +8990,8 @@ class TurtleAgent(Agent):
         Es el único tope de la cantidad que compra (a un vendedor o, desde el
         nivel 1, a un parche): paga tanta energía como esa seguridad requiera.
         """
-        return max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"])
+        extra = self._seg_tecnologia(self._T()) if getattr(self, '_seg_prevision', False) else 0.0  # 20261223
+        return max(0.0, self.umbral_seguridad_personal + extra - self.satisfactores["Security"])
 
     def _bonificar_donador_por_menor(self, donador, receptor, cantidad, factor, tipo="E"):
         """
@@ -8968,6 +9078,18 @@ class TurtleAgent(Agent):
         # pagar la dote sigue juntando Energía hasta tener la dote del siguiente hijo (misma lógica que el ahorro
         # dirigido de Seguridad; sin constante nueva). Se apaga al salir de la edad reproductiva.
         _meta_parto = self._meta_energia_parto()
+        if contar: self._seg_prevision = False
+        if self.model.meta_energia_nueva:  # 20261223: la Seguridad va antes que el ahorro del parto (usuario: sin protección)
+            if not self._busca_necesidad(1):
+                self._seg_ya_obtuvo = False
+            elif self._puede_transar() and not self._alcanza_para_seguridad():
+                if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+                if contar: self._motivo_energia = 'ahorro_seguridad'
+                if contar: self.model._ahorro_dirigido_ticks = getattr(self.model, '_ahorro_dirigido_ticks', 0) + 1
+                return "Energy"
+            else:
+                if contar: self.model._dbg_necesidad_activa["Security"] += 1
+                return "Security"
         if _meta_parto is not None and self.recursos < _meta_parto:
             if contar: self.model._dbg_necesidad_activa["Energy"] += 1
             if contar: self._motivo_energia = 'ahorro_parto'  # 20261223: registro
@@ -8990,6 +9112,22 @@ class TurtleAgent(Agent):
                 return "Energy"
             if contar: self.model._dbg_necesidad_activa["Security"] += 1
             return "Security"
+
+        # 2b. 20261223 PREVISION_SEGURIDAD_TECNOLOGIA: Seguridad para pagar la tecnología, antes que lo Social
+        if self._previene_tecnologia():
+            if contar:
+                self._seg_prevision = True
+                self.model._prevision_reg['dias'] += 1
+                self.model._prevision_reg['activaciones'] += not getattr(self, '_prev_ayer', False)
+                self._prev_ayer = True
+            _c1 = self._energia_para_seguridad(1)
+            if self.recursos < self._energia_protegida() + _c1:
+                if contar: self.model._dbg_necesidad_activa["Energy"] += 1
+                if contar: self._motivo_energia = 'prevision_tecnologia'
+                return "Energy"
+            if contar: self.model._dbg_necesidad_activa["Security"] += 1
+            return "Security"
+        if contar: self._prev_ayer = False
 
         # 3. Social - solo evaluar si Energy y Security están satisfechas
         if self._busca_necesidad(2):
@@ -9322,7 +9460,8 @@ class TurtleAgent(Agent):
             distancia = 0.1  # Evitar división por cero
 
         # Calcular costo de movimiento
-        costo_movimiento = distancia * self._paso()
+        costo_movimiento = distancia * (self._costo_casilla() if self.model.meta_energia_nueva and tipo_satisfactor == "Security"
+                                        else self._paso())  # 20261223: con META_ENERGIA_MODO nuevo, también el metabolismo
         _total_energia = None  # 20261011: energía total del destino (solo Security con ELECCION_COSTO_TOTAL)
 
         # Calcular beneficio esperado según tipo de destino y necesidad
@@ -9850,6 +9989,7 @@ class TurtleAgent(Agent):
             self.model._ext_por_t[int(_T + 1e-9)] = self.model._ext_por_t.get(int(_T + 1e-9), 0) + 1
             self.recursos += consumo * _r
             self.energy_extraida += consumo * _r
+            self._ult_unid_renov = consumo  # 20261223: ver _previene_tecnologia
             self.ult_extraccion = consumo * _r  # 20261011: base del costo de oportunidad
             self.model.recursos_renovables[posicion] -= consumo
             self.model._X_ren_tick += consumo
@@ -9988,6 +10128,9 @@ class TurtleAgent(Agent):
         self.recursos = max(0.0, self.recursos - costo_energia)
         self.satisfactores["Security"] += consumo
         self.security_extraida += consumo
+        self._seg_ya_obtuvo = True  # 20261223: ver META_ENERGIA_MODO
+        if getattr(self, '_seg_prevision', False):
+            self.model._prevision_reg['extracciones'] += 1
         self.model.recursos_no_renovables[posicion] -= consumo
         self.model._registrar_extraccion_tick('N', posicion, self, consumo)  # 20261008: cooperativa
         self.model._X_nr_tick += consumo                       # 20261010: insumo del factor F
@@ -11898,6 +12041,8 @@ class MaslowModel(Model):
         self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
         self.registro_llegadas_fallidas = bool(kwargs.get("REGISTRO_LLEGADAS_FALLIDAS", DEFAULT_PARAMS["REGISTRO_LLEGADAS_FALLIDAS"]))
         self._dias_busqueda = {}  # 20261223: ver _anotar_dia_busqueda
+        self._caminar_reg = {}   # 20261223: ver _move_towards_target
+        self._prevision_reg = {'dias': 0, 'activaciones': 0, 'extracciones': 0}
         self._dias_sin_extraer = {}  # 20261223: causas de los días de búsqueda de Energía sin extracción
         self._reserva_reg = {}    # 20261223: T -> [extracciones, reserva en 0, le alcanzaba, sacó reserva]
         self._llegadas = {}   # 20261221: (satisfactor, tipo de destino, resultado/motivo) -> número de llegadas (diagnóstico)
@@ -12076,6 +12221,11 @@ class MaslowModel(Model):
             raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
         self.tope_necesidad_seguridad = bool(kwargs.get("TOPE_NECESIDAD_SEGURIDAD", DEFAULT_PARAMS["TOPE_NECESIDAD_SEGURIDAD"]))
         self.proteger_ahorro_parto = bool(kwargs.get("PROTEGER_AHORRO_PARTO", DEFAULT_PARAMS["PROTEGER_AHORRO_PARTO"]))
+        self.meta_energia_modo = str(kwargs.get("META_ENERGIA_MODO", DEFAULT_PARAMS["META_ENERGIA_MODO"]))
+        if self.meta_energia_modo not in ("anterior", "completa_tras_primera", "completa_sin_esperar"):
+            raise ValueError(f"META_ENERGIA_MODO desconocido: {self.meta_energia_modo}")
+        self.meta_energia_nueva = self.meta_energia_modo != "anterior"
+        self.prevision_seg_tec = bool(kwargs.get("PREVISION_SEGURIDAD_TECNOLOGIA", DEFAULT_PARAMS["PREVISION_SEGURIDAD_TECNOLOGIA"]))
         self.reelegir_destino_seguridad = bool(kwargs.get("REELEGIR_DESTINO_SEGURIDAD", DEFAULT_PARAMS["REELEGIR_DESTINO_SEGURIDAD"]))
         self.extraccion_tecnologia_modo = str(kwargs.get("EXTRACCION_TECNOLOGIA_MODO", DEFAULT_PARAMS["EXTRACCION_TECNOLOGIA_MODO"]))
         if self.extraccion_tecnologia_modo not in ("Extraccion_Paquetes_Kurzweil", "Extraccion_Multiplicacion_T"):
@@ -16170,6 +16320,9 @@ def obtener_resumen_optimizado(model):
         **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
            if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
         **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())},
+            'caminar_por_edad_y_hacinamiento': {"|".join(k): v for k, v in sorted(model._caminar_reg.items())},  # 20261223
+            'prevision_tecnologia': dict(model._prevision_reg),
+            'encuentros_por_extraer_juntos': getattr(model, '_n_encuentros_extraccion', 0),
             'dias_busqueda_sin_extraer': {"|".join(map(str, k)): v for k, v in sorted(model._dias_sin_extraer.items())},  # 20261223
             'dias_busqueda_energia': {"|".join(map(str, k)): v for k, v in sorted(model._dias_busqueda.items())},  # 20261223
             'reserva_seguridad_por_T': {str(k): v for k, v in sorted(model._reserva_reg.items())},  # 20261223
@@ -16499,6 +16652,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("TOPE_NECESIDAD_SEGURIDAD", getattr(model, 'tope_necesidad_seguridad', True), "False = al extraer Seguridad no la limita lo que le falta para su umbral, en ninguna era")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
+    _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")
+    _reg_param("PREVISION_SEGURIDAD_TECNOLOGIA", getattr(model, 'prevision_seg_tec', False), "True = guarda Seguridad para pagar la tecnologia de su proxima extraccion si le conviene")
     _reg_param("REELEGIR_DESTINO_SEGURIDAD", getattr(model, 'reelegir_destino_seguridad', False), "True = al volver a buscar Seguridad elige destino de nuevo")
     _reg_param("METABOLISMO_PISO", getattr(model, 'metabolismo_piso', False), "True = el metabolismo nunca baja de su valor inicial (disminucion)")
     _reg_param("EXTRACCION_TECNOLOGIA_MODO", getattr(model, 'extraccion_tecnologia_modo', ""), "Energia por unidad de renovable segun la tecnologia t: Extraccion_Paquetes_Kurzweil = k!, k = era = t - 1; Extraccion_Multiplicacion_T = t")

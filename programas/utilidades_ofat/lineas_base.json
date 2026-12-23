@@ -151,7 +151,7 @@
      0.4
     ],
     "TOPE_NECESIDAD_SEGURIDAD": false,
-    "PROTEGER_AHORRO_PARTO": true,
+    "PROTEGER_AHORRO_PARTO": false,
     "REELEGIR_DESTINO_SEGURIDAD": true
    },
    "vigente": true
@@ -263,7 +263,7 @@
      0.4
     ],
     "TOPE_NECESIDAD_SEGURIDAD": false,
-    "PROTEGER_AHORRO_PARTO": true,
+    "PROTEGER_AHORRO_PARTO": false,
     "REELEGIR_DESTINO_SEGURIDAD": true
    },
    "vigente": true
@@ -353,7 +353,7 @@
      0.4
     ],
     "TOPE_NECESIDAD_SEGURIDAD": false,
-    "PROTEGER_AHORRO_PARTO": true,
+    "PROTEGER_AHORRO_PARTO": false,
     "REELEGIR_DESTINO_SEGURIDAD": true
    },
    "vigente": true
