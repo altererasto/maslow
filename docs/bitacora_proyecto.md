@@ -29,16 +29,13 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Ronda 51 (10 años):** líneas base nuevas, con la tolerancia a todas las edades contra la tolerancia desde los 12 años. No se ha corrido.
-- **Falta de Seguridad:** con la cantidad original de Seguridad en los parches (×1), casi nadie la conserva después del segundo año. Decidí no abaratarla ni escalar la oferta. Falta decidir si se reporta como resultado del modelo.
+- **Tolerancia desde los 12 años:** la ronda 51 ya terminó. Falta decidir si pasa a las tres líneas base. Claude lo recomienda.
+- **Falta de Seguridad:** con la cantidad original de Seguridad en los parches (×1), casi nadie la conserva después del segundo año. Falta decidir cómo se reporta, después de ver qué sucede con k!. El piloto de 10 años con k! está por aprobarse.
 - **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
-- **Validación con ovejas y gorilas:** la tesis todavía los usa como referencia, y la sociedad de referencia ya son los hadza.
 
 **Simulador y corridas, en este orden**
 
-- Ronda 51 y tabla de validación con corridas de 10 años.
-- Revisar si el mercado de Seguridad vuelve a cerrar con las líneas base nuevas. En las rondas 42 a 44 se quedó abierto en 28 de 36 corridas.
-- Comparar las muertes de la rama sin motor de muerte con las de las dos ramas con motor.
+- Revisar si el Social acumulado apaga el efecto de las demás necesidades en la fórmula de muerte.
 - Recalibrar la constante de reproducción de la bianclada. La etapa 1 se detuvo en 87 de 160 corridas.
 - Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
 - Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
@@ -46,11 +43,6 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 **Tesis**
 
 - Capítulo 5, resumen, conclusiones y limitaciones: describen el lote de 2,087 corridas, anterior a las reglas actuales. Se rehacen con el OFAT nuevo.
-- Limitaciones y trabajo futuro: hay puntos que el modelo ya resolvió o descartó, como la herencia de umbrales y la sustitución tecnológica.
-- Cuadro de parámetros declarados: es del 14 dic. Faltan la tolerancia, la base e, el cobro de la tecnología y la meta de Energía.
-- PIB, precios, inflación y productividad laboral: pedí el 11 dic que se consideraran. El Analytics ya los calcula y la tesis no menciona la inflación.
-- Tabla que ponga lado a lado el día de una persona, el código, las ecuaciones y las referencias.
-- Árbol completo del diseño desde NetLogo, con lo probado y descartado.
 - Fecha de la portada: dice 14 de mayo de 2026.
 
 **Fuentes por leer antes de citar**
@@ -70,6 +62,38 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
+
+**Qué se comparó:** las líneas base nuevas de las tres ramas. Lo único que cambia es la edad desde la que se tolera que una necesidad baje de su umbral antes de buscarla: todas las edades (pilotos 307 a 309) o desde los 12 años (310 a 312). 24 corridas de 10 años, 4 semillas por piloto, 100 personas al inicio y 1,000 unidades de Seguridad en los parches. Terminaron todas y ninguna población se extinguió.
+
+**Medido, media de 4 semillas. En cada celda, tolerancia a todas las edades → desde los 12 años:**
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Personas vivas al final de los 10 años | 250 → 246 | 14 → 72 | 26 → 132 |
+| Crecimiento de la población, % por año | 4.6 → 4.5 | −22.0 → −3.5 | −15.1 → 2.9 |
+| Nacimientos en 10 años, suma de las 4 semillas | 732 → 739 | 7 → 147 | 69 → 364 |
+| Muertes por cada 1,000 personas-año, con igual mezcla de edades | 22.3 → 27.8 | 181.4 → 75.9 | 156.5 → 64.4 |
+| Muertes de menores de 12 años por cada 1,000 personas-año de menores de 12 | 0 → 0 | 131.3 → 3.1 | 105.8 → 2.5 |
+| Social de una persona de 12 años o más en el año 10, mediana en unidades | 8 → 1,748 | 0 → 1,244 | 0 → 2,394 |
+| Personas vivas con Seguridad mayor que cero, % en el último año | 0.0 → 0.1 | 7.9 → 2.8 | 8.2 → 1.5 |
+| Días con el mercado de Seguridad abierto, % de la corrida | 96 → 89 | 76 → 65 | 61 → 78 |
+
+- **La tolerancia en los menores de 12 años explica el desplome de la monoanclada y la bianclada.** En las dos ramas, las 4 semillas con tolerancia desde los 12 terminan con más personas que cualquiera de las 4 con tolerancia a todas las edades. Confirma a 10 años lo que se había deducido en la ronda 50.
+- **Mecanismo, en parte deducido:** los menores piden Energía más seguido, hay más encuentros y se gana más Social. Lo medido es el Social y las muertes por sorteo. Que lo primero cause lo segundo se deduce de la fórmula de muerte.
+- **La Seguridad sigue faltando con cualquiera de las dos opciones.** En los episodios del mercado que empiezan en la era global 4 o 5 no se vendió ninguna unidad de Seguridad. El mercado terminó abierto en 19 de las 24 corridas.
+
+**Lo que no resuelve:**
+
+- **Mueren muy pocos menores.** Con la tolerancia desde los 12, sobrevive hasta los 15 años el 73 % (166) y el 80 % (170). La referencia es de 55 a 60 %. Con la tolerancia a todas las edades era 12 y 15 %, demasiado bajo.
+- **La distancia de la bianclada a la referencia empeora, de 1.404 a 1.638,** porque la fecundidad sube a 10.3 hijos por mujer (referencia: 2.85). La constante de reproducción se calibró con otras reglas y hay que recalibrarla.
+- **El Social se acumula sin que nada lo frene.** Falta revisar si apaga el efecto de las demás necesidades en la fórmula de muerte.
+- 10 años y 4 semillas no bastan para afirmar que la población es estable.
+
+**Recomendación de Claude, por decidir yo:** pasar a las tres líneas base la tolerancia desde los 12 años y recalibrar después la bianclada. El piloto con k! se correría con la tolerancia que elija.
+
+---
 
 ## 23 dic 2026 (noche, segunda vuelta): ronda 51 en curso, mercado y muertes por rama en el Analytics
 

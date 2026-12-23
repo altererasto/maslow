@@ -4086,3 +4086,15 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Ronda 51 lanzada** (pilotos 307 a 312, aprobada por el usuario), con REGISTRO_MERCADO_ERAS y REGISTRO_LLEGADAS_FALLIDAS encendidos.
 - **Medido, k! y la falta de Seguridad** (pruebas de 1,000 días ya hechas, semilla 1011201, k! con meta extendida, antes de corregir los pasos al azar): 91.5/99.0/96.7 % de los vivos con Seguridad mayor que cero en los últimos 100 días, contra 1.4/5.2/9.5 % con T. Era global final 20/16/17 contra 3/4/4.
 - **Tesis** (sin tocar resultados): cuadro de parámetros al 23 dic, medidas económicas, tabla día-código-ecuación-referencia, cuadro de lo probado y descartado, los dos análisis nuevos, OFAT de las tres ramas como diseño previsto, limitaciones y trabajo futuro al día, ovejas y gorilas como estrategia abandonada, frenado por hacinamiento retirado de las líneas base, y la rama sin motor sin pareja (el texto decía que la exigía).
+
+
+## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51
+
+- **Pilotos 307 a 312**, 24 corridas de 10 años completas, sin extinciones. Líneas base del 23 dic; solo cambia `TOLERANCIA_EDAD_MINIMA` (0 -> 12). Medias de 4 semillas, orden sin motor de muerte (159) / monoanclada (166) / bianclada (170):
+  - Población final (inicio 100): 250/14/26 -> 246/72/132. Crecimiento por año: 4.6/-22.0/-15.1 % -> 4.5/-3.5/2.9 %. Nacimientos (suma de 4 semillas): 732/7/69 -> 739/147/364.
+  - Muertes por 1,000 personas-año, estandarizadas por edad: 22.3/181.4/156.5 -> 27.8/75.9/64.4. De menores de 12: 0/131.3/105.8 -> 0/3.1/2.5.
+  - Mediana de lo Social en personas de 12 o más, año 10: 7.8/0/0 -> 1,748/1,244/2,394 unidades.
+  - Vivos con Seguridad > 0, último año: 0.0/7.9/8.2 -> 0.1/2.8/1.5 %.
+  - Mercado abierto: 96/76/61 -> 89/65/78 % de los días; abierto al final en 19 de 24 corridas. Cero ventas en los episodios que empiezan en era global 4 o 5.
+  - Supervivencia a 15 años: 0.85/0.12/0.15 -> 0.75/0.73/0.80 (referencia 0.55-0.60). Fecundidad de la bianclada: 2.2 -> 10.3 (referencia 2.85); su distancia empeora, 1.404 -> 1.638.
+- **Conclusión:** la tolerancia en menores de 12 explica el desplome de 166 y 170 (en ambas ramas las 4 semillas quedan separadas). Recomendado pasarla a las líneas base; falta la decisión del usuario. Pendiente: recalibrar REPRO_C y revisar la acumulación de lo Social. El simulador no cambió.
