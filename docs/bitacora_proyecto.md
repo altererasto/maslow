@@ -83,6 +83,8 @@ Pedí actualizar los documentos y revisar el historial, los documentos y las fue
 
 **También actualizó** la descripción de las líneas base en la tesis y en esta bitácora, el glosario y la lista de PENDIENTES. La tabla del OFAT lleva ahora un aviso: ella y el lanzador siguen el diseño de noviembre.
 
+**Pregunté por qué casi nadie conserva Seguridad.** Medido en las líneas base nuevas (1,000 días, una semilla), días 601 a 1,000, en orden 159 / 166 / 170: para cubrir su consumo diario cada persona necesita 0.102 / 0.129 / 0.122 unidades de Seguridad al día y solo entran 0.003 / 0.011 / 0.012. De la Seguridad que gastaron los vivos hasta el día 730, 73 a 75 % fue consumo diario y 11 a 15 % fue pago de tecnología. En los primeros 300 días todos tienen Seguridad porque gastan la inicial. Después, a 20 unidades de Energía por unidad de Seguridad (era 3), la Energía que juntan no alcanza para reponerla.
+
 ---
 
 ## 23 dic 2026 (tarde, segunda vuelta): líneas base con la meta extendida y T
