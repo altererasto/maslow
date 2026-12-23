@@ -64,10 +64,10 @@ _____________________________________________________________________________
 **Medido (1,000 días, una semilla, no es piloto).** En orden: sin motor de muerte (159), monoanclada (166) y bianclada (170).
 
 - **Por qué no alcanza para pagar:** el precio subió después de elegir el destino en 85, 81 y 87 % de los casos. Solo el gasto del camino explica 15, 19 y 13 %. El destino se había elegido 31, 17 y 25 días antes (mediana).
-- **La reserva no se redondea a cero.** Casi nunca se compra porque no alcanza: con tecnología 4, solo en 1.5, 5.5 y 4.6 % de las extracciones de Seguridad se podía pagar más de lo necesario.
-- **Energía extraída por día de búsqueda** de un adulto que ahorra para Seguridad: 0.82, 0.92 y 0.91.
+- **La reserva no se redondea a cero.** Casi nunca se compra porque no alcanza: entre quienes tienen tecnología t = 4, solo en 1.5, 5.5 y 4.6 % de las extracciones de Seguridad la persona tenía Energía para pagar más unidades de Seguridad que las que le faltaban para su umbral.
+- **Energía extraída por día de búsqueda** de un adulto que ahorra para comprar Seguridad: 0.82, 0.92 y 0.91 unidades de Energía por día de búsqueda, incluidos los días en que no extrajo nada.
 - **50 veces más no renovables:** ningún cambio de era en 1,000 días (antes tres), y del 97 al 100 % de los vivos con Seguridad (antes del 4 al 6 %). Los parches y las extracciones funcionan. Lo que frena es el precio.
-- **Efecto por revisar:** en la era 0 la extracción de Seguridad no tiene tope por necesidad, y con 50 veces más recursos la gente acumula de 42 a 199 unidades en promedio, contra un umbral de unas 16.
+- **Efecto por revisar:** en la era 0 la extracción de Seguridad no tiene tope por necesidad, y con 50 veces más recursos cada persona viva tiene al final, en promedio, de 42 a 199 unidades de Seguridad, contra un umbral de unas 16 unidades de Seguridad por adulto.
 
 #energia #seguridad #ofat #eras #tolerancia
 
