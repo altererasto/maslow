@@ -50,6 +50,72 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 23 dic 2026 (mediodía): tolerancia desde los 12 años, Gini según la abundancia y dudas de la nueva meta de Energía
+
+**Decidí:**
+
+- Conservar la tolerancia (no volver a buscar una necesidad apenas baja de su umbral), pero solo desde los 12 años. Un niño come varias veces al día y depende de otros.
+- Conservar k! como la Energía que rinde cada unidad de renovable, declarado como supuesto.
+- Conservar la base e para el precio de la Seguridad y usar la de Fibonacci como contraste en el OFAT.
+- El Gini debe reportarse según la abundancia de recursos en el medio e ir a la tesis.
+- Describir el precio de la Seguridad como costo más recargo con respuesta a la demanda, no como equilibrio de oferta y demanda.
+- No correr la ronda 51 hasta ver la prueba de la nueva meta de Energía y aprobarla.
+
+**Tolerancia desde los 12 años, medido.** Interruptor `TOLERANCIA_EDAD_MINIMA`, prueba de 1,000 días con una semilla, 100 personas al inicio y 1,000 unidades de Seguridad en los parches. Sirve para ver el mecanismo, no para concluir sobre la población.
+
+| Rama | Regalos de Energía a menores de 12 años que ellos buscaron (número en 1,000 días), tolerancia a todas las edades → desde los 12 | Social promedio por persona viva al final (unidades de Social) | Personas vivas al día 1,000 |
+| --- | --- | --- | --- |
+| Sin motor de muerte (159) | 1,246 → 15,652 | 0.7 → 98.5 | 156 → 152 |
+| Monoanclada (166) | 414 → 7,907 | 0.7 → 150.1 | 82 → 80 |
+| Bianclada (170) | 380 → 10,569 | 1.0 → 161.9 | 78 → 101 |
+
+- **El mecanismo se confirmó:** los menores vuelven a pedir a diario y lo Social reaparece.
+- **Falta saber si salva a la población.** Eso solo lo dicen las corridas de 10 años.
+- **Problema que queda:** el Social pasa de casi 0 a cientos de unidades en los menores, contra un umbral de unas 12. Ninguno de los dos extremos es realista.
+
+**Por qué hay días en que se busca Energía y no se extrae, medido en las mismas pruebas.** De 64 a 71 % de los días en que un adulto busca Energía terminan sin extraer. De esos días, 84 a 85 % la persona va en camino al parche, 13 a 14 % llega y el parche no tiene una unidad disponible, y cerca de 2 % tiene destino pero no se mueve.
+
+**Llegadas a un parche sin poder pagar 1 unidad de Seguridad, medido en 10 años.** Yo propuse que lo que falta corregir es el gasto del trayecto. En la ronda 49 fue la causa de 76 a 96 % de esas llegadas. En la ronda 50 fue la causa de 60 a 90 %, salvo en la bianclada con 1,000 unidades de Seguridad, donde pesó más el precio (64 % contra 36 %).
+
+**Gini según la Seguridad de los parches, medido en la ronda 49.** Último año de corridas de 10 años, 4 semillas por celda, en el orden sin motor de muerte (159) / monoanclada (166) / bianclada (170).
+
+| Unidades de Seguridad en los parches, al inicio y en cada relleno | Gini de la Seguridad, solo días en que alguien tiene | Gini de la Energía | Personas vivas con Seguridad mayor que cero (%) |
+| --- | --- | --- | --- |
+| 1,000 | No interpretable: casi nadie tiene | 0.18 / 0.18 / 0.16 | 0.1 / 0.7 / 0.5 |
+| 10,000 | 0.97 / 0.93 / 0.96 | 0.16 / 0.20 / 0.18 | 4.4 / 9.5 / 6.4 |
+| 1,540,000 | 0.88 / 0.28 / 0.54 | 0.15 / 0.17 / 0.17 | 16.2 / 89.1 / 59.0 |
+
+La abundancia de Seguridad en el medio baja la desigualdad de Seguridad entre las personas, sobre todo en 166 y 170. La de Energía casi no cambia. El 21 de diciembre dejé fuera el Gini material como dato de validación. Eso no cambia: aquí es un resultado del modelo, no una comparación con sociedades reales.
+
+**Lo que recupero de mis conversaciones laterales sobre la Seguridad:**
+
+- La escasez del medio causa escasez en las personas, y actúa a través del precio. Un parche agotado se rellena al instante, pero sube de era y cada unidad de Seguridad cuesta más Energía.
+- El precio depende de la cantidad por escalones: sube al agotarse el parche y no cambia dentro de una misma era.
+- Se vende poca Seguridad entre personas: de 75 a 88 ventas en 1,000 días, y la mayoría es Seguridad transmutada (el vendedor la produce con Energía).
+- Aun con 1,540,000 unidades de Seguridad en los parches, 84 % de las personas vivas en 159 y 41 % en 170 no tienen Seguridad en el año 10. La causa no está comprobada.
+
+**De dónde sale la base e del precio.** En una conversación lateral Claude dijo que no conocía ninguna fuente para el 2.7. Fue un error: la referencia ya estaba en esta bitácora desde el 20 de diciembre. Cook (1971, p. 136) da la energía total que usa una persona al día en seis etapas históricas: 2, 5, 12, 26, 77 y 230 miles de kilocalorías. De una etapa a la siguiente se multiplica por 2.58 (media geométrica) o por 2.55 (recta ajustada al logaritmo, con un intervalo de 95 % de 2.35 a 2.75). El valor de e, 2.72, cae dentro. El de Fibonacci, 1.618, queda fuera. Tres cuidados:
+
+- Son solo seis cifras de un autor, así que el intervalo es orientativo.
+- Cook mide consumo de energía por persona, no el precio de un recurso. Es una analogía.
+- El número depende de en cuántas etapas se divida la historia. Haberl y colegas (2011) usan tres: 10 a 20 gigajoules por persona al año en cazadores-recolectores, 40 a 70 en sociedades agrarias y 150 a 400 en industriales. Con los puntos medios, cada paso multiplica por unas 4. Falta leer ese artículo completo antes de citarlo en la tesis.
+
+**Cómo se calcula el factor ×1,540 de la capacidad de la Tierra.**
+
+1. **Cuántas personas podría sostener la Tierra.** Un metaanálisis (un estudio que combina muchas estimaciones) da 7,700 millones de personas como mejor cifra, con un rango de 650 millones a 98,000 millones de personas.
+2. **Cuántas personas había al inicio.** El modelo empieza en la era 0. La comparo con la población mundial hacia el año 10,000 a. C., estimada entre 1 y 10 millones de personas. Uso 5 millones.
+3. **La división.** 7,700 millones ÷ 5 millones = 1,540 veces. La Tierra podría sostener 1,540 veces la población de entonces.
+4. **Aplicarlo al modelo.** 1,000 unidades de Seguridad en los parches × 1,540 = 1,540,000 unidades de Seguridad, al inicio y en cada relleno. Es `NO_RENOVABLES_FACTOR` = 1,540.
+5. **Si cambia el supuesto.** Con 10 millones de personas iniciales el factor es ×770. Con 1 millón es ×7,700. Con la población mundial de hoy, unos 8,200 millones, sería 7,700 ÷ 8,200 = 0.94, casi ×1.
+
+Es una analogía, no una medición. La capacidad de la Tierra se mide en personas y aquí se usa como proporción para la Seguridad. Las 100 personas iniciales del modelo hacen el papel de toda la humanidad de entonces.
+
+**Propuse una nueva meta de Energía** (cuánta Energía junta una persona antes de dejar de buscarla) que sume su umbral de Energía, el ahorro para el parto, toda la Seguridad que le falta y el gasto del trayecto. Todavía no se programa: Claude expuso primero sus dudas. También quedó por programar la previsión de Seguridad para pagar la tecnología.
+
+#tolerancia #gini #precio #Cook #capacidadTierra #metaEnergia
+
+---
+
 ### 23 dic 2026 (mañana): ronda 50, sin proteger el ahorro del parto
 
 **Qué corrió:** pilotos 301 a 306, 24 corridas de 10 años con 100 personas al inicio y 4 semillas por piloto. Todas terminaron sin errores. Son iguales a la ronda 49, salvo que la Energía ahorrada para el parto sí se puede gastar en Seguridad.
@@ -2260,7 +2326,7 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 **C3. Plan de corridas y lotes (18 dic, revisado por la tarde).** Todas a 30 años (10,950 días), 100 fundadores, cada semilla en su propio proceso. Ritmo medido en la ronda 39: 24 corridas en 6.9 horas, unas 84 corridas al día. Todo usa la línea base del 18 dic (sin herencia de umbrales, herencia solo de Energía y Seguridad) con **edad de inicio 33.5 años** (decisión mía del 18 dic: con 12 la extinción es casi segura). Si después de la ronda 40 decido meter la regla de los regalos a las líneas base, lo que ya haya corrido se repite.
 
 | Orden | Lote | Rama | Qué varía | Configuraciones | Semillas | Corridas | Días de máquina |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| --: | --: | --: | --: | --: | --: | --: | --: |
 | 0 | Ronda 40 (edad 12, termina el 18 dic) | Las tres | Regla de los regalos sí o no | 6 | 4 | 24 | 0.3 |
 | 1 | Calibración, etapa 1 | Bianclada (170) | Pendiente b (0.5, 1, 1.5, 2) por REPRO_C (−8, −7, −6, −5, −4) | 20 | 8 | 160 | 1.9 |
 | 2 | Calibración, etapa 2 | Bianclada (170) | Por cada b, el REPRO_C que da 1 % de crecimiento (interpolado de la etapa 1) | 4 | 32 | 128 | 1.5 |

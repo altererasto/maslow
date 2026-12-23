@@ -6328,6 +6328,47 @@ def sd_seguridad_diaria(carpetas, salida, desde_dia=365):
     print(res.round(3).to_string())
     return res
 
+def ga_gini_abundancia(carpetas, salida):
+    """
+    20261223 (usuario: "la abundancia de recursos en el medio hace que el gini varie, debe ser algo que reporte el
+    analitycs y que vaya a la tesis"): los tres Gini diarios (Energía + Seguridad, Energía, Seguridad) del último año de
+    cada corrida, por piloto y por cantidad inicial de Seguridad en los parches no renovables (columna
+    seguridad_en_parches = 1,000 x NO_RENOVABLES_FACTOR).
+    OJO con el Gini de Seguridad: el simulador anota 0 los días en que nadie tiene Seguridad, y ese 0 no es igualdad
+    sino ausencia. Aquí se promedia solo sobre los días en que alguien tiene (gini_seguridad) y se reporta aparte el
+    porcentaje de días en que nadie tiene. Cuando casi nadie tiene, el Gini es alto por construcción: por eso va también
+    el porcentaje de vivos con Seguridad mayor que cero.
+    """
+    os.makedirs(salida, exist_ok=True)
+    filas = []
+    for nombre, c in carpetas.items():
+        for rj in sorted(glob.glob(os.path.join(c, '*', 'resultado.json'))):
+            d = os.path.dirname(rj)
+            sd = pd.read_csv(glob.glob(os.path.join(d, 'seguridad_diaria_S*.csv'))[0])
+            sd = sd[(sd['Tick'] > sd['Tick'].max() - 365) & (sd['Vivos'] >= 2)]
+            # como texto: hay descripciones con comas y el archivo no siempre tiene 4 columnas
+            _t = open(glob.glob(os.path.join(d, 'parametros_simulacion_S*.csv'))[0], encoding='utf-8-sig').read()
+            fac = re.search(r'NO_RENOVABLES_FACTOR"?,"?([0-9.]+)', _t)
+            fac = float(fac.group(1)) if fac else 1.0
+            con = sd[sd['Vivos_seg_positiva'] > 0]
+            filas.append(dict(piloto=nombre, semilla=json.load(open(rj, encoding='utf-8'))['semilla'],
+                              seguridad_en_parches=1000 * fac, vivos=sd['Vivos'].mean(),
+                              pct_vivos_con_seguridad=100 * sd['Vivos_seg_positiva'].sum() / max(1, sd['Vivos'].sum()),
+                              pct_dias_nadie_con_seguridad=100 * (sd['Vivos_seg_positiva'] == 0).mean() if len(sd) else np.nan,
+                              gini_energia_seguridad=sd['Gini_Energia_Seguridad'].mean(), gini_energia=sd['Gini_Energia'].mean(),
+                              gini_seguridad=con['Gini_Seguridad'].mean()))
+    df = pd.DataFrame(filas)
+    df.to_csv(os.path.join(salida, 'gini_abundancia_por_semilla.csv'), index=False, encoding='utf-8-sig')
+    g = df.drop(columns='semilla').groupby('piloto', sort=False)
+    res = g.mean(numeric_only=True)
+    for _c in ('gini_energia_seguridad', 'gini_energia', 'gini_seguridad'):
+        res[_c + '_min'], res[_c + '_max'] = g[_c].min(), g[_c].max()
+    res.insert(0, 'semillas', g.size())
+    res.to_csv(os.path.join(salida, 'gini_abundancia_por_piloto.csv'), encoding='utf-8-sig')
+    print(res.round(3).to_string())
+    return res
+
+
 def _vd_leer_muertes(d):
     """20261221: muertes de una semilla; sin muertes el simulador no escribe el archivo y se devuelve una tabla vacía."""
     f = glob.glob(os.path.join(d, 'muertes_S*.csv'))
@@ -8342,6 +8383,8 @@ if __name__ == "__main__":
                         help='20261202: contrafactual de la fórmula de muerte (b, nivel base) y corrección de REPRO_C para un piloto en modo calibrada (con --salida)')
     parser.add_argument('--seguridad-diaria', nargs='+', default=None, dest='seguridad_diaria', metavar='NOMBRE=CARPETA',
                         help='20261221: tasa de muerte, Seguridad media, %% de vivos con Seguridad > 0 y su mediana, parte a tecnología y Gini')
+    parser.add_argument('--gini-abundancia', nargs='+', default=None, dest='gini_abundancia', metavar='NOMBRE=CARPETA',
+                        help='20261223: los tres Gini del último año según la Seguridad inicial de los parches')
     parser.add_argument('--seguridad-cero', nargs='+', default=None, dest='seguridad_cero', metavar='NOMBRE=CARPETA',
                         help='20261203: riesgo de muerte con Seguridad en cero y flujos de Seguridad por edad')
     parser.add_argument('--regalos', nargs='+', default=None, dest='regalos', metavar='NOMBRE=CARPETA',
@@ -8416,6 +8459,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.seguridad_diaria:
         sd_seguridad_diaria(dict(x.split('=', 1) for x in args.seguridad_diaria), salida=args.salida or '_seguridad_diaria')
+        sys.exit(0)
+    if args.gini_abundancia:
+        ga_gini_abundancia(dict(x.split('=', 1) for x in args.gini_abundancia), salida=args.salida or '_gini_abundancia')
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)

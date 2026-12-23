@@ -1604,6 +1604,10 @@ DEFAULT_PARAMS = {
     # Maslow (1943, pp. 388-389): 85, 70, 50 y 40 %, que él mismo llama arbitrarias e ilustrativas. La regla de esperar a
     # bajar de esa fracción es de este trabajo, no de Maslow. None = sin tolerancia: la busca en cuanto baja del umbral.
     "TOLERANCIA_NECESIDADES": (0.85, 0.70, 0.50, 0.40),
+    # 20261223 (usuario: "Conservar la tolerancia, pero solo desde los 12 años [...] Adelante"): edad en años desde la que
+    # aplica TOLERANCIA_NECESIDADES. Quien no la cumple busca cada necesidad en cuanto baja de su umbral, porque un niño
+    # come a diario y depende de otros. 0 = la tolerancia aplica a todas las edades (lo del 22 dic, rondas 49 y 50).
+    "TOLERANCIA_EDAD_MINIMA": 0,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -5514,9 +5518,10 @@ class TurtleAgent(Agent):
         _cubierta_hoy = (energia_satisfecha_ahora, seguridad_satisfecha_ahora, social_satisfecha_ahora, estima_satisfecha_ahora)
         _tiene = (self.recursos, self.satisfactores["Security"], self.satisfactores["Social"], self.satisfactores["Esteem"])
         _crece = [False] * 4
+        _tol = self._tolerancia()  # 20261223: None si la persona no cumple TOLERANCIA_EDAD_MINIMA
         for _i, _attr in enumerate(('umbral_energia_personal', 'umbral_seguridad_personal', 'umbral_social_personal', 'umbral_estima_personal')):
             _u = getattr(self, _attr)
-            if (_tiene[_i] < _u) if self.model.tolerancia_necesidades is None else self._buscando[_i]:
+            if (_tiene[_i] < _u) if _tol is None else self._buscando[_i]:
                 if not self._umbral_por_aumento[_i]:
                     self._umbral_habilitado[_i] = True
             else:
@@ -5526,8 +5531,7 @@ class TurtleAgent(Agent):
                 setattr(self, _attr, _u)
                 _crece[_i] = True
                 self._umbral_habilitado[_i] = False
-                self._umbral_por_aumento[_i] = _tiene[_i] < (_u if self.model.tolerancia_necesidades is None
-                                                            else self.model.tolerancia_necesidades[_i] * _u)
+                self._umbral_por_aumento[_i] = _tiene[_i] < (_u if _tol is None else _tol[_i] * _u)
                 self.model._umbral_cambios[_i] += 1
 
         # 20261204 HERENCIA_UMBRALES="gradual": mientras es menor, el umbral efectivo mezcla el propio con el heredado
@@ -7270,9 +7274,11 @@ class TurtleAgent(Agent):
         # 3. CONDUCTA (movido aquí desde posición 6)
         # ======================================================================
         _e0_busq = self.energy_extraida  # 20261223: registro, Energía extraída por día de búsqueda
+        _p0_busq = self.pos
+        self._dia_llegada = None
         accion_ejecutada = self._motor_busqueda_netlogo()
         if self.model.registro_llegadas_fallidas and self.necesidad_activa == "Energy":
-            self._anotar_dia_busqueda(_e0_busq)
+            self._anotar_dia_busqueda(_e0_busq, _p0_busq)
         if not accion_ejecutada:
             self._move_randomly()
 
@@ -8908,6 +8914,12 @@ class TurtleAgent(Agent):
     # 🆕 MÉTODOS NUEVOS PARA EL MOTOR DE BÚSQUEDA DE NETLOGO - CORREGIDOS
     # ======================================================================
 
+    def _tolerancia(self):
+        """20261223: fracciones de TOLERANCIA_NECESIDADES que aplican a esta persona; None si no cumple
+        TOLERANCIA_EDAD_MINIMA (busca en cuanto baja de su umbral) o si no hay tolerancia."""
+        m = self.model
+        return None if self.age < m.tolerancia_edad_minima * 365 else m.tolerancia_necesidades
+
     def _busca_necesidad(self, i):
         """20261222 TOLERANCIA_NECESIDADES: True si la persona busca la necesidad i (0 Energía, 1 Seguridad, 2 Social,
         3 Estima). Con tolerancia: la busca hasta cubrir su umbral y no vuelve a buscarla hasta que baja de la fracción
@@ -8915,7 +8927,7 @@ class TurtleAgent(Agent):
         v = self.recursos if i == 0 else self.satisfactores[("Security", "Social", "Esteem")[i - 1]]
         u = (self.umbral_energia_personal, self.umbral_seguridad_personal, self.umbral_social_personal,
              self.umbral_estima_personal)[i]
-        tol = self.model.tolerancia_necesidades
+        tol = self._tolerancia()
         if v >= u:
             b = False
         elif tol is None or self._buscando[i] is None or v < tol[i] * u:
@@ -10464,7 +10476,7 @@ class TurtleAgent(Agent):
                 # igual más arriba, rama "parche").
                 return movio, False
 
-    def _anotar_dia_busqueda(self, e0):
+    def _anotar_dia_busqueda(self, e0, p0=None):
         """20261223 (registro, solo lectura; usuario: medir "Energía extraída en los días en que la persona busca Energía ÷
         número de esos días"). Cuenta un día de búsqueda de Energía, con lo extraído ese día en la búsqueda (0 si nada),
         por año, grupo (menor de 12 o adulto), motivo, tecnología que tiene y tecnología que usó (0 = no extrajo)."""
@@ -10476,6 +10488,17 @@ class TurtleAgent(Agent):
         d = m._dias_busqueda.setdefault(k, [0, 0.0])
         d[0] += 1
         d[1] += e
+        if e <= 0:  # 20261223 (usuario: "Mide también por qué hay días de búsqueda sin extracción")
+            _ll = self._dia_llegada
+            if _ll is not None:
+                causa = f"llego_a_{_ll[0]}:{_ll[1] or 'recibio'}"
+            elif self.destinos_persistentes.get("Energy") is None:
+                causa = 'sin_destino'
+            else:
+                causa = 'en_camino' if self.pos != p0 else 'con_destino_sin_moverse'
+                causa += ':' + str(self.destinos_persistentes["Energy"][0])
+            kc = k[:3] + (causa,)
+            m._dias_sin_extraer[kc] = m._dias_sin_extraer.get(kc, 0) + 1
 
     def _anotar_fallo_pago(self):
         """20261223 (registro, solo lectura; usuario): llegada a un parche de Seguridad sin poder pagar. Compara lo que
@@ -10511,6 +10534,8 @@ class TurtleAgent(Agent):
         # el total de llegadas, que solo sirve de denominador para el porcentaje.
         if necesidad == "Security" and tipo == 'parche' and motivo == 'no_alcanza_pagar':
             self._anotar_fallo_pago()  # 20261223
+        if necesidad == "Energy":
+            self._dia_llegada = (tipo, motivo)  # 20261223: ver _anotar_dia_busqueda
         self._ult_llegada = (necesidad, motivo)  # 20261221: para clasificar los pasos caminados (útiles o desperdiciados)
         kt = (necesidad, tipo, 'total')
         m._llegadas[kt] = m._llegadas.get(kt, 0) + 1
@@ -11873,6 +11898,7 @@ class MaslowModel(Model):
         self.registro_mercado_eras = bool(kwargs.get("REGISTRO_MERCADO_ERAS", DEFAULT_PARAMS["REGISTRO_MERCADO_ERAS"]))
         self.registro_llegadas_fallidas = bool(kwargs.get("REGISTRO_LLEGADAS_FALLIDAS", DEFAULT_PARAMS["REGISTRO_LLEGADAS_FALLIDAS"]))
         self._dias_busqueda = {}  # 20261223: ver _anotar_dia_busqueda
+        self._dias_sin_extraer = {}  # 20261223: causas de los días de búsqueda de Energía sin extracción
         self._reserva_reg = {}    # 20261223: T -> [extracciones, reserva en 0, le alcanzaba, sacó reserva]
         self._llegadas = {}   # 20261221: (satisfactor, tipo de destino, resultado/motivo) -> número de llegadas (diagnóstico)
         self._pasos = {}      # 20261221: (satisfactor, 'util'/'llegada_fallida'/'abandono') -> casillas caminadas (diagnóstico)
@@ -12045,6 +12071,9 @@ class MaslowModel(Model):
         if self.tolerancia_necesidades is not None and (len(self.tolerancia_necesidades) != 4
                                                         or not all(0.0 < x <= 1.0 for x in self.tolerancia_necesidades)):
             raise ValueError(f"TOLERANCIA_NECESIDADES debe tener 4 fracciones entre 0 y 1: {_tol}")
+        self.tolerancia_edad_minima = float(kwargs.get("TOLERANCIA_EDAD_MINIMA", DEFAULT_PARAMS["TOLERANCIA_EDAD_MINIMA"]))
+        if self.tolerancia_edad_minima < 0:
+            raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
         self.tope_necesidad_seguridad = bool(kwargs.get("TOPE_NECESIDAD_SEGURIDAD", DEFAULT_PARAMS["TOPE_NECESIDAD_SEGURIDAD"]))
         self.proteger_ahorro_parto = bool(kwargs.get("PROTEGER_AHORRO_PARTO", DEFAULT_PARAMS["PROTEGER_AHORRO_PARTO"]))
         self.reelegir_destino_seguridad = bool(kwargs.get("REELEGIR_DESTINO_SEGURIDAD", DEFAULT_PARAMS["REELEGIR_DESTINO_SEGURIDAD"]))
@@ -16141,6 +16170,7 @@ def obtener_resumen_optimizado(model):
         **({'nr_llegadas_fallidas_por_motivo': {f"{a}|{b}": v for (a, b), v in model._nr_fallo_motivo.items()}}
            if getattr(model, 'registro_mercado_eras', False) else {}),  # 20261220: diagnóstico
         **({'llegadas_por_satisfactor': {f"{a}|{b}|{c}": v for (a, b, c), v in sorted(model._llegadas.items())},
+            'dias_busqueda_sin_extraer': {"|".join(map(str, k)): v for k, v in sorted(model._dias_sin_extraer.items())},  # 20261223
             'dias_busqueda_energia': {"|".join(map(str, k)): v for k, v in sorted(model._dias_busqueda.items())},  # 20261223
             'reserva_seguridad_por_T': {str(k): v for k, v in sorted(model._reserva_reg.items())},  # 20261223
             'pasos_por_satisfactor': {f"{a}|{b}": v for (a, b), v in sorted(model._pasos.items())},
@@ -16467,6 +16497,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
     _reg_param("TOLERANCIA_NECESIDADES", "|".join(str(x) for x in (getattr(model, 'tolerancia_necesidades', None) or ())) or "None", "Fraccion del umbral bajo la cual se vuelve a buscar cada necesidad (Energia|Seguridad|Social|Estima); None = en cuanto baja del umbral")
     _reg_param("TOPE_NECESIDAD_SEGURIDAD", getattr(model, 'tope_necesidad_seguridad', True), "False = al extraer Seguridad no la limita lo que le falta para su umbral, en ninguna era")
+    _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("REELEGIR_DESTINO_SEGURIDAD", getattr(model, 'reelegir_destino_seguridad', False), "True = al volver a buscar Seguridad elige destino de nuevo")
     _reg_param("METABOLISMO_PISO", getattr(model, 'metabolismo_piso', False), "True = el metabolismo nunca baja de su valor inicial (disminucion)")
