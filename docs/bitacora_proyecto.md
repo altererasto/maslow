@@ -50,6 +50,26 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 23 dic 2026 (mañana): ronda 50, sin proteger el ahorro del parto
+
+**Qué corrió:** pilotos 301 a 306, 24 corridas de 10 años con 100 personas al inicio y 4 semillas por piloto. Todas terminaron sin errores. Son iguales a la ronda 49, salvo que la Energía ahorrada para el parto sí se puede gastar en Seguridad.
+
+Cada celda es la media de 4 semillas, en este orden: sin motor de muerte (159) / monoanclada (166) / bianclada (170).
+
+| Unidades de Seguridad en los parches, al inicio y en cada relleno | Personas vivas al final, con el ahorro del parto protegido (ronda 49) | Personas vivas al final, sin protegerlo (ronda 50) |
+| --- | --- | --- |
+| 1,000 | 242 / 8 / 21 | 235 / 19 / 22 |
+| 10,000 | 221 / 30 / 58 | 240 / 83 / 112 |
+
+- **La protección del parto no explica el desplome con 1,000 unidades de Seguridad.** Claude había propuesto esa causa y la ronda la descartó. Con 10,000 unidades de Seguridad la protección sí hace daño.
+- **Pista nueva, medida:** las personas mayores de 12 años casi se quedan sin lo Social. En el año 10 la mediana es de 0.4 unidades de Social en 166 y de 2.8 en 170. En la ronda 48 era de 420 y 558.
+- **De dónde viene, medido en las pruebas de la tolerancia (1,000 días, una semilla):** con la tolerancia, los menores piden Energía muchas menos veces (de 7,881 a 440 peticiones atendidas en 166). Reciben casi la misma Energía, pero hay menos de la mitad de los encuentros, y en los encuentros se gana lo Social.
+- **Falta probar a 10 años** que ese cambio es el que sube las muertes y baja los nacimientos.
+
+#ronda50 #parto #tolerancia #social
+
+---
+
 ### 23 dic 2026 (madrugada): resultados de la ronda 49
 
 **Qué corrió:** pilotos 292 a 300, 36 corridas de 10 años con 100 personas al inicio y 4 semillas por piloto. Todas terminaron sin errores. Llevan todos los cambios del 22 y 23 de diciembre, sin tope por necesidad y con el ahorro del parto protegido.
