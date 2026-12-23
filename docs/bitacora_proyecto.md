@@ -50,6 +50,35 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 23 dic 2026 (noche): Seguridad sin tope por necesidad y ahorro del parto protegido
+
+**Decisiones mías.**
+
+- Quito el tope por necesidad al extraer Seguridad, en todas las eras y con interruptor. La persona puede sacar de un parche más unidades de Seguridad que las que le faltan para su umbral.
+- Protejo la Energía ahorrada para el parto: con ella no se compra Seguridad.
+- Al volver a buscar Seguridad después de atender otra necesidad, la persona elige parche o vendedor de nuevo, con los precios de ese día.
+- La ronda 49 corre sin el tope.
+
+**Medido por Claude (1,000 días, una semilla, no es piloto).** En orden: sin motor de muerte (159), monoanclada (166) y bianclada (170).
+
+| Versión probada | Muertes en 1,000 días (159 / 166 / 170) | Extracciones de Energía hechas con tecnología, en % (159 / 166 / 170) |
+| --- | --- | --- |
+| Antes de los cambios, con tope | 3 / 19 / 24 | 1.9 / 5.6 / 5.4 |
+| Solo sin tope | 4 / 24 / 24 | 6.9 / 10.8 / 10.2 |
+| Sin tope y con el ahorro del parto protegido | 5 / 53 / 50 | 0 / 0 / 0 |
+| Los tres cambios, sin tope | 12 / 48 / 51 | 0 / 0 / 0 |
+| Los tres cambios, con tope | 13 / 48 / 54 | 0 / 0 / 0 |
+
+- **Quitar el tope** casi duplica el uso de tecnología en 166 y 170.
+- **Proteger el ahorro del parto** sube las muertes a más del doble en 166 y 170, porque queda menos Energía para comprar Seguridad. Está por decidir si se conserva.
+- **La reserva de Seguridad para la tecnología** ya no interviene al extraer. Solo la usa el vendedor, que la conserva antes de vender.
+
+**Ronda 49 lanzada:** pilotos 292 a 300, tres ramas por tres cantidades de Seguridad en los parches (1,000, 10,000 y 1,540,000 unidades de Seguridad), 4 semillas y 10 años.
+
+#seguridad #parto #tecnologia #ronda49
+
+---
+
 ### 23 dic 2026: qué es la Energía, recursos iniciales en el OFAT y por qué no alcanza para la Seguridad
 
 **Decisiones mías.**
