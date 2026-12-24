@@ -31,11 +31,11 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 **Por decidir yo**
 
 - **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** probados a 10 años (ronda 55, pilotos 325 a 330). Acercan la monoanclada y la bianclada a las referencias, pero la población baja. Falta decidir si pasan a las líneas base. Claude recomienda que sí, y recalibrar después la constante de reproducción de la bianclada.
-- **Rendimiento de la tecnología que permita un equilibrio:** ni la base e ni la de Fibonacci lo permiten con T. Falta decidir si entra al OFAT un rendimiento que crezca igual que el precio (e^era), que Claude propone y no está programado.
+- **Rendimiento de la tecnología que permita un equilibrio:** probados a 10 años (ronda 56) el rendimiento igual al precio (e^era) y la base Fibonacci. Ninguno sostiene el mercado de Seguridad. Falta decidir si el primero entra al OFAT. Claude recomienda que no.
 - **Respaldo en GitHub:** decidido, sin hacer. Falta que yo cree el repositorio privado y vacío y le pase el enlace a Claude.
 - **Escenario «sin compraventa de Seguridad» del OFAT:** con la base e las ventas terminan entre los días 374 y 427 (pilotos 310 a 312), así que mediría sobre todo el primer año. Falta decidir si se queda.
 - **Escenario «vendedor por distancia»:** Claude recomienda quitarlo.
-- **Nivel de «menos no renovables» en el OFAT:** Claude propone ×0.5.
+- **Nivel de «menos no renovables» en el OFAT:** Claude propone ×0.5. Probado en la ronda 56 (pilotos 340 a 342): adelanta la última venta de Seguridad unos 100 días y casi no cambia la población.
 - **No renovables ×1,540:** en 10 años nunca se pasa de la era 0 (pilotos 298 a 300), así que no hay encarecimiento ni mercado. Falta decidir si se queda como nivel.
 
 **Simulador y corridas, en este orden**
@@ -223,6 +223,44 @@ _____________________________________________________________________________
 #### Tasa de extracción k! (factorial de la era): dónde se detiene
 
 En una corrida de la monoanclada, el último día completo fue el 1,328, con 126 personas vivas. La Energía media era de unas 10^287 unidades por persona, y la de Social y la de Estima, de unas 10^167. El programa ahora guarda los resultados y anota el día en que se detuvo. Se compara con la línea base en los mismos días.
+
+#### Resultado de la ronda 56: equilibrio del mercado de Seguridad y combinaciones de recursos (pilotos 331 a 354)
+
+**Qué se comparó:** ocho cambios, uno por grupo de tres pilotos, contra las líneas base de la ronda 55 (pilotos 325 a 327). Son 96 corridas de 10 años, 4 semillas por piloto y 100 personas al inicio. Terminaron la madrugada del 24 de diciembre y ninguna población se extinguió.
+
+**Mercado de Seguridad, medido, media de 4 semillas. En cada celda: sin motor de muerte (159) / monoanclada (166) / bianclada (170):**
+
+| Cambio | Día de la última venta de Seguridad | Personas-día con Seguridad mayor que cero, % en el año 3 | Lo mismo, % en el año 10 |
+| --- | --- | --- | --- |
+| Línea base (325 a 327) | 298 / 368 / 351 | 2 / 6 / 5 | 0 / 2 / 1 |
+| Rendimiento de la tecnología igual al precio, e^era (331 a 333) | 464 / 822 / 630 | 6 / 26 / 18 | 0 / 0 / 0 |
+| Costo y precio en base Fibonacci, 1.618 (334 a 336) | 353 / 518 / 476 | 5 / 9 / 9 | 0 / 3 / 1 |
+| No renovables ×10 (337 a 339) | 1,278 / 1,951 / 1,320 | 94 / 100 / 100 | 2 / 11 / 6 |
+| No renovables ×0.5 (340 a 342) | 182 / 244 / 243 | 1 / 3 / 2 | 0 / 1 / 0 |
+| Renovables ×2 (343 a 345) | 307 / 382 / 369 | 2 / 4 / 4 | 0 / 2 / 1 |
+| Renovables ×0.5 (346 a 348) | 250 / 305 / 301 | 2 / 9 / 7 | 0 / 5 / 2 |
+| Renovables ×2 y no renovables ×10 (349 a 351) | 1,442 / 1,753 / 1,587 | 95 / 100 / 100 | 2 / 6 / 4 |
+| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 188 / 210 / 206 | 1 / 4 / 3 | 0 / 2 / 1 |
+
+**Población, medido, media de 4 semillas, mismo orden de ramas:**
+
+| Cambio | Personas vivas al final | Muertes en 10 años, por corrida | Distancia a las referencias (menor es mejor) |
+| --- | --- | --- | --- |
+| Línea base (325 a 327) | 253 / 77 / 141 | 38 / 66 / 58 | 1.77 / 1.52 / 1.63 |
+| Rendimiento igual al precio (331 a 333) | 325 / 96 / 156 | 21 / 64 / 57 | 1.79 / 1.16 / 1.59 |
+| Base Fibonacci (334 a 336) | 238 / 82 / 153 | 38 / 62 / 53 | 1.71 / 1.36 / 1.71 |
+| No renovables ×10 (337 a 339) | 227 / 134 / 169 | 44 / 34 / 37 | 1.75 / 1.33 / 1.63 |
+| No renovables ×0.5 (340 a 342) | 259 / 79 / 141 | 36 / 66 / 59 | 1.90 / 1.46 / 1.65 |
+| Renovables ×2 (343 a 345) | 359 / 97 / 163 | 2 / 64 / 54 | 1.88 / 1.31 / 1.86 |
+| Renovables ×0.5 (346 a 348) | 135 / 41 / 79 | 51 / 72 / 69 | 1.11 / 1.28 / 1.47 |
+| Renovables ×2 y no renovables ×10 (349 a 351) | 327 / 184 / 257 | 10 / 16 / 13 | 1.65 / 1.69 / 1.92 |
+| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 131 / 45 / 84 | 58 / 73 / 68 | 0.91 / 1.24 / 1.51 |
+
+- **Ningún cambio sostiene el mercado de Seguridad 10 años.** Todos los pilotos dejan de vender antes. El que más lo aplaza es ×10 en los no renovables, porque la primera era dura más, no porque haya equilibrio.
+- **El rendimiento igual al precio, que propuso Claude, no da el equilibrio esperado.** La era global sube a cerca de 10 y el precio con ella: en la era 10, una unidad de Seguridad cuesta e^10, unas 22,000 unidades de Energía. En la monoanclada (piloto 332), la mediana de Energía de las personas de 12 años o más, desde el día 900, fue de unas 3,900, 1,800, 12,100 y 2,800 unidades en las cuatro semillas: la mayoría no puede pagarla. La cuenta analítica solo compara el rendimiento por unidad extraída con el precio. No toma en cuenta cuánto extrae cada persona ni lo desigual del reparto.
+- **Más no renovables bajan las muertes con motor de muerte:** con ×10, de 66 a 34 en la monoanclada y de 58 a 37 en la bianclada. Con ×0.5 casi no cambian.
+- **Los renovables fijan el tamaño de la población.** Con la mitad, la población final baja a cerca de la mitad en las tres ramas. En la rama sin motor de muerte, la mitad de ambos recursos da la menor distancia de las dos rondas (0.91) y un crecimiento de 0.6 % por año.
+- **Límite:** son 4 semillas por piloto, con intercambios de Social y Estima sin el tope de 10 unidades. Con los intercambios de 10 las muertes pueden cambiar.
 
 ---
 
