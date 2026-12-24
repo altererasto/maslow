@@ -30,7 +30,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** en prueba a 1,000 días (pilotos 322 a 324). Falta decidir si se prueban a 10 años y si pasan a las líneas base.
+- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** probados a 1,000 días (pilotos 322 a 324). Falta aprobar la prueba a 10 años (pilotos 325 a 330) y decidir si pasan a las líneas base.
 - **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
 - **Respaldo del repositorio:** no tiene copia fuera de esta computadora. Decidir dónde guardarla (disco externo o repositorio privado).
 - **Precios con curvas de oferta y demanda:** idea del 23 dic, sin decidir. Hoy el precio es costo más recargo.
@@ -141,7 +141,11 @@ _____________________________________________________________________________
 - **Quién gana Social y Estima en la cascada (decisión mía):** cuando un menor de 12 años pide Energía o Seguridad, nadie gana Social ni Estima. Cuando pide una persona de 12 años o más, sí se ganan las dos. El parto da Estima y no da Social.
 - **Interruptores nuevos, fuera de las líneas base:** `INTERCAMBIO_PAREJO` (cada intercambio mueve 10 unidades del satisfactor) y `ESTIMA_SIN_CASCADA`. Se prueban junto con `SOCIAL_SIN_CASCADA_NI_PARTO`.
 - **Medido en una prueba de código, 1,000 días y una semilla** (sin motor de muerte / monoanclada / bianclada). Social medio por persona: de 170.4 / 173.5 / 215.6 a 16.6 / 17.9 / 21.2 unidades. Estima media por persona: de 180.0 / 168.8 / 205.2 a 53.7 / 43.1 / 52.1 unidades. Una semilla no separa el efecto del azar.
-- **Ronda 54, en curso:** 4 semillas y 1,000 días. Pilotos 319 a 321, control con las líneas base y dotación de 25 unidades. Pilotos 322 a 324, con los tres interruptores.
+- **Ronda 54, terminada:** 4 semillas y 1,000 días. Pilotos 319 a 321, control con las líneas base y dotación de 25 unidades. Pilotos 322 a 324, con los tres interruptores.
+- **Resultado medido, promedio de 4 semillas en 1,000 días, de control a intercambios de 10** (sin motor de muerte / monoanclada / bianclada). Personas vivas: de 161 / 78 / 96 a 168 / 97 / 127. Muertes: de 6.5 / 32.5 / 31.3 a 0 / 11.0 / 9.5 personas. Nacimientos: de 68 / 11 / 28 a 68 / 8 / 37. Social medio por persona: de 168 / 183 / 200 a 23 / 28 / 26 unidades. Estima media por persona: de 180 / 175 / 193 a 57 / 46 / 54 unidades. Seguridad media por persona: entre 0 y 0.1 unidades en los seis pilotos.
+- **El Social queda mejor repartido en las dos ramas con motor de muerte.** En el día 730, las personas de 12 años o más con menos de 1 unidad de Social pasan de 64 % a 14 % (monoanclada) y de 55 % a 17 % (bianclada). En la rama sin motor de muerte suben de 16 % a 24 %.
+- **La Energía que una persona de 12 años o más ha recibido de otras hasta el día 730** pasa de 8 / 8 / 9 a 49 / 57 / 53 unidades (mediana).
+- **Explicación deducida, no probada:** con más ayuda en Energía nadie llega a cero, y con el Social mejor repartido menos personas quedan muy por debajo de las demás en la fórmula de muerte. Los tres interruptores se encendieron juntos, así que no sé cuál produce cada efecto.
 - **Revisión de lo que falta:** Claude revisó mis mensajes desde el 18 de noviembre, la bitácora, la tesis, el código y los demás documentos. Agregó a PENDIENTES lo que solo estaba en anexos o en conversaciones.
 - **Ya estaba hecho aunque la bitácora lo daba por pendiente:** la tabla del día de un agente con el código y las ecuaciones, la causa principal de muerte y la inflación ya están en la tesis. La herencia de Seguridad según la vida que le resta al heredero ya está en el código.
 - **Maslow sobre dar y recibir amor:** Claude comprobó en el PDF de 1943 que las necesidades de amor incluyen ambas cosas, así que ya se puede citar. Falta anotar la página.
