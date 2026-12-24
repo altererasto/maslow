@@ -4138,3 +4138,11 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Ronda 54** (4 semillas, 1,000 días): 319-321 control con las líneas base (dotación 25), 322-324 con los tres interruptores.
 - **Documentos:** avisos de documento histórico en la narrativa del 15 oct y en el checklist; aviso de vigencia en `docs/metodo_calibracion.md`; glosario y tabla del OFAT al día; en `main.tex`, la regla de los umbrales con regalos deja de decir "en prueba" y se declara que la herencia de umbrales salió el 18 dic.
 - **Resultado de la ronda 54 (promedio de 4 semillas, 1,000 días, control -> intercambios de 10, 159/166/170):** vivos 161/78/96 -> 168/97/127; muertes 6.5/32.5/31.3 -> 0/11.0/9.5; nacimientos 68/11/28 -> 68/8/37; Social medio por persona 168/183/200 -> 23/28/26 unidades; Estima 180/175/193 -> 57/46/54; Seguridad entre 0 y 0.1 en los seis. Los tres interruptores se encendieron juntos: no se sabe cuál causa cada efecto. Sin decidir si pasan a las líneas base.
+
+## 23 dic 2026 (noche, octava vuelta): ronda 55 y revisión de la Seguridad
+
+- **Ronda 55 (usuario: "2, adelante"):** 10 años, 4 semillas. 325-327 control (líneas base con dotación 25), 328-330 con `INTERCAMBIO_PAREJO`, `SOCIAL_SIN_CASCADA_NI_PARTO` y `ESTIMA_SIN_CASCADA`.
+- **Estima por el parto:** leído en el código, solo la gana el progenitor (n × 10 unidades, con n = número de hijo). No requiere cambio.
+- **Seguridad:** las decisiones registradas están aplicadas en las tres líneas base. Medido en la ronda 54: cero ventas entre personas después del día 500 en los seis pilotos.
+- **OFAT:** no renovables ×1, ×10 y ×1,540, y combinaciones de renovables con no renovables (ver `docs/OFAT_tabla_escenarios.md`).
+- **Descartado por el usuario:** precios con curvas de oferta y demanda, punto neutro con la mediana de edades vecinas y repetir 10 veces una misma semilla.

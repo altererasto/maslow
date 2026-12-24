@@ -30,11 +30,9 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** probados a 1,000 días (pilotos 322 a 324). Falta aprobar la prueba a 10 años (pilotos 325 a 330) y decidir si pasan a las líneas base.
-- **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
+- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** en prueba a 10 años (ronda 55, pilotos 325 a 330). Falta decidir si pasan a las líneas base.
+- **Mercado de Seguridad en el OFAT:** en los pilotos revisados las ventas entre personas terminan cerca del día 400. Falta decidir si «sin compraventa de Seguridad» se queda como factor. También sigue abierto «vendedor por distancia», que Claude recomienda quitar.
 - **Respaldo del repositorio:** no tiene copia fuera de esta computadora. Decidir dónde guardarla (disco externo o repositorio privado).
-- **Precios con curvas de oferta y demanda:** idea del 23 dic, sin decidir. Hoy el precio es costo más recargo.
-- **Punto neutro con la mediana de las edades vecinas:** idea por platicar.
 
 **Simulador y corridas, en este orden**
 
@@ -43,14 +41,12 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
 - Hacer que una corrida con k! guarde sus resultados y el día en que se detuvo. Hoy termina con error y pierde lo que no se había escrito.
 - Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
-- Al lanzar el OFAT, repetir una misma semilla unas 10 veces y comparar que los archivos salgan idénticos.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
 - Recalcular el punto neutro con las líneas base cerradas.
 
 **Tesis**
 
 - Capítulo 5, resumen, conclusiones y limitaciones: describen el lote de 2,087 corridas, anterior a las reglas actuales. Se rehacen con el OFAT nuevo.
-- Fecha de la portada: dice 14 de mayo de 2026.
 - Párrafo del encuentro social: describe los pesos 0.6 y 0.4 y el factor de vínculo. Se cambia si los intercambios de 10 unidades pasan a las líneas base.
 - Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
@@ -150,6 +146,18 @@ _____________________________________________________________________________
 - **Ya estaba hecho aunque la bitácora lo daba por pendiente:** la tabla del día de un agente con el código y las ecuaciones, la causa principal de muerte y la inflación ya están en la tesis. La herencia de Seguridad según la vida que le resta al heredero ya está en el código.
 - **Maslow sobre dar y recibir amor:** Claude comprobó en el PDF de 1943 que las necesidades de amor incluyen ambas cosas, así que ya se puede citar. Falta anotar la página.
 - **Documentos corregidos:** la narrativa del 15 de octubre y el checklist de julio quedaron marcados como históricos. El método de calibración y la tabla del OFAT ya dicen lo vigente.
+
+### Decisiones sobre lo que faltaba y revisión de la Seguridad
+
+- **Aprobé los pilotos a 10 años:** ronda 55, 4 semillas. Pilotos 325 a 327, control con las líneas base. Pilotos 328 a 330, con intercambios de 10 unidades y sin Social ni Estima para nadie cuando pide un menor de 12 años.
+- **Cantidad inicial de Seguridad en los parches para el OFAT:** ×1, ×10 y ×1,540.
+- **Combinaciones de renovables y no renovables en el OFAT:** las pedí y no estaban. Había niveles de cada recurso por separado. Quedan 9 combinaciones: renovables ×0.5, ×1 y ×2, con no renovables ×1, ×10 y ×1,540. Cinco ya estaban en el plan y cuatro son nuevas, que son 384 corridas más (4 combinaciones × 3 ramas × 32 semillas). Como mueven dos factores a la vez, se reportan aparte de los efectos de un solo factor.
+- **Descarté** los precios con curvas de oferta y demanda, el punto neutro con la mediana de las edades vecinas y repetir 10 veces una misma semilla. Cada prueba de identidad ya compara dos corridas con la misma semilla.
+- **Respaldo:** repositorio privado en GitHub.
+- **Estima por el parto:** solo la gana el progenitor. Claude lo comprobó en el código: 10 unidades de Estima por el número de hijo (10 por el primero, 20 por el segundo). El recién nacido no gana Estima por el parto, aunque nace con su dotación inicial de 25 unidades.
+- **Revisión de la Seguridad, leído en el código:** mis decisiones sobre Seguridad están aplicadas en las tres líneas base: precio e^era sin comisión, extracción por unidad y sin tope, mercado hasta la era global con información local, uso de la tecnología pagado con (T − 1) días de consumo de Energía sin el 4/5, meta de Energía extendida y herencia.
+- **Medido, ronda 54, 1,000 días y 4 semillas:** en los seis pilotos no hubo ninguna venta de Seguridad entre personas después del día 500. En la ronda 51, de 10 años, tampoco después del día 423 en la bianclada (piloto 312). El mercado puede estar abierto, pero nadie vende.
+- **Por qué casi nadie tiene Seguridad, estimado para la rama sin motor de muerte (piloto 319), días 501 a 1,000:** las 162 personas vivas consumirían unas 16 unidades de Seguridad al día y sacan 0.63 de los parches. En la era 3 cada unidad cuesta 20 unidades de Energía, así que cubrir el consumo costaría unas 320 unidades de Energía al día, contra las 20 que gasta toda la población en metabolismo.
 
 ---
 

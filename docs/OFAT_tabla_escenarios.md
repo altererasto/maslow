@@ -57,3 +57,13 @@ OFAT (*one factor at a time*, un factor a la vez): cada escenario cambia **una s
 **Periodo de gracia de la amistad (27 nov, decisión del usuario):** fijo en 365 días en todas las corridas (`AMISTAD_GRACIA_TICKS=365`, `AMISTAD_GRACIA_FRAC=0`). Antes era el mayor entre 90 días y el 10 % de la duración: 365 en las corridas de 10 años y 2,000 en las de 20,000 días. Durante la gracia no se aplica el límite de amigos y no se olvidan las amistades iniciales.
 
 **Dotación inicial desde el 23 dic:** la línea base es de 25 unidades de cada satisfactor. Los niveles ×3 y ×1/3 de los fundadores equivalen a 75 y 8.3 unidades de cada uno. El umbral inicial de Energía es de 20, así que con ×1/3 todos empiezan por debajo de él. En los nacidos, el multiplicador solo cambia su Social y su Estima, porque su Energía y su Seguridad salen de la dote.
+
+**Combinaciones de renovables y no renovables (pedidas por el usuario, 23 dic).** Nueve combinaciones por rama, con 32 semillas cada una. La combinación ×1 y ×1 es la línea base.
+
+| Renovables (`RENOVABLES_FACTOR`) | No renovables ×1 (`NO_RENOVABLES_FACTOR`) | No renovables ×10 | No renovables ×1,540 |
+|---|---|---|---|
+| ×0.5 | un factor | combinación nueva | combinación nueva |
+| ×1 | línea base | un factor | un factor |
+| ×2 | un factor | combinación nueva | combinación nueva |
+
+Las cuatro combinaciones nuevas mueven dos factores a la vez, así que se reportan aparte: miden si el efecto de un recurso depende del otro. Suman 384 corridas (4 × 3 ramas × 32 semillas). Falta agregarlas al lanzador.
