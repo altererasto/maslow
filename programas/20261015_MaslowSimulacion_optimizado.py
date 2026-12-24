@@ -1588,6 +1588,10 @@ DEFAULT_PARAMS = {
     # EXCLUSIVO de los agentes nacidos durante la corrida (is_setup_agent=False). No toca a
     # los fundadores. Valor 1.0 = misma dote que un fundador, sin ventaja ni desventaja.
     "STOCK_INICIAL_NACIDOS": 1.0,
+    # 20261223 (usuario: "Estoy de acuerdo con la dotación de 25 pareja, que puede ser escalada por factor fundadores"):
+    # True = 2.5 × energiaminima (25 unidades) de cada satisfactor, el promedio de 40, 30, 20 y 10. False = 40/30/20/10.
+    # La escalan STOCK_INICIAL_FUNDADORES y STOCK_INICIAL_NACIDOS. Encendida en las líneas base 159, 166 y 170.
+    "DOTACION_INICIAL_PAREJA": False,
 
     # 20261124 (petición del usuario): dos interruptores nuevos, apagados por omisión.
     #  - REGLA_PARTO: "original" (costo 10 x número de hijo, sin verificar pago) o "dote" (ecuación eq:dote de la
@@ -4163,9 +4167,10 @@ class TurtleAgent(Agent):
         # ======================================================================
         _stock_fundadores = (getattr(model, 'stock_inicial_fundadores', 1.0) if is_setup_agent
                              else getattr(model, 'stock_inicial_nacidos', 1.0))
-        self.satisfactores["Security"] = e_min * 3 * _stock_fundadores
-        self.satisfactores["Social"] = e_min * 2 * _stock_fundadores
-        self.satisfactores["Esteem"] = e_min * 1 * _stock_fundadores
+        _dot = (2.5,) * 4 if getattr(model, 'dotacion_inicial_pareja', False) else (4, 3, 2, 1)  # 20261223
+        self.satisfactores["Security"] = e_min * _dot[1] * _stock_fundadores
+        self.satisfactores["Social"] = e_min * _dot[2] * _stock_fundadores
+        self.satisfactores["Esteem"] = e_min * _dot[3] * _stock_fundadores
         self.satisfactores["SelfAct"] = 0.0
         if is_setup_agent:
             # Energy (recursos) de los fundadores también se unifica — antes
@@ -4174,14 +4179,14 @@ class TurtleAgent(Agent):
             # ×4. Se sobreescribe aquí para no duplicar la fórmula en dos
             # sitios — initialize_agents() sigue pasando el parámetro por
             # compatibilidad, pero para fundadores el valor real es este.
-            self.recursos = e_min * 4 * _stock_fundadores
+            self.recursos = e_min * _dot[0] * _stock_fundadores
         else:
             # 20261101: Energy de los nacidos llega ya multiplicada por
             # `stock_inicial_nacidos` desde `_ejecutar_reproduccion()` (ver
             # `initial_resources_hatch`); se recalcula aquí también por si
             # algún otro llamador de create_new_agent no lo hiciera, para
             # que el factor nunca dependa de un solo punto del código.
-            self.recursos = e_min * 4 * _stock_fundadores
+            self.recursos = e_min * _dot[0] * _stock_fundadores
 
         # --- UMBRALES DINÁMICOS ---
         self.umbral_energia_personal = 2 * e_min
@@ -12226,6 +12231,7 @@ class MaslowModel(Model):
         self.stock_inicial_fundadores = kwargs.get("STOCK_INICIAL_FUNDADORES", DEFAULT_PARAMS["STOCK_INICIAL_FUNDADORES"])
         # 20261101 (OFAT nuevo): análogo, exclusivo de los nacidos durante la corrida — ver DEFAULT_PARAMS.
         self.stock_inicial_nacidos = kwargs.get("STOCK_INICIAL_NACIDOS", DEFAULT_PARAMS["STOCK_INICIAL_NACIDOS"])
+        self.dotacion_inicial_pareja = kwargs.get("DOTACION_INICIAL_PAREJA", DEFAULT_PARAMS["DOTACION_INICIAL_PAREJA"])
         self.regla_parto = str(kwargs.get("REGLA_PARTO", DEFAULT_PARAMS["REGLA_PARTO"]))
         if self.regla_parto not in ("original", "dote"):
             raise ValueError(f"REGLA_PARTO desconocida: {self.regla_parto}")
@@ -16702,6 +16708,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REGISTRO_MERCADO_ERAS", getattr(model, 'registro_mercado_eras', False), "20261220: diagnostico diario del mercado y de los parches pendientes de reactivacion (solo registro)")
     _reg_param("STOCK_INICIAL_FUNDADORES", getattr(model, 'stock_inicial_fundadores', None), "20261220: no se registraba; fraccion del stock inicial de satisfactores de los fundadores")
     _reg_param("STOCK_INICIAL_NACIDOS", getattr(model, 'stock_inicial_nacidos', None), "20261220: no se registraba; stock inicial de los nacidos")
+    _reg_param("DOTACION_INICIAL_PAREJA", getattr(model, 'dotacion_inicial_pareja', False), "True: 25 unidades iniciales de cada satisfactor; False: 40/30/20/10 (Energia/Seguridad/Social/Estima)")
     _reg_param("RUTAS_A_EVALUAR", getattr(model, 'rutas_a_evaluar', None), "20261220: no se registraba; destinos finalistas que se evaluan con el trayecto completo")
     _reg_param("INFORMACION_MERCADO", getattr(model, 'informacion_mercado', 'plena'), "20261221: plena = la validez del destino se revisa cada dia desde donde este; local = solo cuando el destino entra en la vecindad de intercambio")
     _reg_param("REGISTRO_LLEGADAS_FALLIDAS", getattr(model, 'registro_llegadas_fallidas', False), "20261221: diagnostico de llegadas al destino sin obtener nada, por satisfactor y motivo (solo registro)")
