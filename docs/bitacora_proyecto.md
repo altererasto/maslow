@@ -30,7 +30,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** en prueba a 10 años (ronda 55, pilotos 325 a 330). Falta decidir si pasan a las líneas base.
+- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** probados a 10 años (ronda 55, pilotos 325 a 330). Acercan la monoanclada y la bianclada a las referencias, pero la población baja. Falta decidir si pasan a las líneas base. Claude recomienda que sí, y recalibrar después la constante de reproducción de la bianclada.
 - **Rendimiento de la tecnología que permita un equilibrio:** ni la base e ni la de Fibonacci lo permiten con T. Falta decidir si entra al OFAT un rendimiento que crezca igual que el precio (e^era), que Claude propone y no está programado.
 - **Respaldo en GitHub:** decidido, sin hacer. Falta que yo cree el repositorio privado y vacío y le pase el enlace a Claude.
 - **Escenario «sin compraventa de Seguridad» del OFAT:** con la base e las ventas terminan entre los días 374 y 427 (pilotos 310 a 312), así que mediría sobre todo el primer año. Falta decidir si se queda.
@@ -191,7 +191,38 @@ _____________________________________________________________________________
 
 - **No las apaga (medido en los pilotos 311, monoanclada, y 312, bianclada, 10 años, reglas anteriores a la dotación de 25).** Entre los años 2 y 10 el término promedio de Social sube de −0.20 a 0.35 y de −0.16 a 0.34. Es el que más crece, pero el de Seguridad sigue pesando en contra: −0.51 y −0.45 en el año 10.
 - **Lo que distingue a quienes mueren:** en las 59 y 46 muertes de los años 6 a 10, el término promedio de Social es de −0.91 y −0.93, contra un promedio positivo en la población. El de Energía de quienes mueren es positivo (0.17 y 0.18). En estas dos ramas las muertes van con falta de Social, no con falta de Energía.
-- **Límite:** es una asociación en dos pilotos de 4 semillas. Hay que repetirla con los intercambios de 10 unidades, que bajan mucho el Social acumulado.
+- **Límite:** es una asociación en dos pilotos de 4 semillas. **La ronda 55 corrige esta conclusión:** el Social y la Estima acumulados sí protegen a la mayoría (ver «Resultado de la ronda 55», abajo).
+
+#### Resultado de la ronda 55: intercambios de 10 unidades a 10 años (pilotos 325 a 330)
+
+**Qué se comparó:** las líneas base (pilotos 325 a 327) contra las mismas con los tres interruptores de los intercambios de 10 encendidos a la vez (328 a 330): intercambio parejo de 10 unidades, sin Social por pedidos de menores de 12 años ni por el parto, y sin Estima por pedidos de menores de 12 años. Son 24 corridas de 3,650 días, 4 semillas por piloto y 100 personas al inicio. Ninguna población se extinguió.
+
+**Medido, media de 4 semillas. En cada celda, línea base → intercambios de 10:**
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Personas vivas al final de los 10 años | 253 → 254 | 77 → 52 | 141 → 91 |
+| Crecimiento de la población desde el día 365, % por año | 4.8 → 4.8 | −2.8 → −8.3 | 2.9 → −1.8 |
+| Nacimientos en 10 años, por corrida | 191 → 208 | 43 → 19 | 99 → 68 |
+| Muertes en 10 años, por corrida | 38 → 54 | 66 → 67 | 58 → 77 |
+| Muertes de menores de 12 años en 10 años, por corrida | 0 → 1 | 1 → 8 | 2 → 21 |
+| Muertes de todas las edades por cada 1,000 personas-año, años 8 a 10 | no calculado | 12 → 109 | 3 → 98 |
+| Supervivencia a los 15 años (referencia 0.575) | 0.73 → 0.64 | 0.79 → 0.42 | 0.76 → 0.44 |
+| Hijos por mujer (referencia 2.85) | 10.7 → 11.3 | 5.7 → 1.6 | 10.6 → 5.6 |
+| Distancia a las referencias (menor es mejor) | 1.77 → 1.78 | 1.52 → 1.23 | 1.63 → 1.31 |
+| Social medio por persona en el año 10, unidades | 818 → 37 | 1,125 → 34 | 1,280 → 21 |
+| Estima media por persona en el año 10, unidades | 745 → 142 | 881 → 100 | 1,003 → 126 |
+| Día de la última venta de Seguridad | 298 → 258 | 368 → 352 | 351 → 344 |
+
+- **A 1,000 días los intercambios de 10 bajaban las muertes. A 10 años ya no.** En la monoanclada y la bianclada las muertes empiezan más tarde, pero luego no se detienen: entre 6 y 10 por corrida cada año. En la línea base se concentran en los años 2 a 5 y después casi desaparecen.
+- **Corrección a la sección sobre el Social acumulado.** Ahí concluí que no apaga a las demás necesidades. Es cierto que la Seguridad sigue pesando en contra, pero con cerca de mil unidades de Social y de Estima por persona casi nadie muere entre los años 8 y 10. Con los intercambios de 10, el término promedio de Social de los años 6 a 10 pasa de positivo a negativo (0.32 a −0.21 y 0.33 a −0.29), y la mortalidad se mantiene. La acumulación sí protegía a la mayoría.
+- **Se acerca más a las referencias, pero la población baja.** La distancia mejora en las dos ramas con motor de muerte. En la bianclada la constante de reproducción se calibró con las reglas anteriores, así que su descenso no descarta el cambio: falta recalibrarla.
+- **El mercado de Seguridad se detiene igual,** hacia el final del primer año, con o sin intercambios de 10.
+- **Límite:** los tres interruptores cambian juntos, por lo que no se sabe cuánto aporta cada uno. Son 4 semillas por piloto.
+
+#### Tasa de extracción k! (factorial de la era): dónde se detiene
+
+En una corrida de la monoanclada, el último día completo fue el 1,328, con 126 personas vivas. La Energía media era de unas 10^287 unidades por persona, y la de Social y la de Estima, de unas 10^167. El programa ahora guarda los resultados y anota el día en que se detuvo. Se compara con la línea base en los mismos días.
 
 ---
 
