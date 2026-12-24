@@ -54,6 +54,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 - Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables.
 - Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
+- Stiglitz (1974) y el texto completo de Grassini, Eskridge y Cassman (2013), sobre si la tecnología puede ganarle a la escasez y sobre el crecimiento en línea recta de las cosechas.
 
 **Al final**
 
@@ -236,6 +237,34 @@ Por eso la cuenta da un límite superior y no una predicción exacta. El contras
 1. ¿Quiero un equilibrio permanente o basta con saber cuántas eras se sostienen con cada base?
 2. Si lo quiero permanente, ¿tiene sentido para la tesis que el rendimiento crezca más rápido que el precio de la Seguridad?
 3. ¿El cobro de la tecnología debe seguir creciendo con la era?
+
+#### ¿Puede el rendimiento de los renovables crecer a la par del precio de los no renovables?
+
+Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento de los renovables crezca a la par del precio de los no renovables, exponencialmente?”*
+
+**Respuesta de Claude:** como supuesto teórico tiene sentido. Como descripción de lo observado tiene sustento parcial, y «a la par» es justo el caso que no da equilibrio en este modelo.
+
+**A favor**
+
+- **Teoría económica.** Con un recurso que se agota, una economía puede sostener su consumo si el progreso técnico, dividido entre el crecimiento de la población, es al menos igual a la parte del producto que se paga al recurso (Stiglitz 1974, según Krautkraemer 1998, pp. 2091 y 2092). La idea es la misma que la del paso 12: la tecnología tiene que ganarle a la escasez.
+- **Energía por persona.** Las etapas de Cook (1971) crecen ×2.58 en promedio. En las cuatro primeras, anteriores al uso masivo del carbón, crecen ×2.35 (calculado).
+- **Tecnología solar.** El costo de los módulos solares bajó cerca de 10 % al año desde 1980 (Farmer y Lafond, prepublicación arXiv 1502.05274, p. 2). Es el costo por watt de capacidad, no la energía que da cada unidad de sol.
+
+**En contra**
+
+- **Cosechas.** El rendimiento histórico de los cereales creció en línea recta y no a tasa compuesta. Ya hay estancamiento en zonas con 31 % de la producción mundial de arroz, trigo y maíz (Grassini, Eskridge y Cassman 2013; solo se leyó el resumen). Apoya más a T = τ + 1.
+- **Límite físico.** La cantidad de sustituto renovable que se puede obtener por periodo tiene un tope (Krautkraemer 1998, p. 2093).
+- **Precio de los no renovables.** Tampoco subió de forma sostenida en los 125 años que revisa Krautkraemer (1998, p. 2066). El precio exponencial del modelo es un supuesto y así se declara en la tesis.
+
+**Lo que pasaría en el modelo**
+
+- Si los dos crecen igual, 1 unidad de Seguridad cuesta siempre 1 unidad de renovable. Desaparece el encarecimiento que quise representar el 20 de diciembre, cuando separé el ritmo del costo y el de la tecnología.
+- Aun así no hay equilibrio permanente, porque el cobro de la tecnología sigue subiendo. La cuenta da que falla en la era 25 y en los pilotos 331 a 333 ocurrió entre la 8 y la 11.
+- Usar a Cook para la base del precio y también para la del rendimiento sería apoyar dos supuestos en un mismo dato.
+
+**Recomendación de Claude, por decidir yo:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
+
+**Fuentes leídas:** Krautkraemer (1998), páginas 2065 a 2067 y 2089 a 2096. Farmer y Lafond, páginas 1 a 4. Ambos PDF están en `docs/literatura`. A Stiglitz (1974) no se le ha leído directamente.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
