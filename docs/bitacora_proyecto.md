@@ -25,31 +25,28 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Crecimiento:** los umbrales crecen con el PIB por persona, y el metabolismo cambia cuando el PIB mueve el umbral de Energía, con piso de 0.18 unidades de Energía al día en un adulto. El umbral de una necesidad no se mueve mientras la persona busca necesidades superiores. Los regalos suben los umbrales y no el metabolismo.
 - **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches.
 - **Dotación inicial:** 25 unidades de Energía, Seguridad, Social y Estima para cada fundador, sin factor de privilegio. Quien nace recibe 25 de Social y 25 de Estima, y su Energía y su Seguridad salen de la dote.
+- **Intercambios (desde el 24 dic):** a lo más 10 unidades por intercambio en Energía, Seguridad, Social y Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
 
 # PENDIENTES
 
 **Por decidir yo**
 
-- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** probados a 10 años (ronda 55, pilotos 325 a 330). Acercan la monoanclada y la bianclada a las referencias, pero la población baja. Falta decidir si pasan a las líneas base. Claude recomienda que sí, y recalibrar después la constante de reproducción de la bianclada.
-- **Rendimiento de la tecnología que permita un equilibrio:** probados a 10 años (ronda 56) el rendimiento igual al precio (e^era) y la base Fibonacci. Ninguno sostiene el mercado de Seguridad. Falta decidir si el primero entra al OFAT. Claude recomienda que no.
-- **Respaldo en GitHub:** decidido, sin hacer. Falta que yo cree el repositorio privado y vacío y le pase el enlace a Claude.
-- **Escenario «sin compraventa de Seguridad» del OFAT:** con la base e las ventas terminan entre los días 374 y 427 (pilotos 310 a 312), así que mediría sobre todo el primer año. Falta decidir si se queda.
-- **Escenario «vendedor por distancia»:** Claude recomienda quitarlo.
-- **Nivel de «menos no renovables» en el OFAT:** Claude propone ×0.5. Probado en la ronda 56 (pilotos 340 a 342): adelanta la última venta de Seguridad unos 100 días y casi no cambia la población.
-- **No renovables ×1,540:** en 10 años nunca se pasa de la era 0 (pilotos 298 a 300), así que no hay encarecimiento ni mercado. Falta decidir si se queda como nivel.
+- **Experimentos de equilibrio (aparte del OFAT):** aprobar los 48 pilotos que propone Claude: base del precio de la Seguridad 1.77, 1.35, 1.17 y 1.07, en las tres ramas, 4 semillas y 10 años. El detalle está en la entrada del 24 dic.
+- **Calibración de la bianclada:** aprobar las 160 corridas de la etapa 1: pendiente b de 0.5, 1, 1.5 y 2 por constante de reproducción de −8 a −4, 8 semillas y 30 años.
+- **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
 
 **Simulador y corridas, en este orden**
 
 - Recalibrar la constante de reproducción de la bianclada, desde cero y con las líneas base ya cerradas. Las 87 corridas de la etapa 1 (de 160) usaron reglas anteriores y no sirven.
-- Lanzar el OFAT nuevo. El lanzador ya está escrito (tres ramas, 32 semillas, 30 años). Antes hay que cerrar las líneas base, recalibrar la bianclada y decidir los niveles abiertos.
-- Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
+- Lanzar el OFAT nuevo: 28 configuraciones, tres ramas, 32 semillas y 30 años (2,688 corridas, unos 32 días de máquina, estimado). Antes hay que recalibrar la bianclada.
+- Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
-- Recalcular el punto neutro con las líneas base cerradas.
+- Correr el caso curioso de los no renovables ×1,540 con las líneas base vigentes. No es OFAT.
 
 **Tesis**
 
 - Capítulo 5, resumen, conclusiones y limitaciones: describen el lote de 2,087 corridas, anterior a las reglas actuales. Se rehacen con el OFAT nuevo.
-- Párrafo del encuentro social: describe los pesos 0.6 y 0.4 y el factor de vínculo. Se cambia si los intercambios de 10 unidades pasan a las líneas base.
+- Con los lotes finales, reportar tres situaciones vistas en la ronda 56: si con más no renovables el mercado de Seguridad dura más sin equilibrarse y bajan las muertes, si los renovables fijan el tamaño de la población y si la rama sin motor de muerte con la mitad de ambos recursos sigue siendo la más cercana a las referencias.
 - Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
 - Contrastar otra vez código y tesis cuando se cierren las líneas base.
@@ -71,6 +68,47 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 24 dic 2026: base de equilibrio, intercambios de 10 y caso curioso
+
+**Decidí:**
+
+- **Intercambios de 10 unidades:** pasan a las tres líneas base. El 10 es un tope: si algo impide completar las 10 unidades, se pasa lo que se pueda. Claude revisó el código y ya funcionaba así en Energía y Seguridad.
+- **Rendimiento de la tecnología igual al precio de la Seguridad:** no es OFAT. Es un conjunto de experimentos aparte, y lo que me interesa es deducir el equilibrio con ecuaciones para la tesis.
+- **OFAT:** entra «sin compraventa de Seguridad» y sale «vendedor por distancia». Menos no renovables es ×0.5 y más renovables es ×2.
+- **No renovables ×1,540:** se queda como caso curioso, fuera del OFAT, con el cálculo y sus referencias en la tesis.
+- **Punto neutro:** propuse que es lo mismo que la familia de k. En la monoanclada es cierto: k = 8.551 equivale a 1 % de muerte al año en el punto neutro. Los dos pendientes se juntan.
+
+**La cuenta del equilibrio.** La Energía que le sobra al día a una persona debe alcanzar para reponer la Seguridad que gasta:
+
+(τ + 1) × G ÷ N − m − v ≥ b^τ × (s + τ × m × f)
+
+- τ es la era y b la base del precio, así que 1 unidad de Seguridad cuesta b^τ unidades de Energía.
+- G = 90 unidades de renovable que se reponen al día en todo el terreno, como máximo. N = 100 personas.
+- m = 0.16 unidades de Energía al día por persona en metabolismo y v = 0.14 en caminar.
+- s = 0.128 unidades de Seguridad al día por persona en consumo. f = 0.2 extracciones de Energía al día por persona, y cada una cobra τ × m unidades de Seguridad por usar la tecnología.
+
+El precio máximo pagable es P\*(τ) = [(τ + 1) × G ÷ N − m − v] ÷ (s + τ × m × f), y la base máxima es P\*(τ) elevado a 1/τ.
+
+| Última era que se sostiene | Precio máximo (unidades de Energía por 1 de Seguridad) | Base máxima |
+| --- | --- | --- |
+| 3 | 14.7 | 2.45 |
+| 5 | 17.7 | 1.78 |
+| 10 | 21.4 | 1.36 |
+| 20 | 24.2 | 1.17 |
+| 46 | 26.3 | 1.07 |
+
+**No hay una base mayor que 1 que sirva para siempre.** El precio pagable nunca pasa de G ÷ (N × m × f) = 28.1 unidades de Energía por unidad de Seguridad, y b^τ crece sin límite. Para un equilibrio permanente el rendimiento también tiene que crecer de forma exponencial y más rápido que el precio.
+
+**Contraste con las rondas 55 y 56 (120 corridas de 10 años).** En las 108 corridas con rendimiento T, la era en que la población deja de reponer su Seguridad coincide con la calculada en 73 y difiere en una era en 35. El corte es extraer menos de la cuarta parte de la Seguridad que se necesita, y Claude lo eligió después de ver los datos. Con un corte de la mitad solo coinciden 7. En las 12 corridas de rendimiento igual al precio la cuenta falla: da la era 25 y ocurrió entre la 8 y la 11. Es un límite superior, no una predicción exacta.
+
+**Experimentos que propone Claude, sin aprobar ni correr:** base 1.77, 1.35, 1.17 y 1.07 en las tres ramas, 4 semillas, 10 años, 48 corridas. La cuenta dice que la última era sostenible sería la 5, la 10, la 20 y la 48.
+
+**Caso curioso ×1,540, fuentes revisadas:** van den Bergh y Rietveld (2004, BioScience 54, pp. 195 a 204) dan 7,700 millones de personas, con un rango de 650 a 98,000 millones. La Oficina del Censo de Estados Unidos da de 1 a 10 millones de personas hacia 10,000 a. C. Con 5 millones, 7,700 ÷ 5 = 1,540.
+
+#equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
+
+---
 
 ## 23 dic 2026 (noche, cuarta vuelta): tolerancia en las líneas base, piloto con k! y Social sin cascada ni parto
 

@@ -1101,7 +1101,7 @@ $\bar{d}$ & Demanda real de energía por agente (metabolismo, movimiento y pagos
 
 \paragraph{Justificación del mercado de Seguridad.} En el modelo no hay cuidado entre agentes, salvo la transferencia de padres a hijos. Cada agente se protege a sí mismo cuando cubre sus umbrales de Energía y de Seguridad. Cuando la escasez hace que el entorno deje de proveer Seguridad, el agente que tiene reserva protege a otros de forma indirecta, al vendérsela. El intercambio es voluntario, pero la necesidad lo impone. Quien controla un recurso indispensable tiene poder. Wittfogel describe cómo el control del agua para el riego sostuvo gobiernos despóticos~\cite{Wittfogel1957}. Olson explica por qué a un bandido le conviene volverse estacionario y cobrar impuestos a cambio de orden~\cite{Olson1993}. Tilly compara la formación de los Estados con un negocio de protección, en el que quien protege también produce la amenaza de la que protege~\cite{Tilly1985}. Las tres obras se citan como analogía interpretativa y no como mecanismo implementado. En el modelo el vendedor no elige su precio. El precio es resultado de sus circunstancias, es decir, de lo que le cuesta producir la Seguridad y de cuánta le piden (Ecuación~\ref{eq:precio_recargo}). Tampoco produce la escasez que vende. La Seguridad transmutada es un servicio, como el de un guardaespaldas, y por eso no reduce la Seguridad de los parches. Se supone que producirla cuesta la misma Energía que extraer las unidades más baratas que quedan en los parches, porque esa es la alternativa del comprador.
 
-\paragraph{Quién compra y quién recibe.} Compra Seguridad (pagando con Energía) quien tiene 12 años o más. Un menor de 12 años \emph{no compra}: recibe la Seguridad, y también la Energía, como regalo de sus familiares y conocidos, pero las sigue \emph{buscando} como cualquier otro agente, recorriendo la cascada padres, hermanos, amigos y extraños. Al llegar al donador recibe lo que éste puede darle (a lo más el factor de vínculo por $e_{\min}$, sin exceder la Seguridad vendible del donador ni lo que le falta al menor para su umbral) y paga solo el gasto por recepción. El donador gana a cambio Social y Estima, un incentivo diseñado el 13 de agosto de 2026. En la implementación el donador no decide donar: el regalo ocurre cuando el menor llega a su destino y el donador tiene excedente, de modo que el bono actúa sobre el estado de Social y Estima del donador y no sobre la decisión de donar. El regalo no impide la búsqueda: son dos mecanismos que conviven. Social y Estima no son un intercambio de recursos y el menor las recibe siempre al llegar a su destino.
+\paragraph{Quién compra y quién recibe.} Compra Seguridad (pagando con Energía) quien tiene 12 años o más. Un menor de 12 años \emph{no compra}: recibe la Seguridad, y también la Energía, como regalo de sus familiares y conocidos, pero las sigue \emph{buscando} como cualquier otro agente, recorriendo la cascada padres, hermanos, amigos y extraños. Al llegar al donador recibe lo que éste puede darle (a lo más $e_{\min}$, es decir 10 unidades, desde el 24 de diciembre de 2026, y el factor de vínculo por $e_{\min}$ en el lote definitivo, sin exceder la Seguridad vendible del donador ni lo que le falta al menor para su umbral) y paga solo el gasto por recepción. En el lote definitivo el donador ganaba a cambio Social y Estima, un incentivo diseñado el 13 de agosto de 2026. En las líneas base vigentes ya no los gana cuando el menor llega a pedir. En la implementación el donador no decide donar: el regalo ocurre cuando el menor llega a su destino y el donador tiene excedente, de modo que el bono actúa sobre el estado de Social y Estima del donador y no sobre la decisión de donar. El regalo no impide la búsqueda: son dos mecanismos que conviven. Social y Estima no son un intercambio de recursos y el menor las recibe siempre al llegar a su destino.
 
 \paragraph{Estima por logro.} Además de las interacciones y del bono por donar a un menor, la estima de cualquier agente sube cuando \emph{cruza hacia arriba} su umbral personal de Energía, de Seguridad o de Social, es decir, cuando pasa de estar por debajo a estar por encima: es el logro de cubrir una necesidad. La subida se mide en días de metabolismo de estima: un día de metabolismo baja la estima $0.4\,\delta_m = 0.072$, y cada cruce suma $d$ de esos días ($0.072\,d$ puntos). El valor de $d$ no es una constante elegida a mano: en el instante de cada cruce el programa calcula la frecuencia acumulada de cruces de la corrida \emph{para el grupo del agente}, $d = (\text{agente-días vividos por el grupo hasta ese momento}) / (\text{cruces del grupo hasta ese momento, incluido el actual})$, es decir, cada cuántos días, en promedio, un agente de su grupo cruza un umbral. Los grupos son dos: menores de 12 años y adultos (12 años o más), según la edad del agente en el momento del cruce. Es el mismo límite que el modelo usa para decidir quién compra y quién recibe regalos. Mientras un grupo no tiene ningún cruce previo se usa la cuenta de todos los agentes juntos. Se separan los grupos porque sus ritmos son muy distintos: en dos corridas de 10 años (escenarios E1 y E7, una semilla cada una, unos 280 agentes) los menores cruzaron un umbral cada 570--705 agente-días y los adultos cada 91--108. Con una sola cuenta, dominada por los menores (88\,\% de los agente-días), los adultos habrían recibido un bono unas cuatro veces mayor que su propio ritmo. Así, la estima que dan los cruces compensa, \emph{en promedio}, el desgaste metabólico de estima del grupo: los agentes con más logros que su grupo ven subir su estima y los que tienen menos reciben menos de lo que el metabolismo les quita, de modo que su estima tiende a bajar. El bono nunca resta. El desgaste lo causa el metabolismo, que es parejo para todos. Esa diferencia entre agentes se deja emerger de la simulación y no se corrige: algunos agentes oscilan alrededor de un umbral y acumulan decenas de cruces. Como más de la mitad de los cruces ocurre en los dos primeros años (el arranque de la población fundadora), el cociente acumulado empieza bajo y sube después: en la prueba, el bono medio por cruce fue de unos 2 puntos en los primeros años y de unos 9 (E1) y 20 (E7) en el último año (una corrida por escenario). Una variante con ventana móvil de 365 días se probó y se descartó, porque la frecuencia de cruces no es constante y el valor se disparaba (hasta 30--54 puntos) y luego se congelaba. Una limitación es la retroalimentación: la frecuencia de cruces depende del bono y el bono de la frecuencia, de modo que podría estabilizarse u oscilar. El umbral de estima no cuenta, porque sería circular, y el de Social casi no se cruza hacia arriba (tres cruces en una corrida y ninguno en la otra). Maslow (1943) describe la estima como el deseo de fuerza, logro, suficiencia, dominio y confianza, y como el deseo de reputación y reconocimiento, y plantea que su satisfacción produce confianza en sí mismo y sentido de valía~\cite{Maslow1943}. El cruce de un umbral es una operacionalización del logro y la suficiencia, no una afirmación literal de Maslow.
 
@@ -1188,7 +1188,7 @@ El estado es volátil y puede ganarse o perderse en cualquier tick.
 \paragraph{10. Formación, mantenimiento y disolución de amistades.}
 La amistad se mide por lo que cada persona ha recibido de otra, no por cuántas veces se han visto. Los umbrales que deciden quién es amigo de quién no son constantes. Se derivan cada semana de la distribución de toda la población, en coherencia con la normalización de los índices $R_m$ y $R_r$. Lo que sí es fijo son los percentiles y la cadencia que los definen (percentil 90 para formar, percentil 10 para disolver, revisión cada 7 días), y así se declaran en el glosario de parámetros. El mecanismo tiene cinco componentes.
 
-\textit{(a) Encuentro social y memoria.} Dos personas tienen un encuentro social cuando hacen algo juntas en la misma celda. Esto ocurre de dos maneras. La primera es un intercambio real de recursos entre vecinos. La segunda es extraer del mismo parche el mismo día. En ese caso cada persona tiene un encuentro diario con quien su memoria marca como más prometedora entre las que extrajeron con ella, y los empates se deciden al azar. En cada encuentro cada uno recibe del otro Social. Si quien da considera amigo a quien recibe, también le da Estima. El signo de lo recibido depende de la reciprocidad del par, descrita en el inciso (e). El tamaño es el factor de vínculo del par (de 0.1 entre desconocidos a 0.2 con el vínculo más valioso) por la energía mínima, por el peso de la necesidad en la pirámide ($0.6$ para Social y $0.4$ para Estima). Cada persona guarda en su memoria, para cada otra que le ha dado algo, tres cantidades: cuántos intercambios fueron buenos, cuántos hubo en total y el valor neto acumulado de Social y Estima. La memoria no tiene un tamaño máximo. Cuando alguien muere, sale de la memoria de los vivos.
+\textit{(a) Encuentro social y memoria.} Dos personas tienen un encuentro social cuando hacen algo juntas en la misma celda. Esto ocurre de dos maneras. La primera es un intercambio real de recursos entre vecinos. La segunda es extraer del mismo parche el mismo día. En ese caso cada persona tiene un encuentro diario con quien su memoria marca como más prometedora entre las que extrajeron con ella, y los empates se deciden al azar. En cada encuentro cada uno recibe del otro Social. Si quien da considera amigo a quien recibe, también le da Estima. El signo de lo recibido depende de la reciprocidad del par, descrita en el inciso (e). Desde el 24 de diciembre de 2026 el tamaño es de 10 unidades de Social y 10 unidades de Estima en las tres líneas base (\texttt{INTERCAMBIO\_PAREJO=True}), el mismo que en Energía y Seguridad. En Energía y Seguridad esas 10 unidades son un tope, porque nadie da lo que no le sobra ni recibe más de lo que le falta. En Social y Estima quien da no pierde nada, así que un encuentro bueno da las 10 completas, y uno malo quita 10 o lo que quede, porque el satisfactor no baja de cero. En el lote definitivo el tamaño era el factor de vínculo del par (de 0.1 a 0.2) por la energía mínima y por el peso de la necesidad en la pirámide ($0.6$ para Social y $0.4$ para Estima). Hay una excepción. Cuando el encuentro ocurre porque un menor de 12 años pidió Energía o Seguridad, nadie gana ni pierde Social ni Estima. Cada persona guarda en su memoria, para cada otra que le ha dado algo, tres cantidades: cuántos intercambios fueron buenos, cuántos hubo en total y el valor neto acumulado de Social y Estima. La memoria no tiene un tamaño máximo. Cuando alguien muere, sale de la memoria de los vivos.
 
 \textit{(b) Formación.} En cada tick cada agente revisa las cinco personas que más valor neto positivo le han dado. Forma amistad con la primera que esté viva, que todavía no sea su amiga y cuyo valor supere el umbral $\theta_f$. Ese umbral es el percentil 90 de todos los valores netos guardados en las memorias de la población (parámetro \texttt{UMBRAL\_AMISTAD\_PERCENTIL}), con un piso apenas mayor que cero para que nadie se haga amigo de quien le ha dado más mal que bien. La amistad es de un solo lado. Quien la forma considera amiga a la otra persona, y la otra solo lo considera amigo si ella misma, con su propia memoria, también lo elige. Se registra con la etiqueta \texttt{amigo} y la dirección de quién eligió a quién. La semántica es ``te considero mi amigo si lo que me has dado está entre lo más valioso que ha recibido cualquier persona de cualquier otra en este momento''. Así el modelo puede medir qué fracción de las amistades es correspondida y compararla con la literatura, donde cerca de la mitad de las amistades declaradas no lo son \cite{Almaatouq2016}. Además cada recién nacido empieza con un primer amigo, su progenitor, y cada fundador con un amigo inicial. Ese primer vínculo sí es de los dos lados. Se sella con un recuerdo bueno en cada lado, se registra como \texttt{amigo\_primero} y después sigue las mismas reglas que cualquier otra amistad.
 
@@ -1243,7 +1243,7 @@ Para garantizar la estabilidad del sistema de referencia, los percentiles P25, P
 \section{Ramas del motor demográfico y líneas base}
 \label{sec:ramas_lineas_base}
 
-Esta sección describe el estado del modelo al 14 de diciembre de 2026 y, al final de la descripción de las ramas, los cambios hechos hasta el 23 de diciembre. Algunas secciones anteriores conservan la descripción del motor con que se generó el lote OFAT de 2\,087 corridas. Donde haya diferencia, manda esta sección.
+Esta sección describe el estado del modelo al 14 de diciembre de 2026 y, al final de la descripción de las ramas, los cambios hechos hasta el 24 de diciembre. Algunas secciones anteriores conservan la descripción del motor con que se generó el lote OFAT de 2\,087 corridas. Donde haya diferencia, manda esta sección.
 
 \subsection{Tres ramas, una línea base por rama}
 
@@ -1257,7 +1257,7 @@ El motor demográfico decide cada semana si un agente muere y si se reproduce. D
 
 Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciembre de 2026) reúne el costo del parto, la exigencia en cascada de los menores a su familia, el cobro del costo solo sobre el umbral de la madre, la subida de ese umbral después del parto, el crecimiento de los umbrales a la tasa del PIB per cápita y la herencia gradual de umbrales, que se retiró de las tres líneas base el 18 de diciembre. El segundo (14 de diciembre de 2026) reúne los ajustes de la amistad y la memoria descritos en el paso~10 de la Sección~\ref{sec:descripcion_operacional}.
 
-\paragraph{Cambios en las líneas base del 15 al 23 de diciembre de 2026.} Las tres líneas base cambiaron en los mismos puntos.
+\paragraph{Cambios en las líneas base del 15 al 24 de diciembre de 2026.} Las tres líneas base cambiaron en los mismos puntos.
 \begin{itemize}
     \item \textbf{Vínculos.} La amistad es de un solo lado y no tiene cupo.
     \item \textbf{Umbrales.} Los hijos ya no heredan umbrales. Lo que un agente recibe como regalo sube su propio umbral. El umbral de una necesidad no cambia mientras el agente busca necesidades superiores.
@@ -1266,6 +1266,7 @@ Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciem
     \item \textbf{Extracción.} El agente extrae unidades enteras de recurso renovable, solo las que necesita, y cada una le da $t$ unidades de Energía. Usar tecnología se paga con Seguridad.
     \item \textbf{Tolerancia.} El agente busca un satisfactor hasta llegar a su umbral y lo vuelve a buscar cuando baja del 85, 70, 50 o 40~\% de ese umbral en Energía, Seguridad, Social y Estima.
     \item \textbf{Meta de Energía.} Es la meta extendida que se describe en el paso de búsqueda de satisfactores.
+    \item \textbf{Intercambios.} El tamaño de un intercambio es de 10 unidades en los cuatro satisfactores, como tope. Lo que pide un menor de 12 años a su familia o a otros no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
 \end{itemize}
 
 \subsection{El punto neutro}
@@ -1299,7 +1300,7 @@ La regla recoge la idea de que un niño criado con abundancia busca conservar es
 Algunos valores del modelo no salen de un dato empírico ni de la dinámica. Son decisiones de diseño o resultados de calibración y se declaran aquí para que el lector pueda juzgarlos. El Cuadro~\ref{tab:parametros_declarados} los reúne.
 
 \begin{longtable}{p{3.5cm}p{2.2cm}p{5.6cm}}
-\caption{Parámetros de diseño de las líneas base vigentes (23 de diciembre de 2026).}\label{tab:parametros_declarados}\\
+\caption{Parámetros de diseño de las líneas base vigentes (24 de diciembre de 2026).}\label{tab:parametros_declarados}\\
 \toprule
 \textbf{Parámetro} & \textbf{Valor} & \textbf{Dónde actúa y de dónde sale} \\
 \midrule
@@ -1341,7 +1342,8 @@ Corte para disolverla & percentil 10 & Misma distribución. Decisión de diseño
 Candidatos revisados & 5 & Las cinco personas de más valor en la memoria del agente. \\
 Revisión de umbrales & cada 7 días & Misma cadencia que los índices $R_m$ y $R_r$. \\
 Gracia inicial & 365 días & Protege las amistades de los fundadores mientras la red se forma. \\
-Factor de vínculo & 0.1 a 0.2 & Tamaño del intercambio social según el valor del vínculo. \\
+Tamaño de un intercambio & 10 unidades & Tope en los cuatro satisfactores. Decisión de diseño. \\
+Factor de vínculo & 0.1 a 0.2 & Tamaño del bono de Social y Estima por regalar, según el valor del vínculo. \\
 Peso de Social y Estima & $0.6$ y $0.4$ & Su lugar en la pirámide de consumo. Convierte el valor a unidades de energía. \\
 \bottomrule
 \end{longtable}
@@ -1357,6 +1359,74 @@ El simulador registra cada día cuatro medidas económicas en el archivo \texttt
     \item \textbf{Inflación.} En el modelo solo la Seguridad tiene precio, así que la inflación se reduce al cambio anual del precio medio de una unidad de Seguridad, en unidades de Energía. No es un índice de precios al consumidor.
     \item \textbf{Productividad laboral.} Es el producto del día a precios constantes dividido entre el número de agentes que extrajeron algo ese día. Un día de trabajo es un día en que el agente extrajo de algún parche, sin importar cuánto.
 \end{itemize}
+
+\subsection{Equilibrio entre el precio de la Seguridad y el rendimiento de la tecnología}
+\label{sec:equilibrio_precio}
+
+En las líneas base el precio de la Seguridad crece de forma exponencial con la era y el rendimiento de la tecnología crece de forma lineal. Esta sección deduce con ecuaciones hasta qué era puede pagarse la Seguridad y qué base del precio permitiría un equilibrio.
+
+\paragraph{Lo que entra y lo que sale.} Sea $\tau$ la era, $b$ la base del precio y $b^{\tau}$ la Energía que cuesta una unidad de Seguridad. Cada unidad de recurso renovable da $y(\tau)$ unidades de Energía, con $y(\tau) = \tau + 1$ en las líneas base. Los parches renovables reponen a lo más $G$ unidades al día, que se reparten entre $N$ personas. Una persona gasta al día $m$ unidades de Energía en su metabolismo y $v$ en caminar. También gasta $s$ unidades de Seguridad en su consumo y $\tau m f$ en pagar su tecnología, donde $f$ es el número de extracciones de Energía que hace al día. Hay equilibrio cuando la Energía que sobra alcanza para reponer la Seguridad que se gasta,
+\begin{equation}
+y(\tau)\,\frac{G}{N} - m - v \;\geq\; b^{\tau}\,\bigl(s + \tau m f\bigr).
+\label{eq:equilibrio_presupuesto}
+\end{equation}
+
+\paragraph{El precio máximo que se puede pagar.} Al despejar el precio queda
+\begin{equation}
+P^{*}(\tau) = \frac{y(\tau)\,G/N - m - v}{s + \tau m f}, \qquad b^{*}(\tau) = \bigl[P^{*}(\tau)\bigr]^{1/\tau}.
+\label{eq:precio_pagable}
+\end{equation}
+La era $\tau$ es sostenible si $b \leq b^{*}(\tau)$. Con $y(\tau) = \tau + 1$ el precio pagable no crece sin límite, porque la tecnología rinde más pero también cuesta más. Su límite es
+\begin{equation}
+\lim_{\tau \to \infty} P^{*}(\tau) = \frac{G}{N m f}.
+\label{eq:precio_limite}
+\end{equation}
+
+\paragraph{No hay una base constante mayor que uno que sirva siempre.} Como $P^{*}$ tiene un límite finito y $b^{\tau}$ crece sin límite para toda $b > 1$, siempre llega una era que no se puede pagar. Por eso $b^{*}(\tau)$ tiende a 1. Lo mismo ocurre si se pide que el precio sea igual al rendimiento, $b^{\tau} = \tau + 1$. La base que lo cumple es $b = (\tau + 1)^{1/\tau}$, que vale 2 en la era 1, 1.73 en la era 2 y 1.59 en la era 3, y también tiende a 1. No existe entonces una base única de equilibrio permanente. Existe una base distinta para cada número de eras que se quiera sostener.
+
+\paragraph{Valores.} El Cuadro~\ref{tab:base_equilibrio} usa $G = 90$ unidades al día (90 parches con una reposición máxima de una unidad), $N = 100$, $m = 0.16$, $v = 0.14$, $s = 0.128$ y $f = 0.2$. Los cuatro últimos son promedios redondeados del primer año de los pilotos con las líneas base. Con ellos el precio límite es de 28.1 unidades de Energía por unidad de Seguridad.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Base máxima del precio que permite pagar la Seguridad hasta cada era, según la Ecuación~\ref{eq:precio_pagable}.}
+\label{tab:base_equilibrio}
+\begin{tabular}{p{3.2cm}p{4.6cm}p{4.2cm}}
+\toprule
+\textbf{Última era que se sostiene} & \textbf{Precio máximo pagable (unidades de Energía por unidad de Seguridad)} & \textbf{Base máxima $b^{*}$} \\
+\midrule
+2 & 12.5 & 3.54 \\
+3 & 14.7 & 2.45 \\
+5 & 17.7 & 1.78 \\
+10 & 21.4 & 1.36 \\
+20 & 24.2 & 1.17 \\
+46 & 26.3 & 1.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con base $e$ la Seguridad deja de ser pagable en la era 3, porque $e^{3} = 20.1$ supera 14.7. Con base de Fibonacci ocurre en la era 7, porque $1.618^{7} = 29.0$ supera 19.6.
+
+\paragraph{La condición para un equilibrio permanente.} Si el rendimiento también crece de forma exponencial, $y(\tau) = \rho^{\tau}$, la base crítica es $\rho$. Con $b < \rho$ el sobrante crece más rápido que el gasto y la Seguridad se puede pagar en las eras avanzadas. Con $b > \rho$ se deja de poder pagar. Con $b = \rho$, que es el caso de un precio igual al rendimiento, la desigualdad~\ref{eq:equilibrio_presupuesto} se reduce a
+\begin{equation}
+\frac{G}{N} - \frac{m + v}{\rho^{\tau}} \;\geq\; s + \tau m f,
+\end{equation}
+que falla cuando $\tau$ crece, porque el cobro de la tecnología sube una unidad de $m f$ en cada era. Igualar el precio al rendimiento no basta. El precio tiene que crecer más despacio que el rendimiento.
+
+\paragraph{Contraste con las simulaciones.} La cuenta se comparó con 120 corridas de diez años (30 pilotos, cuatro semillas cada uno). En las 108 corridas con rendimiento lineal, el número de la era en que la población deja de reponer su Seguridad coincidió con el calculado en 73, y en las otras 35 difirió en una era. Aquí se dice que deja de reponerla cuando extrae menos de la cuarta parte de la que necesita. Ese corte se eligió después de ver los datos y el resultado depende de él. Con un corte de la mitad solo coinciden 7 de las 108, porque una parte de la población deja de poder pagar varias eras antes que el promedio. Las eras observadas van de la 2 a la 7, así que acertar por una era es una prueba débil en los casos con base $e$. En las 12 corridas con precio igual al rendimiento la cuenta falla. Predice que la Seguridad deja de poder pagarse en la era 25 y ocurrió entre las eras 8 y 11. La cuenta supone que todos comparten por igual la reposición y la tecnología de su era, y en el modelo no es así. Da entonces un límite superior y no una predicción exacta.
+
+\subsection{Un caso curioso: la capacidad de carga de la Tierra}
+\label{sec:caso_curioso}
+
+Este caso queda fuera del diseño OFAT. Responde a una pregunta de curiosidad: qué pasaría en el modelo si la Seguridad de los parches fuera tan abundante, en proporción, como la Tierra lo era para la humanidad al final del Paleolítico.
+
+El factor se calcula en tres pasos. Primero, un metaanálisis de 69 estudios da 7\,700 millones de personas como mejor estimación de la población que la Tierra puede sostener, con un intervalo de 650 a 98\,000 millones \cite{VandenBerghRietveld2004}. Segundo, la población mundial hacia el año 10\,000 antes de nuestra era se estima entre 1 y 10 millones de personas \cite{CensusHistorical}, y aquí se toman 5 millones. Tercero, se dividen,
+\begin{equation}
+\frac{7\,700 \text{ millones}}{5 \text{ millones}} = 1\,540.
+\end{equation}
+Los parches no renovables empiezan entonces con $1\,000 \times 1\,540 = 1\,540\,000$ unidades de Seguridad, y reciben la misma cantidad en cada relleno. El factor depende mucho de los supuestos. Con 10 millones de personas iniciales sería 770 y con 1 millón sería 7\,700. Con los extremos del metaanálisis y 5 millones de personas iría de 130 a 19\,600.
+
+Es una analogía y no una medición. La capacidad de carga se mide en personas y aquí se aplica como proporción a la Seguridad, y las 100 personas del modelo hacen el papel de toda la humanidad de entonces. En una prueba preliminar de diez años, con cuatro semillas por rama y reglas anteriores a las líneas base vigentes, la era nunca pasó de cero. No hubo encarecimiento ni ventas de Seguridad entre personas. Al final vivían en promedio 231 personas en la rama sin motor de muerte, 115 en la monoanclada y 186 en la bianclada, de 100 iniciales.
 
 \subsection{El día de un agente, el código y las ecuaciones}
 \label{sec:lado_a_lado}

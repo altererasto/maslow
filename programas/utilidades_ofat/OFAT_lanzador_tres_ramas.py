@@ -6,7 +6,8 @@ DISEÑO (decidido por el usuario el 17, 18 y 23 dic): tres ramas (159 sin motor 
 (1 a 32, iguales en todos los niveles para comparar en pares), 30 años (10,950 días) y edad inicial de 33.5 años. Cada nivel cambia un
 factor respecto a la línea base de su rama (lineas_base.json). Las dos combinaciones de recursos mueven dos factores y se reportan aparte.
 
-ESTADO de cada nivel: "si" = decidido. "por_decidir" = no entra salvo con --incluir_por_decidir.
+ESTADO de cada nivel: "si" = entra al OFAT. "aparte" = no es OFAT (decidido por el usuario el 24 dic) y solo corre con --incluir_aparte o
+nombrándolo en --niveles.
 NO LANZAR hasta tener las líneas base cerradas y la bianclada recalibrada, y con la aprobación del usuario.
 
 USO
@@ -54,11 +55,10 @@ NIVELES = {
     "sin_reposicion": (dict(NO_RENOVABLES_SIN_REPOSICION=True), EDAD, "si", "un parche de Seguridad agotado no se rellena"),
     "kfactorial": (dict(EXTRACCION_TECNOLOGIA_MODO="Extraccion_Paquetes_Kurzweil"), EDAD, "si", "cada unidad de renovable da k! de Energía"),
     "fibonacci": (dict(BASE_ERA=1.618033988749895), EDAD, "si", "la Seguridad cuesta 1.618^era unidades de Energía"),
-    "rinde_igual_precio": (dict(EXTRACCION_TECNOLOGIA_MODO="Extraccion_Igual_Que_Precio"), EDAD, "por_decidir",
-                           "cada unidad de renovable da e^era de Energía"),
-    "sin_compraventa_seguridad": (dict(TRANSMUTATION_SWITCH=False), EDAD, "por_decidir", "no se compra Seguridad a otra persona"),
+    "rinde_igual_precio": (dict(EXTRACCION_TECNOLOGIA_MODO="Extraccion_Igual_Que_Precio"), EDAD, "aparte",
+                           "cada unidad de renovable da e^era de Energía (experimentos de equilibrio, no es OFAT)"),
+    "sin_compraventa_seguridad": (dict(TRANSMUTATION_SWITCH=False), EDAD, "si", "no se compra Seguridad a otra persona"),
     "sin_recargo": (dict(MERCADO_RECARGO=False), EDAD, "si", "el vendedor no sube el precio al ser elegido"),
-    "vendedor_por_distancia": (dict(ELECCION_COSTO_TOTAL=False), EDAD, "por_decidir", "se elige al vendedor más cercano"),
     "informacion_plena": (dict(INFORMACION_MERCADO="plena"), EDAD, "si", "se sabe desde lejos que el destino ya no sirve"),
     "renovables_mas": (dict(RENOVABLES_FACTOR=2.0), EDAD, "si", "más renovables, mismos no renovables"),
     "renovables_menos": (dict(RENOVABLES_FACTOR=0.5), EDAD, "si", "menos renovables, mismos no renovables"),
@@ -66,7 +66,7 @@ NIVELES = {
     "no_renovables_menos": (dict(NO_RENOVABLES_FACTOR=0.5), EDAD, "si", "mismos renovables, menos no renovables"),
     "ambos_mas": (dict(RENOVABLES_FACTOR=2.0, NO_RENOVABLES_FACTOR=10.0), EDAD, "si", "más de ambos (combinación)"),
     "ambos_menos": (dict(RENOVABLES_FACTOR=0.5, NO_RENOVABLES_FACTOR=0.5), EDAD, "si", "menos de ambos (combinación)"),
-    "no_renovables_x1540": (dict(NO_RENOVABLES_FACTOR=1540.0), EDAD, "por_decidir", "la era no cambia en toda la corrida"),
+    "no_renovables_x1540": (dict(NO_RENOVABLES_FACTOR=1540.0), EDAD, "aparte", "caso curioso, no es OFAT: capacidad de carga de la Tierra"),
     "sin_crecimiento": (dict(UMBRAL_CRECE_PIB=False, METABOLISMO_CRECE_PIB=False, NeedsGrowthFactor=0.0), EDAD, "si",
                         "las necesidades no crecen (contraste, fuera de la teoría)"),
     "edad_3": ({}, 3.0, "si", "edad inicial de 3 años"),
@@ -123,7 +123,7 @@ def validar(carpeta):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for o in ("--plan", "--lanzar", "--verificar", "--incluir_por_decidir"):
+    for o in ("--plan", "--lanzar", "--verificar", "--incluir_aparte"):
         ap.add_argument(o, action="store_true")
     ap.add_argument("--raiz")
     ap.add_argument("--trabajadores", type=int, default=8)
@@ -136,7 +136,7 @@ def main():
     if a.una:
         return una_corrida(a.una[0], json.loads(a.una[1]))
     ramas = a.ramas.split(",")
-    niveles = a.niveles.split(",") if a.niveles else [n for n, v in NIVELES.items() if v[2] == "si" or a.incluir_por_decidir]
+    niveles = a.niveles.split(",") if a.niveles else [n for n, v in NIVELES.items() if v[2] == "si" or a.incluir_aparte]
     mal = [x for x in ramas if x not in RAMAS] + [x for x in niveles if x not in NIVELES]
     if mal:
         sys.exit(f"No existen: {mal}")
@@ -144,7 +144,7 @@ def main():
     if not (a.lanzar or a.verificar):
         for n in niveles:
             print(f"  {n:28s} {NIVELES[n][3]}")
-        print("Por decidir:", ", ".join(n for n, v in NIVELES.items() if v[2] != "si"))
+        print("Aparte (no son OFAT):", ", ".join(n for n, v in NIVELES.items() if v[2] != "si"))
         dias_maq = len(corridas) * a.dias / DIAS / CORRIDAS_POR_DIA
         print(f"{len(niveles)} configuraciones (con la base) x {len(ramas)} ramas x {a.semillas} semillas = {len(corridas)} corridas, "
               f"unos {dias_maq:.0f} días de máquina (estimado con el ritmo de la ronda 39)")
