@@ -93,6 +93,19 @@ _____________________________________________________________________________
 - **Los nacimientos bajan en las dos ramas con motor de muerte,** en las 4 semillas de cada una. Las muertes no cambian en 1,000 días.
 - **Riesgo deducido:** con la tolerancia a todas las edades lo Social también quedó casi en cero, y a 10 años esas dos ramas se desplomaron. Hay que probar la regla a 10 años antes de decidir si pasa a las líneas base.
 
+**Pregunté por qué lo Social queda tan bajo y si conviene acotar la Estima de forma análoga.** Medido por Claude con la regla nueva, 1,000 días y una semilla:
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Días-persona dedicados a buscar Social, % | 3.7 | 6.6 | 7.0 |
+| Días-persona dedicados a buscar Energía, % | 72 | 66 | 67 |
+| Encuentros por extraer juntos del mismo parche, en 1,000 días | 1,587 | 1,344 | 1,491 |
+| Regalos entre personas de 12 años o más, en 1,000 días | 437 | 583 | 527 |
+| Parte de la Estima ganada que viene de la cascada, % | 56 | 45 | 45 |
+
+- Sí hay búsqueda, extracción cooperativa e intercambios, pero cada encuentro mueve solo de 0.6 a 1.2 unidades de Social, a favor o en contra, y el umbral es de 12 unidades.
+- **Propuesta de Claude, por decidir yo:** que la cascada y el parto sí den Social y Estima, pero solo hasta el umbral de cada persona.
+
 ---
 
 ## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
