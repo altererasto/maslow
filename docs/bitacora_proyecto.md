@@ -106,6 +106,16 @@ _____________________________________________________________________________
 - Sí hay búsqueda, extracción cooperativa e intercambios, pero cada encuentro mueve solo de 0.6 a 1.2 unidades de Social, a favor o en contra, y el umbral es de 12 unidades.
 - **Propuesta de Claude, por decidir yo:** que la cascada y el parto sí den Social y Estima, pero solo hasta el umbral de cada persona.
 
+### Quito el factor de privilegio y propongo intercambios del mismo tamaño
+
+- **Decisión:** eliminé el factor de privilegio, el 1.2 que multiplicaba la dotación inicial. Los fundadores empiezan con 40 unidades de Energía, 30 de Seguridad, 20 de Social y 10 de Estima. Antes eran 48, 36, 24 y 12. Quien nace recibe las mismas 20 de Social y 10 de Estima.
+- **Medido con una semilla y 1,000 días, antes y después de quitarlo:** personas vivas al final 164 y 161 (sin motor de muerte), 73 y 75 (monoanclada), 76 y 89 (bianclada). Con una semilla no se distingue el efecto del azar.
+- **Mi idea:** el problema de fondo está en el tamaño de los intercambios. Apliqué mal la proporción de la pirámide a las cantidades. Quiero que el tamaño del intercambio sea el mismo para todos los satisfactores.
+- **Leído en el código por Claude:** los intercambios y la extracción de Energía y Seguridad ya no llevan ese peso. Sí lo llevan el encuentro social (0.6 en Social y 0.4 en Estima), la dote de Seguridad al nacer (8 unidades contra 10 de Energía) y la dotación inicial (4, 3, 2 y 1).
+- **Medido (una semilla, 1,000 días, ramas sin motor, monoanclada y bianclada):** sin contar la cascada ni el parto, los encuentros dejan 0.011, 0.023 y 0.023 unidades de Social por persona al día. Un adulto consume 0.108 al día al inicio.
+- **Estimado:** sin el peso de 0.6 y sumando los regalos serían 0.020, 0.039 y 0.039. El cambio ayuda, pero solo no alcanza.
+- **Por decidir:** el piloto de 1,000 días con intercambios del mismo tamaño, con y sin el tope al umbral en la cascada y el parto.
+
 ---
 
 ## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
