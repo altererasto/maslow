@@ -262,7 +262,7 @@ Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento d
 - Aun así no hay equilibrio permanente, porque el cobro de la tecnología sigue subiendo. La cuenta da que falla en la era 25 y en los pilotos 331 a 333 ocurrió entre la 8 y la 11.
 - Usar a Cook para la base del precio y también para la del rendimiento sería apoyar dos supuestos en un mismo dato.
 
-**Recomendación de Claude, por decidir yo:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
+**Decidido el 24 de diciembre, como recomendó Claude:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
 
 **Fuentes leídas:** Krautkraemer (1998), páginas 2065 a 2067 y 2089 a 2096. Farmer y Lafond, páginas 1 a 4. Ambos PDF están en `docs/literatura`. A Stiglitz (1974) no se le ha leído directamente.
 
@@ -320,6 +320,28 @@ Pregunté: *“Hay algún estudio o texto que evalúe de forma sería el precio 
 **Dónde no coinciden.** Jacks compara el precio inicial con el final. Schwerhoff y Stuermer prueban si el crecimiento medio es distinto de cero. Un precio que sube a saltos puede terminar más alto y aun así no mostrar una tendencia clara.
 
 **Consecuencia para la tesis.** Ninguno apoya un precio exponencial sostenido para todos los no renovables. La base e del modelo se declara como supuesto.
+
+#### Decisión: el rendimiento de los renovables se queda en línea recta
+
+Claude me preguntó si dejaba el rendimiento de los renovables en línea recta (era + 1) o lo pasaba a exponencial. Respondí *“Sí”*, y Claude lo tomó como un sí a su recomendación: dejarlo en línea recta. Las líneas base no cambian y la calibración sigue siendo válida.
+
+#### ¿Alguien ha clasificado las eras como yo?
+
+Pregunté: *“Hay algún estudio o texto serio que clasifique las eras como lo he hecho?”*
+
+**Respuesta de Claude.** No encontró ninguno igual. En mi modelo la era de un parche sube cuando se agota y se rellena, y con ella suben juntos el precio de la Seguridad y la tecnología. Cada pieza sí tiene antecedentes por separado:
+
+| Autor | Cómo separa las eras | En qué se parece | En qué difiere | Qué se leyó |
+| --- | --- | --- | --- | --- |
+| Wilkinson (1973), *Poverty and Progress* | Una sociedad agota un recurso y tiene que pasar a otro | El agotamiento dispara el cambio, y lo nuevo exige más trabajo | No numera eras ni da un factor de precio | Una reseña |
+| Cook (1971) | Seis etapas según la energía que usa una persona al día | Etapas en escalera, ×2.58 en promedio | Mide consumo, no precio | Completo |
+| Krausmann (2011) | Tres regímenes según su fuente de energía | Cada régimen usa varias veces más energía por persona | Son tres, y los define la fuente y no el agotamiento | Introducción y Tabla 2 |
+| Herfindahl (1967) | Primero se extraen los depósitos baratos y después los caros | El costo sube cuando se acaba el depósito anterior | No habla de eras históricas | Citado por otros |
+| Pérez (2002) | Cinco revoluciones tecnológicas desde la industrial | Eras definidas por la tecnología | Solo la época industrial | Resúmenes |
+
+**Cuidado con la base e.** El factor entre eras depende de en cuántas se divida la historia. Con las seis etapas de Cook es 2.58. Con los tres regímenes de Krausmann (10 a 20, 40 a 70 y 150 a 400 gigajulios por persona al año) es cerca de 4.3, calculado con los puntos medios. La base e corresponde a una división como la de Cook.
+
+**Propuesta de Claude para la tesis:** llamar a la era un *nivel de agotamiento* y no una época histórica, y citar a Wilkinson por el mecanismo y a Cook por el tamaño del escalón.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
