@@ -4110,3 +4110,13 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Analytics:** sin cambios. La comparación de lo Social se hizo aparte (usuario: no la quiere en el Analytics).
 
 - **Medición con el simulador instrumentado (una semilla, 1011201, 1,000 días; solo lectura, sin cambios en el código), con `SOCIAL_SIN_CASCADA_NI_PARTO` encendido (159/166/170):** días-persona dedicados a buscar Social 3.7/6.6/7.0 %, Energía 72/66/67 %. Encuentros por extraer juntos 1,587/1,344/1,491; de quienes extraen, 8.2/7.6/8.3 % lo hacen acompañados. Un encuentro mueve de 0.6 a 1.2 unidades de Social (0.6 × factor de vínculo × 10), con signo; el umbral personal es de 12. Regalos entre personas de 12 o más: 437/583/527. Origen de la Estima ganada, neta: cascada 56/45/45 %, cruces de umbral 39/49/48 %, el resto parto y demás encuentros.
+
+## 23 dic 2026 (noche, quinta vuelta): se quita el factor de privilegio
+
+- **Corrección sin interruptor** (usuario: "Eliminemos el factor de privilegio"): se quita el 1.2 que multiplicaba la dotación inicial de los cuatro satisfactores. Energía/Seguridad/Social/Estima pasan de 48/36/24/12 a 40/30/20/10 unidades. Aplica a fundadores y, en Social y Estima, a los nacidos (su Energía y su Seguridad vienen de la dote de sus progenitores).
+- **Prueba de código, 1,000 días, una semilla (1011201), antes -> después (159/166/170):** vivos al final 164/73/76 -> 161/75/89; nacimientos 65/8/19 -> 66/5/26; muertes 1/35/43 -> 5/30/37. Con una semilla no se distingue el efecto del azar.
+- **Consecuencia:** las líneas base cambian; los pilotos 310-318 se corrieron con el 1.2 y no son control válido de lo que siga.
+- **Medido, balance de lo Social en 1,000 días (una semilla, con el 1.2), 159/166/170, unidades por persona al día en encuentros, neto:** con la cascada 0.212/0.151/0.204; sin cascada ni parto 0.011/0.023/0.023. Consumo diario inicial de un adulto: 0.108.
+- **Estimado (dividir entre 0.6, suponiendo el mismo comportamiento), encuentros sin el peso más regalos:** con la cascada 0.361/0.257/0.346; sin cascada ni parto 0.020/0.039/0.039.
+- **Corrección a lo informado antes:** en las líneas base caminar gasta solo Energía (`COSTO_MOVIMIENTO_VECTORIAL` = False); no gasta Social.
+- **En diseño, sin programar (usuario: que el tamaño del intercambio sea el mismo para todos los satisfactores):** encuentro con peso 1 en Social y Estima en lugar de 0.6 y 0.4; dote de Seguridad al nacer de hasta 10 unidades por progenitor en lugar de 8; dotación inicial igual para los cuatro (propuesta: 25 unidades, el promedio actual). Consumo, umbrales y conversión a unidades de Energía conservarían 1, 0.8, 0.6 y 0.4.

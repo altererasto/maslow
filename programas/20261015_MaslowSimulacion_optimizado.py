@@ -1573,7 +1573,7 @@ DEFAULT_PARAMS = {
     # la dote inicial entre fundadores y nacidos-en-simulación. Antes usaban
     # dos fórmulas distintas — fundadores con fracciones (0.8/0.6/0.4 ×
     # energiaminima para Security/Social/Esteem, Energy sin multiplicador) y
-    # nacidos con enteros consecutivos (4/3/2/1 × factor_privilegio ×
+    # nacidos con enteros consecutivos (4/3/2/1 ×
     # energiaminima para Energy/Security/Social/Esteem) — sin que hubiera una
     # razón documentada para la diferencia; el patrón de enteros consecutivos
     # coincide con lo que el usuario recordaba del NetLogo original. Ahora
@@ -1582,8 +1582,7 @@ DEFAULT_PARAMS = {
     # tocar a los nacidos. Valor 1.0 = misma dote que un nacido, sin ventaja
     # ni desventaja. Pensado para un OFAT futuro (variar este valor y medir
     # el efecto de que los fundadores arranquen con más o menos que un
-    # nacido común). No confundir con `factor_privilegio` (1.2, hardcoded,
-    # aplica igual a fundadores y nacidos, sin cambios).
+    # nacido común). (20261223: el factor de privilegio de 1.2 ya no existe.)
     "STOCK_INICIAL_FUNDADORES": 1.0,
     # 20261101 (OFAT nuevo, petición del usuario): análogo a STOCK_INICIAL_FUNDADORES pero
     # EXCLUSIVO de los agentes nacidos durante la corrida (is_setup_agent=False). No toca a
@@ -4145,12 +4144,13 @@ class TurtleAgent(Agent):
 
         self.recursos = initial_resources
         self.satisfactores = {}
-        factor_privilegio = 1.2
+        # 20261223 (usuario: "Eliminemos el factor de privilegio"): se quita el 1.2 que multiplicaba la dotación inicial
+        # de los cuatro satisfactores. Queda en 40/30/20/10 unidades (Energía/Seguridad/Social/Estima); antes 48/36/24/12.
 
         # ======================================================================
         # 20260809/10 (decidido con el usuario): dote UNIFICADA — fundadores y
         # nacidos-en-simulación usan la misma fórmula (enteros consecutivos
-        # 4/3/2/1 × factor_privilegio × energiaminima para Energy/Security/
+        # 4/3/2/1 × energiaminima para Energy/Security/
         # Social/Esteem). Antes los fundadores usaban fracciones distintas
         # (0.8/0.6/0.4) sin razón documentada — ver DEFAULT_PARAMS
         # ["STOCK_INICIAL_FUNDADORES"] para el detalle completo. Los
@@ -4163,25 +4163,25 @@ class TurtleAgent(Agent):
         # ======================================================================
         _stock_fundadores = (getattr(model, 'stock_inicial_fundadores', 1.0) if is_setup_agent
                              else getattr(model, 'stock_inicial_nacidos', 1.0))
-        self.satisfactores["Security"] = factor_privilegio * e_min * 3 * _stock_fundadores
-        self.satisfactores["Social"] = factor_privilegio * e_min * 2 * _stock_fundadores
-        self.satisfactores["Esteem"] = factor_privilegio * e_min * 1 * _stock_fundadores
+        self.satisfactores["Security"] = e_min * 3 * _stock_fundadores
+        self.satisfactores["Social"] = e_min * 2 * _stock_fundadores
+        self.satisfactores["Esteem"] = e_min * 1 * _stock_fundadores
         self.satisfactores["SelfAct"] = 0.0
         if is_setup_agent:
             # Energy (recursos) de los fundadores también se unifica — antes
             # llegaba como `initial_resources=energiaminima` desde
-            # initialize_agents() (línea ~7302), sin factor_privilegio ni el
+            # initialize_agents() (línea ~7302), sin el
             # ×4. Se sobreescribe aquí para no duplicar la fórmula en dos
             # sitios — initialize_agents() sigue pasando el parámetro por
             # compatibilidad, pero para fundadores el valor real es este.
-            self.recursos = factor_privilegio * e_min * 4 * _stock_fundadores
+            self.recursos = e_min * 4 * _stock_fundadores
         else:
             # 20261101: Energy de los nacidos llega ya multiplicada por
             # `stock_inicial_nacidos` desde `_ejecutar_reproduccion()` (ver
             # `initial_resources_hatch`); se recalcula aquí también por si
             # algún otro llamador de create_new_agent no lo hiciera, para
             # que el factor nunca dependa de un solo punto del código.
-            self.recursos = factor_privilegio * e_min * 4 * _stock_fundadores
+            self.recursos = e_min * 4 * _stock_fundadores
 
         # --- UMBRALES DINÁMICOS ---
         self.umbral_energia_personal = 2 * e_min
@@ -7001,7 +7001,7 @@ class TurtleAgent(Agent):
             dote_e_p, dote_s_p = partner._dote_propia()   # 20261128: la pareja da su propia dote
 
         # Crear nuevo agente. El valor de `base_resources` es un placeholder: `TurtleAgent.__init__`
-        # lo sobreescribe con la dote unificada (4 × factor_privilegio × e_min) multiplicada por
+        # lo sobreescribe con la dote unificada (4 × e_min) multiplicada por
         # `model.stock_inicial_nacidos` (20261101, OFAT de dotación a recién nacidos) — igual que
         # hace con los fundadores vía `stock_inicial_fundadores`. Ver comentario en `__init__`.
         new_agent = self.model.create_new_agent(
