@@ -1616,6 +1616,15 @@ DEFAULT_PARAMS = {
     # donador ni el encuentro que sigue) ni por el parto. La Estima, la memoria y las amistades quedan igual. Los menores
     # siguen ganando Social cuando buscan Social o Estima y cuando extraen junto a otros.
     "SOCIAL_SIN_CASCADA_NI_PARTO": False,
+    # 20261223 (usuario: "Solo el parto debe dar estima"): True = lo que un menor de 12 pide a la cascada (Energía o
+    # Seguridad) no da Estima a nadie, ni por el bono del donador ni por el encuentro. El parto la sigue dando.
+    "ESTIMA_SIN_CASCADA": False,
+    # 20261223 (usuario: "que el tamaño del intercambio sea el mismo para todos los satisfactores", "los mismos 10"):
+    # True = el tamaño de un intercambio es energiaminima (10 unidades), sin el factor de vínculo ni el peso 0.6 y 0.4.
+    # Encuentro: 10 de Social y 10 de Estima, con signo. Energía entre adultos y regalos de Energía o Seguridad: a lo más
+    # 10 (nunca más de lo que sobra ni de lo que falta). Dote de Seguridad al nacer: hasta 10 en lugar de 8.
+    # No cambian el consumo, los umbrales ni los pesos que convierten a unidades de Energía.
+    "INTERCAMBIO_PAREJO": False,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -6983,7 +6992,7 @@ class TurtleAgent(Agent):
                 else:
                     dote_e = disponible / (_nc + 1)
                 # 20261216 (usuario): la Seguridad en la proporción de la pirámide 5:4:3:2, sin bajar de su umbral
-                dote_s = max(0.0, min(float(self.model.energiaminima) * 4.0 / 5.0, _disp_s))
+                dote_s = max(0.0, min(self._dote_seguridad_max(), _disp_s))
             if _apart:  # 20261211: la dote ya salió de la madre al concebir; el costo es el fijado entonces
                 dote_e, dote_s = self._gestacion['dote']
                 if 'costo' in self._gestacion:  # 20261215: con AHORRO_PARTO_ANTICIPADO no hay costo fijado
@@ -7724,7 +7733,7 @@ class TurtleAgent(Agent):
         #  - Quien regala gana Social y Estima (_bonificar_donador_por_menor, ya sin límite de edad del receptor).
         #  - Cada cosa recibida se anota en la memoria del receptor (bueno; el despojo del KillSwitch, malo).
         # ======================================================================
-        max_mov = factor * self.model.energiaminima
+        max_mov = self._tope_intercambio(factor)
         hubo_intercambio = _regalo_menor > 0
         energia_a_pasar = 0.0
         security_comprada = 0.0
@@ -7872,8 +7881,9 @@ class TurtleAgent(Agent):
         # 4. ENCUENTRO SOCIAL (solo si hubo intercambio real)
         if hubo_intercambio:
             # 20261223 SOCIAL_SIN_CASCADA_NI_PARTO: el menor vino a pedir Energía o Seguridad a la cascada
-            self._encuentro_social(vecino, factor, sin_social=(self.model.social_sin_cascada_ni_parto
-                                                              and self.age < 12 * 365 and necesidad_origen in ("Energy", "Security")))
+            _pide_menor = self.age < 12 * 365 and necesidad_origen in ("Energy", "Security")
+            self._encuentro_social(vecino, factor, sin_social=self.model.social_sin_cascada_ni_parto and _pide_menor,
+                                   sin_estima=self.model.estima_sin_cascada and _pide_menor)
             self._formar_amistades_netlogo()
 
 
@@ -8211,7 +8221,15 @@ class TurtleAgent(Agent):
             a.amigos_ultimo_encuentro[b.unique_id] = tick
             a._mem_registrar(b, True)
 
-    def _encuentro_social(self, otro, factor, sin_social=False):
+    def _tope_intercambio(self, factor):
+        """20261223 INTERCAMBIO_PAREJO: tamaño de un intercambio en unidades del satisfactor que se mueve."""
+        return float(self.model.energiaminima) if self.model.intercambio_parejo else factor * self.model.energiaminima
+
+    def _dote_seguridad_max(self):
+        """20261223: Seguridad que se aparta para la dote: 8 unidades (proporción 5:4) o 10 con INTERCAMBIO_PAREJO."""
+        return float(self.model.energiaminima) * (1.0 if self.model.intercambio_parejo else 4.0 / 5.0)
+
+    def _encuentro_social(self, otro, factor, sin_social=False, sin_estima=False):
         """
         20261223: con sin_social=True (SOCIAL_SIN_CASCADA_NI_PARTO) el encuentro no mueve el Social de nadie. El sorteo,
         la memoria, la Estima y el contacto ocurren igual.
@@ -8222,7 +8240,8 @@ class TurtleAgent(Agent):
         if otro is None or otro is self or not self.is_alive or not otro.is_alive:
             return
         m = self.model
-        tam = factor * m.energiaminima
+        tam = self._tope_intercambio(factor)
+        _ps, _pe = (1.0, 1.0) if m.intercambio_parejo else (0.6, 0.4)  # 20261223
         amigos = self._son_amigos(otro)
         _s0 = {self: self.satisfactores["Social"], otro: otro.satisfactores["Social"]}
         _e0 = {self: self.satisfactores["Esteem"], otro: otro.satisfactores["Esteem"]}
@@ -8242,7 +8261,7 @@ class TurtleAgent(Agent):
                 self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
-            _mov = 0.0 if sin_social else sg * 0.6 * tam
+            _mov = 0.0 if sin_social else sg * _ps * tam
             rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + _mov)
             rec._mem_registrar(dad, sg > 0)
             _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
@@ -8253,7 +8272,7 @@ class TurtleAgent(Agent):
                 if rec is self:
                     self._ult_encuentro['Esteem'] = se
                 _antes = rec.satisfactores["Esteem"]
-                _mov = se * 0.4 * tam
+                _mov = 0.0 if sin_estima else se * _pe * tam
                 rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + _mov)
                 rec._mem_registrar(dad, se > 0)
                 _dv = _mov if _completo else rec.satisfactores["Esteem"] - _antes
@@ -8319,7 +8338,7 @@ class TurtleAgent(Agent):
             if self._security_requerida() <= 1e-9:
                 return 'no_necesita'
             return 'techo' if rech else 'no_alcanza_pagar_o_sin_vendible'
-        energia, _n = self._energia_a_recibir_de(ag, self._factor_intercambio(ag) * self.model.energiaminima)
+        energia, _n = self._energia_a_recibir_de(ag, self._tope_intercambio(self._factor_intercambio(ag)))
         return None if energia > 0 else 'sin_excedente'
 
     def _motivo_no_extrae_renovable(self, posicion, nivel_paquete=0):
@@ -8353,7 +8372,7 @@ class TurtleAgent(Agent):
         intercambio buscado por Social o Estima, el que busca regala lo que le sobra y la otra persona necesita, a lo más
         factor × energiaminima de Energía y lo mismo de Seguridad. Devuelve lo regalado (Energía + Seguridad).
         """
-        tope = factor * self.model.energiaminima
+        tope = self._tope_intercambio(factor)
         dar_e = min(tope, self._excedente_energia_regalable(),
                     max(0.0, receptor.umbral_energia_personal - receptor.recursos))
         dar_s = min(tope, self._security_vendible(),
@@ -8389,13 +8408,14 @@ class TurtleAgent(Agent):
         """
         m = self.model
         factor = self._factor_vinculo(otro)
-        tam = factor * m.energiaminima
+        tam = self._tope_intercambio(factor)
+        _ps, _pe = (1.0, 1.0) if m.intercambio_parejo else (0.6, 0.4)  # 20261223
         p = self._mem_prob_bueno(otro)
         if tipo == "Social":
-            b = (2.0 * p - 1.0) * 0.6 * tam
+            b = (2.0 * p - 1.0) * _ps * tam
         else:
             _da = (self in otro.amigos) if getattr(m, 'amistad_unilateral', False) else self._son_amigos(otro)  # 20261215
-            b = (2.0 * p - 1.0) * 0.4 * tam if _da else 0.0
+            b = (2.0 * p - 1.0) * _pe * tam if _da else 0.0
         dar_e = min(tam, self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
         dar_s = min(tam, self._security_vendible(),
                     max(0.0, otro.umbral_seguridad_personal - otro.satisfactores["Security"]))
@@ -8427,7 +8447,7 @@ class TurtleAgent(Agent):
     def _cantidad_regalo_security(self, donador, factor):
         """20261221: Seguridad que `donador` le regalaría hoy a este menor (sin aplicar nada). Separado de
         _recibir_regalo_security, sin cambios, para que la validez del destino use exactamente el mismo cálculo."""
-        regalada = min(factor * self.model.energiaminima, donador._security_vendible(),
+        regalada = min(self._tope_intercambio(factor), donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: da lo que tenga sobre su umbral (todo con
             _disp = donador.satisfactores["Security"] if getattr(self.model, 'KillSwitch', False) else                 donador.satisfactores["Security"] - donador.umbral_seguridad_personal      # KillSwitch), hasta lo que le falta
@@ -8471,7 +8491,7 @@ class TurtleAgent(Agent):
             sobrante = max(0.0, donador.recursos)
         else:
             sobrante = max(0.0, donador.recursos - donador.umbral_energia_personal)
-        regalada = min(factor * self.model.energiaminima, sobrante,
+        regalada = min(self._tope_intercambio(factor), sobrante,
                        max(0.0, self.umbral_energia_personal - self.recursos))
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: sobrante ya respeta KillSwitch; sin tope de vínculo
             regalada = min(sobrante, max(0.0, self.umbral_energia_personal - self.recursos))
@@ -8940,7 +8960,7 @@ class TurtleAgent(Agent):
         (0 en la era 0), más la dote de Seguridad si ahorra para un parto."""
         falta = self.umbral_seguridad_personal - self.satisfactores["Security"] + self._seg_tecnologia(self._T())
         if self._meta_parto_lectura() is not None and 'dote' not in (getattr(self, '_gestacion', None) or {}):
-            falta += self.model.energiaminima * 4.0 / 5.0
+            falta += self._dote_seguridad_max()
         return max(1, int(ceil(falta - 1e-9)))
 
     def _meta_energia_busqueda(self):
@@ -9036,10 +9056,11 @@ class TurtleAgent(Agent):
         bono = cantidad * factor
         self.model._donador_bono['eventos'] += 1
         self.model._donador_bono['cantidad'] += bono
-        if not (self.model.social_sin_cascada_ni_parto and receptor.age < 12 * 365
-                and tipo in ("E_busca", "S_busca", "E_interact")):  # 20261223: lo que el menor pidió a la cascada
+        _cascada = receptor.age < 12 * 365 and tipo in ("E_busca", "S_busca", "E_interact")  # 20261223: lo que pidió el menor
+        if not (self.model.social_sin_cascada_ni_parto and _cascada):
             donador.satisfactores["Social"] = (donador.satisfactores["Social"] + bono)
-        donador.satisfactores["Esteem"] = (donador.satisfactores["Esteem"] + bono)
+        if not (self.model.estima_sin_cascada and _cascada):
+            donador.satisfactores["Esteem"] = (donador.satisfactores["Esteem"] + bono)
 
     # 20260129 Se elimina _check_and_add_friend
 
@@ -9567,7 +9588,7 @@ class TurtleAgent(Agent):
                     if self.model.KillSwitch:
                         beneficio = min(_falta, max(0.0, agente_destino.recursos))
                     else:
-                        beneficio = min(self._factor_intercambio(agente_destino) * self.model.energiaminima,
+                        beneficio = min(self._tope_intercambio(self._factor_intercambio(agente_destino)),
                                         agente_destino._excedente_energia_regalable(), _falta)
 
             elif tipo_satisfactor == "Security":
@@ -9594,7 +9615,7 @@ class TurtleAgent(Agent):
                 if self.age < (12 * 365):
                     # 20261005: un menor no compra: su beneficio es el REGALO que el
                     # candidato le daría (no depende de la energía del menor).
-                    beneficio = min(self._factor_vinculo(agente_destino) * self.model.energiaminima,
+                    beneficio = min(self._tope_intercambio(self._factor_vinculo(agente_destino)),
                                     agente_destino._security_vendible(), self._security_requerida())
                     if self.model.eleccion_costo_total:
                         _total_energia = costo_movimiento  # regalo: sin precio
@@ -12241,6 +12262,8 @@ class MaslowModel(Model):
                                                         or not all(0.0 < x <= 1.0 for x in self.tolerancia_necesidades)):
             raise ValueError(f"TOLERANCIA_NECESIDADES debe tener 4 fracciones entre 0 y 1: {_tol}")
         self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
+        self.estima_sin_cascada = _b(kwargs.get("ESTIMA_SIN_CASCADA", DEFAULT_PARAMS["ESTIMA_SIN_CASCADA"]))
+        self.intercambio_parejo = _b(kwargs.get("INTERCAMBIO_PAREJO", DEFAULT_PARAMS["INTERCAMBIO_PAREJO"]))
         self.tolerancia_edad_minima = float(kwargs.get("TOLERANCIA_EDAD_MINIMA", DEFAULT_PARAMS["TOLERANCIA_EDAD_MINIMA"]))
         if self.tolerancia_edad_minima < 0:
             raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
@@ -16676,6 +16699,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("TOLERANCIA_NECESIDADES", "|".join(str(x) for x in (getattr(model, 'tolerancia_necesidades', None) or ())) or "None", "Fraccion del umbral bajo la cual se vuelve a buscar cada necesidad (Energia|Seguridad|Social|Estima); None = en cuanto baja del umbral")
     _reg_param("TOPE_NECESIDAD_SEGURIDAD", getattr(model, 'tope_necesidad_seguridad', True), "False = al extraer Seguridad no la limita lo que le falta para su umbral, en ninguna era")
     _reg_param("SOCIAL_SIN_CASCADA_NI_PARTO", getattr(model, 'social_sin_cascada_ni_parto', False), "True: lo que un menor pide a la cascada y el parto no dan Social")
+    _reg_param("ESTIMA_SIN_CASCADA", getattr(model, 'estima_sin_cascada', False), "True: lo que un menor pide a la cascada no da Estima; el parto si")
+    _reg_param("INTERCAMBIO_PAREJO", getattr(model, 'intercambio_parejo', False), "True: 10 unidades por intercambio en los cuatro satisfactores, sin factor de vinculo ni pesos 0.6 y 0.4")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")
