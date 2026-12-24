@@ -116,6 +116,15 @@ _____________________________________________________________________________
 - **Estimado:** sin el peso de 0.6 y sumando los regalos serían 0.020, 0.039 y 0.039. El cambio ayuda, pero solo no alcanza.
 - **Por decidir:** el piloto de 1,000 días con intercambios del mismo tamaño, con y sin el tope al umbral en la cascada y el parto.
 
+### Dotación inicial pareja y la idea de intercambiar 10 unidades
+
+- **Decisión:** la dotación inicial es de 25 unidades de cada satisfactor, en las tres líneas base. El factor de los fundadores la puede escalar. Quien nace recibe 25 de Social y 25 de Estima, y su Energía y su Seguridad salen de la dote de sus progenitores.
+- **Medido con una semilla y 1,000 días, antes y después (de 40, 30, 20 y 10 a 25 pareja):** personas vivas al final 161 y 160 (sin motor de muerte), 75 y 79 (monoanclada), 89 y 98 (bianclada). Con una semilla no se distingue el efecto del azar.
+- **Mi idea:** usar las mismas 10 unidades en los intercambios y en las extracciones.
+- **Leído en el código por Claude:** 10 es el máximo de unidades que alguien saca de un parche renovable. Entre adultos, un intercambio de Energía mueve a lo más de 1 a 2 unidades, porque el 10 se multiplica por el factor de vínculo (de 0.1 a 0.2). Los pedidos de los menores y las compras de Seguridad no tienen ese máximo.
+- **Estimado, sin contar la cascada ni el parto:** con encuentros de 10 unidades cada persona ganaría 0.135 (sin motor), 0.268 (monoanclada) y 0.267 (bianclada) unidades de Social al día. Un adulto consume 0.108 al inicio. Mi idea alcanzaría sin necesidad de un tope.
+- **Por decidir:** el piloto de 1,000 días con intercambios de 10 unidades.
+
 ---
 
 ## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
