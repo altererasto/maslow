@@ -303,6 +303,24 @@ Pedí: *“necesito que el procedimiento esté en la tesis, el proceso debe ser 
 - **Criterio agregado:** una combinación con alguna semilla extinta no puede ganar. Se fijó antes de que terminara la primera corrida.
 - **Límite que se declara:** en la bianclada, las siete medidas que ayudan a elegir ya no sirven para validar el modelo. En las otras dos ramas sí.
 
+#### Estudios serios sobre el precio de renovables y no renovables
+
+Pregunté: *“Hay algún estudio o texto que evalúe de forma sería el precio de renovables y no renovables?”*
+
+**Respuesta de Claude.** Sí. Todos usan precios sin inflación:
+
+| Estudio | Qué compara | Qué encuentra | Qué se leyó |
+| --- | --- | --- | --- |
+| Jacks (2013) | 30 productos cultivados y del subsuelo, 1850 a 2012 | Los cultivados tienden a bajar y los del subsuelo a subir | Tabla 2 y partes del texto |
+| Barnett y Morse (1963), *Scarcity and Growth* | Agrícolas, minerales y forestales en Estados Unidos, 1870 a 1957 | En general no se volvieron más escasos. La madera es la excepción | Citado por otros |
+| Schwerhoff y Stuermer (2019) | 65 no renovables, 1700 a 2018 | Casi todos sin tendencia, aunque se extrae mucho más | Resumen y sección de precios |
+| Harvey y otros (2010) | 25 productos primarios, siglos XVII a XXI | 11 bajan en todo o parte del periodo | Solo el resumen |
+| Krautkraemer (1998) | Revisión de estudios, sobre todo no renovables | Fluctuaciones sin aumento sostenido | Pp. 2065-2067 y 2089-2096 |
+
+**Dónde no coinciden.** Jacks compara el precio inicial con el final. Schwerhoff y Stuermer prueban si el crecimiento medio es distinto de cero. Un precio que sube a saltos puede terminar más alto y aun así no mostrar una tendencia clara.
+
+**Consecuencia para la tesis.** Ninguno apoya un precio exponencial sostenido para todos los no renovables. La base e del modelo se declara como supuesto.
+
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
 ---
