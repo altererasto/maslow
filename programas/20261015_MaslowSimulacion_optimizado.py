@@ -1608,6 +1608,11 @@ DEFAULT_PARAMS = {
     # aplica TOLERANCIA_NECESIDADES. Quien no la cumple busca cada necesidad en cuanto baja de su umbral, porque un niño
     # come a diario y depende de otros. 0 = la tolerancia aplica a todas las edades (lo del 22 dic, rondas 49 y 50).
     "TOLERANCIA_EDAD_MINIMA": 0,
+    # 20261223 (usuario: "Los contactos de y con menores a causa de la cascada y del parto no cuentan para social"): True =
+    # nadie gana ni pierde Social por la Energía o la Seguridad que un menor de 12 años pide a la cascada (ni el bono del
+    # donador ni el encuentro que sigue) ni por el parto. La Estima, la memoria y las amistades quedan igual. Los menores
+    # siguen ganando Social cuando buscan Social o Estima y cuando extraen junto a otros.
+    "SOCIAL_SIN_CASCADA_NI_PARTO": False,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -7149,7 +7154,8 @@ class TurtleAgent(Agent):
                       f"{self.umbral_energia_personal:.6g}")
 
         # 3. Social: SUMA progresiva
-        self.satisfactores["Social"] = self.satisfactores["Social"] + costo_energia
+        if not self.model.social_sin_cascada_ni_parto:  # 20261223
+            self.satisfactores["Social"] = self.satisfactores["Social"] + costo_energia
 
         # 4. Esteem: SUMA progresiva
         self.satisfactores["Esteem"] = self.satisfactores["Esteem"] + costo_energia
@@ -7860,7 +7866,9 @@ class TurtleAgent(Agent):
 
         # 4. ENCUENTRO SOCIAL (solo si hubo intercambio real)
         if hubo_intercambio:
-            self._encuentro_social(vecino, factor)
+            # 20261223 SOCIAL_SIN_CASCADA_NI_PARTO: el menor vino a pedir Energía o Seguridad a la cascada
+            self._encuentro_social(vecino, factor, sin_social=(self.model.social_sin_cascada_ni_parto
+                                                              and self.age < 12 * 365 and necesidad_origen in ("Energy", "Security")))
             self._formar_amistades_netlogo()
 
 
@@ -8198,8 +8206,10 @@ class TurtleAgent(Agent):
             a.amigos_ultimo_encuentro[b.unique_id] = tick
             a._mem_registrar(b, True)
 
-    def _encuentro_social(self, otro, factor):
+    def _encuentro_social(self, otro, factor, sin_social=False):
         """
+        20261223: con sin_social=True (SOCIAL_SIN_CASCADA_NI_PARTO) el encuentro no mueve el Social de nadie. El sorteo,
+        la memoria, la Estima y el contacto ocurren igual.
         20261128: encuentro social entre dos personas que hicieron algo juntas en la misma celda. Cada una recibe de
         la otra Social (signo por reciprocidad) y, si son amigos, también Estima (signo por reciprocidad, sorteo
         aparte). Tamaño: factor de vínculo × energiaminima × peso de la pirámide (0.6 Social, 0.4 Estima).
@@ -8227,7 +8237,7 @@ class TurtleAgent(Agent):
                 self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
-            _mov = sg * 0.6 * tam
+            _mov = 0.0 if sin_social else sg * 0.6 * tam
             rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + _mov)
             rec._mem_registrar(dad, sg > 0)
             _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
@@ -8698,7 +8708,8 @@ class TurtleAgent(Agent):
                       f"{self.model.sim_id_actual},{self.model.schedule.steps},{self.unique_id},{n},{antes_e:.6g},{dote_e:.6g},"
                       f"{self.recursos:.6g},{antes_s:.6g},{dote_s:.6g},{self.satisfactores['Security']:.6g},{hijo.unique_id},"
                       f"{self.umbral_energia_personal:.6g}")
-        self.satisfactores["Social"] += costo
+        if not self.model.social_sin_cascada_ni_parto:  # 20261223
+            self.satisfactores["Social"] += costo
         self.satisfactores["Esteem"] += costo
         self.last_reproduction_tick = self.model.schedule.steps
 
@@ -9020,7 +9031,9 @@ class TurtleAgent(Agent):
         bono = cantidad * factor
         self.model._donador_bono['eventos'] += 1
         self.model._donador_bono['cantidad'] += bono
-        donador.satisfactores["Social"] = (donador.satisfactores["Social"] + bono)
+        if not (self.model.social_sin_cascada_ni_parto and receptor.age < 12 * 365
+                and tipo in ("E_busca", "S_busca", "E_interact")):  # 20261223: lo que el menor pidió a la cascada
+            donador.satisfactores["Social"] = (donador.satisfactores["Social"] + bono)
         donador.satisfactores["Esteem"] = (donador.satisfactores["Esteem"] + bono)
 
     # 20260129 Se elimina _check_and_add_friend
@@ -12221,6 +12234,7 @@ class MaslowModel(Model):
         if self.tolerancia_necesidades is not None and (len(self.tolerancia_necesidades) != 4
                                                         or not all(0.0 < x <= 1.0 for x in self.tolerancia_necesidades)):
             raise ValueError(f"TOLERANCIA_NECESIDADES debe tener 4 fracciones entre 0 y 1: {_tol}")
+        self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
         self.tolerancia_edad_minima = float(kwargs.get("TOLERANCIA_EDAD_MINIMA", DEFAULT_PARAMS["TOLERANCIA_EDAD_MINIMA"]))
         if self.tolerancia_edad_minima < 0:
             raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
@@ -16655,6 +16669,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("REGLA_PARTO", model.regla_parto, "original o dote (lo que paga el progenitor es lo que recibe el hijo)")
     _reg_param("TOLERANCIA_NECESIDADES", "|".join(str(x) for x in (getattr(model, 'tolerancia_necesidades', None) or ())) or "None", "Fraccion del umbral bajo la cual se vuelve a buscar cada necesidad (Energia|Seguridad|Social|Estima); None = en cuanto baja del umbral")
     _reg_param("TOPE_NECESIDAD_SEGURIDAD", getattr(model, 'tope_necesidad_seguridad', True), "False = al extraer Seguridad no la limita lo que le falta para su umbral, en ninguna era")
+    _reg_param("SOCIAL_SIN_CASCADA_NI_PARTO", getattr(model, 'social_sin_cascada_ni_parto', False), "True: lo que un menor pide a la cascada y el parto no dan Social")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")

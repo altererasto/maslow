@@ -17,7 +17,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Precio de la Seguridad:** cada parche no renovable tiene su era local. Extraer 1 unidad de Seguridad cuesta e^era unidades de Energía (1, 2.7, 7.4, 20, 55). La cantidad de Seguridad en los parches es la original (×1, `RecursosNoRenovables` = 1,000).
 - **Tecnología:** T es la era local más uno. Cada unidad de recurso renovable da T unidades de Energía (1, 2, 3, 4). Usarla cuesta, en cada extracción de Energía, (T − 1) × el consumo diario de Energía de la persona, y se paga con unidades de Seguridad.
 - **Meta de Energía extendida:** la persona sale a comprar Seguridad cuando puede pagar 1 unidad de Seguridad en el parche que eligió, más la caminata y el metabolismo del camino. Si no cubrió su necesidad, antes de volver a salir junta la Energía para toda la Seguridad que le falta y para su parto.
-- **Tolerancia:** busca cada satisfactor hasta su umbral y lo vuelve a buscar al bajar de 85 % (Energía), 70 % (Seguridad), 50 % (Social) o 40 % (Estima) de ese umbral. Aplica a todas las edades. La opción de aplicarla solo desde los 12 años está en prueba.
+- **Tolerancia:** desde los 12 años, busca cada satisfactor hasta su umbral y lo vuelve a buscar al bajar de 85 % (Energía), 70 % (Seguridad), 50 % (Social) o 40 % (Estima) de ese umbral. Los menores de 12 años lo buscan en cuanto baja de su umbral.
 - **Movimiento:** la velocidad baja con la edad desde los 45 años. Quien tiene destino no da pasos al azar. El mundo es plano.
 - **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto y cada persona decide con información local. La donación de padres a hijos menores va aparte.
 - **Reproducción:** gestación de 268 días, dote apartada al concebir, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad.
@@ -29,8 +29,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Tolerancia desde los 12 años:** la ronda 51 ya terminó. Falta decidir si pasa a las tres líneas base. Claude lo recomienda.
-- **Falta de Seguridad:** con la cantidad original de Seguridad en los parches (×1), casi nadie la conserva después del segundo año. Falta decidir cómo se reporta, después de ver qué sucede con k!. El piloto de 10 años con k! está por aprobarse.
+- **Social sin cascada ni parto:** probado a 1,000 días. Falta decidir si se prueba a 10 años y si pasa a las líneas base.
 - **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
 
 **Simulador y corridas, en este orden**
@@ -38,6 +37,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Revisar si el Social acumulado apaga el efecto de las demás necesidades en la fórmula de muerte.
 - Recalibrar la constante de reproducción de la bianclada. La etapa 1 se detuvo en 87 de 160 corridas.
 - Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
+- Hacer que una corrida con k! guarde sus resultados y el día en que se detuvo. Hoy termina con error y pierde lo que no se había escrito.
 - Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
 
 **Tesis**
@@ -62,6 +62,38 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+## 23 dic 2026 (noche, cuarta vuelta): tolerancia en las líneas base, piloto con k! y Social sin cascada ni parto
+
+**Decidí:**
+
+- La tolerancia desde los 12 años pasa a las tres líneas base.
+- La falta de Seguridad se reporta como un resultado condicionado al supuesto sobre la tecnología.
+- k! se queda en el OFAT, hasta donde corra. Claude había propuesto sacarlo de las corridas de 30 años.
+- La comparación de lo Social de este piloto no va en el Analytics.
+
+**Piloto con k! (pilotos 313 a 315):** ninguna de las 12 corridas llegó a 10 años. Se detuvieron entre los días 1,298 y 1,506, porque la Energía por persona rebasó el número más grande que el programa puede representar. Medido hasta el día 1,000, media de 4 semillas, con T → con k!:
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Personas vivas con Seguridad mayor que cero, % en los días 901 a 1,000 | 1.8 → 72.1 | 5.9 → 94.7 | 5.5 → 93.4 |
+| Era global en el día 1,000 | 3 → 18.5 | 4 → 15.8 | 4 → 17.3 |
+| Personas vivas en el día 1,000 (inicio 100) | 162 → 168 | 77 → 115 | 90 → 138 |
+
+**Social sin cascada ni parto (pilotos 316 a 318):** pedí que los contactos de y con menores a causa de la cascada y del parto no cuenten para lo Social. Claude lo programó con un interruptor (`SOCIAL_SIN_CASCADA_NI_PARTO`). La Estima, la memoria y las amistades no cambian. Medido en el día 1,000, media de 4 semillas, ronda 51 → regla nueva:
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Social por persona viva, unidades | 158.9 → 0.2 | 147.7 → 0.2 | 164.4 → 1.0 |
+| Personas vivas (inicio 100) | 162 → 165 | 77 → 71 | 90 → 83 |
+| Nacimientos en 1,000 días, por corrida | 68 → 68 | 8 → 2 | 22 → 16 |
+| Muertes en 1,000 días, por corrida | 6.5 → 3.5 | 31 → 31 | 33 → 32 |
+
+- **Casi todo lo Social venía de la cascada y del parto.** Sin ellos, lo Social se queda casi en cero, aunque se hacen más viajes para buscarlo.
+- **Los nacimientos bajan en las dos ramas con motor de muerte,** en las 4 semillas de cada una. Las muertes no cambian en 1,000 días.
+- **Riesgo deducido:** con la tolerancia a todas las edades lo Social también quedó casi en cero, y a 10 años esas dos ramas se desplomaron. Hay que probar la regla a 10 años antes de decidir si pasa a las líneas base.
+
+---
 
 ## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
 

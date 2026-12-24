@@ -4098,3 +4098,13 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
   - Mercado abierto: 96/76/61 -> 89/65/78 % de los días; abierto al final en 19 de 24 corridas. Cero ventas en los episodios que empiezan en era global 4 o 5.
   - Supervivencia a 15 años: 0.85/0.12/0.15 -> 0.75/0.73/0.80 (referencia 0.55-0.60). Fecundidad de la bianclada: 2.2 -> 10.3 (referencia 2.85); su distancia empeora, 1.404 -> 1.638.
 - **Conclusión:** la tolerancia en menores de 12 explica el desplome de 166 y 170 (en ambas ramas las 4 semillas quedan separadas). Recomendado pasarla a las líneas base; falta la decisión del usuario. Pendiente: recalibrar REPRO_C y revisar la acumulación de lo Social. El simulador no cambió.
+
+
+## 23 dic 2026 (noche, cuarta vuelta): tolerancia desde los 12 en las líneas base, piloto con k! y Social sin cascada ni parto
+
+- **Líneas base 159, 166 y 170:** `TOLERANCIA_EDAD_MINIMA` = 12 (usuario: "aceptado"). La falta de Seguridad se reporta condicionada al supuesto del rendimiento de la tecnología (usuario: "Recomendación aceptada").
+- **Ronda 52, k! (pilotos 313-315, igual a 310-312 salvo `Extraccion_Paquetes_Kurzweil`):** ninguna de las 12 corridas llegó a 3,650 días. `OverflowError` entre los días 1,298 y 1,506 (`_rinde`: factorial de una era mayor que 170, o Energía mayor que 1.8e308). No quedó `resultado.json`. Comparado en el día 1,000, T -> k! (159/166/170): vivos con Seguridad > 0 en los días 901-1,000, 1.8/5.9/5.5 -> 72.1/94.7/93.4 %; era global 3/4/4 -> 18.5/15.8/17.3; vivos 162/77/90 -> 168/115/138.
+- **Decisión del usuario:** k! se queda en el OFAT "hasta donde corra". Pendiente: que la corrida guarde sus resultados y el día en que se detuvo; hoy termina con error y pierde lo no escrito en disco.
+- **Interruptor nuevo `SOCIAL_SIN_CASCADA_NI_PARTO`** (False por omisión; usuario: "Los contactos de y con menores a causa de la cascada y del parto no cuentan para social"). Encendido: sin Social en el bono del donador (E_busca, S_busca, E_interact con receptor menor de 12), en el encuentro que sigue al pedido del menor y en el parto (los dos progenitores). Estima, memoria y contactos, igual. Identidad con el interruptor apagado: 1,000 días en 159, 166 y 170, semilla 1011201, idéntico.
+- **Ronda 53 (pilotos 316-318, 1,000 días, 4 semillas), contra 310-312 en el día 1,000 (159/166/170):** Social por persona 158.9/147.7/164.4 -> 0.2/0.2/1.0 unidades; vivos 162/77/90 -> 165/71/83; nacimientos por corrida 68/8/22 -> 68/2/16; muertes por corrida 6.5/30.8/32.8 -> 3.5/31.0/32.3; término Social de la fórmula de muerte 0/-0.03/0.07 -> 0/-0.62/-0.55. No está en las líneas base.
+- **Analytics:** sin cambios. La comparación de lo Social se hizo aparte (usuario: no la quiere en el Analytics).
