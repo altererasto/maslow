@@ -1,6 +1,6 @@
 # Método de calibración
 
-> **Al 23 de diciembre de 2026:** la calibración de la bianclada (170) sigue pendiente. Se detuvo en 87 de 160 corridas, hechas con reglas anteriores, así que se repite completa cuando se cierren las líneas base. Edad promedio de inicio: 33.5 años, no 12.
+> **Al 24 de diciembre de 2026:** la etapa 1 está en curso con las líneas base cerradas ese día (ronda 57, pilotos 355 a 374, 160 corridas, semillas 1 a 8, 30 años, edad promedio de inicio 33.5 años). Plan: `resultados_simulacion/ronda57_calibracion_30a.json`. Las 87 corridas anteriores usaron otras reglas y no cuentan.
 
 16 dic 2026. Pedido del usuario: "En algún lugar de la tesis o registro debe quedar registrado el método (de alto nivel y a detalle) para calibrar". La versión para el lector está en `main.tex`: el resumen va en el Capítulo 4, en el párrafo "Método de calibración", y el detalle en el apéndice "Método de calibración paso a paso". Este archivo agrega lo operativo: archivos, comandos y comprobaciones.
 

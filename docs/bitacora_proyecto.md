@@ -31,13 +31,12 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Experimentos de equilibrio (aparte del OFAT):** aprobar los 48 pilotos que propone Claude: base del precio de la Seguridad 1.77, 1.35, 1.17 y 1.07, en las tres ramas, 4 semillas y 10 años. El detalle está en la entrada del 24 dic.
-- **Calibración de la bianclada:** aprobar las 160 corridas de la etapa 1: pendiente b de 0.5, 1, 1.5 y 2 por constante de reproducción de −8 a −4, 8 semillas y 30 años.
+- **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
 - **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
 
 **Simulador y corridas, en este orden**
 
-- Recalibrar la constante de reproducción de la bianclada, desde cero y con las líneas base ya cerradas. Las 87 corridas de la etapa 1 (de 160) usaron reglas anteriores y no sirven.
+- **En curso desde el 24 dic:** calibración de la bianclada, etapa 1 (pilotos 355 a 374, 160 corridas de 30 años). Después, etapa 2: afinar la constante de reproducción de cada pendiente b y confirmar con 32 semillas.
 - Lanzar el OFAT nuevo: 28 configuraciones, tres ramas, 32 semillas y 30 años (2,688 corridas, unos 32 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
@@ -78,6 +77,7 @@ _____________________________________________________________________________
 - **OFAT:** entra «sin compraventa de Seguridad» y sale «vendedor por distancia». Menos no renovables es ×0.5 y más renovables es ×2.
 - **No renovables ×1,540:** se queda como caso curioso, fuera del OFAT, con el cálculo y sus referencias en la tesis.
 - **Punto neutro:** propuse que es lo mismo que la familia de k. En la monoanclada es cierto: k = 8.551 equivale a 1 % de muerte al año en el punto neutro. Los dos pendientes se juntan.
+- **Calibración de la bianclada:** aprobé empezarla. Son 160 corridas de 30 años, pilotos 355 a 374 (ronda 57): pendiente b de 0.5, 1, 1.5 y 2 por constante de reproducción de −8 a −4, con las semillas 1 a 8. El criterio quedó fijado antes de correr: crecimiento de la población entre 0.8 y 1.2 % al año, población final mayor que la inicial y, entre las que cumplan, la de menor distancia a las referencias.
 
 **La cuenta del equilibrio.** La Energía que le sobra al día a una persona debe alcanzar para reponer la Seguridad que gasta:
 
@@ -102,9 +102,140 @@ El precio máximo pagable es P\*(τ) = [(τ + 1) × G ÷ N − m − v] ÷ (s + 
 
 **Contraste con las rondas 55 y 56 (120 corridas de 10 años).** En las 108 corridas con rendimiento T, la era en que la población deja de reponer su Seguridad coincide con la calculada en 73 y difiere en una era en 35. El corte es extraer menos de la cuarta parte de la Seguridad que se necesita, y Claude lo eligió después de ver los datos. Con un corte de la mitad solo coinciden 7. En las 12 corridas de rendimiento igual al precio la cuenta falla: da la era 25 y ocurrió entre la 8 y la 11. Es un límite superior, no una predicción exacta.
 
-**Experimentos que propone Claude, sin aprobar ni correr:** base 1.77, 1.35, 1.17 y 1.07 en las tres ramas, 4 semillas, 10 años, 48 corridas. La cuenta dice que la última era sostenible sería la 5, la 10, la 20 y la 48.
+**Experimentos de equilibrio, pospuestos por mí:** Claude propuso base 1.77, 1.35, 1.17 y 1.07 en las tres ramas (48 corridas). No se corren. Primero estudio la deducción, que está paso a paso al final de esta entrada.
 
 **Caso curioso ×1,540, fuentes revisadas:** van den Bergh y Rietveld (2004, BioScience 54, pp. 195 a 204) dan 7,700 millones de personas, con un rango de 650 a 98,000 millones. La Oficina del Censo de Estados Unidos da de 1 a 10 millones de personas hacia 10,000 a. C. Con 5 millones, 7,700 ÷ 5 = 1,540.
+
+#### Deducción del equilibrio, paso a paso (para estudiarla)
+
+Pedí esta versión detallada para estudiar la deducción antes de decidir si se corren experimentos. La hizo Claude. Todo lo de esta parte es cuenta, no simulación, salvo donde dice «medido».
+
+**La pregunta.** El precio de la Seguridad sube en cada era y el rendimiento de la tecnología también. ¿Con qué base del precio alcanza la Energía para seguir pagando la Seguridad?
+
+**Paso 1. Los símbolos**
+
+| Símbolo | Qué es | Unidad | Valor | De dónde sale |
+| --- | --- | --- | --- | --- |
+| τ | Era | número de era | 0, 1, 2… | variable |
+| b | Base del precio de la Seguridad | sin unidad | e = 2.718 en las líneas base | lo que se busca |
+| b^τ | Precio de la Seguridad | unidades de Energía por 1 unidad de Seguridad | 1, 2.7, 7.4, 20.1… | regla del modelo |
+| y(τ) | Rendimiento de la tecnología | unidades de Energía por 1 unidad de renovable | τ + 1 | regla del modelo |
+| G | Renovable que se repone al día en todo el terreno, como máximo | unidades de renovable al día | 90 | 90 parches por 1 unidad al día cada uno |
+| N | Personas vivas | personas | 100 | población inicial |
+| m | Metabolismo | unidades de Energía al día por persona | 0.16 | medido, promedio redondeado del primer año |
+| v | Caminar | unidades de Energía al día por persona | 0.14 | medido, promedio redondeado del primer año |
+| s | Consumo de Seguridad | unidades de Seguridad al día por persona | 0.128 | 0.8 × m, por la proporción 5:4 entre Energía y Seguridad |
+| f | Extracciones de Energía | extracciones al día por persona | 0.2 | medido, promedio redondeado del primer año |
+
+**Paso 2. La Energía que entra.** Se reponen G unidades de renovable al día y se reparten entre N personas. Cada unidad rinde y(τ) unidades de Energía. A cada persona le tocan al día:
+
+entra = y(τ) × G ÷ N = (τ + 1) × 0.9 unidades de Energía
+
+**Paso 3. La Energía que sobra.** De ahí se paga el metabolismo y la caminata:
+
+sobra = (τ + 1) × G ÷ N − m − v = (τ + 1) × 0.9 − 0.30 unidades de Energía al día por persona
+
+**Paso 4. La Seguridad que hay que reponer.** Una persona gasta Seguridad en dos cosas: su consumo diario, s, y el uso de la tecnología. Cada extracción de Energía cobra (T − 1) × m = τ × m unidades de Seguridad, porque T = τ + 1. Con f extracciones al día:
+
+gasta = s + τ × m × f = 0.128 + 0.032 × τ unidades de Seguridad al día por persona
+
+Aquí está el punto importante: **la tecnología rinde más en cada era, pero también cuesta más Seguridad en cada era.**
+
+**Paso 5. La condición de equilibrio.** Reponer esa Seguridad cuesta su cantidad por su precio. Hay equilibrio si la Energía que sobra alcanza:
+
+**(τ + 1) × G ÷ N − m − v ≥ b^τ × (s + τ × m × f)**
+
+**Paso 6. Dos ejemplos con base e**
+
+| Cuenta por persona y día | Era 2 | Era 3 |
+| --- | --- | --- |
+| Energía que sobra (unidades de Energía) | 3 × 0.9 − 0.30 = 2.40 | 4 × 0.9 − 0.30 = 3.30 |
+| Seguridad que gasta (unidades de Seguridad) | 0.128 + 0.064 = 0.192 | 0.128 + 0.096 = 0.224 |
+| Precio (unidades de Energía por 1 de Seguridad) | e² = 7.39 | e³ = 20.09 |
+| Costo de reponerla (unidades de Energía) | 0.192 × 7.39 = 1.42 | 0.224 × 20.09 = 4.50 |
+| Resultado | alcanza, sobran 0.98 | no alcanza, faltan 1.20 |
+
+Con base e la última era que se sostiene es la 2.
+
+**Paso 7. El precio máximo que se puede pagar.** Se despeja el precio en la condición del paso 5, dividiendo entre la Seguridad que se gasta:
+
+P\*(τ) = [(τ + 1) × G ÷ N − m − v] ÷ (s + τ × m × f)
+
+La era τ se sostiene si b^τ ≤ P\*(τ).
+
+**Paso 8. La base máxima para llegar a una era.** Se saca la raíz τ en los dos lados:
+
+b\*(τ) = P\*(τ)^(1/τ)
+
+| Era τ | Energía que sobra (unidades al día por persona) | Seguridad que gasta (unidades al día por persona) | Precio máximo P\* (unidades de Energía por 1 de Seguridad) | Base máxima b\* | Precio con base e | Precio con base de Fibonacci (1.618) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.5 | 0.160 | 9.4 | 9.38 | 2.7 | 1.6 |
+| 2 | 2.4 | 0.192 | 12.5 | 3.54 | 7.4 | 2.6 |
+| 3 | 3.3 | 0.224 | 14.7 | 2.45 | **20.1, no alcanza** | 4.2 |
+| 4 | 4.2 | 0.256 | 16.4 | 2.01 | 54.6 | 6.9 |
+| 5 | 5.1 | 0.288 | 17.7 | 1.78 | 148 | 11.1 |
+| 6 | 6.0 | 0.320 | 18.8 | 1.63 | 403 | 17.9 |
+| 7 | 6.9 | 0.352 | 19.6 | 1.53 | 1,097 | **29.0, no alcanza** |
+| 10 | 9.6 | 0.448 | 21.4 | 1.36 | 22,026 | 123 |
+| 20 | 18.6 | 0.768 | 24.2 | 1.17 | 4.9 × 10^8 | 15,127 |
+| 46 | 42.0 | 1.600 | 26.3 | 1.07 | 9.5 × 10^19 | 4.1 × 10^9 |
+
+Con base 10 no alcanza ni en la era 1, porque 10 es mayor que 9.4.
+
+**Paso 9. Por qué el precio máximo tiene un techo.** Cuando τ es muy grande, m, v y s pesan cada vez menos. Arriba queda τ × G ÷ N y abajo τ × m × f. La τ se cancela:
+
+límite de P\* = (G ÷ N) ÷ (m × f) = 0.9 ÷ 0.032 = 28.1 unidades de Energía por 1 unidad de Seguridad
+
+El techo existe porque el cobro de la tecnología crece al mismo ritmo que su rendimiento, los dos en línea recta con τ.
+
+**Paso 10. Por qué no hay una base única para siempre.** Si b es mayor que 1, b^τ crece sin límite y tarde o temprano pasa de 28.1. Entonces toda base mayor que 1 falla en alguna era. La base máxima baja hacia 1 conforme se piden más eras. Con b = 1 el precio sería siempre 1 y no habría escasez creciente.
+
+**Paso 11. Mi idea original: precio igual al rendimiento.** Hay dos maneras de igualarlos:
+
+- **Dejar el rendimiento en τ + 1 y buscar la base.** Se pide b^τ = τ + 1, así que b = (τ + 1)^(1/τ). Vale 2 en la era 1, 1.73 en la 2, 1.59 en la 3, 1.50 en la 4, 1.27 en la 10 y 1.16 en la 20. Cambia en cada era, así que no es una base. En la práctica equivale a que el precio sea τ + 1 en lugar de b^τ. Ese precio tampoco se sostiene siempre, porque pasa del techo de 28.1.
+- **Dejar el precio en b^τ y hacer que el rendimiento también sea b^τ** (los pilotos 331 a 333, rendimiento igual al precio). Al dividir la condición entre b^τ queda G ÷ N − (m + v) ÷ b^τ ≥ s + τ × m × f. El lado izquierdo nunca pasa de 0.9 y el derecho sube 0.032 en cada era. Con base e falla en la era 25.
+
+**Paso 12. Cómo sí se alcanza un equilibrio permanente.** Sea el rendimiento ρ^τ, con ρ como base del rendimiento. La condición es:
+
+ρ^τ × G ÷ N − m − v ≥ b^τ × (s + τ × m × f)
+
+Al dividir entre b^τ aparece (ρ ÷ b)^τ. Si ρ es mayor que b, ese cociente crece de forma exponencial y le gana al cobro de la tecnología, que crece en línea recta. **El rendimiento tiene que crecer más rápido que el precio.** Con los valores del paso 1, basta con que ρ sea 1.4 % mayor que b para que alcance en todas las eras (calculado hasta la 599). Con ρ solo 1 % mayor que b no alcanza entre las eras 37 y 198, y después vuelve a alcanzar.
+
+Hay otras tres maneras de llegar a un equilibrio, y cada una cambia una regla del modelo:
+
+- **Que el precio deje de subir** en un valor que ya se pueda pagar en esa era (columna P\* del paso 8), siempre menor que 28.1 unidades de Energía por 1 de Seguridad.
+- **Que el cobro de la tecnología no crezca con la era.** Con rendimiento τ + 1 esto quita el techo, pero el precio exponencial de todos modos rebasa a un rendimiento en línea recta. Solo aplaza la caída.
+- **Que la población baje** conforme sube la era, para que a cada persona le toque más renovable. También solo aplaza la caída si el precio sigue subiendo.
+
+**Paso 13. Qué tanto dependen las cifras de los valores.** Se cambió un valor a la vez y se dejaron los demás igual. La base máxima es la que permite llegar a la era 5 (con los valores del paso 1 es 1.78):
+
+| Valor que cambia | Base máxima con la mitad | Base máxima con el doble | Era en que deja de alcanzar con base e: mitad → doble (con los valores del paso 1 es la 3) |
+| --- | --- | --- | --- |
+| G, renovable que se repone al día | 1.53 | 2.05 | 2 → 4 |
+| N, personas vivas | 2.05 | 1.53 | 4 → 2 |
+| m, metabolismo | 1.90 | 1.62 | 3 → 3 |
+| v, caminar | 1.78 | 1.77 | 3 → 3 |
+| s, consumo de Seguridad | 1.87 | 1.65 | 4 → 3 |
+| f, extracciones de Energía | 1.90 | 1.63 | 3 → 3 |
+
+Lo que más pesa es el renovable que le toca a cada persona, G ÷ N. Aun así, duplicarlo o partirlo a la mitad mueve la caída una sola era.
+
+**Paso 14. Lo que la cuenta supone y el modelo no cumple**
+
+- **Población fija de 100 personas.** En el modelo cambia, y además depende de cuánta Energía hay.
+- **Reparto parejo.** Todos reciben el mismo renovable y usan la misma tecnología. En el modelo hay quien va varias eras atrás.
+- **Todo el renovable se aprovecha.** G es el máximo. Un parche lleno no repone nada, así que la cantidad real es menor.
+- **La Energía solo se gasta en metabolismo, caminar y Seguridad.** Se dejaron fuera los partos, la Energía regalada a los menores y lo que cada quien guarda.
+- **No hay compraventa.** Comprarle Seguridad a otra persona no crea Seguridad nueva, solo la cambia de manos.
+- **m, v y f no cambian con la era.** Se midieron en el primer año.
+
+Por eso la cuenta da un límite superior y no una predicción exacta. El contraste con las 120 corridas está arriba, en esta misma entrada.
+
+**Preguntas para mi estudio**
+
+1. ¿Quiero un equilibrio permanente o basta con saber cuántas eras se sostienen con cada base?
+2. Si lo quiero permanente, ¿tiene sentido para la tesis que el rendimiento crezca más rápido que el precio de la Seguridad?
+3. ¿El cobro de la tecnología debe seguir creciendo con la era?
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
