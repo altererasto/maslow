@@ -814,6 +814,7 @@ def chebyshev_distance(pos1, pos2):
     return max(abs(pos1[0] - pos2[0]), abs(pos1[1] - pos2[1]))
 import lifelines
 import os
+import json
 import glob  # 20260716 FIX-E2: requerido por merge_sim_files() para recuperar huérfanos
 import importlib
 import sys
@@ -17859,8 +17860,251 @@ def _ejecutar_una_simulacion(args):
             variable_independiente_nombre: variable_independiente_valor,
         }
 
+# ======================================================================
+# 20261224 (Edgar): CALIBRACIÓN AUTOMÁTICA DE LA BIANCLADA, como opción del simulador.
+# No toca ninguna regla del modelo: solo decide qué valores correr, los corre y pide la tabla al Analytics.
+#   Etapa 1: rejilla de pendiente b x constante de reproducción, 8 semillas. Si con alguna pendiente ningún valor cruza la
+#            meta de crecimiento, la rejilla se amplía sola de uno en uno (a lo más CAL_AMPLIAR valores por lado).
+#   Etapa 2: por cada pendiente, la constante que daría la meta (interpolada), con 32 semillas.
+#   Elección: la hace el Analytics (cal_tabla), con el criterio guardado en plan.json ANTES de correr.
+# Uso con menú: opción 2 (calibrar) o 3 (ver la tabla). Sin menú:
+#   python 20261015_MaslowSimulacion_optimizado.py --calibrar [CARPETA] [--procesos 7] [--si]
+#   python 20261015_MaslowSimulacion_optimizado.py --tabla-calibracion [CARPETA]
+# Se puede interrumpir: al repetir la orden con la misma carpeta solo se corre lo que falta.
+# ======================================================================
+CAL_PLAN = dict(
+    linea="170", pendientes=[0.5, 1.0, 1.5, 2.0], constantes=[-8.0, -7.0, -6.0, -5.0, -4.0],
+    semillas_etapa1=8, semillas_etapa2=32, dias=10950, edad=33.5, poblacion_inicial=100, ampliar=3,
+    criterio=dict(crecimiento_meta=1.0, crecimiento_tolerancia=0.2, poblacion_final_minima=100, semillas_extintas_max=0))
+CAL_ARGS_FIJOS = dict(  # los mismos de los pilotos y del OFAT (correr_una_base.py, OFAT_lanzador_tres_ramas.py)
+    GridSize=30, LIMIT_BY_MAX_TICKS=True, FLUSH_CADA_TICKS=500, GenerateGraphs=False, FIX_Y_PROTECCION_ACTIVA=False,
+    FIX_AE_MORTALIDAD_LOGISTICA=True, FIX_AF_REPRODUCCION_LOGISTICA=True, normalizacion_tipo="percentiles",
+    HAZARD_DISPARO_MODO="directa")
+
+
+def _cal_guardar(carpeta, plan):
+    tmp = os.path.join(carpeta, "plan.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(plan, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, os.path.join(carpeta, "plan.json"))
+
+
+def _cal_leer(carpeta):
+    return json.load(open(os.path.join(carpeta, "plan.json"), encoding="utf-8"))
+
+
+def _cal_combinacion(b, c, etapa, semillas):
+    return dict(carpeta=f"etapa{etapa}_pendiente{b:g}_constante{c:g}", etapa=etapa, pendiente=float(b),
+                constante=float(c), semillas=semillas)
+
+
+def cal_nueva(carpeta, **cambios):
+    """Crea la carpeta de una calibración: plan (con el criterio), línea base usada y copia del código."""
+    import shutil
+    programas = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(programas, "utilidades_ofat"))
+    import OFAT_lanzador_1547 as _L
+    plan = {**CAL_PLAN, **cambios}
+    base = json.load(open(os.path.join(programas, "utilidades_ofat", "lineas_base.json"), encoding="utf-8"))
+    plan["parametros_linea_base"] = {**_L.parametros("E1"), **base["lineas"][plan["linea"]]["extra"]}
+    plan["creado"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    plan["combinaciones"] = [_cal_combinacion(b, c, 1, plan["semillas_etapa1"])
+                             for b in plan["pendientes"] for c in plan["constantes"]]
+    os.makedirs(carpeta, exist_ok=False)
+    shutil.copy(os.path.abspath(__file__), os.path.join(carpeta, "codigo_usado.py"))
+    _cal_guardar(carpeta, plan)
+    return plan
+
+
+def _cal_terminadas(carpeta, comb):
+    """Semillas de una combinación que ya tienen resultado.json."""
+    r = set()
+    for f in glob.glob(os.path.join(glob.escape(os.path.join(carpeta, comb["carpeta"])), "*", "resultado.json")):
+        try:
+            r.add(int(json.load(open(f, encoding="utf-8"))["semilla"]))
+        except (ValueError, KeyError):  # archivo a medio escribir
+            pass
+    return r
+
+
+def cal_corrida(c):
+    """Una sola corrida, en su propio proceso (la lanza cal_correr). Escribe resultado.json al terminar."""
+    os.makedirs(c["carpeta"], exist_ok=True)
+    os.chdir(c["carpeta"])
+    random.seed(c["semilla"])
+    resumen, _ = run_simulation_optimizada(
+        sim_id=1, sim_start_time=f"calibracion_semilla{c['semilla']}", N_AGENTS=c["poblacion"],
+        edad_objetivo=c["edad"], MAX_TICKS=c["dias"], **CAL_ARGS_FIJOS, **c["parametros"])
+    with open("resultado.json.tmp", "w", encoding="utf-8") as f:
+        json.dump({"bloque": "calibracion", "escenario": "E1", "edad": c["edad"], "semilla": c["semilla"], "dias": c["dias"],
+                   "extra": c["parametros"], "parametros_escenario": c["parametros"], **resumen}, f, indent=2, default=str)
+    os.replace("resultado.json.tmp", "resultado.json")
+
+
+def cal_correr(carpeta, procesos):
+    """Corre lo que falte del plan. Primero la semilla 1 de todas las combinaciones, luego la 2, etc."""
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    plan = _cal_leer(carpeta)
+    codigo = os.path.join(carpeta, "codigo_usado.py")
+    trabajos = []
+    for comb in plan["combinaciones"]:
+        if comb.get("externa"):
+            continue
+        hechas = _cal_terminadas(carpeta, comb)
+        for s in range(1, comb["semillas"] + 1):
+            if s not in hechas:
+                trabajos.append((s, comb))
+    trabajos.sort(key=lambda t: t[0])
+    total, hechos, fallos = len(trabajos), [0], []
+
+    def _una(t):
+        s, comb = t
+        d = os.path.join(carpeta, comb["carpeta"])
+        os.makedirs(d, exist_ok=True)
+        c = dict(carpeta=os.path.join(d, f"semilla{s:02d}"), semilla=s, dias=plan["dias"], edad=plan["edad"],
+                 poblacion=plan["poblacion_inicial"],
+                 parametros={**plan["parametros_linea_base"], "MUERTE_PENDIENTE_B": comb["pendiente"], "REPRO_C": comb["constante"]})
+        with open(os.path.join(d, f"consola_{s:02d}.log"), "w", encoding="utf-8") as log:
+            r = subprocess.run([sys.executable, "-X", "utf8", codigo, "--corrida-calibracion", json.dumps(c)],
+                               stdout=log, stderr=subprocess.STDOUT)
+        hechos[0] += 1
+        ok = r.returncode == 0 and os.path.exists(os.path.join(c["carpeta"], "resultado.json"))
+        if not ok:
+            fallos.append(f"{comb['carpeta']}, semilla {s}")
+        print(f"[{datetime.now():%d %b %H:%M}] {hechos[0]} de {total}: pendiente {comb['pendiente']:g}, constante "
+              f"{comb['constante']:g}, semilla {s}: {'terminada' if ok else 'FALLÓ (ver consola)'}", flush=True)
+
+    with ThreadPoolExecutor(procesos) as ex:
+        list(ex.map(_una, trabajos))
+    return fallos
+
+
+def cal_tabla_desde_analytics(carpeta):
+    """La tabla la calcula y la muestra el Analytics. Devuelve calibracion_resultado.json, o None si no hay datos."""
+    import subprocess
+    programas = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(programas, "20261027_maslow_analytics_integrado.py"),
+                        "--calibracion", carpeta])
+    f = os.path.join(carpeta, "calibracion_resultado.json")
+    if r.returncode != 0 or not os.path.exists(f):
+        raise RuntimeError("El Analytics no pudo calcular la tabla de la calibración.")
+    return json.load(open(f, encoding="utf-8"))
+
+
+def cal_siguiente(plan, resultado):
+    """Decide lo que sigue, solo con los resultados. Devuelve (combinaciones nuevas, explicación)."""
+    if any(c["etapa"] == 2 for c in plan["combinaciones"]):
+        return [], "La etapa 2 ya está completa."
+    nuevas, txt = [], []
+    for p in resultado["constante_por_pendiente"]:
+        b = p["pendiente"]
+        if p["constante_estimada"] is not None:
+            continue
+        cs = [c["constante"] for c in plan["combinaciones"] if c["etapa"] == 1 and c["pendiente"] == b]
+        base = plan["constantes"]
+        if p["falta_hacia"] == "arriba" and max(cs) < max(base) + plan["ampliar"]:
+            nuevas.append(_cal_combinacion(b, max(cs) + 1, 1, plan["semillas_etapa1"]))
+        elif p["falta_hacia"] == "abajo" and min(cs) > min(base) - plan["ampliar"]:
+            nuevas.append(_cal_combinacion(b, min(cs) - 1, 1, plan["semillas_etapa1"]))
+        else:
+            txt.append(f"Con pendiente {b:g} no se alcanza la meta ni ampliando la rejilla. Se descarta.")
+    if nuevas:
+        return nuevas, "\n".join(txt + ["Se amplía la etapa 1: " + ", ".join(
+            f"pendiente {c['pendiente']:g} con constante {c['constante']:g}" for c in nuevas)])
+    nuevas = [_cal_combinacion(p["pendiente"], round(p["constante_estimada"], 2), 2, plan["semillas_etapa2"])
+              for p in resultado["constante_por_pendiente"] if p["constante_estimada"] is not None]
+    return nuevas, "\n".join(txt + (["Etapa 2: " + ", ".join(
+        f"pendiente {c['pendiente']:g} con constante {c['constante']:g}" for c in nuevas)] if nuevas
+        else ["Ninguna pendiente alcanza la meta. No hay etapa 2."]))
+
+
+def cal_calibrar(carpeta, procesos=None, confirmar=True, **cambios):
+    """Procedimiento completo: etapa 1, ampliaciones, etapa 2 y elección. No modifica la línea base."""
+    carpeta = os.path.abspath(carpeta)
+    procesos = procesos or max(1, (os.cpu_count() or 2) - 1)
+    plan = _cal_leer(carpeta) if os.path.exists(os.path.join(carpeta, "plan.json")) else cal_nueva(carpeta, **cambios)
+    while True:
+        plan = _cal_leer(carpeta)
+        espera = [c for c in plan["combinaciones"] if c.get("externa") and len(_cal_terminadas(carpeta, c)) < c["semillas"]]
+        if espera:
+            print(f"{len(espera)} combinaciones las está corriendo otro lanzador y aún no terminan. Va la tabla parcial.")
+            return cal_tabla_desde_analytics(carpeta)
+        faltan = sum(max(0, c["semillas"] - len(_cal_terminadas(carpeta, c))) for c in plan["combinaciones"])
+        if faltan:
+            print(f"\nCALIBRACIÓN DE LA BIANCLADA: faltan {faltan} corridas de {plan['dias']} días, {procesos} a la vez.")
+            print(f"Carpeta: {carpeta}")
+            if confirmar and input("¿Las corro? (s/n): ").strip().lower() not in ("s", "si", "sí"):
+                print("No se corrió nada.")
+                return None
+            fallos = cal_correr(carpeta, procesos)
+            if fallos:
+                print("Fallaron estas corridas. Repita la orden para volver a intentarlas:\n  " + "\n  ".join(fallos))
+                return None
+        resultado = cal_tabla_desde_analytics(carpeta)
+        nuevas, texto = cal_siguiente(plan, resultado)
+        print("\n" + texto)
+        if not nuevas:
+            return resultado
+        plan["combinaciones"] += nuevas
+        _cal_guardar(carpeta, plan)
+
+
+def _cal_carpeta_reciente():
+    """La calibración más reciente en resultados_simulacion, o el nombre de una nueva."""
+    raiz = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resultados_simulacion")
+    c = sorted(glob.glob(os.path.join(glob.escape(raiz), "calibracion_bianclada_*", "plan.json")), key=os.path.getmtime)
+    nueva = os.path.join(raiz, f"calibracion_bianclada_{datetime.now():%Y%m%d_%H%M}")
+    return (os.path.dirname(c[-1]) if c else None), nueva
+
+
+def cal_menu(argv):
+    """Atiende las órdenes y el menú de la calibración. Devuelve True si ya no hay que seguir con las simulaciones."""
+    if argv and argv[0] == "--corrida-calibracion":
+        cal_corrida(json.loads(argv[1]))
+        return True
+    reciente, nueva = _cal_carpeta_reciente()
+    if argv and argv[0] in ("--calibrar", "--tabla-calibracion"):
+        import argparse
+        ap = argparse.ArgumentParser()
+        ap.add_argument(argv[0], dest="carpeta", nargs="?", default=None)
+        ap.add_argument("--procesos", type=int, default=None)
+        ap.add_argument("--si", action="store_true", help="no pide confirmación")
+        a = ap.parse_args(argv)
+        if argv[0] == "--calibrar":
+            cal_calibrar(a.carpeta or reciente or nueva, a.procesos, confirmar=not a.si)
+        elif a.carpeta or reciente:
+            cal_tabla_desde_analytics(os.path.abspath(a.carpeta or reciente))
+        else:
+            print("Todavía no hay ninguna calibración.")
+        return True
+    if argv:
+        return False
+    print("\n¿Qué quiere hacer?\n  1 = Correr simulaciones (Enter)\n  2 = Calibrar la bianclada\n  3 = Ver la tabla de la calibración")
+    op = input("Ingrese su elección (1, 2 o 3): ").strip()
+    if op == "2":
+        carpeta = nueva
+        if reciente:
+            print(f"Hay una calibración en {reciente}")
+            if input("¿Continuar con ella? (s = continuar, n = empezar otra): ").strip().lower() in ("s", "si", "sí", ""):
+                carpeta = reciente
+        cal_calibrar(carpeta)
+        return True
+    if op == "3":
+        if reciente:
+            cal_tabla_desde_analytics(reciente)
+        else:
+            print("Todavía no hay ninguna calibración.")
+        return True
+    return False
+
+
 if __name__ == '__main__':
     import multiprocessing
+
+    # 20261224: calibración de la bianclada (órdenes y opciones 2 y 3 del menú)
+    if cal_menu(sys.argv[1:]):
+        sys.exit(0)
 
     # Configurar las simulaciones
     config = configurar_simulaciones()

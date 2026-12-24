@@ -7973,6 +7973,184 @@ def pz_madres(carpetas, salida):
     return df
 
 
+def pz_distancias(x, ext, sem):
+    """Distancia histórica (5 cifras) y de calibración (todas menos PZ_SOLO_VALIDACION): promedio de |valor - referencia| / escala,
+    con tope de 3 por cifra. La de calibración queda vacía si falta alguna cifra. 20261224: antes vivía dentro de pz_pizarra."""
+    dist, dist_cal = [], []
+    for i_m, (col, _, ref, esc, _) in enumerate(PZ_METRICAS):
+        v = x.get(col)
+        if v is not None and pd.notna(v) and ext < sem:
+            t_ = min(abs(float(v) - ref) / esc, 3.0)
+            if col not in PZ_SOLO_VALIDACION: dist_cal.append(t_)
+            if i_m < PZ_N_HISTORICAS: dist.append(t_)
+    n_cal = len([m for m in PZ_METRICAS if m[0] not in PZ_SOLO_VALIDACION])
+    return ((sum(dist) / len(dist)) if dist and ext < sem else float('nan'),
+            (sum(dist_cal) / len(dist_cal)) if len(dist_cal) == n_cal else float('nan'))
+
+
+# ============================================================================
+# 20261224 (Edgar): TABLA RESUMEN DE LA CALIBRACIÓN DE LA BIANCLADA. La pide el simulador (opción 2 y 3 del menú) o directo:
+#   python 20261027_maslow_analytics_integrado.py --calibracion CARPETA_DE_LA_CALIBRACION
+# Lee plan.json (combinaciones y criterio fijados antes de correr), mide cada combinación con el tablero de validación
+# demográfica, aplica el criterio y escribe calibracion_tabla.csv, calibracion_tabla.md y calibracion_resultado.json.
+# ============================================================================
+CAL_COLUMNAS = [  # (clave, encabezado en palabras, referencia, fuente, decimales)
+    ('poblacion_final', 'Población final (personas)', None, 'debe pasar de 100, la inicial', 0),
+    ('crecimiento_pct', 'Crecimiento de la población (% al año)', 1.0, 'Gurven y Kaplan 2007', 2),
+    ('fecundidad_total_por_agente', 'Hijos por persona', 2.85, 'Kaplan et al. 2000, 5.7 por mujer', 2),
+    ('supervivencia_15_pct', 'Llegan a los 15 años (%)', 57.5, 'Gurven y Kaplan 2007, 55 a 60', 0),
+    ('muerte_0_1_pct', 'Mueren antes del año (%)', 23.35, 'Siler, Gurven y Kaplan 2007', 0),
+    ('intervalo_sobrevive_media_meses', 'Meses entre hijos, por persona', 82.6, 'Kaplan et al. 2000, 41.3 por mujer', 0),
+    ('edad_primer_hijo_media', 'Edad al primer hijo (años)', 19.7, 'Kaplan et al. 2000', 1),
+    ('puntaje_ajuste_siler', 'Desajuste con la mortalidad por edad (0 = igual)', 0.0, 'Siler, Gurven y Kaplan 2007', 2),
+    ('distancia', 'Distancia a las referencias (0 = igual)', 0.0, 'promedio de las 7 medidas con referencia', 2),
+]
+
+
+def _cal_medir(carpeta, combinaciones):
+    """Una fila por combinación con al menos una corrida terminada."""
+    import contextlib, io, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'utilidades_ofat'))
+    import OFAT_lanzador_1547 as _L
+    dirs, con_datos = {}, []
+    for i, c in enumerate(combinaciones):
+        d = os.path.normpath(os.path.join(carpeta, c['carpeta']))
+        rj = sorted(glob.glob(os.path.join(glob.escape(d), '*', 'resultado.json')))
+        c['terminadas'], c['problemas'], c['extintas'] = len(rj), [], 0
+        c['poblacion_final'] = float('nan')
+        if not rj:
+            continue
+        rs = [json.load(open(f, encoding='utf-8')) for f in rj]
+        c['poblacion_final'] = float(np.mean([r['poblacion_final'] for r in rs]))
+        c['extintas'] = sum(r['poblacion_final'] == 0 for r in rs)
+        for f, r in zip(rj, rs):
+            for p in _L.validar(os.path.dirname(f)):
+                c['problemas'].append(f"semilla {r['semilla']}: {p}")
+        dirs[f'c{i}'] = d; con_datos.append((f'c{i}', c))
+    if not dirs:
+        return
+    salida = os.path.join(carpeta, '_validacion'); os.makedirs(salida, exist_ok=True)
+    with contextlib.redirect_stdout(io.StringIO()):  # el tablero completo queda en sus CSV; aquí solo va el resumen
+        _, dr = vd_validacion_demografica(dirs, salida)
+    dr = dr.set_index('piloto'); m01 = {}
+    f = os.path.join(salida, 'validacion_mortalidad_solo_nacidos.csv')
+    if os.path.exists(f):
+        t = pd.read_csv(f, encoding='utf-8-sig'); m01 = dict(t[t['franja'] == '0_1'][['piloto', 'prob_anual_nacidos']].values)
+    for k, c in con_datos:
+        x = dr.loc[k].to_dict()
+        x['crecimiento_pct'] = 100 * x['crecimiento_anual_medio']; x['muerte_0_1'] = m01.get(k, float('nan'))
+        c.update({q: x.get(q, float('nan')) for q, *_ in CAL_COLUMNAS if q in x})
+        c['supervivencia_15_pct'] = 100 * x['supervivencia_15']; c['muerte_0_1_pct'] = 100 * x['muerte_0_1']
+        c['distancia'] = pz_distancias(x, c['extintas'], c['terminadas'])[1]
+
+
+def cal_interpolar(puntos, meta):
+    """puntos = [(constante, crecimiento %)]. Constante que daría la meta, en línea recta entre los dos valores vecinos que la
+    encierran. Si la cruza más de una vez, el primer cruce de menor a mayor. Devuelve (constante, 'arriba'/'abajo'/None)."""
+    p = sorted((c, g) for c, g in puntos if pd.notna(g))
+    for (c0, g0), (c1, g1) in zip(p, p[1:]):
+        if g0 == meta:
+            return c0, None
+        if (g0 - meta) * (g1 - meta) < 0:
+            return c0 + (meta - g0) * (c1 - c0) / (g1 - g0), None
+    if p and p[-1][1] == meta:
+        return p[-1][0], None
+    if not p:
+        return None, None
+    return None, ('arriba' if p[-1][1] < meta else 'abajo')
+
+
+def cal_tabla(carpeta):
+    carpeta = os.path.abspath(carpeta)
+    plan = json.load(open(os.path.join(carpeta, 'plan.json'), encoding='utf-8'))
+    cr = plan['criterio']; meta, tol = cr['crecimiento_meta'], cr['crecimiento_tolerancia']
+    combos = [dict(c) for c in plan['combinaciones']]
+    _cal_medir(carpeta, combos)
+    for c in combos:
+        c['completa'] = c['terminadas'] >= c['semillas']
+        c['cumple'] = bool(c['completa'] and not c['problemas'] and c['extintas'] <= cr['semillas_extintas_max']
+                           and c['poblacion_final'] > cr['poblacion_final_minima']
+                           and pd.notna(c.get('crecimiento_pct')) and abs(c['crecimiento_pct'] - meta) <= tol + 1e-9
+                           and pd.notna(c.get('distancia')))
+    etapa1 = [c for c in combos if c['etapa'] == 1]; etapa2 = [c for c in combos if c['etapa'] == 2]
+    por_b = []
+    for b in sorted({c['pendiente'] for c in etapa1}):
+        e = [c for c in etapa1 if c['pendiente'] == b]
+        listo = all(c['completa'] for c in e)
+        est, falta = cal_interpolar([(c['constante'], c.get('crecimiento_pct', float('nan'))) for c in e], meta)
+        por_b.append(dict(pendiente=b, completa=listo, constante_estimada=est, falta_hacia=falta))
+    # la elección solo sale de la etapa 2; antes de ella no hay ganadora
+    cumplen = sorted((c for c in etapa2 if c['cumple']), key=lambda c: c['distancia'])
+    ganadora = cumplen[0] if etapa2 and all(c['completa'] for c in etapa2) and cumplen else None
+
+    limpio = lambda v: None if v is None or (isinstance(v, float) and not np.isfinite(v)) else v
+    grupos = [('Etapa 1: rejilla', etapa1)] + ([('Etapa 2: confirmación', etapa2)] if etapa2 else [])
+    enc = ['Pendiente b', 'Constante de reproducción', 'Semillas terminadas', 'Semillas extintas'] + [h for _, h, *_ in CAL_COLUMNAS] + ['¿Cumple el criterio?']
+    ref = ['**Referencia**', '', '', '0'] + ['más de 100, la inicial' if r is None else f'{r:g} ({src})' for _, _, r, src, _ in CAL_COLUMNAS] + ['']
+    lineas = [f'# Calibración de la bianclada (línea base {plan["linea"]})', '',
+              f'Criterio fijado antes de correr ({plan["creado"]}): crecimiento de {meta - tol:g} a {meta + tol:g} % al año, población final mayor que '
+              f'{cr["poblacion_final_minima"]} personas y ninguna semilla extinta. Entre las que cumplen gana la de menor distancia. '
+              f'Corridas de {plan["dias"] / 365:.3g} años. En negritas, el valor más cercano a la referencia en cada columna.', '']
+    filas_csv = []
+    for titulo, cs in grupos:
+        hechas, total = sum(min(c['terminadas'], c['semillas']) for c in cs), sum(c['semillas'] for c in cs)
+        lineas += [f'## {titulo} ({hechas} de {total} corridas' + ('' if hechas == total else ', PARCIAL') + ')', '',
+                   '| ' + ' | '.join(enc) + ' |', '|' + ' --- |' * len(enc), '| ' + ' | '.join(ref) + ' |']
+        mejor = {}
+        for q, _, r, _, _ in CAL_COLUMNAS:
+            v = [(abs(c[q] - r), i) for i, c in enumerate(cs) if r is not None and pd.notna(c.get(q, float('nan')))]
+            if v:
+                mejor[q] = min(v)[1]
+        for i, c in enumerate(sorted(range(len(cs)), key=lambda j: (cs[j]['pendiente'], cs[j]['constante']))):
+            j, c = c, cs[c]
+            cel = []
+            for q, _, _, _, dec in CAL_COLUMNAS:
+                v = c.get(q, float('nan'))
+                t = f'{v:.{dec}f}' if pd.notna(v) else 'sin dato'
+                cel.append(f'**{t}**' if mejor.get(q) == j and pd.notna(v) else t)
+            est = ('sí' if c['cumple'] else 'no') if c['completa'] else 'incompleta'
+            if c['problemas']:
+                est = 'no: corridas con problemas'
+            lineas.append('| ' + ' | '.join([f'{c["pendiente"]:g}', f'{c["constante"]:g}', f'{c["terminadas"]} de {c["semillas"]}',
+                                             str(c['extintas'])] + cel + [est]) + ' |')
+            filas_csv.append({'Etapa': c['etapa'], enc[0]: c['pendiente'], enc[1]: c['constante'], enc[2]: c['terminadas'], enc[3]: c['extintas'],
+                              **{h: c.get(q) for q, h, *_ in CAL_COLUMNAS}, enc[-1]: est})
+        lineas.append('')
+    lineas += [f'## Constante que daría {meta:g} % de crecimiento, por pendiente', '',
+               '| Pendiente b | Constante de reproducción estimada | Lectura |', '| --- | --- | --- |']
+    for p in por_b:
+        if p['constante_estimada'] is not None:
+            a, l = f'{p["constante_estimada"]:.2f}', 'la rejilla encierra la meta'
+        elif p['falta_hacia']:
+            a = 'fuera de la rejilla'
+            l = f'todos los valores probados quedan por {"debajo" if p["falta_hacia"] == "arriba" else "arriba"} de la meta'
+        else:
+            a, l = 'sin dato', 'todavía no hay corridas'
+        lineas.append(f'| {p["pendiente"]:g} | {a} | {l}{"" if p["completa"] else " (parcial)"} |')
+    lineas += ['', '## Resultado', '']
+    if ganadora:
+        lineas.append(f'**Gana la pendiente b = {ganadora["pendiente"]:g} con constante de reproducción = {ganadora["constante"]:g}**, con distancia '
+                      f'{ganadora["distancia"]:.2f} y crecimiento de {ganadora["crecimiento_pct"]:.2f} % al año. No se aplica sola: falta que la persona a cargo la apruebe '
+                      'y se escriba en programas/utilidades_ofat/lineas_base.json.')
+    elif etapa2 and all(c['completa'] for c in etapa2):
+        lineas.append('**Ninguna combinación de la etapa 2 cumple el criterio.** No hay valor calibrado.')
+    else:
+        lineas.append('Todavía no hay ganadora. Se elige al terminar la etapa 2.')
+    prob = [f'- pendiente {c["pendiente"]:g}, constante {c["constante"]:g}, {p}' for c in combos for p in c['problemas']]
+    if prob:
+        lineas += ['', '**Corridas con problemas:**', ''] + prob
+    texto = '\n'.join(lineas) + '\n'
+    open(os.path.join(carpeta, 'calibracion_tabla.md'), 'w', encoding='utf-8').write(texto)
+    pd.DataFrame(filas_csv).to_csv(os.path.join(carpeta, 'calibracion_tabla.csv'), index=False, encoding='utf-8-sig')
+    res = dict(ganadora={k: limpio(v) for k, v in ganadora.items()} if ganadora else None, constante_por_pendiente=por_b,
+               combinaciones=[{k: limpio(v) for k, v in c.items()} for c in combos])
+    json.dump(res, open(os.path.join(carpeta, 'calibracion_resultado.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False,
+              default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+    print('\n' + texto)
+    print('Archivos: ' + os.path.join(carpeta, 'calibracion_tabla.md') + ' y .csv')
+    return res
+
+
 def pz_pizarra(raiz, salida_html=None):
     import glob, re, html as _h
     filas = {}
@@ -8011,18 +8189,9 @@ def pz_pizarra(raiz, salida_html=None):
         (fila['pib_constantes_pct'], fila['inflacion_pct'], fila['dias_producto_pct'], fila['dias_energia_pct'],
          fila['dias_seguridad_pct'], fila['productividad_laboral_pct'],
          fila['productividad_laboral_nivel'], fila['comercio_pct'], fila['comercio_parte_pct']) = pz_economia(os.path.join(raiz, x['carpeta']))
-        dist = []; dist_cal = []  # 20261217: distancia histórica (5 cifras) y de calibración (todas)
-        for i_m, (col, nom, ref, esc, _) in enumerate(PZ_METRICAS):
-            v = x.get(col)
-            fila[nom] = v
-            if v is not None and pd.notna(v) and ext < sem:
-                t_ = min(abs(float(v) - ref) / esc, 3.0)
-                if col not in PZ_SOLO_VALIDACION: dist_cal.append(t_)
-                if i_m < PZ_N_HISTORICAS: dist.append(t_)
-        fila['distancia'] = (sum(dist) / len(dist)) if dist and ext < sem else float('nan')
-        # solo con TODAS las cifras medidas; si falta alguna (pilotos anteriores al 17 dic), queda vacía
-        _n_cal = len([m for m in PZ_METRICAS if m[0] not in PZ_SOLO_VALIDACION])
-        fila['distancia_calibracion'] = (sum(dist_cal) / len(dist_cal)) if len(dist_cal) == _n_cal else float('nan')
+        for col, nom, _, _, _ in PZ_METRICAS:
+            fila[nom] = x.get(col)
+        fila['distancia'], fila['distancia_calibracion'] = pz_distancias(x, ext, sem)
         tabla.append(fila)
     df = pd.DataFrame(tabla)
     dsal = os.path.join(raiz, '_pizarra'); os.makedirs(dsal, exist_ok=True)
@@ -8537,6 +8706,8 @@ if __name__ == "__main__":
                         help='Duración de las amistades (parpadeos, supervivencia, olvido emergente) y evolución del cupo')
     parser.add_argument('--pizarra', default=None, dest='pizarra', metavar='RAIZ_RESULTADOS',
                         help='20261206: pizarra de pilotos (cuadrícula pilotos x métricas contra referencia) en figuras/pizarra_pilotos.html')
+    parser.add_argument('--calibracion', default=None, metavar='CARPETA',
+                        help='Tabla resumen de la calibración de la bianclada (carpeta con plan.json)')
     parser.add_argument('--validacion-demografica', nargs='+', default=None, dest='validacion_demografica', metavar='NOMBRE=CARPETA',
                         help='Tablero de validación demográfica (Siler de Gurven y Kaplan 2007, fecundidad de Kaplan et al. 2000, crecimiento, '
                              'robustez entre semillas); pares nombre=carpeta; requiere --salida')
@@ -8621,6 +8792,9 @@ if __name__ == "__main__":
     if args.madres:
         pz_madres(dict(x.split('=', 1) for x in args.madres), salida=args.salida or '.')
         sys.exit(0)
+    if args.calibracion:
+        cal_tabla(args.calibracion)
+        raise SystemExit(0)
     if args.pizarra:
         pz_pizarra(args.pizarra, salida_html=args.salida)
         sys.exit(0)

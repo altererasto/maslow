@@ -254,7 +254,7 @@ Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento d
 
 - **Cosechas.** El rendimiento histórico de los cereales creció en línea recta y no a tasa compuesta. Ya hay estancamiento en zonas con 31 % de la producción mundial de arroz, trigo y maíz (Grassini, Eskridge y Cassman 2013; solo se leyó el resumen). Apoya más a T = τ + 1.
 - **Límite físico.** La cantidad de sustituto renovable que se puede obtener por periodo tiene un tope (Krautkraemer 1998, p. 2093).
-- **Precio de los no renovables.** Tampoco subió de forma sostenida en los 125 años que revisa Krautkraemer (1998, p. 2066). El precio exponencial del modelo es un supuesto y así se declara en la tesis.
+- **Precio de los no renovables.** Krautkraemer (1998, p. 2066) no encontró un aumento sostenido en 125 años. Con datos hasta 2012, Jacks (2013) sí lo encuentra en algunos, sobre todo el petróleo, pero a saltos (detalle más abajo). El precio exponencial del modelo es un supuesto y así se declara en la tesis.
 
 **Lo que pasaría en el modelo**
 
@@ -265,6 +265,43 @@ Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento d
 **Recomendación de Claude, por decidir yo:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
 
 **Fuentes leídas:** Krautkraemer (1998), páginas 2065 a 2067 y 2089 a 2096. Farmer y Lafond, páginas 1 a 4. Ambos PDF están en `docs/literatura`. A Stiglitz (1974) no se le ha leído directamente.
+
+#### ¿Cómo han subido los precios de los no renovables?
+
+Pregunté: *“El precio exponencial tampoco se ha observado, cómo han subido?”*
+
+**Respuesta de Claude, con una corrección a lo que me había dicho.** Krautkraemer (1998) no encontró un aumento sostenido, pero sus datos terminan a mediados de los noventa. Jacks (2013) llega a 2012 y sí encuentra que varios suben, sobre todo el petróleo. Suben a saltos y con ciclos de décadas, no a un ritmo fijo. Cambio del precio, descontada la inflación:
+
+| Producto | De 1900 a 2012 | De 1950 a 2012 |
+| --- | --- | --- |
+| Petróleo | +614 % | +356 % |
+| Oro | +186 % | +325 % |
+| Mineral de hierro | +40 % | +98 % |
+| Gas natural | +29 % | +293 % |
+| Cobre | −18 % | +84 % |
+| Plomo | −22 % | −24 % |
+| Aluminio | −90 % | −43 % |
+| Trigo (renovable) | −70 % | −72 % |
+| Arroz (renovable) | −72 % | −56 % |
+| Maíz (renovable) | −41 % | −56 % |
+
+- **De los 16 no renovables de su tabla, 9 subieron desde 1900 y 7 bajaron.**
+- **El petróleo se multiplicó por 7.1 en 112 años.** Equivale a 1.8 % al año (calculado), pero con altibajos: cayó de 1860 a 1890, osciló sin subir entre 1920 y 1970 y se disparó en los setenta y en los 2000.
+- **Los cereales bajaron.** La tecnología de los renovables le ganó a la demanda, aunque las cosechas crecieron en línea recta.
+
+**Cuidado:** el precio del modelo crece por era, no por año. Estos datos no confirman ni descartan la base e. Lo que apoyan es que lo que sale del suelo tiende a encarecerse frente a lo que se cultiva.
+
+**Fuente leída:** Jacks (2013), “From Boom to Bust”, documento de trabajo de la Universidad Nacional Australiana, Tabla 2, p. 31. El PDF está en `docs/literatura`.
+
+#### Calibración automática de la bianclada
+
+Pedí: *“necesito que el procedimiento esté en la tesis, el proceso debe ser automático en el simulador, cómo una opción del mismo. El simulador o el Analytics deben mostrar una tabla resumen de los resultados”*
+
+- **Simulador:** al empezar pregunta si quiero correr simulaciones, calibrar la bianclada o ver la tabla. La calibración corre sola las dos etapas, amplía los valores si hace falta y elige. No cambia la línea base sin mi aprobación.
+- **Analytics:** calcula y muestra la tabla, con las referencias en el primer renglón y una combinación por renglón.
+- **Tesis:** el Capítulo 4 lo resume y el apéndice da los pasos, las ecuaciones, las siete medidas y los límites.
+- **Criterio agregado:** una combinación con alguna semilla extinta no puede ganar. Se fijó antes de que terminara la primera corrida.
+- **Límite que se declara:** en la bianclada, las siete medidas que ayudan a elegir ya no sirven para validar el modelo. En las otras dos ramas sí.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
