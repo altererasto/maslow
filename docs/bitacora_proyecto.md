@@ -24,26 +24,37 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores.
 - **Crecimiento:** los umbrales crecen con el PIB por persona, y el metabolismo cambia cuando el PIB mueve el umbral de Energía, con piso de 0.18 unidades de Energía al día en un adulto. El umbral de una necesidad no se mueve mientras la persona busca necesidades superiores. Los regalos suben los umbrales y no el metabolismo.
 - **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches.
+- **Dotación inicial:** 25 unidades de Energía, Seguridad, Social y Estima para cada fundador, sin factor de privilegio. Quien nace recibe 25 de Social y 25 de Estima, y su Energía y su Seguridad salen de la dote.
 
 # PENDIENTES
 
 **Por decidir yo**
 
-- **Social sin cascada ni parto:** probado a 1,000 días. Falta decidir si se prueba a 10 años y si pasa a las líneas base.
+- **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** en prueba a 1,000 días (pilotos 322 a 324). Falta decidir si se prueban a 10 años y si pasan a las líneas base.
 - **Niveles de la cantidad inicial de Seguridad en los parches para el OFAT:** la línea base es ×1. Claude propone ×10 y ×1,540.
+- **Respaldo del repositorio:** no tiene copia fuera de esta computadora. Decidir dónde guardarla (disco externo o repositorio privado).
+- **Precios con curvas de oferta y demanda:** idea del 23 dic, sin decidir. Hoy el precio es costo más recargo.
+- **Punto neutro con la mediana de las edades vecinas:** idea por platicar.
 
 **Simulador y corridas, en este orden**
 
 - Revisar si el Social acumulado apaga el efecto de las demás necesidades en la fórmula de muerte.
-- Recalibrar la constante de reproducción de la bianclada. La etapa 1 se detuvo en 87 de 160 corridas.
+- Recalibrar la constante de reproducción de la bianclada, desde cero y con las líneas base ya cerradas. Las 87 corridas de la etapa 1 (de 160) usaron reglas anteriores y no sirven.
 - Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
 - Hacer que una corrida con k! guarde sus resultados y el día en que se detuvo. Hoy termina con error y pierde lo que no se había escrito.
 - Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
+- Al lanzar el OFAT, repetir una misma semilla unas 10 veces y comparar que los archivos salgan idénticos.
+- Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
+- Recalcular el punto neutro con las líneas base cerradas.
 
 **Tesis**
 
 - Capítulo 5, resumen, conclusiones y limitaciones: describen el lote de 2,087 corridas, anterior a las reglas actuales. Se rehacen con el OFAT nuevo.
 - Fecha de la portada: dice 14 de mayo de 2026.
+- Párrafo del encuentro social: describe los pesos 0.6 y 0.4 y el factor de vínculo. Se cambia si los intercambios de 10 unidades pasan a las líneas base.
+- Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
+- Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
+- Contrastar otra vez código y tesis cuando se cierren las líneas base.
 
 **Fuentes por leer antes de citar**
 
@@ -124,6 +135,17 @@ _____________________________________________________________________________
 - **Leído en el código por Claude:** 10 es el máximo de unidades que alguien saca de un parche renovable. Entre adultos, un intercambio de Energía mueve a lo más de 1 a 2 unidades, porque el 10 se multiplica por el factor de vínculo (de 0.1 a 0.2). Los pedidos de los menores y las compras de Seguridad no tienen ese máximo.
 - **Estimado, sin contar la cascada ni el parto:** con encuentros de 10 unidades cada persona ganaría 0.135 (sin motor), 0.268 (monoanclada) y 0.267 (bianclada) unidades de Social al día. Un adulto consume 0.108 al inicio. Mi idea alcanzaría sin necesidad de un tope.
 - **Por decidir:** el piloto de 1,000 días con intercambios de 10 unidades.
+
+### Intercambios de 10 unidades en prueba y revisión de lo que falta
+
+- **Quién gana Social y Estima en la cascada (decisión mía):** cuando un menor de 12 años pide Energía o Seguridad, nadie gana Social ni Estima. Cuando pide una persona de 12 años o más, sí se ganan las dos. El parto da Estima y no da Social.
+- **Interruptores nuevos, fuera de las líneas base:** `INTERCAMBIO_PAREJO` (cada intercambio mueve 10 unidades del satisfactor) y `ESTIMA_SIN_CASCADA`. Se prueban junto con `SOCIAL_SIN_CASCADA_NI_PARTO`.
+- **Medido en una prueba de código, 1,000 días y una semilla** (sin motor de muerte / monoanclada / bianclada). Social medio por persona: de 170.4 / 173.5 / 215.6 a 16.6 / 17.9 / 21.2 unidades. Estima media por persona: de 180.0 / 168.8 / 205.2 a 53.7 / 43.1 / 52.1 unidades. Una semilla no separa el efecto del azar.
+- **Ronda 54, en curso:** 4 semillas y 1,000 días. Pilotos 319 a 321, control con las líneas base y dotación de 25 unidades. Pilotos 322 a 324, con los tres interruptores.
+- **Revisión de lo que falta:** Claude revisó mis mensajes desde el 18 de noviembre, la bitácora, la tesis, el código y los demás documentos. Agregó a PENDIENTES lo que solo estaba en anexos o en conversaciones.
+- **Ya estaba hecho aunque la bitácora lo daba por pendiente:** la tabla del día de un agente con el código y las ecuaciones, la causa principal de muerte y la inflación ya están en la tesis. La herencia de Seguridad según la vida que le resta al heredero ya está en el código.
+- **Maslow sobre dar y recibir amor:** Claude comprobó en el PDF de 1943 que las necesidades de amor incluyen ambas cosas, así que ya se puede citar. Falta anotar la página.
+- **Documentos corregidos:** la narrativa del 15 de octubre y el checklist de julio quedaron marcados como históricos. El método de calibración y la tabla del OFAT ya dicen lo vigente.
 
 ---
 

@@ -1,5 +1,7 @@
 # Método de calibración
 
+> **Al 23 de diciembre de 2026:** la calibración de la bianclada (170) sigue pendiente. Se detuvo en 87 de 160 corridas, hechas con reglas anteriores, así que se repite completa cuando se cierren las líneas base. Edad promedio de inicio: 33.5 años, no 12.
+
 16 dic 2026. Pedido del usuario: "En algún lugar de la tesis o registro debe quedar registrado el método (de alto nivel y a detalle) para calibrar". La versión para el lector está en `main.tex`: el resumen va en el Capítulo 4, en el párrafo "Método de calibración", y el detalle en el apéndice "Método de calibración paso a paso". Este archivo agrega lo operativo: archivos, comandos y comprobaciones.
 
 **Cambio del 17 dic 2026 (decisión del usuario), manda sobre lo que sigue donde choque.** La bianclada (170) es el modelo de referencia y su meta es 1 % de crecimiento al año (Gurven y Kaplan 2007). Se prueban combinaciones de la pendiente b (MUERTE_PENDIENTE_B, la misma para muerte y reproducción) y de REPRO_C. La ordenada de la muerte se queda en 1 % anual. Entre las combinaciones que dan 1 % (a 0.2 puntos o menos, con población final mayor que la inicial) gana la de menor distancia de la pizarra. La distancia sirve a la vez para validar y para elegir. Plan concreto (18 dic): etapa 1 con b en 0.5, 1, 1.5 y 2 por REPRO_C de −8 a −4, 8 semillas; etapa 2 con el REPRO_C interpolado de cada b, 32 semillas (las mismas del OFAT). Ver bitácora, pendiente C3.

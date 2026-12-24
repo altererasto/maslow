@@ -1,4 +1,6 @@
 # Un día en la vida de Marta (agente 57)
+
+> **Documento histórico.** Describe el simulador del 15 de octubre de 2026, no las líneas base vigentes. La versión actual del día de un agente está en `main.tex`, sección "El día de un agente, el código y las ecuaciones".
 *Narrativa del paso diario (`step`) del simulador vigente `programas/20261002_MaslowSimulacion_optimizado.py`, escenario E1 (línea base). 15 oct 2026.*
 
 ## Cómo leer este documento

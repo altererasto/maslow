@@ -1255,7 +1255,7 @@ El motor demográfico decide cada semana si un agente muere y si se reproduce. D
     \item \textbf{Sin motor de muerte.} No hay sorteo de muerte ni de reproducción. Los agentes mueren solo de hambre, cuando su Energía se agota, y se reproducen cuando tienen la edad, están en su ventana fértil y juntaron la dote, sin necesidad de pareja. La idea de condicionar la reproducción a los recursos acumulados viene de Sugarscape \cite{epstein1996growing}. Su línea base es el piloto 159. Se conserva aunque da cerca de 9 hijos por mujer, muy por encima de las poblaciones de referencia, porque es la única rama cuya escala de mortalidad sale de la dinámica de los recursos y no de una constante.
 \end{itemize}
 
-Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciembre de 2026) reúne el costo del parto, la exigencia en cascada de los menores a su familia, el cobro del costo solo sobre el umbral de la madre, la subida de ese umbral después del parto, el crecimiento de los umbrales a la tasa del PIB per cápita y la herencia gradual de umbrales. El segundo (14 de diciembre de 2026) reúne los ajustes de la amistad y la memoria descritos en el paso~10 de la Sección~\ref{sec:descripcion_operacional}.
+Las tres líneas base comparten dos paquetes de reglas. El primero (10 de diciembre de 2026) reúne el costo del parto, la exigencia en cascada de los menores a su familia, el cobro del costo solo sobre el umbral de la madre, la subida de ese umbral después del parto, el crecimiento de los umbrales a la tasa del PIB per cápita y la herencia gradual de umbrales, que se retiró de las tres líneas base el 18 de diciembre. El segundo (14 de diciembre de 2026) reúne los ajustes de la amistad y la memoria descritos en el paso~10 de la Sección~\ref{sec:descripcion_operacional}.
 
 \paragraph{Cambios en las líneas base del 15 al 23 de diciembre de 2026.} Las tres líneas base cambiaron en los mismos puntos.
 \begin{itemize}
@@ -1280,7 +1280,7 @@ El punto neutro es la probabilidad de morir de un agente promedio respecto a tod
 
 Como las varas se recalculan con la población del momento, el punto neutro sigue al entorno. Esto tiene un límite que conviene declarar. Un deterioro que afecte a todos por igual mueve también las varas y no sube la mortalidad por sí mismo. El entorno entra de manera absoluta por otras vías: el hambre, que mata al agotarse la Energía en todas las ramas, y en la monoanclada la protección por umbral propio.
 
-\subsection{Umbrales que suben con lo regalado (en prueba)}
+\subsection{Umbrales que suben con lo regalado}
 \label{sec:regla_regalos}
 Desde la versión de diciembre de 2026 cada umbral personal crece con el ritmo de la economía del modelo: el día en que la necesidad quedó cubierta ayer y hoy, y si no había cambiado ya desde la última vez que se cubrió, el umbral se multiplica por $1 + r$, donde $r$ es la tasa diaria del PIB per cápita (Sección~\ref{sec:ramas_lineas_base}). Hasta el 17 de diciembre de 2026 los hijos además heredaban poco a poco los umbrales de su progenitor hasta los 12~años (\texttt{HERENCIA\_UMBRALES="gradual"}). Esa copia no tiene un mecanismo real claro, porque los umbrales no pasan de una persona a otra. Lo que sí pasa es lo que el hijo recibe. Por eso el 18 de diciembre de 2026 la herencia de umbrales se descartó y se apagó en todas las líneas base.
 

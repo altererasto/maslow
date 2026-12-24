@@ -1,5 +1,7 @@
 # Checklist de simulaciones OFAT — 20260721
 
+> **Documento histórico.** Lista de julio de 2026. El diseño vigente está en `docs/OFAT_tabla_escenarios.md` y en la bitácora.
+
 **Marque `[x]` cada corrida al terminarla y verificarla.**
 
 Cada corrida barre 5 edades (5/15/25/35/45), con 10 réplicas por edad = 50 simulaciones.
