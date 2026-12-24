@@ -1654,6 +1654,8 @@ DEFAULT_PARAMS = {
     #  - "Extraccion_Paquetes_Kurzweil" (solo escenario del OFAT desde el 23 dic; con META_ENERGIA_MODO nuevo, crece sin freno): cada unidad extraída da k! de Energía, con k = la era del
     #    agente = t - 1 (rendimientos acelerados).
     #  - "Extraccion_Multiplicacion_T" (línea base desde el 23 dic): cada unidad extraída da t de Energía (lo de antes; reproduce los pilotos hasta el 291).
+    #  - "Extraccion_Igual_Que_Precio" (20261223, escenario por decidir): cada unidad extraída da BASE_ERA^k, con k = t - 1. El rendimiento
+    #    crece al mismo ritmo que el costo de la Seguridad (BASE_ERA^τ). Pone el equilibrio como supuesto: no es evidencia de él.
     # t es la tecnología del agente (la que extrajo o adoptó) que puede pagar con Seguridad. El costo es el mismo en ambos y
     # el parche pierde las mismas unidades: rinde más cada unidad, no se extraen más.
     "EXTRACCION_TECNOLOGIA_MODO": "Extraccion_Paquetes_Kurzweil",
@@ -8596,9 +8598,11 @@ class TurtleAgent(Agent):
     def _rinde(self, t):
         """20261222: Energía que da cada unidad de renovable extraída con la tecnología t. Extraccion_Paquetes_Kurzweil:
         k!, con k = t - 1, la era del agente (usuario: "k es la era actual del agente"): 1, 1, 2, 6, 24...;
-        Extraccion_Multiplicacion_T: t. Ver EXTRACCION_TECNOLOGIA_MODO."""
+        Extraccion_Multiplicacion_T: t. Extraccion_Igual_Que_Precio: BASE_ERA^k (1, 2.7, 7.4, 20.1...). Ver EXTRACCION_TECNOLOGIA_MODO."""
         if getattr(self.model, 'extraccion_kurzweil', False):
             return float(factorial(max(0, int(t + 1e-9) - 1)))
+        if getattr(self.model, 'extraccion_igual_precio', False):
+            return self.model.base_era ** max(0, int(t + 1e-9) - 1)
         return t
 
     def _adoptar_tec(self, nivel, factor, canal, fuente):
@@ -12276,9 +12280,12 @@ class MaslowModel(Model):
         self.prevision_seg_tec = bool(kwargs.get("PREVISION_SEGURIDAD_TECNOLOGIA", DEFAULT_PARAMS["PREVISION_SEGURIDAD_TECNOLOGIA"]))
         self.reelegir_destino_seguridad = bool(kwargs.get("REELEGIR_DESTINO_SEGURIDAD", DEFAULT_PARAMS["REELEGIR_DESTINO_SEGURIDAD"]))
         self.extraccion_tecnologia_modo = str(kwargs.get("EXTRACCION_TECNOLOGIA_MODO", DEFAULT_PARAMS["EXTRACCION_TECNOLOGIA_MODO"]))
-        if self.extraccion_tecnologia_modo not in ("Extraccion_Paquetes_Kurzweil", "Extraccion_Multiplicacion_T"):
+        if self.extraccion_tecnologia_modo not in ("Extraccion_Paquetes_Kurzweil", "Extraccion_Multiplicacion_T", "Extraccion_Igual_Que_Precio"):
             raise ValueError(f"EXTRACCION_TECNOLOGIA_MODO desconocido: {self.extraccion_tecnologia_modo}")
         self.extraccion_kurzweil = self.extraccion_tecnologia_modo == "Extraccion_Paquetes_Kurzweil"
+        self.extraccion_igual_precio = self.extraccion_tecnologia_modo == "Extraccion_Igual_Que_Precio"  # 20261223
+        if self.extraccion_igual_precio and self.paquetes_renovables:
+            raise ValueError("PAQUETES_RENOVABLES (paquetes viejos, k por k!) no se combina con Extraccion_Igual_Que_Precio")
         if self.extraccion_kurzweil and self.paquetes_renovables:
             raise ValueError("PAQUETES_RENOVABLES (paquetes viejos, k por k!) no se combina con Extraccion_Paquetes_Kurzweil")
         self.tecnologia_agente_fija = bool(kwargs.get("TECNOLOGIA_AGENTE_FIJA", DEFAULT_PARAMS["TECNOLOGIA_AGENTE_FIJA"]))
@@ -17055,7 +17062,16 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
             print(f"\n⚠️  SIMULACIÓN {sim_id} DETENIDA en tick {step - 1} - No quedan agentes vivos")
             break
 
-        model.step()
+        # 20261223 (corrección; usuario sobre k!: "Se queda hasta donde corra"): si una cantidad rebasa el número más
+        # grande que maneja la computadora (con k!, entre los días 1,298 y 1,506), la corrida se detiene, guarda lo que lleva
+        # y anota el día. El último día completo es el anterior: el día del desborde puede quedar a medias en los archivos.
+        try:
+            model.step()
+        except OverflowError as _e_desborde:
+            model.dia_desborde = step
+            print(f"\n⏹️  SIMULACIÓN {sim_id} DETENIDA en el día {step} por desborde numérico: {_e_desborde}. "
+                  f"Último día completo: {step - 1}")
+            break
 
         # ======================================================================
         # 20260729 FIX-X (volcado periódico y paro por archivo señal)
@@ -17236,7 +17252,12 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
         print(f"{'=' * 120}")
 
     # Guardar resultados finales (sin archivos individuales según requerimiento II)
-    guardar_resultados_finales_optimizado(model, sim_start_time, sim_id)
+    try:
+        guardar_resultados_finales_optimizado(model, sim_start_time, sim_id)
+    except OverflowError as _e_desborde:  # 20261223: solo se tolera si la corrida ya se detuvo por desborde
+        if getattr(model, 'dia_desborde', None) is None:
+            raise
+        print(f"⚠️  Resultados finales incompletos por desborde numérico: {_e_desborde}")
 
     # ======================================================================
     # 🆕 MODIFICACIÓN II: ELIMINAR GUARDADO DE REFERENCIA FIJA INDIVIDUAL
@@ -17252,7 +17273,19 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     except Exception as e_flush:
         print(f"⚠️  Error al volcar buffer de I/O (sim {sim_id}): {e_flush}")
 
-    return obtener_resumen_optimizado(model), model
+    if getattr(model, 'dia_desborde', None) is None:
+        return obtener_resumen_optimizado(model), model
+    # 20261223: corrida detenida por desborde numérico
+    _vivos = len(model.get_agentes_vivos())
+    try:
+        resumen = obtener_resumen_optimizado(model)
+    except OverflowError:
+        resumen = {'poblacion_final': _vivos, 'nacimientos_totales': model.num_crias_actual,
+                   'muertes_totales': len(model.muertes_edad_acumuladas), 'resumen_incompleto': True}
+    resumen['ticks_totales'] = model.dia_desborde - 1
+    resumen['detenida_por_desborde'] = True
+    resumen['dia_desborde'] = model.dia_desborde
+    return resumen, model
 
 # ======================================================================
 # 4. SISTEMA DE CONFIGURACIÓN DE SIMULACIONES
