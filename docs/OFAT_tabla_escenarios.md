@@ -58,12 +58,17 @@ OFAT (*one factor at a time*, un factor a la vez): cada escenario cambia **una s
 
 **Dotación inicial desde el 23 dic:** la línea base es de 25 unidades de cada satisfactor. Los niveles ×3 y ×1/3 de los fundadores equivalen a 75 y 8.3 unidades de cada uno. El umbral inicial de Energía es de 20, así que con ×1/3 todos empiezan por debajo de él. En los nacidos, el multiplicador solo cambia su Social y su Estima, porque su Energía y su Seguridad salen de la dote.
 
-**Combinaciones de renovables y no renovables (pedidas por el usuario, 23 dic).** Nueve combinaciones por rama, con 32 semillas cada una. La combinación ×1 y ×1 es la línea base.
+**Combinaciones de renovables y no renovables (definidas por el usuario, 23 dic).** Son seis, además de la línea base. Los niveles son propuesta de Claude, por confirmar.
 
-| Renovables (`RENOVABLES_FACTOR`) | No renovables ×1 (`NO_RENOVABLES_FACTOR`) | No renovables ×10 | No renovables ×1,540 |
-|---|---|---|---|
-| ×0.5 | un factor | combinación nueva | combinación nueva |
-| ×1 | línea base | un factor | un factor |
-| ×2 | un factor | combinación nueva | combinación nueva |
+| Combinación | `RENOVABLES_FACTOR` | `NO_RENOVABLES_FACTOR` |
+|---|---|---|
+| Más renovables, mismos no renovables | 2 | 1 |
+| Menos renovables, mismos no renovables | 0.5 | 1 |
+| Mismos renovables, más no renovables | 1 | 10 |
+| Mismos renovables, menos no renovables | 1 | 0.5 |
+| Más renovables, más no renovables | 2 | 10 |
+| Menos renovables, menos no renovables | 0.5 | 0.5 |
 
-Las cuatro combinaciones nuevas mueven dos factores a la vez, así que se reportan aparte: miden si el efecto de un recurso depende del otro. Suman 384 corridas (4 × 3 ramas × 32 semillas). Falta agregarlas al lanzador.
+Las dos últimas mueven dos factores a la vez, así que se reportan aparte de los efectos de un solo factor. Los no renovables ×1,540 quedan como nivel por decidir: en 10 años nunca se pasó de la era 0 (pilotos 298 a 300).
+
+**Lanzador del diseño nuevo:** `programas/utilidades_ofat/OFAT_lanzador_tres_ramas.py` (23 dic): 27 configuraciones (con la línea base) × 3 ramas × 32 semillas = 2,592 corridas de 30 años. Por decidir y fuera por omisión: `rinde_igual_precio`, `sin_compraventa_seguridad`, `vendedor_por_distancia` y `no_renovables_x1540`. No se lanza hasta cerrar las líneas base y recalibrar la bianclada.

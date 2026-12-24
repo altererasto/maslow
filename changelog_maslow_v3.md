@@ -4146,3 +4146,12 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Seguridad:** las decisiones registradas están aplicadas en las tres líneas base. Medido en la ronda 54: cero ventas entre personas después del día 500 en los seis pilotos.
 - **OFAT:** no renovables ×1, ×10 y ×1,540, y combinaciones de renovables con no renovables (ver `docs/OFAT_tabla_escenarios.md`).
 - **Descartado por el usuario:** precios con curvas de oferta y demanda, punto neutro con la mediana de edades vecinas y repetir 10 veces una misma semilla.
+
+## 23 dic 2026 (noche, novena vuelta): desborde de k!, rendimiento igual que el precio, lanzador del OFAT y ronda 56
+
+- **Desborde numérico (corrección, sin interruptor):** `run_simulation_optimizada` detiene la corrida ante `OverflowError` en `model.step()`, guarda lo que lleva y anota `detenida_por_desborde` y `dia_desborde` en el resumen. `ticks_totales` es el último día completo. El día del desborde puede quedar a medias en los archivos.
+- **`EXTRACCION_TECNOLOGIA_MODO = "Extraccion_Igual_Que_Precio"` (diseño, apagado por omisión):** cada unidad de renovable da BASE_ERA^k unidades de Energía, con k = era del agente. Supone el equilibrio, no lo prueba.
+- **Lanzador nuevo:** `programas/utilidades_ofat/OFAT_lanzador_tres_ramas.py`. 27 configuraciones × 3 ramas × 32 semillas = 2,592 corridas de 30 años. `OFAT_lanzador_1547.py` se conserva: las rondas de pilotos toman de él los parámetros comunes.
+- **Combinaciones de recursos (corrige la octava vuelta):** son las 6 que definió el usuario, no una tabla de 3 × 3.
+- **Ventas de Seguridad:** se detienen en la era 3 porque la Energía no alcanza para pagarla (ver la bitácora).
+- **Ronda 56 (autorizada en general por el usuario para esta noche):** pilotos 331 a 354, 10 años, 4 semillas, contra 325-327. Rendimiento igual que el precio, Fibonacci, no renovables ×10 y ×0.5, renovables ×2 y ×0.5, ambos más y ambos menos.

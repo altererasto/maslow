@@ -31,15 +31,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 **Por decidir yo**
 
 - **Intercambios de 10 unidades y cascada sin Social ni Estima para lo que pide un menor de 12 años:** en prueba a 10 años (ronda 55, pilotos 325 a 330). Falta decidir si pasan a las líneas base.
-- **Mercado de Seguridad en el OFAT:** en los pilotos revisados las ventas entre personas terminan cerca del día 400. Falta decidir si «sin compraventa de Seguridad» se queda como factor. También sigue abierto «vendedor por distancia», que Claude recomienda quitar.
-- **Respaldo del repositorio:** no tiene copia fuera de esta computadora. Decidir dónde guardarla (disco externo o repositorio privado).
+- **Rendimiento de la tecnología que permita un equilibrio:** ni la base e ni la de Fibonacci lo permiten con T. Falta decidir si entra al OFAT un rendimiento que crezca igual que el precio (e^era), que Claude propone y no está programado.
+- **Respaldo en GitHub:** decidido, sin hacer. Falta que yo cree el repositorio privado y vacío y le pase el enlace a Claude.
+- **Escenario «sin compraventa de Seguridad» del OFAT:** con la base e las ventas terminan entre los días 374 y 427 (pilotos 310 a 312), así que mediría sobre todo el primer año. Falta decidir si se queda.
+- **Escenario «vendedor por distancia»:** Claude recomienda quitarlo.
+- **Nivel de «menos no renovables» en el OFAT:** Claude propone ×0.5.
+- **No renovables ×1,540:** en 10 años nunca se pasa de la era 0 (pilotos 298 a 300), así que no hay encarecimiento ni mercado. Falta decidir si se queda como nivel.
 
 **Simulador y corridas, en este orden**
 
-- Revisar si el Social acumulado apaga el efecto de las demás necesidades en la fórmula de muerte.
 - Recalibrar la constante de reproducción de la bianclada, desde cero y con las líneas base ya cerradas. Las 87 corridas de la etapa 1 (de 160) usaron reglas anteriores y no sirven.
-- Actualizar el lanzador del OFAT: sigue con el diseño de noviembre. Faltan las tres ramas, 32 semillas, 30 años y los niveles nuevos (k!, Fibonacci, información plena, cantidad inicial de Seguridad y sin reposición).
-- Hacer que una corrida con k! guarde sus resultados y el día en que se detuvo. Hoy termina con error y pierde lo que no se había escrito.
+- Lanzar el OFAT nuevo. El lanzador ya está escrito (tres ramas, 32 semillas, 30 años). Antes hay que cerrar las líneas base, recalibrar la bianclada y decidir los niveles abiertos.
 - Correr la familia de valores de k de la monoanclada, el OFAT y las corridas de 60 años. El plan del 18 dic era de unas 2,780 corridas y 33 días de máquina, y hay que recalcularlo.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
 - Recalcular el punto neutro con las líneas base cerradas.
@@ -151,13 +153,45 @@ _____________________________________________________________________________
 
 - **Aprobé los pilotos a 10 años:** ronda 55, 4 semillas. Pilotos 325 a 327, control con las líneas base. Pilotos 328 a 330, con intercambios de 10 unidades y sin Social ni Estima para nadie cuando pide un menor de 12 años.
 - **Cantidad inicial de Seguridad en los parches para el OFAT:** ×1, ×10 y ×1,540.
-- **Combinaciones de renovables y no renovables en el OFAT:** las pedí y no estaban. Había niveles de cada recurso por separado. Quedan 9 combinaciones: renovables ×0.5, ×1 y ×2, con no renovables ×1, ×10 y ×1,540. Cinco ya estaban en el plan y cuatro son nuevas, que son 384 corridas más (4 combinaciones × 3 ramas × 32 semillas). Como mueven dos factores a la vez, se reportan aparte de los efectos de un solo factor.
+- **Combinaciones de renovables y no renovables en el OFAT (definidas por mí):** más y menos renovables con los mismos no renovables, los mismos renovables con más y menos no renovables, más de ambos y menos de ambos. Son seis, más la línea base. Niveles propuestos por Claude: renovables ×2 y ×0.5, no renovables ×10 y ×0.5. El ×1,540 queda como nivel aparte. Las dos que mueven ambos recursos se reportan aparte de los efectos de un solo factor.
 - **Descarté** los precios con curvas de oferta y demanda, el punto neutro con la mediana de las edades vecinas y repetir 10 veces una misma semilla. Cada prueba de identidad ya compara dos corridas con la misma semilla.
 - **Respaldo:** repositorio privado en GitHub.
 - **Estima por el parto:** solo la gana el progenitor. Claude lo comprobó en el código: 10 unidades de Estima por el número de hijo (10 por el primero, 20 por el segundo). El recién nacido no gana Estima por el parto, aunque nace con su dotación inicial de 25 unidades.
 - **Revisión de la Seguridad, leído en el código:** mis decisiones sobre Seguridad están aplicadas en las tres líneas base: precio e^era sin comisión, extracción por unidad y sin tope, mercado hasta la era global con información local, uso de la tecnología pagado con (T − 1) días de consumo de Energía sin el 4/5, meta de Energía extendida y herencia.
 - **Medido, ronda 54, 1,000 días y 4 semillas:** en los seis pilotos no hubo ninguna venta de Seguridad entre personas después del día 500. En la ronda 51, de 10 años, tampoco después del día 423 en la bianclada (piloto 312). El mercado puede estar abierto, pero nadie vende.
-- **Por qué casi nadie tiene Seguridad, estimado para la rama sin motor de muerte (piloto 319), días 501 a 1,000:** las 162 personas vivas consumirían unas 16 unidades de Seguridad al día y sacan 0.63 de los parches. En la era 3 cada unidad cuesta 20 unidades de Energía, así que cubrir el consumo costaría unas 320 unidades de Energía al día, contra las 20 que gasta toda la población en metabolismo.
+- **Por qué casi nadie tiene Seguridad (corrección mía):** lo que no alcanza es la Energía para pagarla, no la Seguridad de los parches. En la era 3 cada unidad de Seguridad cuesta 20 unidades de Energía. Con k! la Energía sí alcanza, pero crece sin freno.
+
+#### Por qué se detienen las ventas de Seguridad, equilibrio y pilotos de la noche
+
+- **Por qué se detienen las ventas (medido en los pilotos 319 a 321, líneas base con la dotación de 25, 1,000 días):** entre los días 100 y 300 hay de 35 a 46 ventas cada 50 días, a un precio medio de 1.3 a 2.4 unidades de Energía por unidad de Seguridad. Al llegar la era 3 (días 300 a 400) el precio sube a 8 o 9 y luego a 20 unidades de Energía, y las ventas caen a cero.
+- **El círculo que se cierra:** sin Energía suficiente no se compra Seguridad, sin Seguridad no se paga la tecnología y sin tecnología cada unidad de renovable da menos Energía. La Energía por unidad de renovable baja de 2.4 a 3.0 unidades (días 200 a 400) a 1.1 (desde el día 500), aunque la población ya conoce una tecnología T = 5.
+- **Equilibrio, cuenta analítica de Claude (estimado, no simulado):** compara la Energía que sobra después del metabolismo con la que hace falta para pagar la Seguridad.
+  - T con precio e: deja de alcanzar en la era 3.
+  - T con precio de Fibonacci: deja de alcanzar en la era 6.
+  - k!: la Energía sobra y crece sin freno.
+  - Conclusión: si la Energía crece en línea recta y el precio se multiplica en cada era, cambiar la base solo retrasa el cierre. El equilibrio duradero pide que los dos crezcan al mismo ritmo.
+- **Advertencia de método:** elegir ese rendimiento es poner el equilibrio como supuesto. Sirve como escenario y no como prueba de que el sistema se equilibra solo.
+- **Rendimiento igual que el precio, programado y apagado por omisión:** cada unidad de renovable da e^era unidades de Energía (EXTRACCION_TECNOLOGIA_MODO = Extraccion_Igual_Que_Precio).
+- **k! ya guarda sus resultados:** al rebasar el número más grande que maneja la computadora, la corrida se detiene, guarda lo que lleva y anota el día.
+- **Lanzador nuevo del OFAT (`OFAT_lanzador_tres_ramas.py`):** 27 configuraciones, contando la línea base, por 3 ramas y 32 semillas: 2,592 corridas de 30 años, unos 31 días de máquina (estimado con el ritmo de la ronda 39). Hay cuatro niveles por decidir que no entran por omisión. No se ha lanzado.
+- **Autoricé a Claude a correr pilotos esta noche sin mi aprobación previa, con el detalle claro de cada uno.** Ronda 56: 10 años, 4 semillas (1011201 a 1011204), reglas vigentes de las líneas base. Se compara con los pilotos 325 a 327 (líneas base sin cambios).
+
+| Pilotos (sin motor de muerte, monoanclada, bianclada) | Qué cambia | Valor en la línea base | Valor en el piloto |
+| --- | --- | --- | --- |
+| 331, 332, 333 | Energía que da cada unidad de renovable | T (1, 2, 3, 4...) | e^era (1, 2.7, 7.4, 20.1...) |
+| 334, 335, 336 | Precio de la Seguridad por era | e^era | 1.618^era (Fibonacci) |
+| 337, 338, 339 | Más no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 10,000 |
+| 340, 341, 342 | Menos no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 500 |
+| 343, 344, 345 | Más renovables, mismos no renovables | Factor 1 | Factor 2 |
+| 346, 347, 348 | Menos renovables, mismos no renovables | Factor 1 | Factor 0.5 |
+| 349, 350, 351 | Más de ambos | Factores 1 y 1 | Renovables 2, no renovables 10 |
+| 352, 353, 354 | Menos de ambos | Factores 1 y 1 | Renovables 0.5, no renovables 0.5 |
+
+#### ¿El Social acumulado apaga a las demás necesidades en la fórmula de muerte?
+
+- **No las apaga (medido en los pilotos 311, monoanclada, y 312, bianclada, 10 años, reglas anteriores a la dotación de 25).** Entre los años 2 y 10 el término promedio de Social sube de −0.20 a 0.35 y de −0.16 a 0.34. Es el que más crece, pero el de Seguridad sigue pesando en contra: −0.51 y −0.45 en el año 10.
+- **Lo que distingue a quienes mueren:** en las 59 y 46 muertes de los años 6 a 10, el término promedio de Social es de −0.91 y −0.93, contra un promedio positivo en la población. El de Energía de quienes mueren es positivo (0.17 y 0.18). En estas dos ramas las muertes van con falta de Social, no con falta de Energía.
+- **Límite:** es una asociación en dos pilotos de 4 semillas. Hay que repetirla con los intercambios de 10 unidades, que bajan mucho el Social acumulado.
 
 ---
 
