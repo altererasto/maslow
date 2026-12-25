@@ -4173,3 +4173,6 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Tabla resumen en el Analytics:** `--calibracion CARPETA` (`cal_tabla`). La cuenta de la distancia salió de `pz_pizarra` a `pz_distancias` para que haya una sola definición. Comprobado: 114 distancias de la pizarra iguales.
 - **Criterio:** se agrega "cero semillas extintas" (24 dic, antes de que terminara la primera corrida).
 - **Tesis:** párrafo "Método de calibración", apéndice "Método de calibración paso a paso" y glosario reescritos con el método del 17 de diciembre. Antes describían el del 16 (una sola constante contra la fecundidad).
+- **La era es un nivel de agotamiento, no una época histórica (Edgar: "de acuerdo"):** solo cambia cómo se presenta. El código no cambia. Párrafos nuevos en el Capítulo 4 de `main.tex` (la era y los precios reales), parámetros, limitaciones y glosario.
+- **Tesis, OFAT nuevo:** la lista de factores decía cosas que `OFAT_lanzador_tres_ramas.py` no corre. Ahora coincide con sus 28 configuraciones (2,688 corridas).
+- **Referencias nuevas en `referencias.bib`:** Wilkinson1973, Perez2004, Krausmann2011, Gaffney1967, Jacks2013 y SchwerhoffStuermer2019. PDF en `docs/literatura` (fuera de git).

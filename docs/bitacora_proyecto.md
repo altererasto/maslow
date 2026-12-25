@@ -31,6 +31,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
+- **Infecundidad después del parto en el OFAT:** la tesis explica los niveles de 581 y 810 días, pero no están en los 23 niveles del 18 dic ni en el lanzador, y no hay una decisión registrada de quitarlos. Agregarlos son 192 corridas, unos 2.3 días de máquina (estimado).
 - **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
 - **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
 
@@ -52,7 +53,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Fuentes por leer antes de citar**
 
-- Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables.
+- Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables. El archivo de Gaffney (1967) que subí no trae el capítulo de Herfindahl.
 - Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
 - Stiglitz (1974) y el texto completo de Grassini, Eskridge y Cassman (2013), sobre si la tecnología puede ganarle a la escasez y sobre el crecimiento en línea recta de las cosechas.
 
@@ -364,7 +365,21 @@ Le pasé a Claude cuatro archivos. **La conclusión se mantiene: ninguno clasifi
 
 **Corrección sobre Herfindahl.** Según el editor, Herfindahl sostiene que primero se usan los mejores depósitos, pero no espera materias primas más caras: las mejoras técnicas abaratan los minerales pobres. Sirve como contraste, no como apoyo del precio que sube.
 
-**Propuesta de Claude para la tesis:** un párrafo que llame a la era *nivel de agotamiento*, cite a Wilkinson por el mecanismo con sus diferencias, a Cook por el tamaño del escalón y a Pérez y Herfindahl como contraste. Falta que yo lo apruebe.
+**Propuesta de Claude para la tesis:** un párrafo que llame a la era *nivel de agotamiento*, cite a Wilkinson por el mecanismo con sus diferencias, a Cook por el tamaño del escalón y a Pérez y Herfindahl como contraste. Lo aprobé el mismo día.
+
+#### Decisión: la era es un nivel de agotamiento, y la tesis queda al día
+
+Estuve de acuerdo en presentar la era como un *nivel de agotamiento* del recurso y no como una época histórica, y pedí actualizar la tesis con lo más reciente.
+
+**Qué cambió en la tesis (Claude):**
+
+- **Capítulo 4, párrafo nuevo sobre la era.** La era 3 de un parche significa que ese parche se agotó tres veces. Wilkinson respalda que costo y tecnología suban juntos, con sus tres diferencias. Pérez y Herfindahl (según Gaffney) quedan como contraste.
+- **Capítulo 4, párrafo nuevo sobre los precios reales.** Jacks (2013) y Schwerhoff y Stuermer (2019) no coinciden, y ninguno apoya un aumento exponencial sostenido. La base e se declara como supuesto.
+- **Tamaño del escalón.** Se agregó el contraste con Krausmann: ×4.3 con tres regímenes, contra ×2.58 con las seis etapas de Cook.
+- **Escenarios del OFAT nuevo.** La lista de la tesis no coincidía con el lanzador. Ahora son las 28 configuraciones del programa, 2,688 corridas. Salieron de la lista siete contrastes que el lanzador no incluye: hacinamiento sin penalización, vecindades de 4 y 24 celdas, extracción por bloque, extracción individual, vendedor por distancia, sin regalos a menores o sin herencia, e infecundidad de 581 y 810 días.
+- **Parámetros y limitaciones.** Se anotó que el rendimiento en línea recta está confirmado y que los precios reales a veces bajan.
+
+**Archivos guardados en `docs/literatura`:** Wilkinson1973.pdf, Perez2004.pdf (edición en español del libro de 2002) y Gaffney1967.pdf (solo introducción y conclusión del editor). Krausmann2011.pdf ya estaba y es idéntico. No van a git, por derechos de autor.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 

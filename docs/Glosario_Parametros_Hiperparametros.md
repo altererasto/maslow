@@ -191,7 +191,7 @@
 | Término | Qué significa, en palabras llanas |
 |---|---|
 | **Era** (τ) | Número entero de cada parche no renovable. Empieza en 0. Cada unidad de Seguridad que da el parche cuesta e^τ de energía en las líneas base (10^τ en el nivel del OFAT). |
-| **Era local** | La era de un parche. Sube en 1 cuando el parche se agota y se rellena al instante (`ESCASEZ_ERAS`). |
+| **Era local** | La era de un parche. Sube en 1 cuando el parche se agota y se rellena al instante (`ESCASEZ_ERAS`). Es un **nivel de agotamiento**, no una época histórica: era 3 = ese parche ya se agotó 3 veces (24 dic; antecedente más cercano, Wilkinson 1973). |
 | **Era global** | La parte entera del promedio de las eras de todos los parches. Cuando sube, abre el mercado de Seguridad. |
 | **T** (nivel tecnológico) | Energía que da cada unidad de renovable. T = era local + 1 del parche del que la persona extrajo Seguridad; nunca baja. Usarla cobra T − 1 de Seguridad por extracción. La persona elige cada vez la T que le deja más beneficio neto (`_mejor_T`). |
 | **Regla de cierre "primera"** | **Obsoleta desde el 21 dic** (decisión de Edgar). El mercado cierra cuando alguien extrae del primer parche recién rellenado. Duraba 1 o 2 días. Se conserva solo para reproducir las rondas 41 y 42. |
