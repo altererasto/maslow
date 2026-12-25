@@ -333,15 +333,38 @@ Pregunté: *“Hay algún estudio o texto serio que clasifique las eras como lo 
 
 | Autor | Cómo separa las eras | En qué se parece | En qué difiere | Qué se leyó |
 | --- | --- | --- | --- | --- |
-| Wilkinson (1973), *Poverty and Progress* | Una sociedad agota un recurso y tiene que pasar a otro | El agotamiento dispara el cambio, y lo nuevo exige más trabajo | No numera eras ni da un factor de precio | Una reseña |
+| Wilkinson (1973), *Poverty and Progress* | Una sociedad agota un recurso y tiene que pasar a otro | El agotamiento dispara el cambio, y lo nuevo exige más trabajo | No numera eras ni da un factor de precio | Primero una reseña, después capítulos del libro (ver abajo) |
 | Cook (1971) | Seis etapas según la energía que usa una persona al día | Etapas en escalera, ×2.58 en promedio | Mide consumo, no precio | Completo |
 | Krausmann (2011) | Tres regímenes según su fuente de energía | Cada régimen usa varias veces más energía por persona | Son tres, y los define la fuente y no el agotamiento | Introducción y Tabla 2 |
-| Herfindahl (1967) | Primero se extraen los depósitos baratos y después los caros | El costo sube cuando se acaba el depósito anterior | No habla de eras históricas | Citado por otros |
+| Herfindahl (1967) | Primero se extraen los depósitos baratos y después los caros | El orden de extracción, del mejor depósito al peor. No espera que el precio suba (corregido tras leer a Gaffney) | No habla de eras históricas | Citado por otros |
 | Pérez (2002) | Cinco revoluciones tecnológicas desde la industrial | Eras definidas por la tecnología | Solo la época industrial | Resúmenes |
 
 **Cuidado con la base e.** El factor entre eras depende de en cuántas se divida la historia. Con las seis etapas de Cook es 2.58. Con los tres regímenes de Krausmann (10 a 20, 40 a 70 y 150 a 400 gigajulios por persona al año) es cerca de 4.3, calculado con los puntos medios. La base e corresponde a una división como la de Cook.
 
 **Propuesta de Claude para la tesis:** llamar a la era un *nivel de agotamiento* y no una época histórica, y citar a Wilkinson por el mecanismo y a Cook por el tamaño del escalón.
+
+#### Lectura de los libros sobre las eras: Wilkinson, Pérez, Krausmann y Gaffney
+
+Le pasé a Claude cuatro archivos. **La conclusión se mantiene: ninguno clasifica las eras como yo.** Wilkinson es el antecedente más cercano, y dos renglones de la tabla anterior se corrigen.
+
+| Obra | Qué se leyó | Qué dice sobre las eras | Efecto en mi modelo |
+| --- | --- | --- | --- |
+| Wilkinson (1973) | Capítulos 1, 5 y 6, posfacio y pp. 189 a 194 | La población rebasa sus recursos, pasa a otros más abundantes y más difíciles de usar, y la tecnología cambia con ellos (pp. 4, 99 a 105 y 109) | Apoya que el costo y la tecnología suban juntos |
+| Pérez (2002, edición en español de 2004) | Capítulo 2 en parte y páginas sobre el agotamiento | Cinco revoluciones, con inicio en 1771, 1829, 1875, 1908 y 1971 (p. 35). Se agota el potencial de la tecnología, no un recurso (p. 57) | Apoya la tecnología por escalones, no el precio que sube: cada revolución suele traer un insumo barato (p. 32) |
+| Krausmann (2011) | Es el mismo archivo ya guardado | Tres regímenes según su fuente de energía | Sin cambio |
+| Gaffney, editor (1967) | Introducción, pp. 7 a 9 | El archivo solo trae la introducción y la conclusión del editor. No incluye el capítulo de Herfindahl | Corrige lo dicho de Herfindahl |
+
+**Tres diferencias entre Wilkinson y mi modelo.**
+
+- **Causa.** En Wilkinson el motor es el crecimiento de la población. En mi modelo la era de un parche sube cuando ese parche se agota.
+- **Recurso.** En su caso principal, la Revolución industrial inglesa, escasean la tierra y la leña, que son renovables, y se sustituyen con carbón, que no lo es. En mi modelo se agota el no renovable.
+- **Tamaño.** No da un factor por era. Dice que el trabajo total no puede crecer sin límite (p. 102).
+
+**Un dato de precio.** Hacia 1630 la leña inglesa costaba unas 2.5 veces más, en relación con los demás precios, que a fines del siglo XV y principios del XVI (pp. 114 y 115). Se parece a e, pero es un solo caso, de un recurso renovable y sin cambio de era. No sirve como prueba de la base e.
+
+**Corrección sobre Herfindahl.** Según el editor, Herfindahl sostiene que primero se usan los mejores depósitos, pero no espera materias primas más caras: las mejoras técnicas abaratan los minerales pobres. Sirve como contraste, no como apoyo del precio que sube.
+
+**Propuesta de Claude para la tesis:** un párrafo que llame a la era *nivel de agotamiento*, cite a Wilkinson por el mecanismo con sus diferencias, a Cook por el tamaño del escalón y a Pérez y Herfindahl como contraste. Falta que yo lo apruebe.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
