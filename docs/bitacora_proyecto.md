@@ -69,6 +69,30 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 25 dic 2026: defectos vistos en la calibración de la bianclada
+
+**Lo que pedí:** revisar el código y los resultados parciales de la calibración de la bianclada (ronda 57, 94 de 160 corridas de 30 años) para encontrar defectos que no se hubieran visto antes. Claude no cambió nada del simulador.
+
+**Medido por Claude:**
+
+- **Mortalidad por edad.** Con pendiente 1, muere al año el 1.0 % de los menores de un año, el 6.2 % de quienes tienen de 18 a 30 años y el 4.3 % de los mayores de 65. La referencia de Siler es 23.3 %, 1.4 % y 23.3 %. Las cuatro pendientes dan la misma forma.
+- **El crecimiento promedio esconde un tope.** De 38 corridas que pasaron de 250 personas vivas, la mitad tuvo 54 o más muertes por falta de Energía. En las 25 que nunca llegaron a 150 personas la mediana es 0. Con pendiente 2 y constante de reproducción −5, el crecimiento anual es 0.93 % del año 1 al 10, 1.99 % del 10 al 20 y 0.30 % del 20 al 30 (4 semillas).
+- **La constante de reproducción no controla el crecimiento con pendiente 2.** Con −4, −5, −6, −7 y −8, el crecimiento anual es 1.08, 1.08, 1.59, 1.41 y 1.17 % (4 semillas cada una).
+- **Umbral de Energía de los menores.** En los años 25 a 30, con pendiente 1, el umbral promedio es de 92 a 94 unidades de Energía entre 1 y 12 años, 86 entre 12 y 18, y 20 desde los 30 años.
+- **Partos.** El 16 % ocurre antes de los 15 años y el 17 % desde los 45. Quienes nacieron en la corrida tienen su primer hijo a los 13.9 años (mediana, solo entre quienes tuvieron hijos). La referencia es 19.7.
+- **Seguridad.** El 99 % de las personas de 12 años o más tiene menos de 0.05 unidades de Seguridad desde el año 10. El 89 % de los partos entrega una dote de Seguridad de cero.
+- **Tecnología.** Solo del 0.7 al 2.6 % de las extracciones de renovables usa tecnología mayor que 1.
+
+**Leído en el código:** la fórmula de muerte no usa la edad y compara a cada persona con otras de edades vecinas. El regalo de Energía sube la reserva y el umbral del menor en la misma cantidad, así que lo que le falta no disminuye. La fórmula de reproducción pesa igual todas las edades de 12 a 55 años.
+
+**Deducido, sin probar:** ni la pendiente ni la constante de reproducción pueden corregir la mortalidad por edad. La relación entre población y falta de Energía es una asociación, no una prueba de causa.
+
+**Por decidir yo:** si la etapa 2 de la calibración espera a que se resuelvan la mortalidad por edad y el umbral de los menores. Claude recomienda que espere.
+
+#ronda57 #calibracion #mortalidad #umbral #tecnologia
+
+---
+
 ### 24 dic 2026: base de equilibrio, intercambios de 10 y caso curioso
 
 **Decidí:**
