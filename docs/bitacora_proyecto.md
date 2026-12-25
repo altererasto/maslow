@@ -31,7 +31,6 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Infecundidad después del parto en el OFAT:** la tesis explica los niveles de 581 y 810 días, pero no están en los 23 niveles del 18 dic ni en el lanzador, y no hay una decisión registrada de quitarlos. Agregarlos son 192 corridas, unos 2.3 días de máquina (estimado).
 - **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
 - **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
 
@@ -380,6 +379,8 @@ Estuve de acuerdo en presentar la era como un *nivel de agotamiento* del recurso
 - **Parámetros y limitaciones.** Se anotó que el rendimiento en línea recta está confirmado y que los precios reales a veces bajan.
 
 **Archivos guardados en `docs/literatura`:** Wilkinson1973.pdf, Perez2004.pdf (edición en español del libro de 2002) y Gaffney1967.pdf (solo introducción y conclusión del editor). Krausmann2011.pdf ya estaba y es idéntico. No van a git, por derechos de autor.
+
+**Decidí: la infecundidad después del parto no entra al OFAT.** Vale 694 días en todas las configuraciones. Los 581 días (Ache) y los 810 (Hiwi) se mencionan en la tesis solo como rango observado. De paso se corrigió el cuadro de parámetros, que decía «calibrada en pilotos»: los 694 días salen de la literatura, (41.3 − 18.5) meses × 30.44 días.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
