@@ -4216,7 +4216,7 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 
 **Desgaste:** diseño cerrado, estimado con 40 corridas y sin programar (bitácora, 26 dic).
 
-### 20261226 (noche) Dote de los cuatro satisfactores, ahorro de Seguridad y menores fundadores
+### 20261226 (tarde, segunda vuelta) Dote de los cuatro satisfactores, ahorro de Seguridad y menores fundadores
 
 **Diseño con interruptor (apagados por omisión, encendidos en las líneas base 159, 166 y 170)**
 - **`DOTE_CUATRO_SATISFACTORES`:** para concebir basta tener más de 0 unidades sobre el umbral en los cuatro satisfactores (más de 0 con KillSwitch). La meta de ahorro deja de ser requisito y suma Seguridad: umbral + 8 × (hijos vivos menores de 12 años + 2). En el parto, el progenitor entrega y pierde su sobrante (todo con KillSwitch) entre (menores de 12 años, incluido el que nace, + 1), con topes de 10, 8, 6 y 4. No vende la Seguridad que junta para el parto.
@@ -4228,9 +4228,9 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 
 **Comprobado:** identidad con todo apagado (400 días, semilla 1; solo cambian los renglones de parámetros y las columnas nuevas). 255 partos en 5 corridas sin relleno (1,095 días; 730 con KillSwitch): error 0 en dote, primer umbral y pérdida del progenitor; 0 concepciones sin cumplir la condición. Los 2 nacidos con 0 de Energía murieron a más tardar al día siguiente.
 
-**OFAT:** `nacidos_x3` y `nacidos_x033` quedan sin efecto. Se quitaron la misma noche (entrada siguiente).
+**OFAT:** `nacidos_x3` y `nacidos_x033` quedan sin efecto. Se quitaron el mismo día (entrada siguiente).
 
-### 20261226 (noche) OFAT de 26 configuraciones y ronda 58
+### 20261226 (tarde, tercera vuelta) OFAT de 26 configuraciones y ronda 58
 
 - **OFAT nuevo:** salen `nacidos_x3` y `nacidos_x033` (Edgar: «que se quiten»). Quedan 26 configuraciones × 3 ramas × 32 semillas = 2,496 corridas. Corregidos el lanzador, la tesis y la tabla de escenarios. En los niveles de fundadores, las descripciones dicen ahora 75, 60, 45 y 30 unidades (×3) y 8.25, 6.6, 4.95 y 3.3 (×0.33).
 - **Ronda 58 lanzada (pilotos 375 a 377, aprobada por Edgar):** todas las reglas del 26 dic y `NO_RENOVABLES_SIN_REPOSICION`, en las ramas 159, 166 y 170. Semillas 1 a 4, 30 años, edad promedio inicial 33.5. La 170 va con b = 1 y REPRO_C = −6. Especificación: `resultados_simulacion/ronda58_reglas26dic_30a.json`.

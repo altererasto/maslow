@@ -6,11 +6,11 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 23 dic 2026 (noche). Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 26 dic 2026. Las reglas del 26 dic ya están programadas; si se quedan se decide con la ronda 58. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
-- **170, bianclada:** dos anclas, la de muerte (1 % al año en el punto neutro) y la de reproducción (−6, calibrada para 1 % de crecimiento al año), con pendiente b = 1. También lleva protección del umbral propio y cuidado de los padres.
+- **170, bianclada:** dos anclas, la de muerte (1 % al año en el punto neutro) y la de reproducción (−6, provisional: en la etapa 1 de la calibración dio 2.53 % de crecimiento al año, y el 1 % queda cerca de −7), con pendiente b = 1. También lleva protección del umbral propio y cuidado de los padres.
 
 **Lo que comparten las tres:**
 
@@ -19,32 +19,35 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Meta de Energía extendida:** la persona sale a comprar Seguridad cuando puede pagar 1 unidad de Seguridad en el parche que eligió, más la caminata y el metabolismo del camino. Si no cubrió su necesidad, antes de volver a salir junta la Energía para toda la Seguridad que le falta y para su parto.
 - **Tolerancia:** desde los 12 años, busca cada satisfactor hasta su umbral y lo vuelve a buscar al bajar de 85 % (Energía), 70 % (Seguridad), 50 % (Social) o 40 % (Estima) de ese umbral. Los menores de 12 años lo buscan en cuanto baja de su umbral.
 - **Movimiento:** la velocidad baja con la edad desde los 45 años. Quien tiene destino no da pasos al azar. El mundo es plano.
-- **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto y cada persona decide con información local. La donación de padres a hijos menores va aparte.
-- **Reproducción:** gestación de 268 días, dote de los cuatro satisfactores que se entrega en el parto (desde el 26 dic, con topes de 10, 8, 6 y 4 unidades), concepción con más de 0 unidades sobre el umbral en los cuatro, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad.
-- **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores.
+- **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto y cada persona decide con información local. La donación de padres a hijos menores va aparte. Quien vende sin Seguridad la transmuta de la Energía que cobra: primero se crea la Seguridad de quien compra y la mitad de la Energía que queda se transmuta, al mismo costo, en Seguridad para quien vende; no es regalo y no sube su umbral. Confirmado en el JSON: las líneas base sí rellenan los parches agotados. La calibración y la ronda 58 van sin relleno, y ahí el mercado abre una sola vez, cuando se agotan todos los parches, y no cierra.
+- **Reproducción:** gestación de 268 días, dote de los cuatro satisfactores que se entrega en el parto (desde el 26 dic, con topes de 10, 8, 6 y 4 unidades), concepción con más de 0 unidades sobre el umbral en los cuatro, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad. La dote y la meta de ahorro cuentan solo a los hijos vivos menores de 12 años. Lo que la lactancia sube el umbral del hijo se detiene en el umbral de su progenitor.
+- **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores. Con KillSwitch encendido, solo los progenitores dan lo que está debajo de su umbral, en Energía y en Seguridad.
 - **Crecimiento:** los umbrales crecen con el PIB por persona, y el metabolismo cambia cuando el PIB mueve el umbral de Energía, con piso de 0.18 unidades de Energía al día en un adulto. El umbral de una necesidad no se mueve mientras la persona busca necesidades superiores. Los regalos suben los umbrales y no el metabolismo.
-- **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches.
+- **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches. En las corridas sin relleno, extraer esa Seguridad ya no permite subir a tecnología 2.
 - **Dotación inicial:** desde el 26 dic, 25 unidades de Energía, 20 de Seguridad, 15 de Social y 10 de Estima para cada fundador de 12 años o más, y esos son sus umbrales iniciales. Los menores de 12 reciben la parte proporcional a su edad. Quien nace recibe solo la dote, y ese es su primer umbral.
+- **Umbral de los menores fundadores (desde el 26 dic):** empieza en 25, 20, 15 y 10 unidades × edad / 12 y suma cada día el umbral de su progenitor / (12 × 365), hasta los 12 años.
+- **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
+- **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
 - **Intercambios (desde el 24 dic):** a lo más 10 unidades por intercambio en Energía, Seguridad, Social y Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
 
 # PENDIENTES
 
 **Por decidir yo**
 
-- **Desgaste (26 dic):** no se programa todavía. Primero se corren las reglas nuevas y se repite la estimación.
-- **Ver cómo funcionan las reglas nuevas (26 dic):** el piloto de las tres ramas está en curso (ronda 58, pilotos 375 a 377). De él dependen el desgaste, los adultos jóvenes, el criterio de la calibración y Social y Estima.
-- **Calibrar sin relleno de no renovables (25 dic):** **resuelto:** sin relleno, y el mercado de Seguridad abre cuando se agotan todos.
-- **Encender o apagar por partes las reglas del 26 dic:** decidirlo con los resultados de la ronda 58.
-- **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. El registro ya está programado. Se mide en la primera corrida larga y después se decide si se deja, se declara o se separa a los hijos de la familia.
-- **Criterio de la calibración (26 dic):** decidir si el crecimiento de 1 % anual debe ser parejo por década y cómo se elige la constante de reproducción. Se ve al recalibrar con las reglas nuevas.
-- **Social y Estima casi no se buscan (25 dic):** revisar después de recalibrar.
-- **Adultos jóvenes (25 dic):** mueren de más y el desgaste no lo corrige. Falta averiguar por qué les falta Energía desde los 12 años.
-- **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
-- **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
+- **Con los resultados de la ronda 58 (en curso, pilotos 375 a 377):**
+  - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
+  - desgaste: repetir la estimación antes de programarlo
+  - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
+  - adultos jóvenes: por qué les falta Energía desde los 12 años
+  - Social y Estima: por qué casi no se buscan
+- **Criterio de la calibración:** si el 1 % de crecimiento al año debe ser parejo por década y cómo se elige la constante de reproducción.
+- **Equilibrio entre precio y rendimiento:** estudiar la deducción (24 dic) y contestar sus tres preguntas. Experimentos en pausa.
+- **Respaldo en GitHub:** crear un repositorio privado y vacío en github.com/altererasto y pasarle el enlace a Claude.
 
 **Simulador y corridas, en este orden**
 
-- **Terminada el 26 dic, sin ganadora (la etapa 2 espera):** calibración de la bianclada, etapa 1 (pilotos 355 a 374, 160 corridas de 30 años). Después, etapa 2: afinar la constante de reproducción de cada pendiente b y confirmar con 32 semillas.
+- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años).
+- Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
@@ -56,20 +59,21 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Con los lotes finales, reportar tres situaciones vistas en la ronda 56: si con más no renovables el mercado de Seguridad dura más sin equilibrarse y bajan las muertes, si los renovables fijan el tamaño de la población y si la rama sin motor de muerte con la mitad de ambos recursos sigue siendo la más cercana a las referencias.
 - Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
-- Contrastar otra vez código y tesis cuando se cierren las líneas base. Incluye las reglas del 26 dic (dotación, dote en el parto, tope de la lactancia y transmutación), que la tesis aún describe como estaban antes.
+- Contrastar otra vez código y tesis cuando se cierren las líneas base. Incluye las reglas del 26 dic, que la tesis aún describe como estaban antes, y justificar la entrega de Social y Estima en el parto como vínculo del cuidado.
 
 **Fuentes por leer antes de citar**
 
 - Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables. El archivo de Gaffney (1967) que subí no trae el capítulo de Herfindahl.
 - Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
 - Stiglitz (1974) y el texto completo de Grassini, Eskridge y Cassman (2013), sobre si la tecnología puede ganarle a la escasez y sobre el crecimiento en línea recta de las cosechas.
+- Falta buscar una fuente sobre el músculo formado en la juventud como protección en la edad adulta, si el desgaste se programa.
 
 **Al final**
 
 - Diagrama de flujo o pseudocódigo, con el código definitivo.
 - Optimización general del simulador, el Analytics y la tesis, cuando yo dé la señal.
 
-Última actualización: 23 dic 2026 (noche). El detalle de algunos puntos está en ANEXOS, al final. Salieron de esta lista por estar resueltos: ronda 47, sociedad de referencia, contador de tecnología no pagada, destino que se puede pagar, información local y revisión línea por línea del código.
+Última actualización: 26 dic 2026. El detalle de algunos puntos está en ANEXOS, al final. Salieron de esta lista por estar resueltos: ronda 47, sociedad de referencia, contador de tecnología no pagada, destino que se puede pagar, información local y revisión línea por línea del código.
 
 _____________________________________________________________________________
 
@@ -77,27 +81,83 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
-### 26 dic 2026: terminó la etapa 1 de la calibración de la bianclada
+### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
 
-**Terminó sola:** las 160 corridas de 30 años (ronda 57, pilotos 355 a 374, 8 semillas por combinación, 100 personas al inicio). Ninguna semilla se extinguió y ninguna corrida tuvo problemas. La hoja de pilotos ya las tiene.
+#### Por la tarde, tercera vuelta: piloto con las reglas nuevas y OFAT de 26 configuraciones
 
-**Medido por Claude.** El crecimiento del criterio se mide del final del año 1 al año 30. El de cada década se mide desde el día 1. Los dos son de la población total, en % al año.
+- **Quité del OFAT los niveles «nacidos por 3» y «nacidos por 0.33».** Ya no hacían nada, porque quien nace recibe solo la dote de su progenitor. No acepté cambiarlos por topes de dote más altos y más bajos, como recomendaba Claude. El OFAT queda en 26 configuraciones × 3 ramas × 32 semillas = 2,496 corridas (antes 28 y 2,688). Claude ya corrigió el lanzador y la tesis.
+- **Aprobé el primer piloto con todas las reglas del 26 dic (ronda 58, en curso).** Se compara el conjunto, no cada regla por separado.
+- **Qué sigue:** esperamos los resultados y, según lo que resulte, encendemos o apagamos los cambios por partes.
 
-| Combinación (pendiente b, constante de reproducción) | Crecimiento del criterio (% al año) | Años 0 a 10 | Años 10 a 20 | Años 20 a 30 | Población final por semilla (personas) | Distancia (7 medidas) | ¿Cumple? |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Referencia** | 1 (Gurven y Kaplan 2007) | 1 | 1 | 1 | más de 100 | 0 |  |
-| b 1, −7 | 0.82 | −1.87 | **1.61** | 2.95 | 90 a 228 | **0.57** | sí |
-| b 2, −7 | **0.94** | −2.26 | 2.54 | 4.78 | 67 a 242 | 0.84 | sí |
-| b 0.5, −7 | 0.65 | **0.48** | 0.16 | **1.29** | 79 a 220 | 0.58 | no |
+| Piloto | Rama | Constantes | Corridas |
+| --- | --- | --- | --- |
+| 375 | Sin motor de muerte (159) | No usa sorteo de reproducción | 4 semillas, 30 años |
+| 376 | Monoanclada (166) | k = 8.551 | 4 semillas, 30 años |
+| 377 | Bianclada (170) | pendiente b = 1, constante de reproducción −6 | 4 semillas, 30 años |
 
-**Lo que sí muestra:**
+Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovables.
 
-- La constante que daría 1 % de crecimiento al año queda cerca de −7 con las cuatro pendientes: −6.80 (b 0.5), −6.89 (b 1), −7.17 (b 1.5) y −7.12 (b 2). La provisional de la línea base bianclada es −6, que con b 1 da 2.53 % al año.
-- Las dos que cumplen promedian una caída en la primera década con un crecimiento rápido en la tercera. Ninguna crece parejo.
-- Con 8 semillas el margen es ancho. En b 1 y −7, el promedio de los 30 años va de cerca de 0 a 1.8 % al año (95 % de confianza).
-- En ninguna de las 20 combinaciones muere antes del año más de 2.2 % de los nacidos. La referencia es 23.35 % (Siler, Gurven y Kaplan 2007). Mover b y la constante no corrige esa diferencia.
+**Cuidado al comparar (lo señala Claude):** el piloto 362, bianclada con las mismas constantes, sí rellenaba los no renovables. Entre el 362 y el 377 cambian las reglas del 26 dic y también el relleno, así que la diferencia no se puede atribuir solo a las reglas.
 
-**Cómo lo lee Claude (yo no lo he revisado):** no hay ganadora. La etapa 2 sigue en espera, y esta calibración se repite cuando entren el desgaste, la dote al parto, los no renovables sin relleno y lo demás que apruebe. Sirve como punto de partida para la constante.
+**Orden de la bitácora:** pedí revisarla y ponerla al día. Dentro de cada día, lo más reciente quedó arriba, y las horas mal rotuladas del 21 al 26 dic se corrigieron con las horas de los commits.
+
+#piloto #ronda58 #OFAT
+
+#### Por la tarde, segunda vuelta: regla completa de la dote, el ahorro y los menores fundadores
+
+**Decidí, y Claude ya lo programó en las tres ramas:**
+
+| Momento | KillSwitch apagado | KillSwitch encendido |
+| --- | --- | --- |
+| Concebir | Más de 0 unidades sobre su umbral en los cuatro satisfactores | Más de 0 unidades en los cuatro |
+| Ahorrar para el parto | Energía: umbral + 10 × (hijos vivos menores de 12 años + 2). Seguridad: umbral + 8 × (lo mismo) | Las mismas metas, sin sumar el umbral |
+| Parto: qué se reparte | Lo que sobra de su umbral, en los cuatro | Todo lo que tiene, en los cuatro |
+
+- **La meta de ahorro ya no es requisito para concebir.** Solo guía cuánto junta, también durante la gestación. Primero junta la Energía y después la Seguridad.
+- **Dote:** lo que se reparte, entre (hijos vivos menores de 12 años, incluido el que nace, + 1). Topes de 10 unidades de Energía, 8 de Seguridad, 6 de Social y 4 de Estima. El progenitor pierde lo que entrega. La tesis debe justificar la entrega de Social y Estima como vínculo del cuidado.
+- **Primer umbral de quien nace:** exactamente lo que recibió. Así habrá recién nacidos acostumbrados a la escasez. Con 0 unidades de Energía, muere. No acepté que los umbrales iniciales fueran 10, 8, 6 y 4 ni que el umbral de quien nace suba con la edad.
+- **No acepté una dote mínima de 1 unidad:** se vuelve un valor arbitrario.
+- **Menores fundadores:** su umbral empieza en 25, 20, 15 y 10 unidades × edad / 12. Hasta los 12 años suma cada día el umbral actual de su progenitor / (12 × 365). Sin progenitor vivo se usan 25, 20, 15 y 10. El PIB por persona y los regalos también lo mueven, y eso da variabilidad.
+- **Lactancia de los menores fundadores:** la reciben los que empiezan con menos de 694 días de edad, desde el día que les toca. Su progenitor no concibe hasta que termina.
+- **Reparto de la lactancia:** solo entre los hijos que están en periodo de lactancia.
+- **Desgaste, muertes de adultos jóvenes, crecimiento por década, constante de reproducción y búsqueda de Social y Estima:** veamos cómo funcionan las reglas nuevas.
+
+**Sustituye:** la meta de ahorro como requisito para concebir, la dote de solo Energía y Seguridad, el tope de 10 unidades de Seguridad, la pregunta sobre el primer umbral y la recomendación de repartir la lactancia entre los menores de 12 años.
+
+**Resolvió Claude al programar (yo no lo he revisado):**
+
+- Los partos de la corrida fijan el total de la lactancia el día del parto. Un fundador no tiene ese día y su progenitor empieza sin sobrante, así que el total saldría 0. Por eso, en los fundadores, cada día se entrega el peso de ese día × lo que al progenitor le sobra ese día. El peso es el mismo de los demás.
+- El progenitor junta Seguridad para el parto solo cuando le falta al menos 1 unidad entera, y no vende de lo que junta.
+
+**Comprobado por Claude en pruebas cortas del código, no son pilotos** (sin relleno de no renovables, 1,095 días; con KillSwitch, 730 días):
+
+| Corrida | Partos | Dote de Energía completa, partos | Dote de Seguridad de 0, partos | Muertos por nacer con 0 de Energía |
+| --- | --- | --- | --- | --- |
+| Bianclada, semilla 1 | 64 | 50 | 2 | 0 |
+| Bianclada, semilla 2 | 62 | 43 | 1 | 1 |
+| Monoanclada, semilla 1 | 52 | 44 | 0 | 0 |
+| Sin motor de muerte, semilla 1 | 64 | 54 | 1 | 1 |
+| Bianclada con KillSwitch, semilla 1 | 13 | 12 | 10 | 0 |
+
+- En los 255 partos, la dote, el primer umbral y lo que pierde el progenitor son exactamente los de la regla. Nadie concibió sin cumplir la condición.
+- La dote de Seguridad de 0 casi desapareció sin KillSwitch: antes, 16 de 17 partos. Con KillSwitch sigue: 10 de 13.
+- Los nacimientos no se desplomaron. En la bianclada con semilla 1 hubo 62 partos en unos 1,000 días con la regla de la primera vuelta y 64 en 1,095 días con la de la segunda.
+- Los menores fundadores que cumplieron 12 años llegaron con 25, 20, 15 y 10 unidades de umbral o muy cerca. El PIB por persona movió esos umbrales siempre hacia abajo y muy poco.
+- **La lactancia de los fundadores casi no tiene efecto.** En la semilla 1 había un solo niño en edad de lactancia: en 78 días recibió 0.02 unidades de Energía. En la semilla 2 no había ninguno. Al final de la lactancia el peso diario es muy chico y a los progenitores casi no les sobra.
+- Como los partos se separan al menos 694 días, casi siempre hay un solo lactante y recibe todo lo que se reparte.
+- Con las reglas apagadas, la corrida es idéntica (400 días, una semilla).
+
+**Límite:** una o dos semillas y 3 años. No dicen nada todavía sobre crecimiento, mortalidad por edad ni distancia a las referencias. Los resultados anteriores ya no son comparables y hay que recalibrar.
+
+**Hijos en la fórmula de muerte:** el registro de los términos por separado ya está programado desde el 25 dic. Falta medir, porque ninguna corrida larga lo tiene.
+
+✍ **Edgar, 26 dic: recién nacidos y escasez**
+
+*“El umbral dependerá de la dote recibida al nacer que siempre debe ser mayor que cero. Así habrá recien nacidos acostumbrados a la escasez”.*
+
+Va en la descripción de la dote, en el capítulo del modelo. Cuidado: la dote de Energía puede llegar en 0, y entonces el recién nacido muere.
+
+#dote #umbral #lactancia #ahorro #fundadores
 
 #### Por la tarde: reglas de inicio, dote, cascada, transmutación y desgaste
 
@@ -111,7 +171,7 @@ _____________________________________________________________________________
 - **Transmutación al vender Seguridad** (idea mía del inicio que no había anotado): quien tiene 0 unidades de Seguridad también puede vender, porque la transmuta de la Energía que cobra. Primero se crea la Seguridad de quien compra. La mitad de la Energía que queda se transmuta, al mismo costo por unidad, en Seguridad para quien vende. La otra mitad se queda como Energía. Esa Seguridad no es regalo y no sube el umbral. No aplica a lo que se vende de existencias.
 - **Fuga de tecnología sin relleno:** corregida. La Seguridad que deja quien muere sin herederos ya no permite subir a tecnología 2.
 
-**Decidí el primer umbral de quien nace, y falta un detalle:** los menores reciben únicamente la dote, y ese es su primer umbral. Ya no reciben 25 unidades de Social y 25 de Estima. **Faltaba que yo eligiera (resuelto por la noche: solo lo recibido)** qué pasa con lo que no reciben:
+**Decidí el primer umbral de quien nace, y falta un detalle:** los menores reciben únicamente la dote, y ese es su primer umbral. Ya no reciben 25 unidades de Social y 25 de Estima. **Faltaba que yo eligiera (resuelto en la segunda vuelta: solo lo recibido)** qué pasa con lo que no reciben:
 
 | Opción | Umbral inicial de Energía / Seguridad / Social / Estima, unidades | Consecuencia |
 | --- | --- | --- |
@@ -152,141 +212,41 @@ _____________________________________________________________________________
 
 **Alimentación de los menores fundadores, leído en el código y medido en 40 corridas:** no tienen lactancia, porque solo empieza con un parto de la corrida. Son 17.75 por corrida en promedio (12 a 25). Reciben su dotación inicial, se les asigna un progenitor posible por edad y piden a la cascada: progenitor, hermanos, otros familiares, amigos y al final extraños junto con los parches. En el primer año reciben 38.6 unidades de Energía y extraen 36 (medianas). En las 40 corridas solo 1 murió por falta de Energía antes de los 12 años.
 
-**Defecto por decidir (resuelto por la noche, solo para los menores fundadores):** el umbral de quien empieza de niño no crece con su edad. Un fundador de 1 año empieza con un umbral de unas 2 unidades de Energía y puede llegar a adulto con un umbral mucho menor que las 25 de los demás. Lo mismo pasa con quien nace con 10. Claude recomienda que el umbral suba cada día en proporción a la edad hasta los 12 años.
+**Defecto por decidir (resuelto en la segunda vuelta, solo para los menores fundadores):** el umbral de quien empieza de niño no crece con su edad. Un fundador de 1 año empieza con un umbral de unas 2 unidades de Energía y puede llegar a adulto con un umbral mucho menor que las 25 de los demás. Lo mismo pasa con quien nace con 10. Claude recomienda que el umbral suba cada día en proporción a la edad hasta los 12 años.
+
+✍ **Edgar, 26 dic: la reserva de la juventud**
+
+*“No me parece tan mal que haya acumulación de reparación, porque entiendo que hay estudios que demuestran, por ejemplo, que el músculo generado en la juventud puede proteger de enfermedades cardiacas en la edad adulta: la generación de músculo puede entenderse como resultado de la reparación acumulada de energía y seguridad. […] La abundancia ya protege hoy, pero el desgaste/reparación tienen efecto sobre el futuro”.*
+
+Va en la justificación del desgaste, si se programa. Cuidado: falta la fuente.
 
 #dote #umbral #transmutacion #cascada #desgaste
 
-#### Por la noche: regla completa de la dote, el ahorro y los menores fundadores
+#### Al mediodía: terminó la etapa 1 de la calibración de la bianclada
 
-**Decidí, y Claude ya lo programó en las tres ramas:**
+**Terminó sola:** las 160 corridas de 30 años (ronda 57, pilotos 355 a 374, 8 semillas por combinación, 100 personas al inicio). Ninguna semilla se extinguió y ninguna corrida tuvo problemas. La hoja de pilotos ya las tiene.
 
-| Momento | KillSwitch apagado | KillSwitch encendido |
-| --- | --- | --- |
-| Concebir | Más de 0 unidades sobre su umbral en los cuatro satisfactores | Más de 0 unidades en los cuatro |
-| Ahorrar para el parto | Energía: umbral + 10 × (hijos vivos menores de 12 años + 2). Seguridad: umbral + 8 × (lo mismo) | Las mismas metas, sin sumar el umbral |
-| Parto: qué se reparte | Lo que sobra de su umbral, en los cuatro | Todo lo que tiene, en los cuatro |
+**Medido por Claude.** El crecimiento del criterio se mide del final del año 1 al año 30. El de cada década se mide desde el día 1. Los dos son de la población total, en % al año.
 
-- **La meta de ahorro ya no es requisito para concebir.** Solo guía cuánto junta, también durante la gestación. Primero junta la Energía y después la Seguridad.
-- **Dote:** lo que se reparte, entre (hijos vivos menores de 12 años, incluido el que nace, + 1). Topes de 10 unidades de Energía, 8 de Seguridad, 6 de Social y 4 de Estima. El progenitor pierde lo que entrega. La tesis debe justificar la entrega de Social y Estima como vínculo del cuidado.
-- **Primer umbral de quien nace:** exactamente lo que recibió. Así habrá recién nacidos acostumbrados a la escasez. Con 0 unidades de Energía, muere. No acepté que los umbrales iniciales fueran 10, 8, 6 y 4 ni que el umbral de quien nace suba con la edad.
-- **No acepté una dote mínima de 1 unidad:** se vuelve un valor arbitrario.
-- **Menores fundadores:** su umbral empieza en 25, 20, 15 y 10 unidades × edad / 12. Hasta los 12 años suma cada día el umbral actual de su progenitor / (12 × 365). Sin progenitor vivo se usan 25, 20, 15 y 10. El PIB por persona y los regalos también lo mueven, y eso da variabilidad.
-- **Lactancia de los menores fundadores:** la reciben los que empiezan con menos de 694 días de edad, desde el día que les toca. Su progenitor no concibe hasta que termina.
-- **Reparto de la lactancia:** solo entre los hijos que están en periodo de lactancia.
-- **Desgaste, muertes de adultos jóvenes, crecimiento por década, constante de reproducción y búsqueda de Social y Estima:** veamos cómo funcionan las reglas nuevas.
+| Combinación (pendiente b, constante de reproducción) | Crecimiento del criterio (% al año) | Años 0 a 10 | Años 10 a 20 | Años 20 a 30 | Población final por semilla (personas) | Distancia (7 medidas) | ¿Cumple? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Referencia** | 1 (Gurven y Kaplan 2007) | 1 | 1 | 1 | más de 100 | 0 |  |
+| b 1, −7 | 0.82 | −1.87 | **1.61** | 2.95 | 90 a 228 | **0.57** | sí |
+| b 2, −7 | **0.94** | −2.26 | 2.54 | 4.78 | 67 a 242 | 0.84 | sí |
+| b 0.5, −7 | 0.65 | **0.48** | 0.16 | **1.29** | 79 a 220 | 0.58 | no |
 
-**Sustituye:** la meta de ahorro como requisito para concebir, la dote de solo Energía y Seguridad, el tope de 10 unidades de Seguridad, la pregunta sobre el primer umbral y la recomendación de repartir la lactancia entre los menores de 12 años.
+**Lo que sí muestra:**
 
-**Resolvió Claude al programar (yo no lo he revisado):**
+- La constante que daría 1 % de crecimiento al año queda cerca de −7 con las cuatro pendientes: −6.80 (b 0.5), −6.89 (b 1), −7.17 (b 1.5) y −7.12 (b 2). La provisional de la línea base bianclada es −6, que con b 1 da 2.53 % al año.
+- Las dos que cumplen promedian una caída en la primera década con un crecimiento rápido en la tercera. Ninguna crece parejo.
+- Con 8 semillas el margen es ancho. En b 1 y −7, el promedio de los 30 años va de cerca de 0 a 1.8 % al año (95 % de confianza).
+- En ninguna de las 20 combinaciones muere antes del año más de 2.2 % de los nacidos. La referencia es 23.35 % (Siler, Gurven y Kaplan 2007). Mover b y la constante no corrige esa diferencia.
 
-- Los partos de la corrida fijan el total de la lactancia el día del parto. Un fundador no tiene ese día y su progenitor empieza sin sobrante, así que el total saldría 0. Por eso, en los fundadores, cada día se entrega el peso de ese día × lo que al progenitor le sobra ese día. El peso es el mismo de los demás.
-- El progenitor junta Seguridad para el parto solo cuando le falta al menos 1 unidad entera, y no vende de lo que junta.
-
-**Comprobado por Claude en pruebas cortas del código, no son pilotos** (sin relleno de no renovables, 1,095 días; con KillSwitch, 730 días):
-
-| Corrida | Partos | Dote de Energía completa, partos | Dote de Seguridad de 0, partos | Muertos por nacer con 0 de Energía |
-| --- | --- | --- | --- | --- |
-| Bianclada, semilla 1 | 64 | 50 | 2 | 0 |
-| Bianclada, semilla 2 | 62 | 43 | 1 | 1 |
-| Monoanclada, semilla 1 | 52 | 44 | 0 | 0 |
-| Sin motor de muerte, semilla 1 | 64 | 54 | 1 | 1 |
-| Bianclada con KillSwitch, semilla 1 | 13 | 12 | 10 | 0 |
-
-- En los 255 partos, la dote, el primer umbral y lo que pierde el progenitor son exactamente los de la regla. Nadie concibió sin cumplir la condición.
-- La dote de Seguridad de 0 casi desapareció sin KillSwitch: antes, 16 de 17 partos. Con KillSwitch sigue: 10 de 13.
-- Los nacimientos no se desplomaron. En la bianclada con semilla 1 hubo 62 partos en unos 1,000 días con la regla de la tarde y 64 en 1,095 días con la de hoy.
-- Los menores fundadores que cumplieron 12 años llegaron con 25, 20, 15 y 10 unidades de umbral o muy cerca. El PIB por persona movió esos umbrales siempre hacia abajo y muy poco.
-- **La lactancia de los fundadores casi no tiene efecto.** En la semilla 1 había un solo niño en edad de lactancia: en 78 días recibió 0.02 unidades de Energía. En la semilla 2 no había ninguno. Al final de la lactancia el peso diario es muy chico y a los progenitores casi no les sobra.
-- Como los partos se separan al menos 694 días, casi siempre hay un solo lactante y recibe todo lo que se reparte.
-- Con las reglas apagadas, la corrida es idéntica (400 días, una semilla).
-
-**Límite:** una o dos semillas y 3 años. No dicen nada todavía sobre crecimiento, mortalidad por edad ni distancia a las referencias. Los resultados anteriores ya no son comparables y hay que recalibrar.
-
-**Hijos en la fórmula de muerte:** el registro de los términos por separado ya está programado desde el 25 dic. Falta medir, porque ninguna corrida larga lo tiene.
-
-#dote #umbral #lactancia #ahorro #fundadores
-
-#### Más tarde: piloto con las reglas nuevas y OFAT de 26 configuraciones
-
-- **Quité del OFAT los niveles «nacidos por 3» y «nacidos por 0.33».** Ya no hacían nada, porque quien nace recibe solo la dote de su progenitor. No acepté cambiarlos por topes de dote más altos y más bajos, como recomendaba Claude. El OFAT queda en 26 configuraciones × 3 ramas × 32 semillas = 2,496 corridas (antes 28 y 2,688). Claude ya corrigió el lanzador y la tesis.
-- **Aprobé el primer piloto con todas las reglas del 26 dic (ronda 58, en curso).** Se compara el conjunto, no cada regla por separado.
-- **Qué sigue:** esperamos los resultados y, según lo que resulte, encendemos o apagamos los cambios por partes.
-
-| Piloto | Rama | Constantes | Corridas |
-| --- | --- | --- | --- |
-| 375 | Sin motor de muerte (159) | No usa sorteo de reproducción | 4 semillas, 30 años |
-| 376 | Monoanclada (166) | k = 8.551 | 4 semillas, 30 años |
-| 377 | Bianclada (170) | pendiente b = 1, constante de reproducción −6 | 4 semillas, 30 años |
-
-Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovables.
-
-**Cuidado al comparar (lo señala Claude):** el piloto 362, bianclada con las mismas constantes, sí rellenaba los no renovables. Entre el 362 y el 377 cambian las reglas del 26 dic y también el relleno, así que la diferencia no se puede atribuir solo a las reglas.
-
-#piloto #ronda58 #OFAT
+**Cómo lo lee Claude (yo no lo he revisado):** no hay ganadora. La etapa 2 sigue en espera, y esta calibración se repite cuando entren el desgaste, la dote al parto, los no renovables sin relleno y lo demás que apruebe. Sirve como punto de partida para la constante.
 
 ---
 
 ### 25 dic 2026: defectos vistos en la calibración de la bianclada
-
-**Lo que pedí:** revisar el código y los resultados parciales de la calibración de la bianclada (ronda 57, 94 de 160 corridas de 30 años) para encontrar defectos que no se hubieran visto antes. Claude no cambió nada del simulador.
-
-**Medido por Claude:**
-
-- **Mortalidad por edad.** Con pendiente 1, muere al año el 1.0 % de los menores de un año, el 6.2 % de quienes tienen de 18 a 30 años y el 4.3 % de los mayores de 65. La referencia de Siler es 23.3 %, 1.4 % y 23.3 %. Las cuatro pendientes dan la misma forma.
-- **El crecimiento promedio esconde un tope.** De 38 corridas que pasaron de 250 personas vivas, la mitad tuvo 54 o más muertes por falta de Energía. En las 25 que nunca llegaron a 150 personas la mediana es 0. Con pendiente 2 y constante de reproducción −5, el crecimiento anual es 0.93 % del año 1 al 10, 1.99 % del 10 al 20 y 0.30 % del 20 al 30 (4 semillas).
-- **La constante de reproducción no controla el crecimiento con pendiente 2.** Con −4, −5, −6, −7 y −8, el crecimiento anual es 1.08, 1.08, 1.59, 1.41 y 1.17 % (4 semillas cada una).
-- **Umbral de Energía de los menores.** En los años 25 a 30, con pendiente 1, el umbral promedio es de 92 a 94 unidades de Energía entre 1 y 12 años, 86 entre 12 y 18, y 20 desde los 30 años.
-- **Partos.** El 16 % ocurre antes de los 15 años y el 17 % desde los 45. Quienes nacieron en la corrida tienen su primer hijo a los 13.9 años (mediana, solo entre quienes tuvieron hijos). La referencia es 19.7.
-- **Seguridad.** El 99 % de las personas de 12 años o más tiene menos de 0.05 unidades de Seguridad desde el año 10. El 89 % de los partos entrega una dote de Seguridad de cero.
-- **Tecnología.** Solo del 0.7 al 2.6 % de las extracciones de renovables usa tecnología mayor que 1.
-
-**Leído en el código:** la fórmula de muerte no usa la edad y compara a cada persona con otras de edades vecinas. Corregido por la noche: la Energía que el menor pide y recibe NO sube su umbral. Lo suben la dote al nacer (10 unidades de Energía), la lactancia y los regalos de quien busca Social o Estima. La fórmula de reproducción pesa igual todas las edades de 12 a 55 años.
-
-**Deducido, sin probar:** ni la pendiente ni la constante de reproducción pueden corregir la mortalidad por edad. La relación entre población y falta de Energía es una asociación, no una prueba de causa.
-
-**Por decidir yo:** nada de este punto. Ya decidí que la etapa 2 de la calibración espera.
-
-#### Por la noche: desgaste, enfermedad y calibración sin relleno
-
-**Conclusión:** con la construcción actual del motor de la bianclada, ningún par probado de pendiente (0.5 a 2) y constante de reproducción (−8 a −4) acerca a la vez el crecimiento y la mortalidad por edad a la referencia (94 de 160 corridas). Falta un mecanismo, no un mejor número.
-
-**Decidí:**
-
-- La etapa 2 de la calibración espera.
-- No se imponen curvas de mortalidad por edad, ni la de Siler ni otras parecidas.
-- Se diseña un término de **desgaste** dentro de D, sin acotarlo a ±1 y con exploración de valores amplios. También entra en la D de la reproducción. Después de incluirlo se vuelve a calibrar.
-- La carencia de cada día es lo que falta o sobra respecto del umbral, entre el umbral. Si sobra, es negativa y de ahí sale la reparación.
-- Los fundadores empiezan con algo de desgaste según su edad, con dispersión entre ellos. Es factor del OFAT.
-- La enfermedad y la inmunidad quedan como línea de trabajo futuro.
-- La reproducción es asexual porque la sexual implicaría definir reglas de relaciones de pareja. Queda fuera del alcance. No hay manera de aislar un valor de reproducción asexual desde las referencias, que son de reproducción sexual.
-- Lo que se implemente en la bianclada pasa después a la monoanclada y a la rama sin motor de muerte.
-
-**Propuse, por discutir:** calibrar con los no renovables sin relleno, sin precios crecientes y sin mercado de Seguridad. Sospecho que la linealidad que espero solo se da cuando los recursos son estables, y eso incluye el agotamiento de uno.
-
-**Para recordar (antes de trabajar con Claude):** reduje la cantidad de recursos para apreciar la dinámica más rápido. Esperaba una extinción por el agotamiento de los no renovables. Con las eras sucede lo mismo, solo prolongo la agonía para que emerja el mercado de Seguridad. La Seguridad en cero no es un defecto.
-
-**Medido por Claude, recursos altos** (ronda 49, 4 semillas, año 10, personas de 12 años o más, promedio entre semillas de la mediana, en orden 159 sin motor de muerte / 166 monoanclada / 170 bianclada):
-
-| Unidades de Seguridad en los parches | Seguridad por persona, unidades | Energía por persona, unidades |
-| --- | --- | --- |
-| 1,000 | 0 / 0 / 0 | 20.8 / 37.3 / 38.8 |
-| 1,540,000 | 12.7 / 18.2 / 16.6 | 23.0 / 45.0 / 41.3 |
-
-**Medido por Claude, términos de la fórmula de muerte** (106 corridas, muertes de personas de 12 años o más desde el día 365, correlación de Spearman, mediana entre corridas):
-
-- Riesgo por hijos con protección de la familia: 0.72. De 30 a 65 años, 0.97. Un hijo suma riesgo y también protección, y casi se cancelan.
-- Riesgo por hijos con amigos: 0.74. Amigos con Seguridad: −0.64.
-- Energía con Seguridad −0.16, con Social −0.17 y con Estima −0.34. La cadena «poca Energía, luego poca Seguridad, Social y Estima» no aparece entre quienes murieron.
-- La suma de los cuatro términos contra el umbral propio se relaciona con Social (0.56) y Estima (0.55), y casi nada con Energía (0.07).
-- Límite: solo se registran términos de quienes mueren, no de los vivos, y los cuatro del umbral propio vienen sumados.
-
-**Corrección de Claude:** la comparación con los pares sí nota una escasez general, porque promedia tres referencias y una son los fundadores. Al morir, el término de Seguridad vale −0.55 en promedio aunque casi todos estén en cero.
-
-**Medido por Claude, umbral de los menores:** en 106 corridas, el 80 % de la Energía que sube umbrales llega por la lactancia y el 20 % por la dote. La lactancia pasa 42.7 unidades de Energía por hijo en promedio, con mediana de 23.9 y un máximo de 686.
-
-**Arreglado por Claude, sin efecto en la dinámica** (380 días, una semilla, todo idéntico salvo lo corregido): dos registros guardaban D sin los términos del umbral propio, el factor tecnológico final salía siempre en 1.0, había columnas repetidas y la etiqueta de fecundidad decía «por mujer» cuando es por persona.
-
-**Enfermedad, línea futura (mi idea y las propuestas de Claude):** la enfermedad impacta la manera de obtener los satisfactores y así cambia la probabilidad de morir. Se contagia en encuentros e intercambios, como la tecnología. El enfermo gasta más Energía y extrae menos. Se recupera antes quien tiene más reservas y menos desgaste, y le queda inmunidad, que puede perderse. La mortalidad y el número de contagios se miden, no se ponen. Quedan por definir el inicio, la duración, la probabilidad de contagio y cómo se reintroduce. La mortalidad del primer año queda como limitación declarada en la tesis.
 
 #### Más noche: reglas del desgaste, la dote, la cascada y el mercado
 
@@ -330,7 +290,7 @@ Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovable
 | Hijos en la dote y en la meta de ahorro | No: cuentan todos los vivos, de cualquier edad | Solo los menores de 12 años |
 | Mercado sin relleno | Sí: abre una vez, cuando todos los parches se agotaron, y ya no cierra | Nada. Claude se había equivocado al decir que no abriría |
 
-**Medido por Claude, la sobra es enorme** (pendiente 1, personas de los años 10 a 30, contra el umbral mediano de su franja de edad): la Estima típica de 18 a 30 años es unas 40 veces su umbral de 8 unidades. Si esa sobra repara sin tope, aunque solo cuente la décima parte, desde los 5 años el promedio de cada edad se repara en vez de desgastarse. Limitando la sobra de cada satisfactor a 1 por día y contando la décima parte, el desgaste avanza de 0.23 a 0.32 por día a cualquier edad. Casi todo viene de la Seguridad en 0, así que funciona casi como un reloj de edad. **Me falta aceptar ese tope.**
+**Medido por Claude, la sobra es enorme** (pendiente 1, personas de los años 10 a 30, contra el umbral mediano de su franja de edad): la Estima típica de 18 a 30 años es unas 40 veces su umbral de 8 unidades. Si esa sobra repara sin tope, aunque solo cuente la décima parte, desde los 5 años el promedio de cada edad se repara en vez de desgastarse. Limitando la sobra de cada satisfactor a 1 por día y contando la décima parte, el desgaste avanza de 0.23 a 0.32 por día a cualquier edad. Casi todo viene de la Seguridad en 0, así que funciona casi como un reloj de edad. **Me falta aceptar ese tope (resuelto el 26 dic: máximo de 1 por satisfactor y día, sin la décima parte).**
 
 **Medido por Claude, partos** (110 corridas de la calibración, 29,085 partos):
 
@@ -360,47 +320,225 @@ Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovable
 
 **Comprobado por Claude, registros nuevos:** en 740 días y una semilla, la corrida queda idéntica. Solo cambian las columnas y el archivo que se agregaron.
 
+#### Por la noche: desgaste, enfermedad y calibración sin relleno
+
+**Conclusión:** con la construcción actual del motor de la bianclada, ningún par probado de pendiente (0.5 a 2) y constante de reproducción (−8 a −4) acerca a la vez el crecimiento y la mortalidad por edad a la referencia (94 de 160 corridas). Falta un mecanismo, no un mejor número.
+
+**Decidí:**
+
+- La etapa 2 de la calibración espera.
+- No se imponen curvas de mortalidad por edad, ni la de Siler ni otras parecidas.
+- Se diseña un término de **desgaste** dentro de D, sin acotarlo a ±1 y con exploración de valores amplios. También entra en la D de la reproducción. Después de incluirlo se vuelve a calibrar.
+- La carencia de cada día es lo que falta o sobra respecto del umbral, entre el umbral. Si sobra, es negativa y de ahí sale la reparación.
+- Los fundadores empiezan con algo de desgaste según su edad, con dispersión entre ellos. Es factor del OFAT.
+- La enfermedad y la inmunidad quedan como línea de trabajo futuro.
+- La reproducción es asexual porque la sexual implicaría definir reglas de relaciones de pareja. Queda fuera del alcance. No hay manera de aislar un valor de reproducción asexual desde las referencias, que son de reproducción sexual.
+- Lo que se implemente en la bianclada pasa después a la monoanclada y a la rama sin motor de muerte.
+
+**Propuse, por discutir:** calibrar con los no renovables sin relleno, sin precios crecientes y sin mercado de Seguridad. Sospecho que la linealidad que espero solo se da cuando los recursos son estables, y eso incluye el agotamiento de uno.
+
+**Para recordar (antes de trabajar con Claude):** reduje la cantidad de recursos para apreciar la dinámica más rápido. Esperaba una extinción por el agotamiento de los no renovables. Con las eras sucede lo mismo, solo prolongo la agonía para que emerja el mercado de Seguridad. La Seguridad en cero no es un defecto.
+
+**Medido por Claude, recursos altos** (ronda 49, 4 semillas, año 10, personas de 12 años o más, promedio entre semillas de la mediana, en orden 159 sin motor de muerte / 166 monoanclada / 170 bianclada):
+
+| Unidades de Seguridad en los parches | Seguridad por persona, unidades | Energía por persona, unidades |
+| --- | --- | --- |
+| 1,000 | 0 / 0 / 0 | 20.8 / 37.3 / 38.8 |
+| 1,540,000 | 12.7 / 18.2 / 16.6 | 23.0 / 45.0 / 41.3 |
+
+**Medido por Claude, términos de la fórmula de muerte** (106 corridas, muertes de personas de 12 años o más desde el día 365, correlación de Spearman, mediana entre corridas):
+
+- Riesgo por hijos con protección de la familia: 0.72. De 30 a 65 años, 0.97. Un hijo suma riesgo y también protección, y casi se cancelan.
+- Riesgo por hijos con amigos: 0.74. Amigos con Seguridad: −0.64.
+- Energía con Seguridad −0.16, con Social −0.17 y con Estima −0.34. La cadena «poca Energía, luego poca Seguridad, Social y Estima» no aparece entre quienes murieron.
+- La suma de los cuatro términos contra el umbral propio se relaciona con Social (0.56) y Estima (0.55), y casi nada con Energía (0.07).
+- Límite: solo se registran términos de quienes mueren, no de los vivos, y los cuatro del umbral propio vienen sumados.
+
+**Corrección de Claude:** la comparación con los pares sí nota una escasez general, porque promedia tres referencias y una son los fundadores. Al morir, el término de Seguridad vale −0.55 en promedio aunque casi todos estén en cero.
+
+**Medido por Claude, umbral de los menores:** en 106 corridas, el 80 % de la Energía que sube umbrales llega por la lactancia y el 20 % por la dote. La lactancia pasa 42.7 unidades de Energía por hijo en promedio, con mediana de 23.9 y un máximo de 686.
+
+**Arreglado por Claude, sin efecto en la dinámica** (380 días, una semilla, todo idéntico salvo lo corregido): dos registros guardaban D sin los términos del umbral propio, el factor tecnológico final salía siempre en 1.0, había columnas repetidas y la etiqueta de fecundidad decía «por mujer» cuando es por persona.
+
+**Enfermedad, línea futura (mi idea y las propuestas de Claude):** la enfermedad impacta la manera de obtener los satisfactores y así cambia la probabilidad de morir. Se contagia en encuentros e intercambios, como la tecnología. El enfermo gasta más Energía y extrae menos. Se recupera antes quien tiene más reservas y menos desgaste, y le queda inmunidad, que puede perderse. La mortalidad y el número de contagios se miden, no se ponen. Quedan por definir el inicio, la duración, la probabilidad de contagio y cómo se reintroduce. La mortalidad del primer año queda como limitación declarada en la tesis.
+
+✍ **Edgar, 25 dic: por qué hay tan pocos recursos** (tachado: ya está en la tesis, en la descripción de los recursos no renovables)
+
+*~~“decidí reducir la cantidad de recursos para poder apreciar la dinámica más rápidamente, pues en términos generales esperaba que hubiera una extinción por el agotamiento de los recursos no renovables. Con las eras y demás esta sucediendo lo mismo, solo estoy ‘prolongando la agonía’ para que emerja el mercado de seguridad”.~~*
+
+✍ **Edgar, 25 dic: la enfermedad como mecanismo** (tachado: ya está en la tesis, en el trabajo futuro)
+
+*~~“también podría ser que la enfermedad impacte los mecanismos de obtención de los satisfactores de los agentes de modo que se afecten sus probabilidades de morir, habría que definir también los periodos de activación y término de la enfermedad y los mecanismos de contagio (como con la tecnología)”.~~*
+
+#### Por la tarde: defectos vistos en las 94 corridas terminadas
+
+**Lo que pedí:** revisar el código y los resultados parciales de la calibración de la bianclada (ronda 57, 94 de 160 corridas de 30 años) para encontrar defectos que no se hubieran visto antes. Claude no cambió nada del simulador.
+
+**Medido por Claude:**
+
+- **Mortalidad por edad.** Con pendiente 1, muere al año el 1.0 % de los menores de un año, el 6.2 % de quienes tienen de 18 a 30 años y el 4.3 % de los mayores de 65. La referencia de Siler es 23.3 %, 1.4 % y 23.3 %. Las cuatro pendientes dan la misma forma.
+- **El crecimiento promedio esconde un tope.** De 38 corridas que pasaron de 250 personas vivas, la mitad tuvo 54 o más muertes por falta de Energía. En las 25 que nunca llegaron a 150 personas la mediana es 0. Con pendiente 2 y constante de reproducción −5, el crecimiento anual es 0.93 % del año 1 al 10, 1.99 % del 10 al 20 y 0.30 % del 20 al 30 (4 semillas).
+- **La constante de reproducción no controla el crecimiento con pendiente 2.** Con −4, −5, −6, −7 y −8, el crecimiento anual es 1.08, 1.08, 1.59, 1.41 y 1.17 % (4 semillas cada una).
+- **Umbral de Energía de los menores.** En los años 25 a 30, con pendiente 1, el umbral promedio es de 92 a 94 unidades de Energía entre 1 y 12 años, 86 entre 12 y 18, y 20 desde los 30 años.
+- **Partos.** El 16 % ocurre antes de los 15 años y el 17 % desde los 45. Quienes nacieron en la corrida tienen su primer hijo a los 13.9 años (mediana, solo entre quienes tuvieron hijos). La referencia es 19.7.
+- **Seguridad.** El 99 % de las personas de 12 años o más tiene menos de 0.05 unidades de Seguridad desde el año 10. El 89 % de los partos entrega una dote de Seguridad de cero.
+- **Tecnología.** Solo del 0.7 al 2.6 % de las extracciones de renovables usa tecnología mayor que 1.
+
+**Leído en el código:** la fórmula de muerte no usa la edad y compara a cada persona con otras de edades vecinas. Corregido por la noche: la Energía que el menor pide y recibe NO sube su umbral. Lo suben la dote al nacer (10 unidades de Energía), la lactancia y los regalos de quien busca Social o Estima. La fórmula de reproducción pesa igual todas las edades de 12 a 55 años.
+
+**Deducido, sin probar:** ni la pendiente ni la constante de reproducción pueden corregir la mortalidad por edad. La relación entre población y falta de Energía es una asociación, no una prueba de causa.
+
+**Por decidir yo:** nada de este punto. Ya decidí que la etapa 2 de la calibración espera.
+
 #ronda57 #calibracion #mortalidad #umbral #tecnologia
 
 ---
 
 ### 24 dic 2026: base de equilibrio, intercambios de 10 y caso curioso
 
-**Decidí:**
+#### Decisión: la era es un nivel de agotamiento, y la tesis queda al día
 
-- **Intercambios de 10 unidades:** pasan a las tres líneas base. El 10 es un tope: si algo impide completar las 10 unidades, se pasa lo que se pueda. Claude revisó el código y ya funcionaba así en Energía y Seguridad.
-- **Rendimiento de la tecnología igual al precio de la Seguridad:** no es OFAT. Es un conjunto de experimentos aparte, y lo que me interesa es deducir el equilibrio con ecuaciones para la tesis.
-- **OFAT:** entra «sin compraventa de Seguridad» y sale «vendedor por distancia». Menos no renovables es ×0.5 y más renovables es ×2.
-- **No renovables ×1,540:** se queda como caso curioso, fuera del OFAT, con el cálculo y sus referencias en la tesis.
-- **Punto neutro:** propuse que es lo mismo que la familia de k. En la monoanclada es cierto: k = 8.551 equivale a 1 % de muerte al año en el punto neutro. Los dos pendientes se juntan.
-- **Calibración de la bianclada:** aprobé empezarla. Son 160 corridas de 30 años, pilotos 355 a 374 (ronda 57): pendiente b de 0.5, 1, 1.5 y 2 por constante de reproducción de −8 a −4, con las semillas 1 a 8. El criterio quedó fijado antes de correr: crecimiento de la población entre 0.8 y 1.2 % al año, población final mayor que la inicial y, entre las que cumplan, la de menor distancia a las referencias.
+Estuve de acuerdo en presentar la era como un *nivel de agotamiento* del recurso y no como una época histórica, y pedí actualizar la tesis con lo más reciente.
 
-**La cuenta del equilibrio.** La Energía que le sobra al día a una persona debe alcanzar para reponer la Seguridad que gasta:
+**Qué cambió en la tesis (Claude):**
 
-(τ + 1) × G ÷ N − m − v ≥ b^τ × (s + τ × m × f)
+- **Capítulo 4, párrafo nuevo sobre la era.** La era 3 de un parche significa que ese parche se agotó tres veces. Wilkinson respalda que costo y tecnología suban juntos, con sus tres diferencias. Pérez y Herfindahl (según Gaffney) quedan como contraste.
+- **Capítulo 4, párrafo nuevo sobre los precios reales.** Jacks (2013) y Schwerhoff y Stuermer (2019) no coinciden, y ninguno apoya un aumento exponencial sostenido. La base e se declara como supuesto.
+- **Tamaño del escalón.** Se agregó el contraste con Krausmann: ×4.3 con tres regímenes, contra ×2.58 con las seis etapas de Cook.
+- **Escenarios del OFAT nuevo.** La lista de la tesis no coincidía con el lanzador. Ahora son las 28 configuraciones del programa, 2,688 corridas. Salieron de la lista siete contrastes que el lanzador no incluye: hacinamiento sin penalización, vecindades de 4 y 24 celdas, extracción por bloque, extracción individual, vendedor por distancia, sin regalos a menores o sin herencia, e infecundidad de 581 y 810 días.
+- **Parámetros y limitaciones.** Se anotó que el rendimiento en línea recta está confirmado y que los precios reales a veces bajan.
 
-- τ es la era y b la base del precio, así que 1 unidad de Seguridad cuesta b^τ unidades de Energía.
-- G = 90 unidades de renovable que se reponen al día en todo el terreno, como máximo. N = 100 personas.
-- m = 0.16 unidades de Energía al día por persona en metabolismo y v = 0.14 en caminar.
-- s = 0.128 unidades de Seguridad al día por persona en consumo. f = 0.2 extracciones de Energía al día por persona, y cada una cobra τ × m unidades de Seguridad por usar la tecnología.
+**Archivos guardados en `docs/literatura`:** Wilkinson1973.pdf, Perez2004.pdf (edición en español del libro de 2002) y Gaffney1967.pdf (solo introducción y conclusión del editor). Krausmann2011.pdf ya estaba y es idéntico. No van a git, por derechos de autor.
 
-El precio máximo pagable es P\*(τ) = [(τ + 1) × G ÷ N − m − v] ÷ (s + τ × m × f), y la base máxima es P\*(τ) elevado a 1/τ.
+**Decidí: la infecundidad después del parto no entra al OFAT.** Vale 694 días en todas las configuraciones. Los 581 días (Ache) y los 810 (Hiwi) se mencionan en la tesis solo como rango observado. De paso se corrigió el cuadro de parámetros, que decía «calibrada en pilotos»: los 694 días salen de la literatura, (41.3 − 18.5) meses × 30.44 días.
 
-| Última era que se sostiene | Precio máximo (unidades de Energía por 1 de Seguridad) | Base máxima |
+#### Lectura de los libros sobre las eras: Wilkinson, Pérez, Krausmann y Gaffney
+
+Le pasé a Claude cuatro archivos. **La conclusión se mantiene: ninguno clasifica las eras como yo.** Wilkinson es el antecedente más cercano, y dos renglones de la tabla anterior se corrigen.
+
+| Obra | Qué se leyó | Qué dice sobre las eras | Efecto en mi modelo |
+| --- | --- | --- | --- |
+| Wilkinson (1973) | Capítulos 1, 5 y 6, posfacio y pp. 189 a 194 | La población rebasa sus recursos, pasa a otros más abundantes y más difíciles de usar, y la tecnología cambia con ellos (pp. 4, 99 a 105 y 109) | Apoya que el costo y la tecnología suban juntos |
+| Pérez (2002, edición en español de 2004) | Capítulo 2 en parte y páginas sobre el agotamiento | Cinco revoluciones, con inicio en 1771, 1829, 1875, 1908 y 1971 (p. 35). Se agota el potencial de la tecnología, no un recurso (p. 57) | Apoya la tecnología por escalones, no el precio que sube: cada revolución suele traer un insumo barato (p. 32) |
+| Krausmann (2011) | Es el mismo archivo ya guardado | Tres regímenes según su fuente de energía | Sin cambio |
+| Gaffney, editor (1967) | Introducción, pp. 7 a 9 | El archivo solo trae la introducción y la conclusión del editor. No incluye el capítulo de Herfindahl | Corrige lo dicho de Herfindahl |
+
+**Tres diferencias entre Wilkinson y mi modelo.**
+
+- **Causa.** En Wilkinson el motor es el crecimiento de la población. En mi modelo la era de un parche sube cuando ese parche se agota.
+- **Recurso.** En su caso principal, la Revolución industrial inglesa, escasean la tierra y la leña, que son renovables, y se sustituyen con carbón, que no lo es. En mi modelo se agota el no renovable.
+- **Tamaño.** No da un factor por era. Dice que el trabajo total no puede crecer sin límite (p. 102).
+
+**Un dato de precio.** Hacia 1630 la leña inglesa costaba unas 2.5 veces más, en relación con los demás precios, que a fines del siglo XV y principios del XVI (pp. 114 y 115). Se parece a e, pero es un solo caso, de un recurso renovable y sin cambio de era. No sirve como prueba de la base e.
+
+**Corrección sobre Herfindahl.** Según el editor, Herfindahl sostiene que primero se usan los mejores depósitos, pero no espera materias primas más caras: las mejoras técnicas abaratan los minerales pobres. Sirve como contraste, no como apoyo del precio que sube.
+
+**Propuesta de Claude para la tesis:** un párrafo que llame a la era *nivel de agotamiento*, cite a Wilkinson por el mecanismo con sus diferencias, a Cook por el tamaño del escalón y a Pérez y Herfindahl como contraste. Lo aprobé el mismo día.
+
+#### ¿Alguien ha clasificado las eras como yo?
+
+Pregunté: *“Hay algún estudio o texto serio que clasifique las eras como lo he hecho?”*
+
+**Respuesta de Claude.** No encontró ninguno igual. En mi modelo la era de un parche sube cuando se agota y se rellena, y con ella suben juntos el precio de la Seguridad y la tecnología. Cada pieza sí tiene antecedentes por separado:
+
+| Autor | Cómo separa las eras | En qué se parece | En qué difiere | Qué se leyó |
+| --- | --- | --- | --- | --- |
+| Wilkinson (1973), *Poverty and Progress* | Una sociedad agota un recurso y tiene que pasar a otro | El agotamiento dispara el cambio, y lo nuevo exige más trabajo | No numera eras ni da un factor de precio | Primero una reseña, después capítulos del libro (ver abajo) |
+| Cook (1971) | Seis etapas según la energía que usa una persona al día | Etapas en escalera, ×2.58 en promedio | Mide consumo, no precio | Completo |
+| Krausmann (2011) | Tres regímenes según su fuente de energía | Cada régimen usa varias veces más energía por persona | Son tres, y los define la fuente y no el agotamiento | Introducción y Tabla 2 |
+| Herfindahl (1967) | Primero se extraen los depósitos baratos y después los caros | El orden de extracción, del mejor depósito al peor. No espera que el precio suba (corregido tras leer a Gaffney) | No habla de eras históricas | Citado por otros |
+| Pérez (2002) | Cinco revoluciones tecnológicas desde la industrial | Eras definidas por la tecnología | Solo la época industrial | Resúmenes |
+
+**Cuidado con la base e.** El factor entre eras depende de en cuántas se divida la historia. Con las seis etapas de Cook es 2.58. Con los tres regímenes de Krausmann (10 a 20, 40 a 70 y 150 a 400 gigajulios por persona al año) es cerca de 4.3, calculado con los puntos medios. La base e corresponde a una división como la de Cook.
+
+**Propuesta de Claude para la tesis:** llamar a la era un *nivel de agotamiento* y no una época histórica, y citar a Wilkinson por el mecanismo y a Cook por el tamaño del escalón.
+
+#### Decisión: el rendimiento de los renovables se queda en línea recta
+
+Claude me preguntó si dejaba el rendimiento de los renovables en línea recta (era + 1) o lo pasaba a exponencial. Respondí *“Sí”*, y Claude lo tomó como un sí a su recomendación: dejarlo en línea recta. Las líneas base no cambian y la calibración sigue siendo válida.
+
+#### Estudios serios sobre el precio de renovables y no renovables
+
+Pregunté: *“Hay algún estudio o texto que evalúe de forma sería el precio de renovables y no renovables?”*
+
+**Respuesta de Claude.** Sí. Todos usan precios sin inflación:
+
+| Estudio | Qué compara | Qué encuentra | Qué se leyó |
+| --- | --- | --- | --- |
+| Jacks (2013) | 30 productos cultivados y del subsuelo, 1850 a 2012 | Los cultivados tienden a bajar y los del subsuelo a subir | Tabla 2 y partes del texto |
+| Barnett y Morse (1963), *Scarcity and Growth* | Agrícolas, minerales y forestales en Estados Unidos, 1870 a 1957 | En general no se volvieron más escasos. La madera es la excepción | Citado por otros |
+| Schwerhoff y Stuermer (2019) | 65 no renovables, 1700 a 2018 | Casi todos sin tendencia, aunque se extrae mucho más | Resumen y sección de precios |
+| Harvey y otros (2010) | 25 productos primarios, siglos XVII a XXI | 11 bajan en todo o parte del periodo | Solo el resumen |
+| Krautkraemer (1998) | Revisión de estudios, sobre todo no renovables | Fluctuaciones sin aumento sostenido | Pp. 2065-2067 y 2089-2096 |
+
+**Dónde no coinciden.** Jacks compara el precio inicial con el final. Schwerhoff y Stuermer prueban si el crecimiento medio es distinto de cero. Un precio que sube a saltos puede terminar más alto y aun así no mostrar una tendencia clara.
+
+**Consecuencia para la tesis.** Ninguno apoya un precio exponencial sostenido para todos los no renovables. La base e del modelo se declara como supuesto.
+
+#### Calibración automática de la bianclada
+
+Pedí: *“necesito que el procedimiento esté en la tesis, el proceso debe ser automático en el simulador, cómo una opción del mismo. El simulador o el Analytics deben mostrar una tabla resumen de los resultados”*
+
+- **Simulador:** al empezar pregunta si quiero correr simulaciones, calibrar la bianclada o ver la tabla. La calibración corre sola las dos etapas, amplía los valores si hace falta y elige. No cambia la línea base sin mi aprobación.
+- **Analytics:** calcula y muestra la tabla, con las referencias en el primer renglón y una combinación por renglón.
+- **Tesis:** el Capítulo 4 lo resume y el apéndice da los pasos, las ecuaciones, las siete medidas y los límites.
+- **Criterio agregado:** una combinación con alguna semilla extinta no puede ganar. Se fijó antes de que terminara la primera corrida.
+- **Límite que se declara:** en la bianclada, las siete medidas que ayudan a elegir ya no sirven para validar el modelo. En las otras dos ramas sí.
+
+#### ¿Cómo han subido los precios de los no renovables?
+
+Pregunté: *“El precio exponencial tampoco se ha observado, cómo han subido?”*
+
+**Respuesta de Claude, con una corrección a lo que me había dicho.** Krautkraemer (1998) no encontró un aumento sostenido, pero sus datos terminan a mediados de los noventa. Jacks (2013) llega a 2012 y sí encuentra que varios suben, sobre todo el petróleo. Suben a saltos y con ciclos de décadas, no a un ritmo fijo. Cambio del precio, descontada la inflación:
+
+| Producto | De 1900 a 2012 | De 1950 a 2012 |
 | --- | --- | --- |
-| 3 | 14.7 | 2.45 |
-| 5 | 17.7 | 1.78 |
-| 10 | 21.4 | 1.36 |
-| 20 | 24.2 | 1.17 |
-| 46 | 26.3 | 1.07 |
+| Petróleo | +614 % | +356 % |
+| Oro | +186 % | +325 % |
+| Mineral de hierro | +40 % | +98 % |
+| Gas natural | +29 % | +293 % |
+| Cobre | −18 % | +84 % |
+| Plomo | −22 % | −24 % |
+| Aluminio | −90 % | −43 % |
+| Trigo (renovable) | −70 % | −72 % |
+| Arroz (renovable) | −72 % | −56 % |
+| Maíz (renovable) | −41 % | −56 % |
 
-**No hay una base mayor que 1 que sirva para siempre.** El precio pagable nunca pasa de G ÷ (N × m × f) = 28.1 unidades de Energía por unidad de Seguridad, y b^τ crece sin límite. Para un equilibrio permanente el rendimiento también tiene que crecer de forma exponencial y más rápido que el precio.
+- **De los 16 no renovables de su tabla, 9 subieron desde 1900 y 7 bajaron.**
+- **El petróleo se multiplicó por 7.1 en 112 años.** Equivale a 1.8 % al año (calculado), pero con altibajos: cayó de 1860 a 1890, osciló sin subir entre 1920 y 1970 y se disparó en los setenta y en los 2000.
+- **Los cereales bajaron.** La tecnología de los renovables le ganó a la demanda, aunque las cosechas crecieron en línea recta.
 
-**Contraste con las rondas 55 y 56 (120 corridas de 10 años).** En las 108 corridas con rendimiento T, la era en que la población deja de reponer su Seguridad coincide con la calculada en 73 y difiere en una era en 35. El corte es extraer menos de la cuarta parte de la Seguridad que se necesita, y Claude lo eligió después de ver los datos. Con un corte de la mitad solo coinciden 7. En las 12 corridas de rendimiento igual al precio la cuenta falla: da la era 25 y ocurrió entre la 8 y la 11. Es un límite superior, no una predicción exacta.
+**Cuidado:** el precio del modelo crece por era, no por año. Estos datos no confirman ni descartan la base e. Lo que apoyan es que lo que sale del suelo tiende a encarecerse frente a lo que se cultiva.
 
-**Experimentos de equilibrio, pospuestos por mí:** Claude propuso base 1.77, 1.35, 1.17 y 1.07 en las tres ramas (48 corridas). No se corren. Primero estudio la deducción, que está paso a paso al final de esta entrada.
+**Fuente leída:** Jacks (2013), “From Boom to Bust”, documento de trabajo de la Universidad Nacional Australiana, Tabla 2, p. 31. El PDF está en `docs/literatura`.
 
-**Caso curioso ×1,540, fuentes revisadas:** van den Bergh y Rietveld (2004, BioScience 54, pp. 195 a 204) dan 7,700 millones de personas, con un rango de 650 a 98,000 millones. La Oficina del Censo de Estados Unidos da de 1 a 10 millones de personas hacia 10,000 a. C. Con 5 millones, 7,700 ÷ 5 = 1,540.
+#### ¿Puede el rendimiento de los renovables crecer a la par del precio de los no renovables?
+
+Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento de los renovables crezca a la par del precio de los no renovables, exponencialmente?”*
+
+**Respuesta de Claude:** como supuesto teórico tiene sentido. Como descripción de lo observado tiene sustento parcial, y «a la par» es justo el caso que no da equilibrio en este modelo.
+
+**A favor**
+
+- **Teoría económica.** Con un recurso que se agota, una economía puede sostener su consumo si el progreso técnico, dividido entre el crecimiento de la población, es al menos igual a la parte del producto que se paga al recurso (Stiglitz 1974, según Krautkraemer 1998, pp. 2091 y 2092). La idea es la misma que la del paso 12: la tecnología tiene que ganarle a la escasez.
+- **Energía por persona.** Las etapas de Cook (1971) crecen ×2.58 en promedio. En las cuatro primeras, anteriores al uso masivo del carbón, crecen ×2.35 (calculado).
+- **Tecnología solar.** El costo de los módulos solares bajó cerca de 10 % al año desde 1980 (Farmer y Lafond, prepublicación arXiv 1502.05274, p. 2). Es el costo por watt de capacidad, no la energía que da cada unidad de sol.
+
+**En contra**
+
+- **Cosechas.** El rendimiento histórico de los cereales creció en línea recta y no a tasa compuesta. Ya hay estancamiento en zonas con 31 % de la producción mundial de arroz, trigo y maíz (Grassini, Eskridge y Cassman 2013; solo se leyó el resumen). Apoya más a T = τ + 1.
+- **Límite físico.** La cantidad de sustituto renovable que se puede obtener por periodo tiene un tope (Krautkraemer 1998, p. 2093).
+- **Precio de los no renovables.** Krautkraemer (1998, p. 2066) no encontró un aumento sostenido en 125 años. Con datos hasta 2012, Jacks (2013) sí lo encuentra en algunos, sobre todo el petróleo, pero a saltos (detalle más arriba, en este mismo día). El precio exponencial del modelo es un supuesto y así se declara en la tesis.
+
+**Lo que pasaría en el modelo**
+
+- Si los dos crecen igual, 1 unidad de Seguridad cuesta siempre 1 unidad de renovable. Desaparece el encarecimiento que quise representar el 20 de diciembre, cuando separé el ritmo del costo y el de la tecnología.
+- Aun así no hay equilibrio permanente, porque el cobro de la tecnología sigue subiendo. La cuenta da que falla en la era 25 y en los pilotos 331 a 333 ocurrió entre la 8 y la 11.
+- Usar a Cook para la base del precio y también para la del rendimiento sería apoyar dos supuestos en un mismo dato.
+
+**Decidido el 24 de diciembre, como recomendó Claude:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
+
+**Fuentes leídas:** Krautkraemer (1998), páginas 2065 a 2067 y 2089 a 2096. Farmer y Lafond, páginas 1 a 4. Ambos PDF están en `docs/literatura`. A Stiglitz (1974) no se le ha leído directamente.
 
 #### Deducción del equilibrio, paso a paso (para estudiarla)
 
@@ -533,155 +671,198 @@ Por eso la cuenta da un límite superior y no una predicción exacta. El contras
 2. Si lo quiero permanente, ¿tiene sentido para la tesis que el rendimiento crezca más rápido que el precio de la Seguridad?
 3. ¿El cobro de la tecnología debe seguir creciendo con la era?
 
-#### ¿Puede el rendimiento de los renovables crecer a la par del precio de los no renovables?
+#### Al mediodía: base de equilibrio, intercambios de 10 y caso curioso
 
-Pregunté: *“Tendría sentido y sustento en la literatura que el rendimiento de los renovables crezca a la par del precio de los no renovables, exponencialmente?”*
+**Decidí:**
 
-**Respuesta de Claude:** como supuesto teórico tiene sentido. Como descripción de lo observado tiene sustento parcial, y «a la par» es justo el caso que no da equilibrio en este modelo.
+- **Intercambios de 10 unidades:** pasan a las tres líneas base. El 10 es un tope: si algo impide completar las 10 unidades, se pasa lo que se pueda. Claude revisó el código y ya funcionaba así en Energía y Seguridad.
+- **Rendimiento de la tecnología igual al precio de la Seguridad:** no es OFAT. Es un conjunto de experimentos aparte, y lo que me interesa es deducir el equilibrio con ecuaciones para la tesis.
+- **OFAT:** entra «sin compraventa de Seguridad» y sale «vendedor por distancia». Menos no renovables es ×0.5 y más renovables es ×2.
+- **No renovables ×1,540:** se queda como caso curioso, fuera del OFAT, con el cálculo y sus referencias en la tesis.
+- **Punto neutro:** propuse que es lo mismo que la familia de k. En la monoanclada es cierto: k = 8.551 equivale a 1 % de muerte al año en el punto neutro. Los dos pendientes se juntan.
+- **Calibración de la bianclada:** aprobé empezarla. Son 160 corridas de 30 años, pilotos 355 a 374 (ronda 57): pendiente b de 0.5, 1, 1.5 y 2 por constante de reproducción de −8 a −4, con las semillas 1 a 8. El criterio quedó fijado antes de correr: crecimiento de la población entre 0.8 y 1.2 % al año, población final mayor que la inicial y, entre las que cumplan, la de menor distancia a las referencias.
 
-**A favor**
+**La cuenta del equilibrio.** La Energía que le sobra al día a una persona debe alcanzar para reponer la Seguridad que gasta:
 
-- **Teoría económica.** Con un recurso que se agota, una economía puede sostener su consumo si el progreso técnico, dividido entre el crecimiento de la población, es al menos igual a la parte del producto que se paga al recurso (Stiglitz 1974, según Krautkraemer 1998, pp. 2091 y 2092). La idea es la misma que la del paso 12: la tecnología tiene que ganarle a la escasez.
-- **Energía por persona.** Las etapas de Cook (1971) crecen ×2.58 en promedio. En las cuatro primeras, anteriores al uso masivo del carbón, crecen ×2.35 (calculado).
-- **Tecnología solar.** El costo de los módulos solares bajó cerca de 10 % al año desde 1980 (Farmer y Lafond, prepublicación arXiv 1502.05274, p. 2). Es el costo por watt de capacidad, no la energía que da cada unidad de sol.
+(τ + 1) × G ÷ N − m − v ≥ b^τ × (s + τ × m × f)
 
-**En contra**
+- τ es la era y b la base del precio, así que 1 unidad de Seguridad cuesta b^τ unidades de Energía.
+- G = 90 unidades de renovable que se reponen al día en todo el terreno, como máximo. N = 100 personas.
+- m = 0.16 unidades de Energía al día por persona en metabolismo y v = 0.14 en caminar.
+- s = 0.128 unidades de Seguridad al día por persona en consumo. f = 0.2 extracciones de Energía al día por persona, y cada una cobra τ × m unidades de Seguridad por usar la tecnología.
 
-- **Cosechas.** El rendimiento histórico de los cereales creció en línea recta y no a tasa compuesta. Ya hay estancamiento en zonas con 31 % de la producción mundial de arroz, trigo y maíz (Grassini, Eskridge y Cassman 2013; solo se leyó el resumen). Apoya más a T = τ + 1.
-- **Límite físico.** La cantidad de sustituto renovable que se puede obtener por periodo tiene un tope (Krautkraemer 1998, p. 2093).
-- **Precio de los no renovables.** Krautkraemer (1998, p. 2066) no encontró un aumento sostenido en 125 años. Con datos hasta 2012, Jacks (2013) sí lo encuentra en algunos, sobre todo el petróleo, pero a saltos (detalle más abajo). El precio exponencial del modelo es un supuesto y así se declara en la tesis.
+El precio máximo pagable es P\*(τ) = [(τ + 1) × G ÷ N − m − v] ÷ (s + τ × m × f), y la base máxima es P\*(τ) elevado a 1/τ.
 
-**Lo que pasaría en el modelo**
-
-- Si los dos crecen igual, 1 unidad de Seguridad cuesta siempre 1 unidad de renovable. Desaparece el encarecimiento que quise representar el 20 de diciembre, cuando separé el ritmo del costo y el de la tecnología.
-- Aun así no hay equilibrio permanente, porque el cobro de la tecnología sigue subiendo. La cuenta da que falla en la era 25 y en los pilotos 331 a 333 ocurrió entre la 8 y la 11.
-- Usar a Cook para la base del precio y también para la del rendimiento sería apoyar dos supuestos en un mismo dato.
-
-**Decidido el 24 de diciembre, como recomendó Claude:** conservar T = τ + 1 en las líneas base y presentar el rendimiento exponencial en la sección del equilibrio, como el caso teórico en que la tecnología le gana a la escasez.
-
-**Fuentes leídas:** Krautkraemer (1998), páginas 2065 a 2067 y 2089 a 2096. Farmer y Lafond, páginas 1 a 4. Ambos PDF están en `docs/literatura`. A Stiglitz (1974) no se le ha leído directamente.
-
-#### ¿Cómo han subido los precios de los no renovables?
-
-Pregunté: *“El precio exponencial tampoco se ha observado, cómo han subido?”*
-
-**Respuesta de Claude, con una corrección a lo que me había dicho.** Krautkraemer (1998) no encontró un aumento sostenido, pero sus datos terminan a mediados de los noventa. Jacks (2013) llega a 2012 y sí encuentra que varios suben, sobre todo el petróleo. Suben a saltos y con ciclos de décadas, no a un ritmo fijo. Cambio del precio, descontada la inflación:
-
-| Producto | De 1900 a 2012 | De 1950 a 2012 |
+| Última era que se sostiene | Precio máximo (unidades de Energía por 1 de Seguridad) | Base máxima |
 | --- | --- | --- |
-| Petróleo | +614 % | +356 % |
-| Oro | +186 % | +325 % |
-| Mineral de hierro | +40 % | +98 % |
-| Gas natural | +29 % | +293 % |
-| Cobre | −18 % | +84 % |
-| Plomo | −22 % | −24 % |
-| Aluminio | −90 % | −43 % |
-| Trigo (renovable) | −70 % | −72 % |
-| Arroz (renovable) | −72 % | −56 % |
-| Maíz (renovable) | −41 % | −56 % |
+| 3 | 14.7 | 2.45 |
+| 5 | 17.7 | 1.78 |
+| 10 | 21.4 | 1.36 |
+| 20 | 24.2 | 1.17 |
+| 46 | 26.3 | 1.07 |
 
-- **De los 16 no renovables de su tabla, 9 subieron desde 1900 y 7 bajaron.**
-- **El petróleo se multiplicó por 7.1 en 112 años.** Equivale a 1.8 % al año (calculado), pero con altibajos: cayó de 1860 a 1890, osciló sin subir entre 1920 y 1970 y se disparó en los setenta y en los 2000.
-- **Los cereales bajaron.** La tecnología de los renovables le ganó a la demanda, aunque las cosechas crecieron en línea recta.
+**No hay una base mayor que 1 que sirva para siempre.** El precio pagable nunca pasa de G ÷ (N × m × f) = 28.1 unidades de Energía por unidad de Seguridad, y b^τ crece sin límite. Para un equilibrio permanente el rendimiento también tiene que crecer de forma exponencial y más rápido que el precio.
 
-**Cuidado:** el precio del modelo crece por era, no por año. Estos datos no confirman ni descartan la base e. Lo que apoyan es que lo que sale del suelo tiende a encarecerse frente a lo que se cultiva.
+**Contraste con las rondas 55 y 56 (120 corridas de 10 años).** En las 108 corridas con rendimiento T, la era en que la población deja de reponer su Seguridad coincide con la calculada en 73 y difiere en una era en 35. El corte es extraer menos de la cuarta parte de la Seguridad que se necesita, y Claude lo eligió después de ver los datos. Con un corte de la mitad solo coinciden 7. En las 12 corridas de rendimiento igual al precio la cuenta falla: da la era 25 y ocurrió entre la 8 y la 11. Es un límite superior, no una predicción exacta.
 
-**Fuente leída:** Jacks (2013), “From Boom to Bust”, documento de trabajo de la Universidad Nacional Australiana, Tabla 2, p. 31. El PDF está en `docs/literatura`.
+**Experimentos de equilibrio, pospuestos por mí:** Claude propuso base 1.77, 1.35, 1.17 y 1.07 en las tres ramas (48 corridas). No se corren. Primero estudio la deducción, que está paso a paso al final de esta entrada.
 
-#### Calibración automática de la bianclada
+**Caso curioso ×1,540, fuentes revisadas:** van den Bergh y Rietveld (2004, BioScience 54, pp. 195 a 204) dan 7,700 millones de personas, con un rango de 650 a 98,000 millones. La Oficina del Censo de Estados Unidos da de 1 a 10 millones de personas hacia 10,000 a. C. Con 5 millones, 7,700 ÷ 5 = 1,540.
 
-Pedí: *“necesito que el procedimiento esté en la tesis, el proceso debe ser automático en el simulador, cómo una opción del mismo. El simulador o el Analytics deben mostrar una tabla resumen de los resultados”*
+#### Resultado de la ronda 56: equilibrio del mercado de Seguridad y combinaciones de recursos (pilotos 331 a 354)
 
-- **Simulador:** al empezar pregunta si quiero correr simulaciones, calibrar la bianclada o ver la tabla. La calibración corre sola las dos etapas, amplía los valores si hace falta y elige. No cambia la línea base sin mi aprobación.
-- **Analytics:** calcula y muestra la tabla, con las referencias en el primer renglón y una combinación por renglón.
-- **Tesis:** el Capítulo 4 lo resume y el apéndice da los pasos, las ecuaciones, las siete medidas y los límites.
-- **Criterio agregado:** una combinación con alguna semilla extinta no puede ganar. Se fijó antes de que terminara la primera corrida.
-- **Límite que se declara:** en la bianclada, las siete medidas que ayudan a elegir ya no sirven para validar el modelo. En las otras dos ramas sí.
+**Qué se comparó:** ocho cambios, uno por grupo de tres pilotos, contra las líneas base de la ronda 55 (pilotos 325 a 327). Son 96 corridas de 10 años, 4 semillas por piloto y 100 personas al inicio. Terminaron la madrugada del 24 de diciembre y ninguna población se extinguió.
 
-#### Estudios serios sobre el precio de renovables y no renovables
+**Mercado de Seguridad, medido, media de 4 semillas. En cada celda: sin motor de muerte (159) / monoanclada (166) / bianclada (170):**
 
-Pregunté: *“Hay algún estudio o texto que evalúe de forma sería el precio de renovables y no renovables?”*
-
-**Respuesta de Claude.** Sí. Todos usan precios sin inflación:
-
-| Estudio | Qué compara | Qué encuentra | Qué se leyó |
+| Cambio | Día de la última venta de Seguridad | Personas-día con Seguridad mayor que cero, % en el año 3 | Lo mismo, % en el año 10 |
 | --- | --- | --- | --- |
-| Jacks (2013) | 30 productos cultivados y del subsuelo, 1850 a 2012 | Los cultivados tienden a bajar y los del subsuelo a subir | Tabla 2 y partes del texto |
-| Barnett y Morse (1963), *Scarcity and Growth* | Agrícolas, minerales y forestales en Estados Unidos, 1870 a 1957 | En general no se volvieron más escasos. La madera es la excepción | Citado por otros |
-| Schwerhoff y Stuermer (2019) | 65 no renovables, 1700 a 2018 | Casi todos sin tendencia, aunque se extrae mucho más | Resumen y sección de precios |
-| Harvey y otros (2010) | 25 productos primarios, siglos XVII a XXI | 11 bajan en todo o parte del periodo | Solo el resumen |
-| Krautkraemer (1998) | Revisión de estudios, sobre todo no renovables | Fluctuaciones sin aumento sostenido | Pp. 2065-2067 y 2089-2096 |
+| Línea base (325 a 327) | 298 / 368 / 351 | 2 / 6 / 5 | 0 / 2 / 1 |
+| Rendimiento de la tecnología igual al precio, e^era (331 a 333) | 464 / 822 / 630 | 6 / 26 / 18 | 0 / 0 / 0 |
+| Costo y precio en base Fibonacci, 1.618 (334 a 336) | 353 / 518 / 476 | 5 / 9 / 9 | 0 / 3 / 1 |
+| No renovables ×10 (337 a 339) | 1,278 / 1,951 / 1,320 | 94 / 100 / 100 | 2 / 11 / 6 |
+| No renovables ×0.5 (340 a 342) | 182 / 244 / 243 | 1 / 3 / 2 | 0 / 1 / 0 |
+| Renovables ×2 (343 a 345) | 307 / 382 / 369 | 2 / 4 / 4 | 0 / 2 / 1 |
+| Renovables ×0.5 (346 a 348) | 250 / 305 / 301 | 2 / 9 / 7 | 0 / 5 / 2 |
+| Renovables ×2 y no renovables ×10 (349 a 351) | 1,442 / 1,753 / 1,587 | 95 / 100 / 100 | 2 / 6 / 4 |
+| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 188 / 210 / 206 | 1 / 4 / 3 | 0 / 2 / 1 |
 
-**Dónde no coinciden.** Jacks compara el precio inicial con el final. Schwerhoff y Stuermer prueban si el crecimiento medio es distinto de cero. Un precio que sube a saltos puede terminar más alto y aun así no mostrar una tendencia clara.
+**Población, medido, media de 4 semillas, mismo orden de ramas:**
 
-**Consecuencia para la tesis.** Ninguno apoya un precio exponencial sostenido para todos los no renovables. La base e del modelo se declara como supuesto.
-
-#### Decisión: el rendimiento de los renovables se queda en línea recta
-
-Claude me preguntó si dejaba el rendimiento de los renovables en línea recta (era + 1) o lo pasaba a exponencial. Respondí *“Sí”*, y Claude lo tomó como un sí a su recomendación: dejarlo en línea recta. Las líneas base no cambian y la calibración sigue siendo válida.
-
-#### ¿Alguien ha clasificado las eras como yo?
-
-Pregunté: *“Hay algún estudio o texto serio que clasifique las eras como lo he hecho?”*
-
-**Respuesta de Claude.** No encontró ninguno igual. En mi modelo la era de un parche sube cuando se agota y se rellena, y con ella suben juntos el precio de la Seguridad y la tecnología. Cada pieza sí tiene antecedentes por separado:
-
-| Autor | Cómo separa las eras | En qué se parece | En qué difiere | Qué se leyó |
-| --- | --- | --- | --- | --- |
-| Wilkinson (1973), *Poverty and Progress* | Una sociedad agota un recurso y tiene que pasar a otro | El agotamiento dispara el cambio, y lo nuevo exige más trabajo | No numera eras ni da un factor de precio | Primero una reseña, después capítulos del libro (ver abajo) |
-| Cook (1971) | Seis etapas según la energía que usa una persona al día | Etapas en escalera, ×2.58 en promedio | Mide consumo, no precio | Completo |
-| Krausmann (2011) | Tres regímenes según su fuente de energía | Cada régimen usa varias veces más energía por persona | Son tres, y los define la fuente y no el agotamiento | Introducción y Tabla 2 |
-| Herfindahl (1967) | Primero se extraen los depósitos baratos y después los caros | El orden de extracción, del mejor depósito al peor. No espera que el precio suba (corregido tras leer a Gaffney) | No habla de eras históricas | Citado por otros |
-| Pérez (2002) | Cinco revoluciones tecnológicas desde la industrial | Eras definidas por la tecnología | Solo la época industrial | Resúmenes |
-
-**Cuidado con la base e.** El factor entre eras depende de en cuántas se divida la historia. Con las seis etapas de Cook es 2.58. Con los tres regímenes de Krausmann (10 a 20, 40 a 70 y 150 a 400 gigajulios por persona al año) es cerca de 4.3, calculado con los puntos medios. La base e corresponde a una división como la de Cook.
-
-**Propuesta de Claude para la tesis:** llamar a la era un *nivel de agotamiento* y no una época histórica, y citar a Wilkinson por el mecanismo y a Cook por el tamaño del escalón.
-
-#### Lectura de los libros sobre las eras: Wilkinson, Pérez, Krausmann y Gaffney
-
-Le pasé a Claude cuatro archivos. **La conclusión se mantiene: ninguno clasifica las eras como yo.** Wilkinson es el antecedente más cercano, y dos renglones de la tabla anterior se corrigen.
-
-| Obra | Qué se leyó | Qué dice sobre las eras | Efecto en mi modelo |
+| Cambio | Personas vivas al final | Muertes en 10 años, por corrida | Distancia a las referencias (menor es mejor) |
 | --- | --- | --- | --- |
-| Wilkinson (1973) | Capítulos 1, 5 y 6, posfacio y pp. 189 a 194 | La población rebasa sus recursos, pasa a otros más abundantes y más difíciles de usar, y la tecnología cambia con ellos (pp. 4, 99 a 105 y 109) | Apoya que el costo y la tecnología suban juntos |
-| Pérez (2002, edición en español de 2004) | Capítulo 2 en parte y páginas sobre el agotamiento | Cinco revoluciones, con inicio en 1771, 1829, 1875, 1908 y 1971 (p. 35). Se agota el potencial de la tecnología, no un recurso (p. 57) | Apoya la tecnología por escalones, no el precio que sube: cada revolución suele traer un insumo barato (p. 32) |
-| Krausmann (2011) | Es el mismo archivo ya guardado | Tres regímenes según su fuente de energía | Sin cambio |
-| Gaffney, editor (1967) | Introducción, pp. 7 a 9 | El archivo solo trae la introducción y la conclusión del editor. No incluye el capítulo de Herfindahl | Corrige lo dicho de Herfindahl |
+| Línea base (325 a 327) | 253 / 77 / 141 | 38 / 66 / 58 | 1.77 / 1.52 / 1.63 |
+| Rendimiento igual al precio (331 a 333) | 325 / 96 / 156 | 21 / 64 / 57 | 1.79 / 1.16 / 1.59 |
+| Base Fibonacci (334 a 336) | 238 / 82 / 153 | 38 / 62 / 53 | 1.71 / 1.36 / 1.71 |
+| No renovables ×10 (337 a 339) | 227 / 134 / 169 | 44 / 34 / 37 | 1.75 / 1.33 / 1.63 |
+| No renovables ×0.5 (340 a 342) | 259 / 79 / 141 | 36 / 66 / 59 | 1.90 / 1.46 / 1.65 |
+| Renovables ×2 (343 a 345) | 359 / 97 / 163 | 2 / 64 / 54 | 1.88 / 1.31 / 1.86 |
+| Renovables ×0.5 (346 a 348) | 135 / 41 / 79 | 51 / 72 / 69 | 1.11 / 1.28 / 1.47 |
+| Renovables ×2 y no renovables ×10 (349 a 351) | 327 / 184 / 257 | 10 / 16 / 13 | 1.65 / 1.69 / 1.92 |
+| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 131 / 45 / 84 | 58 / 73 / 68 | 0.91 / 1.24 / 1.51 |
 
-**Tres diferencias entre Wilkinson y mi modelo.**
-
-- **Causa.** En Wilkinson el motor es el crecimiento de la población. En mi modelo la era de un parche sube cuando ese parche se agota.
-- **Recurso.** En su caso principal, la Revolución industrial inglesa, escasean la tierra y la leña, que son renovables, y se sustituyen con carbón, que no lo es. En mi modelo se agota el no renovable.
-- **Tamaño.** No da un factor por era. Dice que el trabajo total no puede crecer sin límite (p. 102).
-
-**Un dato de precio.** Hacia 1630 la leña inglesa costaba unas 2.5 veces más, en relación con los demás precios, que a fines del siglo XV y principios del XVI (pp. 114 y 115). Se parece a e, pero es un solo caso, de un recurso renovable y sin cambio de era. No sirve como prueba de la base e.
-
-**Corrección sobre Herfindahl.** Según el editor, Herfindahl sostiene que primero se usan los mejores depósitos, pero no espera materias primas más caras: las mejoras técnicas abaratan los minerales pobres. Sirve como contraste, no como apoyo del precio que sube.
-
-**Propuesta de Claude para la tesis:** un párrafo que llame a la era *nivel de agotamiento*, cite a Wilkinson por el mecanismo con sus diferencias, a Cook por el tamaño del escalón y a Pérez y Herfindahl como contraste. Lo aprobé el mismo día.
-
-#### Decisión: la era es un nivel de agotamiento, y la tesis queda al día
-
-Estuve de acuerdo en presentar la era como un *nivel de agotamiento* del recurso y no como una época histórica, y pedí actualizar la tesis con lo más reciente.
-
-**Qué cambió en la tesis (Claude):**
-
-- **Capítulo 4, párrafo nuevo sobre la era.** La era 3 de un parche significa que ese parche se agotó tres veces. Wilkinson respalda que costo y tecnología suban juntos, con sus tres diferencias. Pérez y Herfindahl (según Gaffney) quedan como contraste.
-- **Capítulo 4, párrafo nuevo sobre los precios reales.** Jacks (2013) y Schwerhoff y Stuermer (2019) no coinciden, y ninguno apoya un aumento exponencial sostenido. La base e se declara como supuesto.
-- **Tamaño del escalón.** Se agregó el contraste con Krausmann: ×4.3 con tres regímenes, contra ×2.58 con las seis etapas de Cook.
-- **Escenarios del OFAT nuevo.** La lista de la tesis no coincidía con el lanzador. Ahora son las 28 configuraciones del programa, 2,688 corridas. Salieron de la lista siete contrastes que el lanzador no incluye: hacinamiento sin penalización, vecindades de 4 y 24 celdas, extracción por bloque, extracción individual, vendedor por distancia, sin regalos a menores o sin herencia, e infecundidad de 581 y 810 días.
-- **Parámetros y limitaciones.** Se anotó que el rendimiento en línea recta está confirmado y que los precios reales a veces bajan.
-
-**Archivos guardados en `docs/literatura`:** Wilkinson1973.pdf, Perez2004.pdf (edición en español del libro de 2002) y Gaffney1967.pdf (solo introducción y conclusión del editor). Krausmann2011.pdf ya estaba y es idéntico. No van a git, por derechos de autor.
-
-**Decidí: la infecundidad después del parto no entra al OFAT.** Vale 694 días en todas las configuraciones. Los 581 días (Ache) y los 810 (Hiwi) se mencionan en la tesis solo como rango observado. De paso se corrigió el cuadro de parámetros, que decía «calibrada en pilotos»: los 694 días salen de la literatura, (41.3 − 18.5) meses × 30.44 días.
+- **Ningún cambio sostiene el mercado de Seguridad 10 años.** Todos los pilotos dejan de vender antes. El que más lo aplaza es ×10 en los no renovables, porque la primera era dura más, no porque haya equilibrio.
+- **El rendimiento igual al precio, que propuso Claude, no da el equilibrio esperado.** La era global sube a cerca de 10 y el precio con ella: en la era 10, una unidad de Seguridad cuesta e^10, unas 22,000 unidades de Energía. En la monoanclada (piloto 332), la mediana de Energía de las personas de 12 años o más, desde el día 900, fue de unas 3,900, 1,800, 12,100 y 2,800 unidades en las cuatro semillas: la mayoría no puede pagarla. La cuenta analítica solo compara el rendimiento por unidad extraída con el precio. No toma en cuenta cuánto extrae cada persona ni lo desigual del reparto.
+- **Más no renovables bajan las muertes con motor de muerte:** con ×10, de 66 a 34 en la monoanclada y de 58 a 37 en la bianclada. Con ×0.5 casi no cambian.
+- **Los renovables fijan el tamaño de la población.** Con la mitad, la población final baja a cerca de la mitad en las tres ramas. En la rama sin motor de muerte, la mitad de ambos recursos da la menor distancia de las dos rondas (0.91) y un crecimiento de 0.6 % por año.
+- **Límite:** son 4 semillas por piloto, con intercambios de Social y Estima sin el tope de 10 unidades. Con los intercambios de 10 las muertes pueden cambiar.
 
 #equilibrio #precio #tecnologia #intercambios #OFAT #capacidadTierra #puntoNeutro
 
 ---
 
-## 23 dic 2026 (noche, cuarta vuelta): tolerancia en las líneas base, piloto con k! y Social sin cascada ni parto
+### 23 dic 2026 (noche, cuarta vuelta): tolerancia en las líneas base, piloto con k! y Social sin cascada ni parto
+
+#### Resultado de la ronda 55: intercambios de 10 unidades a 10 años (pilotos 325 a 330)
+
+**Qué se comparó:** las líneas base (pilotos 325 a 327) contra las mismas con los tres interruptores de los intercambios de 10 encendidos a la vez (328 a 330): intercambio parejo de 10 unidades, sin Social por pedidos de menores de 12 años ni por el parto, y sin Estima por pedidos de menores de 12 años. Son 24 corridas de 3,650 días, 4 semillas por piloto y 100 personas al inicio. Ninguna población se extinguió.
+
+**Medido, media de 4 semillas. En cada celda, línea base → intercambios de 10:**
+
+| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
+| --- | --- | --- | --- |
+| Personas vivas al final de los 10 años | 253 → 254 | 77 → 52 | 141 → 91 |
+| Crecimiento de la población desde el día 365, % por año | 4.8 → 4.8 | −2.8 → −8.3 | 2.9 → −1.8 |
+| Nacimientos en 10 años, por corrida | 191 → 208 | 43 → 19 | 99 → 68 |
+| Muertes en 10 años, por corrida | 38 → 54 | 66 → 67 | 58 → 77 |
+| Muertes de menores de 12 años en 10 años, por corrida | 0 → 1 | 1 → 8 | 2 → 21 |
+| Muertes de todas las edades por cada 1,000 personas-año, años 8 a 10 | no calculado | 12 → 109 | 3 → 98 |
+| Supervivencia a los 15 años (referencia 0.575) | 0.73 → 0.64 | 0.79 → 0.42 | 0.76 → 0.44 |
+| Hijos por mujer (referencia 2.85) | 10.7 → 11.3 | 5.7 → 1.6 | 10.6 → 5.6 |
+| Distancia a las referencias (menor es mejor) | 1.77 → 1.78 | 1.52 → 1.23 | 1.63 → 1.31 |
+| Social medio por persona en el año 10, unidades | 818 → 37 | 1,125 → 34 | 1,280 → 21 |
+| Estima media por persona en el año 10, unidades | 745 → 142 | 881 → 100 | 1,003 → 126 |
+| Día de la última venta de Seguridad | 298 → 258 | 368 → 352 | 351 → 344 |
+
+- **A 1,000 días los intercambios de 10 bajaban las muertes. A 10 años ya no.** En la monoanclada y la bianclada las muertes empiezan más tarde, pero luego no se detienen: entre 6 y 10 por corrida cada año. En la línea base se concentran en los años 2 a 5 y después casi desaparecen.
+- **Corrección a la sección sobre el Social acumulado.** Ahí concluí que no apaga a las demás necesidades. Es cierto que la Seguridad sigue pesando en contra, pero con cerca de mil unidades de Social y de Estima por persona casi nadie muere entre los años 8 y 10. Con los intercambios de 10, el término promedio de Social de los años 6 a 10 pasa de positivo a negativo (0.32 a −0.21 y 0.33 a −0.29), y la mortalidad se mantiene. La acumulación sí protegía a la mayoría.
+- **Se acerca más a las referencias, pero la población baja.** La distancia mejora en las dos ramas con motor de muerte. En la bianclada la constante de reproducción se calibró con las reglas anteriores, así que su descenso no descarta el cambio: falta recalibrarla.
+- **El mercado de Seguridad se detiene igual,** hacia el final del primer año, con o sin intercambios de 10.
+- **Límite:** los tres interruptores cambian juntos, por lo que no se sabe cuánto aporta cada uno. Son 4 semillas por piloto.
+
+#### Tasa de extracción k! (factorial de la era): dónde se detiene
+
+En una corrida de la monoanclada, el último día completo fue el 1,328, con 126 personas vivas. La Energía media era de unas 10^287 unidades por persona, y la de Social y la de Estima, de unas 10^167. El programa ahora guarda los resultados y anota el día en que se detuvo. Se compara con la línea base en los mismos días.
+
+#### ¿El Social acumulado apaga a las demás necesidades en la fórmula de muerte?
+
+- **No las apaga (medido en los pilotos 311, monoanclada, y 312, bianclada, 10 años, reglas anteriores a la dotación de 25).** Entre los años 2 y 10 el término promedio de Social sube de −0.20 a 0.35 y de −0.16 a 0.34. Es el que más crece, pero el de Seguridad sigue pesando en contra: −0.51 y −0.45 en el año 10.
+- **Lo que distingue a quienes mueren:** en las 59 y 46 muertes de los años 6 a 10, el término promedio de Social es de −0.91 y −0.93, contra un promedio positivo en la población. El de Energía de quienes mueren es positivo (0.17 y 0.18). En estas dos ramas las muertes van con falta de Social, no con falta de Energía.
+- **Límite:** es una asociación en dos pilotos de 4 semillas. **La ronda 55 corrige esta conclusión:** el Social y la Estima acumulados sí protegen a la mayoría (ver «Resultado de la ronda 55», arriba).
+
+#### Por qué se detienen las ventas de Seguridad, equilibrio y pilotos de la noche
+
+- **Por qué se detienen las ventas (medido en los pilotos 319 a 321, líneas base con la dotación de 25, 1,000 días):** entre los días 100 y 300 hay de 35 a 46 ventas cada 50 días, a un precio medio de 1.3 a 2.4 unidades de Energía por unidad de Seguridad. Al llegar la era 3 (días 300 a 400) el precio sube a 8 o 9 y luego a 20 unidades de Energía, y las ventas caen a cero.
+- **El círculo que se cierra:** sin Energía suficiente no se compra Seguridad, sin Seguridad no se paga la tecnología y sin tecnología cada unidad de renovable da menos Energía. La Energía por unidad de renovable baja de 2.4 a 3.0 unidades (días 200 a 400) a 1.1 (desde el día 500), aunque la población ya conoce una tecnología T = 5.
+- **Equilibrio, cuenta analítica de Claude (estimado, no simulado):** compara la Energía que sobra después del metabolismo con la que hace falta para pagar la Seguridad.
+  - T con precio e: deja de alcanzar en la era 3.
+  - T con precio de Fibonacci: deja de alcanzar en la era 6.
+  - k!: la Energía sobra y crece sin freno.
+  - Conclusión: si la Energía crece en línea recta y el precio se multiplica en cada era, cambiar la base solo retrasa el cierre. El equilibrio duradero pide que los dos crezcan al mismo ritmo.
+- **Advertencia de método:** elegir ese rendimiento es poner el equilibrio como supuesto. Sirve como escenario y no como prueba de que el sistema se equilibra solo.
+- **Rendimiento igual que el precio, programado y apagado por omisión:** cada unidad de renovable da e^era unidades de Energía (EXTRACCION_TECNOLOGIA_MODO = Extraccion_Igual_Que_Precio).
+- **k! ya guarda sus resultados:** al rebasar el número más grande que maneja la computadora, la corrida se detiene, guarda lo que lleva y anota el día.
+- **Lanzador nuevo del OFAT (`OFAT_lanzador_tres_ramas.py`):** 27 configuraciones, contando la línea base, por 3 ramas y 32 semillas: 2,592 corridas de 30 años, unos 31 días de máquina (estimado con el ritmo de la ronda 39). Hay cuatro niveles por decidir que no entran por omisión. No se ha lanzado.
+- **Autoricé a Claude a correr pilotos esta noche sin mi aprobación previa, con el detalle claro de cada uno.** Ronda 56: 10 años, 4 semillas (1011201 a 1011204), reglas vigentes de las líneas base. Se compara con los pilotos 325 a 327 (líneas base sin cambios).
+
+| Pilotos (sin motor de muerte, monoanclada, bianclada) | Qué cambia | Valor en la línea base | Valor en el piloto |
+| --- | --- | --- | --- |
+| 331, 332, 333 | Energía que da cada unidad de renovable | T (1, 2, 3, 4...) | e^era (1, 2.7, 7.4, 20.1...) |
+| 334, 335, 336 | Precio de la Seguridad por era | e^era | 1.618^era (Fibonacci) |
+| 337, 338, 339 | Más no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 10,000 |
+| 340, 341, 342 | Menos no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 500 |
+| 343, 344, 345 | Más renovables, mismos no renovables | Factor 1 | Factor 2 |
+| 346, 347, 348 | Menos renovables, mismos no renovables | Factor 1 | Factor 0.5 |
+| 349, 350, 351 | Más de ambos | Factores 1 y 1 | Renovables 2, no renovables 10 |
+| 352, 353, 354 | Menos de ambos | Factores 1 y 1 | Renovables 0.5, no renovables 0.5 |
+
+#### Decisiones sobre lo que faltaba y revisión de la Seguridad
+
+- **Aprobé los pilotos a 10 años:** ronda 55, 4 semillas. Pilotos 325 a 327, control con las líneas base. Pilotos 328 a 330, con intercambios de 10 unidades y sin Social ni Estima para nadie cuando pide un menor de 12 años.
+- **Cantidad inicial de Seguridad en los parches para el OFAT:** ×1, ×10 y ×1,540.
+- **Combinaciones de renovables y no renovables en el OFAT (definidas por mí):** más y menos renovables con los mismos no renovables, los mismos renovables con más y menos no renovables, más de ambos y menos de ambos. Son seis, más la línea base. Niveles propuestos por Claude: renovables ×2 y ×0.5, no renovables ×10 y ×0.5. El ×1,540 queda como nivel aparte. Las dos que mueven ambos recursos se reportan aparte de los efectos de un solo factor.
+- **Descarté** los precios con curvas de oferta y demanda, el punto neutro con la mediana de las edades vecinas y repetir 10 veces una misma semilla. Cada prueba de identidad ya compara dos corridas con la misma semilla.
+- **Respaldo:** repositorio privado en GitHub.
+- **Estima por el parto:** solo la gana el progenitor. Claude lo comprobó en el código: 10 unidades de Estima por el número de hijo (10 por el primero, 20 por el segundo). El recién nacido no gana Estima por el parto, aunque nace con su dotación inicial de 25 unidades.
+- **Revisión de la Seguridad, leído en el código:** mis decisiones sobre Seguridad están aplicadas en las tres líneas base: precio e^era sin comisión, extracción por unidad y sin tope, mercado hasta la era global con información local, uso de la tecnología pagado con (T − 1) días de consumo de Energía sin el 4/5, meta de Energía extendida y herencia.
+- **Medido, ronda 54, 1,000 días y 4 semillas:** en los seis pilotos no hubo ninguna venta de Seguridad entre personas después del día 500. En la ronda 51, de 10 años, tampoco después del día 423 en la bianclada (piloto 312). El mercado puede estar abierto, pero nadie vende.
+- **Por qué casi nadie tiene Seguridad (corrección mía):** lo que no alcanza es la Energía para pagarla, no la Seguridad de los parches. En la era 3 cada unidad de Seguridad cuesta 20 unidades de Energía. Con k! la Energía sí alcanza, pero crece sin freno.
+
+#### Intercambios de 10 unidades en prueba y revisión de lo que falta
+
+- **Quién gana Social y Estima en la cascada (decisión mía):** cuando un menor de 12 años pide Energía o Seguridad, nadie gana Social ni Estima. Cuando pide una persona de 12 años o más, sí se ganan las dos. El parto da Estima y no da Social.
+- **Interruptores nuevos, fuera de las líneas base:** `INTERCAMBIO_PAREJO` (cada intercambio mueve 10 unidades del satisfactor) y `ESTIMA_SIN_CASCADA`. Se prueban junto con `SOCIAL_SIN_CASCADA_NI_PARTO`.
+- **Medido en una prueba de código, 1,000 días y una semilla** (sin motor de muerte / monoanclada / bianclada). Social medio por persona: de 170.4 / 173.5 / 215.6 a 16.6 / 17.9 / 21.2 unidades. Estima media por persona: de 180.0 / 168.8 / 205.2 a 53.7 / 43.1 / 52.1 unidades. Una semilla no separa el efecto del azar.
+- **Ronda 54, terminada:** 4 semillas y 1,000 días. Pilotos 319 a 321, control con las líneas base y dotación de 25 unidades. Pilotos 322 a 324, con los tres interruptores.
+- **Resultado medido, promedio de 4 semillas en 1,000 días, de control a intercambios de 10** (sin motor de muerte / monoanclada / bianclada). Personas vivas: de 161 / 78 / 96 a 168 / 97 / 127. Muertes: de 6.5 / 32.5 / 31.3 a 0 / 11.0 / 9.5 personas. Nacimientos: de 68 / 11 / 28 a 68 / 8 / 37. Social medio por persona: de 168 / 183 / 200 a 23 / 28 / 26 unidades. Estima media por persona: de 180 / 175 / 193 a 57 / 46 / 54 unidades. Seguridad media por persona: entre 0 y 0.1 unidades en los seis pilotos.
+- **El Social queda mejor repartido en las dos ramas con motor de muerte.** En el día 730, las personas de 12 años o más con menos de 1 unidad de Social pasan de 64 % a 14 % (monoanclada) y de 55 % a 17 % (bianclada). En la rama sin motor de muerte suben de 16 % a 24 %.
+- **La Energía que una persona de 12 años o más ha recibido de otras hasta el día 730** pasa de 8 / 8 / 9 a 49 / 57 / 53 unidades (mediana).
+- **Explicación deducida, no probada:** con más ayuda en Energía nadie llega a cero, y con el Social mejor repartido menos personas quedan muy por debajo de las demás en la fórmula de muerte. Los tres interruptores se encendieron juntos, así que no sé cuál produce cada efecto.
+- **Revisión de lo que falta:** Claude revisó mis mensajes desde el 18 de noviembre, la bitácora, la tesis, el código y los demás documentos. Agregó a PENDIENTES lo que solo estaba en anexos o en conversaciones.
+- **Ya estaba hecho aunque la bitácora lo daba por pendiente:** la tabla del día de un agente con el código y las ecuaciones, la causa principal de muerte y la inflación ya están en la tesis. La herencia de Seguridad según la vida que le resta al heredero ya está en el código.
+- **Maslow sobre dar y recibir amor:** Claude comprobó en el PDF de 1943 que las necesidades de amor incluyen ambas cosas, así que ya se puede citar. Falta anotar la página.
+- **Documentos corregidos:** la narrativa del 15 de octubre y el checklist de julio quedaron marcados como históricos. El método de calibración y la tabla del OFAT ya dicen lo vigente.
+
+#### Dotación inicial pareja y la idea de intercambiar 10 unidades
+
+- **Decisión:** la dotación inicial es de 25 unidades de cada satisfactor, en las tres líneas base. El factor de los fundadores la puede escalar. Quien nace recibe 25 de Social y 25 de Estima, y su Energía y su Seguridad salen de la dote de sus progenitores.
+- **Medido con una semilla y 1,000 días, antes y después (de 40, 30, 20 y 10 a 25 pareja):** personas vivas al final 161 y 160 (sin motor de muerte), 75 y 79 (monoanclada), 89 y 98 (bianclada). Con una semilla no se distingue el efecto del azar.
+- **Mi idea:** usar las mismas 10 unidades en los intercambios y en las extracciones.
+- **Leído en el código por Claude:** 10 es el máximo de unidades que alguien saca de un parche renovable. Entre adultos, un intercambio de Energía mueve a lo más de 1 a 2 unidades, porque el 10 se multiplica por el factor de vínculo (de 0.1 a 0.2). Los pedidos de los menores y las compras de Seguridad no tienen ese máximo.
+- **Estimado, sin contar la cascada ni el parto:** con encuentros de 10 unidades cada persona ganaría 0.135 (sin motor), 0.268 (monoanclada) y 0.267 (bianclada) unidades de Social al día. Un adulto consume 0.108 al inicio. Mi idea alcanzaría sin necesidad de un tope.
+- **Por decidir:** el piloto de 1,000 días con intercambios de 10 unidades.
+
+#### Quito el factor de privilegio y propongo intercambios del mismo tamaño
+
+- **Decisión:** eliminé el factor de privilegio, el 1.2 que multiplicaba la dotación inicial. Los fundadores empiezan con 40 unidades de Energía, 30 de Seguridad, 20 de Social y 10 de Estima. Antes eran 48, 36, 24 y 12. Quien nace recibe las mismas 20 de Social y 10 de Estima.
+- **Medido con una semilla y 1,000 días, antes y después de quitarlo:** personas vivas al final 164 y 161 (sin motor de muerte), 73 y 75 (monoanclada), 76 y 89 (bianclada). Con una semilla no se distingue el efecto del azar.
+- **Mi idea:** el problema de fondo está en el tamaño de los intercambios. Apliqué mal la proporción de la pirámide a las cantidades. Quiero que el tamaño del intercambio sea el mismo para todos los satisfactores.
+- **Leído en el código por Claude:** los intercambios y la extracción de Energía y Seguridad ya no llevan ese peso. Sí lo llevan el encuentro social (0.6 en Social y 0.4 en Estima), la dote de Seguridad al nacer (8 unidades contra 10 de Energía) y la dotación inicial (4, 3, 2 y 1).
+- **Medido (una semilla, 1,000 días, ramas sin motor, monoanclada y bianclada):** sin contar la cascada ni el parto, los encuentros dejan 0.011, 0.023 y 0.023 unidades de Social por persona al día. Un adulto consume 0.108 al día al inicio.
+- **Estimado:** sin el peso de 0.6 y sumando los regalos serían 0.020, 0.039 y 0.039. El cambio ayuda, pero solo no alcanza.
+- **Por decidir:** el piloto de 1,000 días con intercambios del mismo tamaño, con y sin el tope al umbral en la cascada y el parto.
+
+#### Tolerancia, piloto con k! y Social sin cascada ni parto
 
 **Decidí:**
 
@@ -724,156 +905,9 @@ Estuve de acuerdo en presentar la era como un *nivel de agotamiento* del recurso
 - Sí hay búsqueda, extracción cooperativa e intercambios, pero cada encuentro mueve solo de 0.6 a 1.2 unidades de Social, a favor o en contra, y el umbral es de 12 unidades.
 - **Propuesta de Claude, por decidir yo:** que la cascada y el parto sí den Social y Estima, pero solo hasta el umbral de cada persona.
 
-### Quito el factor de privilegio y propongo intercambios del mismo tamaño
-
-- **Decisión:** eliminé el factor de privilegio, el 1.2 que multiplicaba la dotación inicial. Los fundadores empiezan con 40 unidades de Energía, 30 de Seguridad, 20 de Social y 10 de Estima. Antes eran 48, 36, 24 y 12. Quien nace recibe las mismas 20 de Social y 10 de Estima.
-- **Medido con una semilla y 1,000 días, antes y después de quitarlo:** personas vivas al final 164 y 161 (sin motor de muerte), 73 y 75 (monoanclada), 76 y 89 (bianclada). Con una semilla no se distingue el efecto del azar.
-- **Mi idea:** el problema de fondo está en el tamaño de los intercambios. Apliqué mal la proporción de la pirámide a las cantidades. Quiero que el tamaño del intercambio sea el mismo para todos los satisfactores.
-- **Leído en el código por Claude:** los intercambios y la extracción de Energía y Seguridad ya no llevan ese peso. Sí lo llevan el encuentro social (0.6 en Social y 0.4 en Estima), la dote de Seguridad al nacer (8 unidades contra 10 de Energía) y la dotación inicial (4, 3, 2 y 1).
-- **Medido (una semilla, 1,000 días, ramas sin motor, monoanclada y bianclada):** sin contar la cascada ni el parto, los encuentros dejan 0.011, 0.023 y 0.023 unidades de Social por persona al día. Un adulto consume 0.108 al día al inicio.
-- **Estimado:** sin el peso de 0.6 y sumando los regalos serían 0.020, 0.039 y 0.039. El cambio ayuda, pero solo no alcanza.
-- **Por decidir:** el piloto de 1,000 días con intercambios del mismo tamaño, con y sin el tope al umbral en la cascada y el parto.
-
-### Dotación inicial pareja y la idea de intercambiar 10 unidades
-
-- **Decisión:** la dotación inicial es de 25 unidades de cada satisfactor, en las tres líneas base. El factor de los fundadores la puede escalar. Quien nace recibe 25 de Social y 25 de Estima, y su Energía y su Seguridad salen de la dote de sus progenitores.
-- **Medido con una semilla y 1,000 días, antes y después (de 40, 30, 20 y 10 a 25 pareja):** personas vivas al final 161 y 160 (sin motor de muerte), 75 y 79 (monoanclada), 89 y 98 (bianclada). Con una semilla no se distingue el efecto del azar.
-- **Mi idea:** usar las mismas 10 unidades en los intercambios y en las extracciones.
-- **Leído en el código por Claude:** 10 es el máximo de unidades que alguien saca de un parche renovable. Entre adultos, un intercambio de Energía mueve a lo más de 1 a 2 unidades, porque el 10 se multiplica por el factor de vínculo (de 0.1 a 0.2). Los pedidos de los menores y las compras de Seguridad no tienen ese máximo.
-- **Estimado, sin contar la cascada ni el parto:** con encuentros de 10 unidades cada persona ganaría 0.135 (sin motor), 0.268 (monoanclada) y 0.267 (bianclada) unidades de Social al día. Un adulto consume 0.108 al inicio. Mi idea alcanzaría sin necesidad de un tope.
-- **Por decidir:** el piloto de 1,000 días con intercambios de 10 unidades.
-
-### Intercambios de 10 unidades en prueba y revisión de lo que falta
-
-- **Quién gana Social y Estima en la cascada (decisión mía):** cuando un menor de 12 años pide Energía o Seguridad, nadie gana Social ni Estima. Cuando pide una persona de 12 años o más, sí se ganan las dos. El parto da Estima y no da Social.
-- **Interruptores nuevos, fuera de las líneas base:** `INTERCAMBIO_PAREJO` (cada intercambio mueve 10 unidades del satisfactor) y `ESTIMA_SIN_CASCADA`. Se prueban junto con `SOCIAL_SIN_CASCADA_NI_PARTO`.
-- **Medido en una prueba de código, 1,000 días y una semilla** (sin motor de muerte / monoanclada / bianclada). Social medio por persona: de 170.4 / 173.5 / 215.6 a 16.6 / 17.9 / 21.2 unidades. Estima media por persona: de 180.0 / 168.8 / 205.2 a 53.7 / 43.1 / 52.1 unidades. Una semilla no separa el efecto del azar.
-- **Ronda 54, terminada:** 4 semillas y 1,000 días. Pilotos 319 a 321, control con las líneas base y dotación de 25 unidades. Pilotos 322 a 324, con los tres interruptores.
-- **Resultado medido, promedio de 4 semillas en 1,000 días, de control a intercambios de 10** (sin motor de muerte / monoanclada / bianclada). Personas vivas: de 161 / 78 / 96 a 168 / 97 / 127. Muertes: de 6.5 / 32.5 / 31.3 a 0 / 11.0 / 9.5 personas. Nacimientos: de 68 / 11 / 28 a 68 / 8 / 37. Social medio por persona: de 168 / 183 / 200 a 23 / 28 / 26 unidades. Estima media por persona: de 180 / 175 / 193 a 57 / 46 / 54 unidades. Seguridad media por persona: entre 0 y 0.1 unidades en los seis pilotos.
-- **El Social queda mejor repartido en las dos ramas con motor de muerte.** En el día 730, las personas de 12 años o más con menos de 1 unidad de Social pasan de 64 % a 14 % (monoanclada) y de 55 % a 17 % (bianclada). En la rama sin motor de muerte suben de 16 % a 24 %.
-- **La Energía que una persona de 12 años o más ha recibido de otras hasta el día 730** pasa de 8 / 8 / 9 a 49 / 57 / 53 unidades (mediana).
-- **Explicación deducida, no probada:** con más ayuda en Energía nadie llega a cero, y con el Social mejor repartido menos personas quedan muy por debajo de las demás en la fórmula de muerte. Los tres interruptores se encendieron juntos, así que no sé cuál produce cada efecto.
-- **Revisión de lo que falta:** Claude revisó mis mensajes desde el 18 de noviembre, la bitácora, la tesis, el código y los demás documentos. Agregó a PENDIENTES lo que solo estaba en anexos o en conversaciones.
-- **Ya estaba hecho aunque la bitácora lo daba por pendiente:** la tabla del día de un agente con el código y las ecuaciones, la causa principal de muerte y la inflación ya están en la tesis. La herencia de Seguridad según la vida que le resta al heredero ya está en el código.
-- **Maslow sobre dar y recibir amor:** Claude comprobó en el PDF de 1943 que las necesidades de amor incluyen ambas cosas, así que ya se puede citar. Falta anotar la página.
-- **Documentos corregidos:** la narrativa del 15 de octubre y el checklist de julio quedaron marcados como históricos. El método de calibración y la tabla del OFAT ya dicen lo vigente.
-
-### Decisiones sobre lo que faltaba y revisión de la Seguridad
-
-- **Aprobé los pilotos a 10 años:** ronda 55, 4 semillas. Pilotos 325 a 327, control con las líneas base. Pilotos 328 a 330, con intercambios de 10 unidades y sin Social ni Estima para nadie cuando pide un menor de 12 años.
-- **Cantidad inicial de Seguridad en los parches para el OFAT:** ×1, ×10 y ×1,540.
-- **Combinaciones de renovables y no renovables en el OFAT (definidas por mí):** más y menos renovables con los mismos no renovables, los mismos renovables con más y menos no renovables, más de ambos y menos de ambos. Son seis, más la línea base. Niveles propuestos por Claude: renovables ×2 y ×0.5, no renovables ×10 y ×0.5. El ×1,540 queda como nivel aparte. Las dos que mueven ambos recursos se reportan aparte de los efectos de un solo factor.
-- **Descarté** los precios con curvas de oferta y demanda, el punto neutro con la mediana de las edades vecinas y repetir 10 veces una misma semilla. Cada prueba de identidad ya compara dos corridas con la misma semilla.
-- **Respaldo:** repositorio privado en GitHub.
-- **Estima por el parto:** solo la gana el progenitor. Claude lo comprobó en el código: 10 unidades de Estima por el número de hijo (10 por el primero, 20 por el segundo). El recién nacido no gana Estima por el parto, aunque nace con su dotación inicial de 25 unidades.
-- **Revisión de la Seguridad, leído en el código:** mis decisiones sobre Seguridad están aplicadas en las tres líneas base: precio e^era sin comisión, extracción por unidad y sin tope, mercado hasta la era global con información local, uso de la tecnología pagado con (T − 1) días de consumo de Energía sin el 4/5, meta de Energía extendida y herencia.
-- **Medido, ronda 54, 1,000 días y 4 semillas:** en los seis pilotos no hubo ninguna venta de Seguridad entre personas después del día 500. En la ronda 51, de 10 años, tampoco después del día 423 en la bianclada (piloto 312). El mercado puede estar abierto, pero nadie vende.
-- **Por qué casi nadie tiene Seguridad (corrección mía):** lo que no alcanza es la Energía para pagarla, no la Seguridad de los parches. En la era 3 cada unidad de Seguridad cuesta 20 unidades de Energía. Con k! la Energía sí alcanza, pero crece sin freno.
-
-#### Por qué se detienen las ventas de Seguridad, equilibrio y pilotos de la noche
-
-- **Por qué se detienen las ventas (medido en los pilotos 319 a 321, líneas base con la dotación de 25, 1,000 días):** entre los días 100 y 300 hay de 35 a 46 ventas cada 50 días, a un precio medio de 1.3 a 2.4 unidades de Energía por unidad de Seguridad. Al llegar la era 3 (días 300 a 400) el precio sube a 8 o 9 y luego a 20 unidades de Energía, y las ventas caen a cero.
-- **El círculo que se cierra:** sin Energía suficiente no se compra Seguridad, sin Seguridad no se paga la tecnología y sin tecnología cada unidad de renovable da menos Energía. La Energía por unidad de renovable baja de 2.4 a 3.0 unidades (días 200 a 400) a 1.1 (desde el día 500), aunque la población ya conoce una tecnología T = 5.
-- **Equilibrio, cuenta analítica de Claude (estimado, no simulado):** compara la Energía que sobra después del metabolismo con la que hace falta para pagar la Seguridad.
-  - T con precio e: deja de alcanzar en la era 3.
-  - T con precio de Fibonacci: deja de alcanzar en la era 6.
-  - k!: la Energía sobra y crece sin freno.
-  - Conclusión: si la Energía crece en línea recta y el precio se multiplica en cada era, cambiar la base solo retrasa el cierre. El equilibrio duradero pide que los dos crezcan al mismo ritmo.
-- **Advertencia de método:** elegir ese rendimiento es poner el equilibrio como supuesto. Sirve como escenario y no como prueba de que el sistema se equilibra solo.
-- **Rendimiento igual que el precio, programado y apagado por omisión:** cada unidad de renovable da e^era unidades de Energía (EXTRACCION_TECNOLOGIA_MODO = Extraccion_Igual_Que_Precio).
-- **k! ya guarda sus resultados:** al rebasar el número más grande que maneja la computadora, la corrida se detiene, guarda lo que lleva y anota el día.
-- **Lanzador nuevo del OFAT (`OFAT_lanzador_tres_ramas.py`):** 27 configuraciones, contando la línea base, por 3 ramas y 32 semillas: 2,592 corridas de 30 años, unos 31 días de máquina (estimado con el ritmo de la ronda 39). Hay cuatro niveles por decidir que no entran por omisión. No se ha lanzado.
-- **Autoricé a Claude a correr pilotos esta noche sin mi aprobación previa, con el detalle claro de cada uno.** Ronda 56: 10 años, 4 semillas (1011201 a 1011204), reglas vigentes de las líneas base. Se compara con los pilotos 325 a 327 (líneas base sin cambios).
-
-| Pilotos (sin motor de muerte, monoanclada, bianclada) | Qué cambia | Valor en la línea base | Valor en el piloto |
-| --- | --- | --- | --- |
-| 331, 332, 333 | Energía que da cada unidad de renovable | T (1, 2, 3, 4...) | e^era (1, 2.7, 7.4, 20.1...) |
-| 334, 335, 336 | Precio de la Seguridad por era | e^era | 1.618^era (Fibonacci) |
-| 337, 338, 339 | Más no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 10,000 |
-| 340, 341, 342 | Menos no renovables, mismos renovables | 1,000 unidades de Seguridad en los parches | 500 |
-| 343, 344, 345 | Más renovables, mismos no renovables | Factor 1 | Factor 2 |
-| 346, 347, 348 | Menos renovables, mismos no renovables | Factor 1 | Factor 0.5 |
-| 349, 350, 351 | Más de ambos | Factores 1 y 1 | Renovables 2, no renovables 10 |
-| 352, 353, 354 | Menos de ambos | Factores 1 y 1 | Renovables 0.5, no renovables 0.5 |
-
-#### ¿El Social acumulado apaga a las demás necesidades en la fórmula de muerte?
-
-- **No las apaga (medido en los pilotos 311, monoanclada, y 312, bianclada, 10 años, reglas anteriores a la dotación de 25).** Entre los años 2 y 10 el término promedio de Social sube de −0.20 a 0.35 y de −0.16 a 0.34. Es el que más crece, pero el de Seguridad sigue pesando en contra: −0.51 y −0.45 en el año 10.
-- **Lo que distingue a quienes mueren:** en las 59 y 46 muertes de los años 6 a 10, el término promedio de Social es de −0.91 y −0.93, contra un promedio positivo en la población. El de Energía de quienes mueren es positivo (0.17 y 0.18). En estas dos ramas las muertes van con falta de Social, no con falta de Energía.
-- **Límite:** es una asociación en dos pilotos de 4 semillas. **La ronda 55 corrige esta conclusión:** el Social y la Estima acumulados sí protegen a la mayoría (ver «Resultado de la ronda 55», abajo).
-
-#### Resultado de la ronda 55: intercambios de 10 unidades a 10 años (pilotos 325 a 330)
-
-**Qué se comparó:** las líneas base (pilotos 325 a 327) contra las mismas con los tres interruptores de los intercambios de 10 encendidos a la vez (328 a 330): intercambio parejo de 10 unidades, sin Social por pedidos de menores de 12 años ni por el parto, y sin Estima por pedidos de menores de 12 años. Son 24 corridas de 3,650 días, 4 semillas por piloto y 100 personas al inicio. Ninguna población se extinguió.
-
-**Medido, media de 4 semillas. En cada celda, línea base → intercambios de 10:**
-
-| Medida | Sin motor de muerte (159) | Monoanclada (166) | Bianclada (170) |
-| --- | --- | --- | --- |
-| Personas vivas al final de los 10 años | 253 → 254 | 77 → 52 | 141 → 91 |
-| Crecimiento de la población desde el día 365, % por año | 4.8 → 4.8 | −2.8 → −8.3 | 2.9 → −1.8 |
-| Nacimientos en 10 años, por corrida | 191 → 208 | 43 → 19 | 99 → 68 |
-| Muertes en 10 años, por corrida | 38 → 54 | 66 → 67 | 58 → 77 |
-| Muertes de menores de 12 años en 10 años, por corrida | 0 → 1 | 1 → 8 | 2 → 21 |
-| Muertes de todas las edades por cada 1,000 personas-año, años 8 a 10 | no calculado | 12 → 109 | 3 → 98 |
-| Supervivencia a los 15 años (referencia 0.575) | 0.73 → 0.64 | 0.79 → 0.42 | 0.76 → 0.44 |
-| Hijos por mujer (referencia 2.85) | 10.7 → 11.3 | 5.7 → 1.6 | 10.6 → 5.6 |
-| Distancia a las referencias (menor es mejor) | 1.77 → 1.78 | 1.52 → 1.23 | 1.63 → 1.31 |
-| Social medio por persona en el año 10, unidades | 818 → 37 | 1,125 → 34 | 1,280 → 21 |
-| Estima media por persona en el año 10, unidades | 745 → 142 | 881 → 100 | 1,003 → 126 |
-| Día de la última venta de Seguridad | 298 → 258 | 368 → 352 | 351 → 344 |
-
-- **A 1,000 días los intercambios de 10 bajaban las muertes. A 10 años ya no.** En la monoanclada y la bianclada las muertes empiezan más tarde, pero luego no se detienen: entre 6 y 10 por corrida cada año. En la línea base se concentran en los años 2 a 5 y después casi desaparecen.
-- **Corrección a la sección sobre el Social acumulado.** Ahí concluí que no apaga a las demás necesidades. Es cierto que la Seguridad sigue pesando en contra, pero con cerca de mil unidades de Social y de Estima por persona casi nadie muere entre los años 8 y 10. Con los intercambios de 10, el término promedio de Social de los años 6 a 10 pasa de positivo a negativo (0.32 a −0.21 y 0.33 a −0.29), y la mortalidad se mantiene. La acumulación sí protegía a la mayoría.
-- **Se acerca más a las referencias, pero la población baja.** La distancia mejora en las dos ramas con motor de muerte. En la bianclada la constante de reproducción se calibró con las reglas anteriores, así que su descenso no descarta el cambio: falta recalibrarla.
-- **El mercado de Seguridad se detiene igual,** hacia el final del primer año, con o sin intercambios de 10.
-- **Límite:** los tres interruptores cambian juntos, por lo que no se sabe cuánto aporta cada uno. Son 4 semillas por piloto.
-
-#### Tasa de extracción k! (factorial de la era): dónde se detiene
-
-En una corrida de la monoanclada, el último día completo fue el 1,328, con 126 personas vivas. La Energía media era de unas 10^287 unidades por persona, y la de Social y la de Estima, de unas 10^167. El programa ahora guarda los resultados y anota el día en que se detuvo. Se compara con la línea base en los mismos días.
-
-#### Resultado de la ronda 56: equilibrio del mercado de Seguridad y combinaciones de recursos (pilotos 331 a 354)
-
-**Qué se comparó:** ocho cambios, uno por grupo de tres pilotos, contra las líneas base de la ronda 55 (pilotos 325 a 327). Son 96 corridas de 10 años, 4 semillas por piloto y 100 personas al inicio. Terminaron la madrugada del 24 de diciembre y ninguna población se extinguió.
-
-**Mercado de Seguridad, medido, media de 4 semillas. En cada celda: sin motor de muerte (159) / monoanclada (166) / bianclada (170):**
-
-| Cambio | Día de la última venta de Seguridad | Personas-día con Seguridad mayor que cero, % en el año 3 | Lo mismo, % en el año 10 |
-| --- | --- | --- | --- |
-| Línea base (325 a 327) | 298 / 368 / 351 | 2 / 6 / 5 | 0 / 2 / 1 |
-| Rendimiento de la tecnología igual al precio, e^era (331 a 333) | 464 / 822 / 630 | 6 / 26 / 18 | 0 / 0 / 0 |
-| Costo y precio en base Fibonacci, 1.618 (334 a 336) | 353 / 518 / 476 | 5 / 9 / 9 | 0 / 3 / 1 |
-| No renovables ×10 (337 a 339) | 1,278 / 1,951 / 1,320 | 94 / 100 / 100 | 2 / 11 / 6 |
-| No renovables ×0.5 (340 a 342) | 182 / 244 / 243 | 1 / 3 / 2 | 0 / 1 / 0 |
-| Renovables ×2 (343 a 345) | 307 / 382 / 369 | 2 / 4 / 4 | 0 / 2 / 1 |
-| Renovables ×0.5 (346 a 348) | 250 / 305 / 301 | 2 / 9 / 7 | 0 / 5 / 2 |
-| Renovables ×2 y no renovables ×10 (349 a 351) | 1,442 / 1,753 / 1,587 | 95 / 100 / 100 | 2 / 6 / 4 |
-| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 188 / 210 / 206 | 1 / 4 / 3 | 0 / 2 / 1 |
-
-**Población, medido, media de 4 semillas, mismo orden de ramas:**
-
-| Cambio | Personas vivas al final | Muertes en 10 años, por corrida | Distancia a las referencias (menor es mejor) |
-| --- | --- | --- | --- |
-| Línea base (325 a 327) | 253 / 77 / 141 | 38 / 66 / 58 | 1.77 / 1.52 / 1.63 |
-| Rendimiento igual al precio (331 a 333) | 325 / 96 / 156 | 21 / 64 / 57 | 1.79 / 1.16 / 1.59 |
-| Base Fibonacci (334 a 336) | 238 / 82 / 153 | 38 / 62 / 53 | 1.71 / 1.36 / 1.71 |
-| No renovables ×10 (337 a 339) | 227 / 134 / 169 | 44 / 34 / 37 | 1.75 / 1.33 / 1.63 |
-| No renovables ×0.5 (340 a 342) | 259 / 79 / 141 | 36 / 66 / 59 | 1.90 / 1.46 / 1.65 |
-| Renovables ×2 (343 a 345) | 359 / 97 / 163 | 2 / 64 / 54 | 1.88 / 1.31 / 1.86 |
-| Renovables ×0.5 (346 a 348) | 135 / 41 / 79 | 51 / 72 / 69 | 1.11 / 1.28 / 1.47 |
-| Renovables ×2 y no renovables ×10 (349 a 351) | 327 / 184 / 257 | 10 / 16 / 13 | 1.65 / 1.69 / 1.92 |
-| Renovables ×0.5 y no renovables ×0.5 (352 a 354) | 131 / 45 / 84 | 58 / 73 / 68 | 0.91 / 1.24 / 1.51 |
-
-- **Ningún cambio sostiene el mercado de Seguridad 10 años.** Todos los pilotos dejan de vender antes. El que más lo aplaza es ×10 en los no renovables, porque la primera era dura más, no porque haya equilibrio.
-- **El rendimiento igual al precio, que propuso Claude, no da el equilibrio esperado.** La era global sube a cerca de 10 y el precio con ella: en la era 10, una unidad de Seguridad cuesta e^10, unas 22,000 unidades de Energía. En la monoanclada (piloto 332), la mediana de Energía de las personas de 12 años o más, desde el día 900, fue de unas 3,900, 1,800, 12,100 y 2,800 unidades en las cuatro semillas: la mayoría no puede pagarla. La cuenta analítica solo compara el rendimiento por unidad extraída con el precio. No toma en cuenta cuánto extrae cada persona ni lo desigual del reparto.
-- **Más no renovables bajan las muertes con motor de muerte:** con ×10, de 66 a 34 en la monoanclada y de 58 a 37 en la bianclada. Con ×0.5 casi no cambian.
-- **Los renovables fijan el tamaño de la población.** Con la mitad, la población final baja a cerca de la mitad en las tres ramas. En la rama sin motor de muerte, la mitad de ambos recursos da la menor distancia de las dos rondas (0.91) y un crecimiento de 0.6 % por año.
-- **Límite:** son 4 semillas por piloto, con intercambios de Social y Estima sin el tope de 10 unidades. Con los intercambios de 10 las muertes pueden cambiar.
-
 ---
 
-## 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
+### 23 dic 2026 (noche, tercera vuelta): resultados de la ronda 51, tolerancia a todas las edades contra desde los 12 años
 
 **Qué se comparó:** las líneas base nuevas de las tres ramas. Lo único que cambia es la edad desde la que se tolera que una necesidad baje de su umbral antes de buscarla: todas las edades (pilotos 307 a 309) o desde los 12 años (310 a 312). 24 corridas de 10 años, 4 semillas por piloto, 100 personas al inicio y 1,000 unidades de Seguridad en los parches. Terminaron todas y ninguna población se extinguió.
 
@@ -905,7 +939,7 @@ En una corrida de la monoanclada, el último día completo fue el 1,328, con 126
 
 ---
 
-## 23 dic 2026 (noche, segunda vuelta): ronda 51 en curso, mercado y muertes por rama en el Analytics
+### 23 dic 2026 (noche, segunda vuelta): ronda 51 en curso, mercado y muertes por rama en el Analytics
 
 **Qué pedí:** que la apertura y el cierre del mercado de Seguridad y el comparativo de muertes por rama salgan del simulador y se procesen en el Analytics, y que se actualice la tesis salvo los resultados. Aprobé la ronda 51. Para decidir cómo reportar la falta de Seguridad, quiero ver antes qué sucede con k!.
 
@@ -935,7 +969,7 @@ En una corrida de la monoanclada, el último día completo fue el 1,328, con 126
 
 ---
 
-## 23 dic 2026 (noche): documentos al día y revisión de pendientes
+### 23 dic 2026 (noche): documentos al día y revisión de pendientes
 
 Pedí actualizar los documentos y revisar el historial, los documentos y las fuentes para saber qué falta.
 
@@ -951,7 +985,7 @@ Pedí actualizar los documentos y revisar el historial, los documentos y las fue
 
 ---
 
-## 23 dic 2026 (tarde, segunda vuelta): líneas base con la meta extendida y T
+### 23 dic 2026 (tarde, segunda vuelta): líneas base con la meta extendida y T
 
 **Decidí:**
 
@@ -978,7 +1012,7 @@ La meta extendida corrige las llegadas sin poder pagar, pero no la falta de Segu
 
 ---
 
-## 23 dic 2026 (tarde): nueva meta de Energía, previsión para la tecnología y un crecimiento sin freno
+### 23 dic 2026 (tarde): nueva meta de Energía, previsión para la tecnología y un crecimiento sin freno
 
 **Descuentos en unidades enteras.** Pregunté si en algún lugar se descuentan unidades enteras de Energía o de Seguridad a las personas. Claude lo leyó en el código: sí en la Seguridad que una persona vende de la que ya tenía, y en la dote del parto (10 unidades de Energía y hasta 8 de Seguridad). Quien extrae Seguridad en la era 0 paga 1 unidad entera de Energía por cada unidad de Seguridad. El metabolismo, la caminata, la tecnología, el hacinamiento, los regalos y la lactancia se descuentan en fracciones.
 
@@ -1122,7 +1156,7 @@ Cada celda es la media de 4 semillas, en este orden: sin motor de muerte (159) /
 
 ---
 
-### 23 dic 2026 (noche): Seguridad sin tope por necesidad y ahorro del parto protegido
+### 23 dic 2026 (madrugada): Seguridad sin tope por necesidad y ahorro del parto protegido
 
 **Decisiones mías.**
 
@@ -1151,7 +1185,7 @@ Cada celda es la media de 4 semillas, en este orden: sin motor de muerte (159) /
 
 ---
 
-### 23 dic 2026: qué es la Energía, recursos iniciales en el OFAT y por qué no alcanza para la Seguridad
+### 23 dic 2026 (medianoche): qué es la Energía, recursos iniciales en el OFAT y por qué no alcanza para la Seguridad
 
 **Decisiones mías.**
 
@@ -1192,7 +1226,7 @@ Cada celda es la media de 4 semillas, en este orden: sin motor de muerte (159) /
 
 ---
 
-## 22 dic (tarde): paquetes de Kurzweil, umbral congelado y piso del metabolismo
+### 22 dic (tarde): paquetes de Kurzweil, umbral congelado y piso del metabolismo
 
 Decidí cuatro cambios. Los tres primeros aplican en las tres ramas vigentes.
 
@@ -1213,7 +1247,7 @@ Con k = era ya no se dispara en 1,000 días. El umbral de Energía cambia ahora 
 
 ---
 
-## 22 dic (mediodía): tecnología pagada con Seguridad y ronda 48
+### 22 dic (mediodía): tecnología pagada con Seguridad y ronda 48
 
 Corregí mi decisión de la mañana: usar la tecnología se paga con Seguridad, no con Energía. El costo es el consumo metabólico diario de Energía, por la era tecnológica, por 4/5. La reserva de Seguridad vuelve a estar activa. Aprobé la ronda 48: pilotos 286 a 291, las tres ramas con base e y con base Fibonacci, 4 semillas, 10 años. Terminó completa, sin días duplicados.
 
@@ -1224,7 +1258,7 @@ Claude encontró dos cosas:
 
 ---
 
-## 22 dic (mañana): correcciones de la revisión y tecnología pagada con Energía
+### 22 dic (madrugada): correcciones de la revisión y tecnología pagada con Energía
 
 Le pedí a Claude corregir los puntos de la revisión. Todo va directo, sin interruptor.
 
@@ -1249,7 +1283,7 @@ La Seguridad media de los vivos al final sigue entre 0.00 y 0.05 en las tres ram
 
 ---
 
-## 22 dic (mañana): la reserva de Seguridad también en la extracción
+### 21 dic (noche, 6): la reserva de Seguridad también en la extracción
 
 Aprobé corregir el error principal de la revisión. Ahora, al extraer Seguridad, la persona saca también las unidades que cobra su tecnología (T−1), igual que cuando elige el parche. Claude midió antes y después con una prueba de código de 1,000 días y una semilla (no es piloto).
 
@@ -1263,11 +1297,11 @@ La corrección era necesaria pero casi no mueve la cifra. En 1,000 días se extr
 
 ---
 
-## 22 dic (madrugada): revisión línea por línea del simulador
+### 21 dic (noche, 5): revisión línea por línea del simulador
 
 Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador completo (17,520 líneas) buscando errores, huecos de diseño, diferencias entre el diseño y el código y casos raros. Encontró un error importante, ocho puntos de diseño que cambian resultados y unos veinte detalles menores. No programó ningún arreglo. Solo limpió los comentarios que todavía decían «0.08·κ», sin cambio de comportamiento. (L) significa leído en el código y (M) medido en una corrida.
 
-### Lo que cambia resultados, del más grave al menos grave
+#### Lo que cambia resultados, del más grave al menos grave
 
 | Número | Qué pasa | Tipo | Fuente | Lo que recomienda Claude |
 | --- | --- | --- | --- | --- |
@@ -1281,13 +1315,13 @@ Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador
 | 8 | Cruces de umbral: cada cruce hacia arriba da Estima y sube el metabolismo. Medido en la ronda 47 a 10 años: 4 a 9 cruces por adulto al año y 13 a 16 por menor al año. No es un vaivén diario. | Diseño | M | Sin urgencia. |
 | 9 | Con UMBRAL_SUMA_REGALOS, la herencia y la dote también suben el umbral, para siempre. Quien hereda 30 de Energía queda con umbral 30 más alto. | Diseño por confirmar | L | Confirmar si la herencia debe contar como regalo. |
 
-### Casos raros que no ocurren en las líneas base
+#### Casos raros que no ocurren en las líneas base
 
 - Con KillSwitch encendido, el costo del parto puede dejar la Energía negativa.
 - Con TAU_PARCHES_FIJO y ESCASEZ_ERAS juntos, el mercado entre personas nunca vuelve a cerrar.
 - Con MuerteProb encendido y ProbabilidadReproduccion apagado aparece una variable sin valor.
 
-### Detalles menores
+#### Detalles menores
 
 - Cálculos que corren y nadie usa: el multiplicador población contra semilla, Rm y Rr emergentes cada 7 días, el umbral de densidad en modo «mismo parche» y dos funciones que nunca se llaman.
 - El registro de términos de la fórmula solo guarda 7 de los términos vigentes.
@@ -1297,7 +1331,7 @@ Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador
 - Cuatro parámetros tienen un valor por omisión distinto dentro del modelo y en la lista general. Hoy no afecta porque la corrida parte de la lista general.
 - El registro de rachas de destino crece sin límite y el conteo de fértiles es cuadrático.
 
-### Lo que Claude comprobó que está bien
+#### Lo que Claude comprobó que está bien
 
 - El orden diario: los recién nacidos no actúan el día que nacen y los muertos no actúan después de morir.
 - El umbral solo crece si la necesidad estuvo cubierta ayer y hoy.
@@ -1309,7 +1343,7 @@ Le pedí a Claude revisar todo el código, línea por línea. Leyó el simulador
 
 ---
 
-**21 dic (madrugada): revisión nocturna del código (Claude).**
+**21 dic (noche, 4): revisión nocturna del código (Claude).**
 
 - **Errores escondidos: no hay (medido).** Claude corrió una copia del simulador que cuenta cada vez que se atrapa un error, en las tres ramas a 1,000 días. Ninguno saltó durante la simulación. La población quedó igual que en la corrida normal: 165, 76 y 86.
 - **Un error de Claude, ya corregido.** Al quitar κ quedó una línea que usaba una variable borrada. Solo se ejecuta con el costo vectorial de caminar, que está apagado en las tres ramas y en el OFAT, así que no cambió ningún resultado. Lo encontró una revisión automática del código.
@@ -3334,6 +3368,15 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 
 ## Cerrados (ya no pendientes)
 
+### Cerrados el 26 dic
+
+- **Calibrar sin relleno de no renovables:** sí, sin relleno. El mercado de Seguridad abre cuando se agotan todos los parches.
+- **Primer umbral de quien nace:** exactamente lo que recibió en la dote.
+- **Umbral de los menores:** sube con la edad solo en los menores fundadores.
+- **Reparto de la lactancia:** solo entre los hijos en periodo de lactancia.
+- **Niveles «nacidos por 3» y «nacidos por 0.33» del OFAT:** se quitaron.
+- **Fuga de tecnología sin relleno:** corregida.
+
 ### Cerrados el 19 dic
 
 **G1. Cerrado (19 dic): PDF de la literatura.** Siler 1979, Volk y Atkinson 2013 y Sphere 2018 ya están en docs/literatura (Siler lo subí el 17 dic). La página de cada dato está en la entrada del 17 dic (factores del OFAT). Roberts y Dunbar 2015 correcto, lo subí el 17 dic (el equivocado quedó como `GrayParkinsonDunbar_risa_mal_nombrado.pdf`); Jukic 2013 ya estaba en disco. Bongaarts 1978 lo subí el 17 dic (comprobado: 18.5 = 7.5 + 2 + 9 meses, pp. 115-116). El frenado por hacinamiento se quitó el 17 dic. La gestación pasó a 268 días el 17 dic (Jukic 2013). Cerrado el 18 dic: de las 6 que faltaban no hay original accesible. Subí reconstrucciones hechas con DeepSeek (Capen 1971, Robbins 2017, Kottusch 2009, Leiter 1982, Spitz 1945 y Vucetich y Peterson 2012) y las páginas web del proyecto Isle Royale. Las cito sin texto textual. Robbins 2017 no existe con ese DOI y se sustituyó por Granjon et al. 2020. Subí 22 el 17 y 18 dic sin acceso abierto (lista con DOI en la sección de literatura del 17 dic). Las citas textuales pasan al punto del OFAT (sección C).
@@ -3433,7 +3476,7 @@ Sobre lo que se leyó:
 - Las conversaciones ajenas a la tesis no entran (UACM y asuntos personales).
 - Las de dinámica de opiniones entran en una sola línea, porque es otro proyecto.
 
-**Orden:** la entrada más reciente va primero y la más antigua al final (decisión mía, 17 dic).
+**Orden:** arriba, LÍNEAS BASE VIGENTES. Después, PENDIENTES, brevísimos. Después, ENTRADAS: la más reciente va primero y la más antigua al final, también dentro de cada día (decisiones mías del 17, 20 y 21 dic).
 
 **Hashtags:** al final de cada entrada, para encontrar temas relacionados con la búsqueda del navegador o del documento: #mortalidad #reproduccion #amistad #memoria #seguridad #hacinamiento #recursos #economia #calibracion #ramas #ofat #literatura #tesis #analytics #netlogo #python #autor (mis textos, con ✍). Se pusieron por palabras clave, así que pueden sobrar o faltar algunos.
 
