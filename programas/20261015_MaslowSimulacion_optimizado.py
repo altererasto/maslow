@@ -1593,6 +1593,34 @@ DEFAULT_PARAMS = {
     # True = 2.5 × energiaminima (25 unidades) de cada satisfactor, el promedio de 40, 30, 20 y 10. False = 40/30/20/10.
     # La escalan STOCK_INICIAL_FUNDADORES y STOCK_INICIAL_NACIDOS. Encendida en las líneas base 159, 166 y 170.
     "DOTACION_INICIAL_PAREJA": False,
+    # 20261226 (Edgar: "Los fundadores de más de 12 años, deben recibir 25 de energía, 20 de seguridad, 15 de social, 10 de
+    # estima y esos serán sus umbrales iniciales. Los menores fundadores deben recibir la parte proporcional que corresponda
+    # a su edad"). True: fundadores con 2.5, 2, 1.5 y 1 × energiaminima de Energía, Seguridad, Social y Estima (pirámide
+    # 5:4:3:2), y umbral inicial igual a esa cantidad. Menores de 12 años: esa cantidad × edad / 12 años. Manda sobre
+    # DOTACION_INICIAL_PAREJA en los fundadores. STOCK_INICIAL_FUNDADORES escala lo que reciben, no el umbral. False = como antes.
+    "DOTACION_FUNDADORES_PIRAMIDE": False,
+    # 20261226 (Edgar, 25 y 26 dic): DOTE_AL_PARTO. True: nada se aparta al concebir (sustituye a GESTACION_DOTE_APARTADA y a
+    # la dote fija de AHORRO_PARTO_ANTICIPADO). En el parto el progenitor entrega, en Energía y en Seguridad, lo menor entre
+    # energiaminima (10 unidades) y su parte = lo que tiene sobre su umbral (KillSwitch apagado) o todo (encendido) entre
+    # (hijos vivos menores de 12 años ya nacidos + el que nace + 1). La meta de ahorro usa la misma cuenta de hijos:
+    # umbral + energiaminima × (hijos vivos menores de 12 años + 2). MaxCrias y la lactancia siguen contando a todos los vivos.
+    "DOTE_AL_PARTO": False,
+    # 20261226 (Edgar: "Los menores deben recibir únicamente la dote inicial que ya comentamos, y ese será su primer umbral").
+    # Solo con DOTE_AL_PARTO. Quien nace no recibe Social ni Estima de la nada (0 y 0).
+    #   "recibido": sus cuatro umbrales iniciales son lo que recibió (0 si no recibió nada; un umbral de 0 no crece).
+    #   "completa": sus umbrales iniciales son la dote completa en la pirámide 5:4:3:2 (10, 8, 6 y 4 unidades), la haya
+    #               recibido o no.
+    #   False = como antes (umbrales 20, 16, 12 y 8 más lo recibido; 25 de Social y 25 de Estima).
+    "PRIMER_UMBRAL_DOTE": False,
+    # 20261226 (Edgar: "Tope en el umbral del progenitor, aceptado"). True: lo que pasa por la lactancia sigue subiendo el
+    # umbral del hijo (regla de los regalos), pero solo hasta el umbral que tiene hoy su progenitor en esa necesidad. El hijo
+    # recibe completa la Energía o la Seguridad; lo que se limita es cuánto cuenta para su umbral. False = sin tope.
+    "LACTANCIA_TOPE_UMBRAL_PROGENITOR": False,
+    # 20261226 (Edgar: "La mitad de la energía que queda después de crear la seguridad para el comprador"). True: en la parte
+    # transmutada de una venta, primero se crea la Seguridad del comprador; de la Energía que sobra, la mitad se transmuta en
+    # Seguridad para quien vende, al mismo costo por unidad, y la otra mitad se queda como Energía. No es regalo: no sube su
+    # umbral. No aplica a lo que vende de sus existencias. False = todo lo que sobra se queda como Energía.
+    "TRANSMUTACION_MITAD_VENDEDOR": False,
 
     # 20261124 (petición del usuario): dos interruptores nuevos, apagados por omisión.
     #  - REGLA_PARTO: "original" (costo 10 x número de hijo, sin verificar pago) o "dote" (ecuación eq:dote de la
@@ -1670,8 +1698,8 @@ DEFAULT_PARAMS = {
     # cambia. Su nivel pasa a 1 una sola vez, como marca de "agotado", para que el candado del mercado de Seguridad
     # (promedio de nivel >= 1) siga teniendo sentido: con la opción encendida el mercado entre personas abre cuando
     # TODOS los parches se agotaron (20261225: también con ESCASEZ_ERAS; abre una vez y ya no cierra, porque el cierre
-    # depende de que un parche se rellene. OJO: la Seguridad de quien muere sin herederos vuelve a un parche con nivel 1 y
-    # quien la extrae sube a T = 2; por eso T no se queda en 1 como dice lo que sigue. Por corregir). Como T de un agente es el mayor τ que adoptó y τ solo sube al rellenarse, con esta
+    # depende de que un parche se rellene. 20261226: la Seguridad de quien muere sin herederos vuelve a un parche con nivel 1;
+    # antes quien la extraía subía a T = 2 y la contagiaba. Corregido: T se queda en 1). Como T de un agente es el mayor τ que adoptó y τ solo sube al rellenarse, con esta
     # opción T = 1 y el costo por unidad se queda en C0: agotamiento sin tecnología ni encarecimiento. Lo único que
     # puede volver a poner unidades en un parche agotado es la herencia sin herederos. False = como antes.
     "NO_RENOVABLES_SIN_REPOSICION": False,
@@ -3557,7 +3585,7 @@ def registrar_mercado_seguridad_acumulativo(model, sim_id):
     c2 = sum(1 for n in niveles if n == 2)
     c3 = sum(1 for n in niveles if n >= 3)
     compuerta = int(bool(getattr(model, 'transmutation_switch', True)) and model._mercado_seguridad_abierto())
-    vendedores = [a for a in model.get_agentes_vivos() if a._security_vendible() > 0]
+    vendedores = [a for a in model.get_agentes_vivos() if a._puede_vender_seguridad()]
     precios = [getattr(a, 'precio_propio', None) for a in vendedores]
     precios = [p for p in precios if p is not None and p > 0]
     if precios:
@@ -4257,6 +4285,14 @@ class TurtleAgent(Agent):
         self.umbral_seguridad_personal = 2 * 0.8 * e_min
         self.umbral_social_personal = 2 * 0.6 * e_min
         self.umbral_estima_personal = 2 * 0.4 * e_min
+        if is_setup_agent and getattr(model, 'dotacion_fundadores_piramide', False):  # 20261226
+            _parte_edad = min(1.0, age / (12 * 365.0))
+            _u0 = tuple(e_min * _k * _parte_edad for _k in (2.5, 2.0, 1.5, 1.0))
+            (self.umbral_energia_personal, self.umbral_seguridad_personal, self.umbral_social_personal,
+             self.umbral_estima_personal) = _u0
+            self.recursos = _u0[0] * _stock_fundadores
+            for _k, _v in zip(("Security", "Social", "Esteem"), _u0[1:]):
+                self.satisfactores[_k] = _v * _stock_fundadores
         self._umbrales_heredados = None   # 20261204 HERENCIA_UMBRALES="gradual": copia congelada del progenitor
         self._umbrales_propios = None     # 20261204: umbrales que el menor hace crecer con su propia experiencia
         self._regalos_dia = [0.0, 0.0, 0.0, 0.0]  # 20261217 UMBRAL_SUMA_REGALOS: regalos puros de hoy (E, S, Soc, Est)
@@ -6943,6 +6979,12 @@ class TurtleAgent(Agent):
             return sum(1 for c in self.children if c.is_alive)
         return len(self.children)
 
+    def _n_hijos_dote(self):
+        """20261226 DOTE_AL_PARTO: hijos que cuentan para la dote y la meta de ahorro: vivos y menores de 12 años."""
+        if getattr(self.model, 'dote_al_parto', False):
+            return sum(1 for c in self.children if c.is_alive and c.age < 12 * 365)
+        return self._n_hijos()
+
     def _dote_alcanza(self):
         """20261215 AHORRO_PARTO_ANTICIPADO: (lo que tiene sobre su umbral de Energía)/(hijos + 2) >= energiaminima."""
         if self.model.MaxCrias > 0 and self._n_hijos() >= self.model.MaxCrias:
@@ -6951,7 +6993,7 @@ class TurtleAgent(Agent):
             _meta = self._meta_energia_parto()
             return _meta is not None and self.recursos >= _meta
         disp = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - self.umbral_energia_personal)
-        return disp / (self._n_hijos() + 2) >= self.model.energiaminima
+        return disp / (self._n_hijos_dote() + 2) >= self.model.energiaminima
 
     def _concebir(self, partner, disponible, dote_e, disp_s, dote_s):
         """20261210 GESTACION_REAL (propuesta del usuario): el sorteo es la concepción. La madre aún no paga nada. Con
@@ -6960,6 +7002,10 @@ class TurtleAgent(Agent):
         los GESTACION_DIAS (ver _parir_gestacion); la subida se retira al terminar el cobro de la lactancia."""
         t = self.model.schedule.steps
         self._gestacion = {'concepcion': t, 'parto': t + int(self.model.gestacion_dias), 'pareja': partner}
+        if getattr(self.model, 'dote_al_parto', False):  # 20261226: nada se aparta al concebir; sigue ahorrando
+            self._gest_log('concepcion', 0.0, 0.0)
+            self._ultima_causa_fallo_reproduccion = "concepcion"
+            return True
         if getattr(self.model, 'ahorro_parto_anticipado', False):  # 20261215: dote fija apartada; sigue ahorrando
             self._gestacion['dote'] = (dote_e, dote_s)
             self.recursos -= dote_e
@@ -7046,7 +7092,7 @@ class TurtleAgent(Agent):
             # 20261210 GESTACION_REAL: al parir, lo disponible se mide sobre el umbral ORIGINAL (sin la subida de la gestación)
             _sub_e, _sub_s = ((getattr(self, '_extra_umbral_parto', None) or (0.0, 0.0)) if _parto_gest else (0.0, 0.0))
             disponible = self.recursos if self.model.KillSwitch else max(0.0, self.recursos - (self.umbral_energia_personal - _sub_e))
-            _nc = self._n_hijos() + 1  # 20261216 HIJOS_SOLO_VIVOS (sin el interruptor, igual a nuevas_crias)
+            _nc = self._n_hijos_dote() + 1  # 20261216 HIJOS_SOLO_VIVOS (sin el interruptor, igual a nuevas_crias)
             dote_e = disponible / (_nc + 1)
             dote_s = max(0.0, self.satisfactores["Security"]) / (_nc + 1)
             if getattr(self.model, 'costo_parto_real', False):  # 20261208: la Seguridad como la Energía, sujeta a KillSwitch
@@ -7063,6 +7109,11 @@ class TurtleAgent(Agent):
                     dote_e = disponible / (_nc + 1)
                 # 20261216 (usuario): la Seguridad en la proporción de la pirámide 5:4:3:2, sin bajar de su umbral
                 dote_s = max(0.0, min(self._dote_seguridad_max(), _disp_s))
+            if _parto_gest and getattr(self.model, 'dote_al_parto', False):  # 20261226: lo menor entre 10 y su parte
+                dote_e = min(float(self.model.energiaminima), disponible / (_nc + 1))
+                _ds0 = max(0.0, self.satisfactores["Security"] if self.model.KillSwitch
+                           else self.satisfactores["Security"] - self.umbral_seguridad_personal)
+                dote_s = min(self._dote_seguridad_max(), _ds0 / (_nc + 1))
             if _apart:  # 20261211: la dote ya salió de la madre al concebir; el costo es el fijado entonces
                 dote_e, dote_s = self._gestacion['dote']
                 if 'costo' in self._gestacion:  # 20261215: con AHORRO_PARTO_ANTICIPADO no hay costo fijado
@@ -7105,8 +7156,16 @@ class TurtleAgent(Agent):
             antes_e, antes_s = self.recursos, self.satisfactores["Security"]
             new_agent.recursos = dote_e + (dote_e_p or 0.0)
             new_agent.satisfactores["Security"] = dote_s + (dote_s_p or 0.0)
-            new_agent._anotar_regalo(0, new_agent.recursos, 'dote')  # 20261217 UMBRAL_SUMA_REGALOS
-            new_agent._anotar_regalo(1, new_agent.satisfactores["Security"], 'dote')
+            if getattr(self.model, 'primer_umbral_dote', False):  # 20261226: la dote es su primer umbral; nada más de la nada
+                new_agent.satisfactores["Social"] = new_agent.satisfactores["Esteem"] = 0.0
+                _em = float(self.model.energiaminima)
+                (new_agent.umbral_energia_personal, new_agent.umbral_seguridad_personal, new_agent.umbral_social_personal,
+                 new_agent.umbral_estima_personal) = (
+                    (new_agent.recursos, new_agent.satisfactores["Security"], 0.0, 0.0)
+                    if self.model.primer_umbral_dote == "recibido" else (_em, 0.8 * _em, 0.6 * _em, 0.4 * _em))
+            else:
+                new_agent._anotar_regalo(0, new_agent.recursos, 'dote')  # 20261217 UMBRAL_SUMA_REGALOS
+                new_agent._anotar_regalo(1, new_agent.satisfactores["Security"], 'dote')
 
         # 20261127 (decisión del usuario): HERENCIA DE UMBRALES. El hijo copia los umbrales actuales del progenitor (ya
         # crecidos por la escalada de necesidades), sin variación. El ahorro para el parto del hijo, cuando le toque,
@@ -7348,8 +7407,12 @@ class TurtleAgent(Agent):
                 self._anotar_salida_seg('parto', _seg_antes)
                 _h.recursos += _pe
                 _h.satisfactores["Security"] += _ps
-                _h._anotar_regalo(0, _pe, 'lactancia')  # 20261217 UMBRAL_SUMA_REGALOS
-                _h._anotar_regalo(1, _ps, 'lactancia')
+                _ce_u, _cs_u = _pe, _ps
+                if getattr(self.model, 'lactancia_tope_umbral', False):  # 20261226: cuenta solo hasta el umbral de su progenitor
+                    _ce_u = min(_pe, max(0.0, self.umbral_energia_personal - _h.umbral_energia_personal - _h._regalos_dia[0]))
+                    _cs_u = min(_ps, max(0.0, self.umbral_seguridad_personal - _h.umbral_seguridad_personal - _h._regalos_dia[1]))
+                _h._anotar_regalo(0, _ce_u, 'lactancia')  # 20261217 UMBRAL_SUMA_REGALOS
+                _h._anotar_regalo(1, _cs_u, 'lactancia')
                 self._costo_pagado[0] += _pe
                 self._costo_pagado[1] += _ps
                 if _l['dias'] <= 0:
@@ -7834,13 +7897,25 @@ class TurtleAgent(Agent):
                     self.model._seg_dia['existencias'] += _q_exist
                     self.model._seg_dia['transmutada'] += security_comprada - _q_exist
                     self.model._seg_dia['energia_transmutada'] += _energia_transmutada
+                _e_propia = _seg_propia = 0.0
+                if self.model.transmutacion_mitad_vendedor and self.model.escasez_eras and security_comprada > _q_exist:
+                    # 20261226: mitad de lo que sobra de la parte transmutada, al mismo costo por unidad que la del comprador
+                    _q_tr = security_comprada - _q_exist
+                    _costo_u = _energia_transmutada / _q_tr
+                    if _costo_u > 0:
+                        _e_propia = 0.5 * max(0.0, energia_a_pasar * _q_tr / security_comprada - _energia_transmutada)
+                        _seg_propia = _e_propia / _costo_u
+                        vecino.recursos -= _e_propia
+                        vecino.satisfactores["Security"] += _seg_propia
+                        self.model._seg_dia['transmutada'] += _seg_propia
+                        self.model._seg_dia['energia_transmutada'] += _e_propia
                 vecino.recursos += energia_a_pasar - _energia_transmutada
                 vecino.energy_recibida += energia_a_pasar
                 _m = self.model._mercado_acum
                 _m['ventas'] += 1
                 _m['q'] += security_comprada
                 _m['E'] += energia_a_pasar
-                _m['seg_creada'] += security_comprada - _q_exist  # 20261221: solo lo transmutado (antes también lo vendido de existencias)
+                _m['seg_creada'] += security_comprada - _q_exist + _seg_propia  # 20261221: solo lo transmutado (antes también lo vendido de existencias)
                 _m['utilidad'] += energia_a_pasar - _energia_transmutada  # 20261010: ganancia del vendedor
                 _m['utilidad_eco'] = _m.get('utilidad_eco', 0.0) + (energia_a_pasar - _energia_transmutada
                                                                     - vecino._costo_oportunidad(True))  # 20261011
@@ -7848,7 +7923,7 @@ class TurtleAgent(Agent):
                 vecino._pagar_gasto_recepcion()
                 if _energia_transmutada > 0:
                     registrar_cambio_energia_acumulativo(self.model, vecino.unique_id, "transmutacion_a_seguridad",
-                                                         -_energia_transmutada, self.model.sim_id_actual)
+                                                         -(_energia_transmutada + _e_propia), self.model.sim_id_actual)
                 registrar_cambio_energia_acumulativo(self.model, self.unique_id, vecino.unique_id, -energia_a_pasar,
                                                      self.model.sim_id_actual)
                 registrar_cambio_energia_acumulativo(self.model, vecino.unique_id, self.unique_id, energia_a_pasar,
@@ -7860,10 +7935,10 @@ class TurtleAgent(Agent):
                                                      - _energia_transmutada)
                     _sid = getattr(self.model, 'sim_id_actual', 1)
                     _buf_fila(self.model, f"transacciones_seguridad_S{_sid:04d}_{self.model.sim_start_time}.csv",
-                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo",
+                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo,Energia_transmutada_vendedor,Seguridad_vendedor",
                               f"{_sid},{self.model.schedule.steps},{self.unique_id},{vecino.unique_id},{security_comprada:.6g},{_q_exist:.6g},"
                               f"{energia_a_pasar:.6g},{_energia_transmutada:.6g},{int(getattr(self.model, '_ultimo_piso_nivel_no_renovable', 0))},"
-                              f"{getattr(self, '_motivo_compra', 'compra')}")
+                              f"{getattr(self, '_motivo_compra', 'compra')},{_e_propia:.6g},{_seg_propia:.6g}")
         elif necesidad_origen == "Energy":
             # quien busca (self) recibe de vecino
             energia_a_pasar, _energia_normal = self._energia_a_recibir_de(vecino, max_mov)  # 20261221: cálculo separado
@@ -7918,9 +7993,9 @@ class TurtleAgent(Agent):
                     self._mem_registrar(vecino, True)
                     _sid = getattr(self.model, 'sim_id_actual', 1)
                     _buf_fila(self.model, f"transacciones_seguridad_S{_sid:04d}_{self.model.sim_start_time}.csv",
-                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo",
+                              "Simulacion_ID,Tick,Comprador_ID,Vendedor_ID,Seguridad,De_existencias,Energia_pagada,Energia_transmutada,Era_global,Motivo,Energia_transmutada_vendedor,Seguridad_vendedor",
                               f"{_sid},{self.model.schedule.steps},{vecino.unique_id},{self.unique_id},{_q2:.6g},{_q2:.6g},"
-                              f"{_E2:.6g},0,{int(getattr(self.model, '_ultimo_piso_nivel_no_renovable', 0))},vende_por_energia")
+                              f"{_E2:.6g},0,{int(getattr(self.model, '_ultimo_piso_nivel_no_renovable', 0))},vende_por_energia,0,0")
         elif tipo_interaccion in ("social", "estima"):
             # 20261128: quien busca Social o Estima regala lo que le sobra y la otra persona necesita (y gana el bono)
             self._regalar_a(vecino, factor)
@@ -7972,6 +8047,16 @@ class TurtleAgent(Agent):
             return max(0.0, seguridad)
         # 20261221 (corrección): la reserva para pagar la tecnología (T - 1) no se vende
         return max(0.0, seguridad - self.umbral_seguridad_personal - self._reserva_seg_tecnologia())
+
+    def _puede_vender_seguridad(self):
+        """20261226 (corrección, Edgar): puede vender quien tiene Seguridad sobre su umbral y, con el mercado abierto,
+        también quien no la tiene, porque la transmuta de la Energía que cobra. Antes se exigía tener existencias, y el
+        mercado se apagaba al acabarse. Sin existencias solo transmutan las personas de 12 años o más."""
+        if self._security_vendible() > 0:
+            return True
+        m = self.model
+        return bool(m.escasez_eras and self.age >= 12 * 365 and getattr(m, 'transmutation_switch', True)
+                    and m._mercado_seguridad_abierto())
 
     def _contar_tec_no_pagada(self):
         """20261221 (registro, solo lectura): en cada extracción de renovable con tecnología T > 1, cuenta si la Seguridad
@@ -8049,7 +8134,7 @@ class TurtleAgent(Agent):
                     or m.schedule.steps - _c['inicio'] < m.ciclo_menstrual_dias):
                 return _c['meta']
         base = 0.0 if m.KillSwitch else self.umbral_energia_personal
-        return base + (self._n_hijos() + 2) * m.energiaminima
+        return base + (self._n_hijos_dote() + 2) * m.energiaminima
 
     def _energia_protegida(self):
         """20261223: Energía que la persona no gasta en Seguridad: su umbral (0 con KillSwitch) y, con
@@ -8520,7 +8605,7 @@ class TurtleAgent(Agent):
         regalada = min(self._tope_intercambio(factor), donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: da lo que tenga sobre su umbral (todo con
-            _disp = donador.satisfactores["Security"] if getattr(self.model, 'KillSwitch', False) else                 donador.satisfactores["Security"] - donador.umbral_seguridad_personal      # KillSwitch), hasta lo que le falta
+            _disp = donador.satisfactores["Security"] if getattr(self.model, 'KillSwitch', False) and donador in self.padres else                 donador.satisfactores["Security"] - donador.umbral_seguridad_personal      # KillSwitch), hasta lo que le falta
             regalada = min(max(0.0, _disp), max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         return regalada
 
@@ -8557,7 +8642,8 @@ class TurtleAgent(Agent):
     def _cantidad_regalo_energy(self, donador, factor):
         """20261221: Energía que `donador` le regalaría hoy a este menor (sin aplicar nada). Separado de
         _recibir_regalo_energy, sin cambios, para que la validez del destino use exactamente el mismo cálculo."""
-        if getattr(self.model, 'KillSwitch', False):
+        if getattr(self.model, 'KillSwitch', False) and (  # 20261226: solo los progenitores dan lo de abajo de su umbral
+                donador in self.padres or not getattr(self.model, 'exigencia_cascada_menores', False)):
             sobrante = max(0.0, donador.recursos)
         else:
             sobrante = max(0.0, donador.recursos - donador.umbral_energia_personal)
@@ -8826,7 +8912,7 @@ class TurtleAgent(Agent):
                 self._ciclo = None  # 20261216: fuera del ciclo (lactancia, edad o tope); al volver empieza uno nuevo
                 return None
             base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
-            _meta = base + (self._n_hijos() + 2) * self.model.energiaminima
+            _meta = base + (self._n_hijos_dote() + 2) * self.model.energiaminima
             if getattr(self.model, 'ciclo_menstrual', False):  # 20261216 CICLO_MENSTRUAL
                 _c = getattr(self, '_ciclo', None)
                 if getattr(self, '_gestacion', None) is not None and _c is not None:
@@ -8844,7 +8930,7 @@ class TurtleAgent(Agent):
             self._ahorro_parto = False
             return None
         base = 0.0 if self.model.KillSwitch else self.umbral_energia_personal
-        meta = base + (self._n_hijos() + 2) * self.model.energiaminima
+        meta = base + (self._n_hijos_dote() + 2) * self.model.energiaminima
         # 20261127 (corrección tras el piloto 13): el ahorro NO se apaga al alcanzar la meta, sino al nacer el hijo
         # (o al salir de la edad reproductiva). Si se apagaba al alcanzarla, el excedente se gastaba (metabolismo,
         # compra de Seguridad) antes del siguiente sorteo ganado y la dote volvía a fallar: en 10 años de E1 solo
@@ -9349,7 +9435,8 @@ class TurtleAgent(Agent):
         if not self.model.regalos_menores_activos:
             return False
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261207/08: con KillSwitch basta con que tenga algo;
-            _ks = getattr(self.model, 'KillSwitch', False)               # sin KillSwitch, que tenga algo sobre su umbral
+            # 20261226 (Edgar: "Ajústalo, solo los padres"): con KillSwitch, solo los progenitores dan lo de abajo
+            _ks = getattr(self.model, 'KillSwitch', False) and agente in self.padres
             if tipo_satisfactor == "Energy":
                 return agente.recursos > (0.0 if _ks else agente.umbral_energia_personal)
             if tipo_satisfactor == "Security":
@@ -9528,7 +9615,7 @@ class TurtleAgent(Agent):
                     else:
                         for agente in self.model.get_agentes_vivos():
                             # 20261004: vendedor = quien tiene Security vendible.
-                            if agente.unique_id != self.unique_id and agente._security_vendible() > 0:
+                            if agente.unique_id != self.unique_id and agente._puede_vender_seguridad():
                                 destinos.append(("agente", agente))
 
         elif tipo_satisfactor in ["Social", "Esteem"]:
@@ -10254,7 +10341,9 @@ class TurtleAgent(Agent):
         self.model._diag['nr_ev'] += 1                         # 20261014: diagnóstico (solo lectura)
         self.model._flujo['energia_pago_nr'] += costo_energia  # 20261010: contador de flujo
         if self.model.escasez_eras:                            # 20261220: T = τ + 1 de este parche (nunca baja)
-            self._adoptar_tec(nivel, float(nivel + 1), "extraccion", f"parche_{posicion[0]}_{posicion[1]}")
+            # 20261226 (corrección): sin relleno, el nivel 1 solo marca "agotado"; extraer lo que dejó una herencia no da T = 2
+            _nt = 0 if getattr(self.model, 'nr_sin_reposicion', False) else nivel
+            self._adoptar_tec(_nt, float(_nt + 1), "extraccion", f"parche_{posicion[0]}_{posicion[1]}")
             if self.model._parche_recien_rellenado.pop(posicion, False) and self.model._mercado_eras_abierto:
                 _m = self.model
                 _m._pendientes_al_abrir.discard(posicion)
@@ -12358,6 +12447,14 @@ class MaslowModel(Model):
             raise ValueError("PAQUETES_RENOVABLES (paquetes viejos, k por k!) no se combina con Extraccion_Paquetes_Kurzweil")
         self.tecnologia_agente_fija = bool(kwargs.get("TECNOLOGIA_AGENTE_FIJA", DEFAULT_PARAMS["TECNOLOGIA_AGENTE_FIJA"]))
         self.tau_parches_fijo = bool(kwargs.get("TAU_PARCHES_FIJO", DEFAULT_PARAMS["TAU_PARCHES_FIJO"]))
+        self.dotacion_fundadores_piramide = _b(kwargs.get("DOTACION_FUNDADORES_PIRAMIDE", DEFAULT_PARAMS["DOTACION_FUNDADORES_PIRAMIDE"]))  # 20261226
+        self.dote_al_parto = self.ahorro_parto_anticipado and _b(kwargs.get("DOTE_AL_PARTO", DEFAULT_PARAMS["DOTE_AL_PARTO"]))
+        _pud = kwargs.get("PRIMER_UMBRAL_DOTE", DEFAULT_PARAMS["PRIMER_UMBRAL_DOTE"])
+        if _pud not in (False, None, "recibido", "completa"):
+            raise ValueError(f"PRIMER_UMBRAL_DOTE no reconocido: {_pud!r}")
+        self.primer_umbral_dote = _pud if self.dote_al_parto else False
+        self.lactancia_tope_umbral = _b(kwargs.get("LACTANCIA_TOPE_UMBRAL_PROGENITOR", DEFAULT_PARAMS["LACTANCIA_TOPE_UMBRAL_PROGENITOR"]))
+        self.transmutacion_mitad_vendedor = _b(kwargs.get("TRANSMUTACION_MITAD_VENDEDOR", DEFAULT_PARAMS["TRANSMUTACION_MITAD_VENDEDOR"]))
         self.nr_sin_reposicion = bool(kwargs.get("NO_RENOVABLES_SIN_REPOSICION", DEFAULT_PARAMS["NO_RENOVABLES_SIN_REPOSICION"]))  # 20261218
         self.velocidad_modo = str(kwargs.get("VELOCIDAD_MODO", DEFAULT_PARAMS["VELOCIDAD_MODO"]))
         self.velocidad_edad_inicio_dias = float(kwargs.get("VELOCIDAD_EDAD_INICIO", DEFAULT_PARAMS["VELOCIDAD_EDAD_INICIO"])) * 365
@@ -15881,7 +15978,7 @@ class MaslowModel(Model):
         # venta su seguridad al precio promedio de los parches (ponderado por
         # lo que les queda); el promedio de mercado se calcula solo sobre los
         # que tienen algo vendible.
-        _vendedores_activos = [a for a in _agentes_vivos_ahora if a._security_vendible() > 0]
+        _vendedores_activos = [a for a in _agentes_vivos_ahora if a._puede_vender_seguridad()]
         if self._reinicio_precio_disparado_este_tick:
             # 20261005 (decidido con el usuario): el piso del precio es el
             # precio del PRIMER cambio de era (nivel 0 -> 1) y se queda fijo
@@ -16852,6 +16949,11 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("VELOCIDAD_TASA", getattr(model, 'velocidad_tasa', 1e-4), "Tasa diaria de baja de velocidad en el modo infancia (antes NeedsGrowthFactor)")
     _reg_param("TASA_OLVIDO", getattr(model, 'tasa_olvido', 1e-4), "Tasa diaria de desgaste de la memoria de intercambios (antes NeedsGrowthFactor)")
     _reg_param("GESTACION_REAL", getattr(model, 'gestacion_real', False), "True: sorteo = concepcion, nace tras la gestacion, costo exponencial en la lactancia")
+    _reg_param("DOTACION_FUNDADORES_PIRAMIDE", getattr(model, 'dotacion_fundadores_piramide', False), "True: fundadores con 25/20/15/10 (Energia/Seguridad/Social/Estima) y ese umbral; menores de 12 anios: proporcional a su edad")
+    _reg_param("DOTE_AL_PARTO", getattr(model, 'dote_al_parto', False), "True: la dote se da en el parto = el menor entre energiaminima y su parte; hijos vivos menores de 12 anios en la dote y en la meta de ahorro")
+    _reg_param("PRIMER_UMBRAL_DOTE", getattr(model, 'primer_umbral_dote', False), "recibido = umbral inicial igual a la dote recibida; completa = 10/8/6/4; False = 20/16/12/8 mas lo recibido")
+    _reg_param("LACTANCIA_TOPE_UMBRAL_PROGENITOR", getattr(model, 'lactancia_tope_umbral', False), "True: la lactancia sube el umbral del hijo solo hasta el umbral de su progenitor")
+    _reg_param("TRANSMUTACION_MITAD_VENDEDOR", getattr(model, 'transmutacion_mitad_vendedor', False), "True: la mitad de la ganancia de la parte transmutada se vuelve Seguridad de quien vende")
     _reg_param("GESTACION_DOTE_APARTADA", getattr(model, 'gestacion_dote_apartada', False), "True: dote y costo se fijan al concebir; la dote se aparta de la madre y se entrega al nacer")
     _reg_param("MEMORIA_SIN_MUERTOS", getattr(model, 'memoria_sin_muertos', False), "True: el renglon de un muerto se borra de la memoria de todos los vivos")
     _reg_param("VALOR_DANO_COMPLETO", getattr(model, 'valor_dano_completo', False), "True: el valor neto anota el dano completo, sin recortarlo al piso 0 del satisfactor")

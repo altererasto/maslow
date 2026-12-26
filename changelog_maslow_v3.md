@@ -4195,3 +4195,23 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Comprobado:** 740 días, semilla 1, bianclada: 43 de 44 archivos idénticos byte a byte, y en `perfil_muerte` las columnas anteriores son iguales. En `terminos_vivos`, D coincide con la suma de sus términos (error máximo 0.000007).
 - **`NO_RENOVABLES_SIN_REPOSICION` con `ESCASEZ_ERAS` (prueba de código, 740 días, una semilla):** el mercado abre al agotarse todos los parches (día 122) y no cierra. Última venta el día 620, por falta de vendedores con Seguridad sobre su umbral. Fuga: la herencia sin herederos regresa Seguridad a un parche de nivel 1 y permite T = 2 (T media final 1.5). Por corregir.
 - **Decisiones de Edgar, sin programar:** desgaste contra el umbral propio, con tolerancia y desde el segundo día seguido, nunca menor que 0; la lactancia deja de contar como regalo; la dote es lo menor entre 10 y sobrante / (hijos + 1) en el parto, con hijos vivos menores de 12 años; la meta de ahorro usa la misma cuenta; con KillSwitch solo los progenitores dan bajo su umbral; se calibra sin relleno y con el mercado abierto al agotarse los no renovables. Detalle en la bitácora, 25 dic.
+
+### 20261226 Reglas de inicio, dote al parto, cascada con KillSwitch, transmutación y fuga de tecnología
+
+**Correcciones sin interruptor**
+- **Vender sin existencias (`_puede_vender_seguridad`):** con `ESCASEZ_ERAS` y el mercado abierto, toda persona de 12 años o más puede vender Seguridad transmutada de la Energía que cobra. Antes la lista de vendedores exigía existencias sobre el umbral y el mercado se apagaba. Efecto con las líneas base (740 días, semilla 1): de 162 a 326 ventas y última venta del día 296 al 494. Sin relleno, las ventas siguen hasta el día 1,824 en corridas de 1,825 días (antes paraban el 620).
+- **Fuga de tecnología:** con `NO_RENOVABLES_SIN_REPOSICION`, extraer la Seguridad que dejó una herencia en un parche agotado ya no sube a T = 2. Comprobado: nivel tecnológico máximo 0 (T = 1).
+- **Cascada con `KillSwitch` y `EXIGENCIA_CASCADA_MENORES`:** solo los progenitores dan Energía y Seguridad debajo de su umbral. Sin KillSwitch no cambia nada.
+
+**Diseño con interruptor (apagados por omisión)**
+- **`DOTACION_FUNDADORES_PIRAMIDE`:** 25, 20, 15 y 10 unidades de Energía, Seguridad, Social y Estima, y umbrales iguales. Menores de 12 años, × edad / 12.
+- **`DOTE_AL_PARTO`:** nada se aparta al concebir. Dote = lo menor entre 10 y su parte. Hijos vivos menores de 12 años en la dote y en la meta de ahorro.
+- **`PRIMER_UMBRAL_DOTE`:** `recibido` o `completa` (10, 8, 6 y 4). Quien nace ya no recibe 25 de Social y 25 de Estima. Falta que Edgar elija, por eso no está en las líneas base. Con cualquiera de las dos, los niveles `nacidos_x3` y `nacidos_x033` del OFAT dejan de tener efecto.
+- **`LACTANCIA_TOPE_UMBRAL_PROGENITOR`:** la lactancia sube el umbral del hijo solo hasta el de su progenitor.
+- **`TRANSMUTACION_MITAD_VENDEDOR`:** la mitad de lo que sobra de la parte transmutada se vuelve Seguridad de quien vende. Columnas nuevas al final de `transacciones_seguridad`: `Energia_transmutada_vendedor` y `Seguridad_vendedor`.
+
+**Comprobado:** identidad con todo apagado y sin la corrección de vendedores (740 días, semilla 1; solo cambian los 5 renglones de parámetros y las 2 columnas nuevas). Dos corridas de 500 días, semilla 2, con KillSwitch apagado y encendido: 37 partos con la dote exacta, 0 entregas bajo el umbral de quien no es progenitor y 0 umbrales subidos por lactancia sobre el del progenitor.
+
+**Líneas base 159, 166 y 170:** encendidos `DOTACION_FUNDADORES_PIRAMIDE`, `DOTE_AL_PARTO`, `LACTANCIA_TOPE_UMBRAL_PROGENITOR` y `TRANSMUTACION_MITAD_VENDEDOR`. No correr nada hasta fijar `PRIMER_UMBRAL_DOTE`. Los resultados anteriores no son comparables.
+
+**Desgaste:** diseño cerrado, estimado con 40 corridas y sin programar (bitácora, 26 dic).
