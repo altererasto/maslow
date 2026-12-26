@@ -43,7 +43,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso desde el 24 dic:** calibración de la bianclada, etapa 1 (pilotos 355 a 374, 160 corridas de 30 años). Después, etapa 2: afinar la constante de reproducción de cada pendiente b y confirmar con 32 semillas.
+- **Terminada el 26 dic, sin ganadora (la etapa 2 espera):** calibración de la bianclada, etapa 1 (pilotos 355 a 374, 160 corridas de 30 años). Después, etapa 2: afinar la constante de reproducción de cada pendiente b y confirmar con 32 semillas.
 - Lanzar el OFAT nuevo: 28 configuraciones, tres ramas, 32 semillas y 30 años (2,688 corridas, unos 32 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
@@ -75,6 +75,30 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 26 dic 2026: terminó la etapa 1 de la calibración de la bianclada
+
+**Terminó sola:** las 160 corridas de 30 años (ronda 57, pilotos 355 a 374, 8 semillas por combinación, 100 personas al inicio). Ninguna semilla se extinguió y ninguna corrida tuvo problemas. La hoja de pilotos ya las tiene.
+
+**Medido por Claude.** El crecimiento del criterio se mide del final del año 1 al año 30. El de cada década se mide desde el día 1. Los dos son de la población total, en % al año.
+
+| Combinación (pendiente b, constante de reproducción) | Crecimiento del criterio (% al año) | Años 0 a 10 | Años 10 a 20 | Años 20 a 30 | Población final por semilla (personas) | Distancia (7 medidas) | ¿Cumple? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Referencia** | 1 (Gurven y Kaplan 2007) | 1 | 1 | 1 | más de 100 | 0 |  |
+| b 1, −7 | 0.82 | −1.87 | 1.61 | 2.95 | 90 a 228 | **0.57** | sí |
+| b 2, −7 | **0.94** | −2.26 | 2.54 | 4.78 | 67 a 242 | 0.84 | sí |
+| b 0.5, −7 | 0.65 | **0.48** | **0.16** | **1.29** | 79 a 220 | 0.58 | no |
+
+**Lo que sí muestra:**
+
+- La constante que daría 1 % de crecimiento al año queda cerca de −7 con las cuatro pendientes: −6.80 (b 0.5), −6.89 (b 1), −7.17 (b 1.5) y −7.12 (b 2). La provisional de la línea base bianclada es −6, que con b 1 da 2.53 % al año.
+- Las dos que cumplen promedian una caída en la primera década con un crecimiento rápido en la tercera. Ninguna crece parejo.
+- Con 8 semillas el margen es ancho. En b 1 y −7, el promedio de los 30 años va de cerca de 0 a 1.8 % al año (95 % de confianza).
+- En ninguna de las 20 combinaciones muere antes del año más de 2.2 % de los nacidos. La referencia es 23.35 % (Siler, Gurven y Kaplan 2007). Mover b y la constante no corrige esa diferencia.
+
+**Cómo lo lee Claude (yo no lo he revisado):** no hay ganadora. La etapa 2 sigue en espera, y esta calibración se repite cuando entren el desgaste, la dote al parto, los no renovables sin relleno y lo demás que apruebe. Sirve como punto de partida para la constante.
+
+---
 
 ### 25 dic 2026: defectos vistos en la calibración de la bianclada
 
