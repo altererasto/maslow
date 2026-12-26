@@ -20,22 +20,22 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Tolerancia:** desde los 12 años, busca cada satisfactor hasta su umbral y lo vuelve a buscar al bajar de 85 % (Energía), 70 % (Seguridad), 50 % (Social) o 40 % (Estima) de ese umbral. Los menores de 12 años lo buscan en cuanto baja de su umbral.
 - **Movimiento:** la velocidad baja con la edad desde los 45 años. Quien tiene destino no da pasos al azar. El mundo es plano.
 - **Mercado de Seguridad:** abre con cada cambio de era global y cierra cuando se vacía la lista de parches pendientes (regla «hasta la era global»). La venta solo ocurre con el mercado abierto y cada persona decide con información local. La donación de padres a hijos menores va aparte.
-- **Reproducción:** gestación de 268 días, dote que se entrega en el parto (desde el 26 dic: lo menor entre 10 unidades y la parte del hijo, contando solo a los hijos vivos menores de 12 años), ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad.
+- **Reproducción:** gestación de 268 días, dote de los cuatro satisfactores que se entrega en el parto (desde el 26 dic, con topes de 10, 8, 6 y 4 unidades), concepción con más de 0 unidades sobre el umbral en los cuatro, ciclo menstrual, ahorro para el parto desde los 12 años, 694 días sin poder concebir después del parto y costo real del parto. El ahorro del parto no está protegido: se puede gastar en Seguridad.
 - **Vínculos:** amistad de un solo lado y sin cupo, memoria sin muertos y sin olvido, exigencia en la cascada de menores.
 - **Crecimiento:** los umbrales crecen con el PIB por persona, y el metabolismo cambia cuando el PIB mueve el umbral de Energía, con piso de 0.18 unidades de Energía al día en un adulto. El umbral de una necesidad no se mueve mientras la persona busca necesidades superiores. Los regalos suben los umbrales y no el metabolismo.
 - **Herencia:** al morir, la Energía y la Seguridad se reparten en partes iguales entre los hijos vivos. Sin hijos vivos, vuelven a los parches.
-- **Dotación inicial:** desde el 26 dic, 25 unidades de Energía, 20 de Seguridad, 15 de Social y 10 de Estima para cada fundador de 12 años o más, y esos son sus umbrales iniciales. Los menores de 12 reciben la parte proporcional a su edad. Quien nace recibe solo la dote. Falta fijar su primer umbral.
+- **Dotación inicial:** desde el 26 dic, 25 unidades de Energía, 20 de Seguridad, 15 de Social y 10 de Estima para cada fundador de 12 años o más, y esos son sus umbrales iniciales. Los menores de 12 reciben la parte proporcional a su edad. Quien nace recibe solo la dote, y ese es su primer umbral.
 - **Intercambios (desde el 24 dic):** a lo más 10 unidades por intercambio en Energía, Seguridad, Social y Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
 
 # PENDIENTES
 
 **Por decidir yo**
 
-- **Desgaste (26 dic):** diseño cerrado y tamaño estimado. Sale al revés de lo esperado, porque protege a los mayores. **Pendiente:** decidir si se programa así. Claude recomienda correr antes las reglas del 26 dic y repetir la estimación.
-- **Umbral de los menores (26 dic):** la lactancia cuenta como regalo con tope en el umbral del progenitor, ya programado. **Pendiente:** el primer umbral de quien nace (dote completa o solo lo recibido) y si el umbral de los menores crece con su edad hasta los 12 años.
+- **Desgaste (26 dic):** no se programa todavía. Primero se corren las reglas nuevas y se repite la estimación.
+- **Ver cómo funcionan las reglas nuevas (26 dic):** aprobar el primer piloto con las reglas del 26 dic. De él dependen el desgaste, los adultos jóvenes, el criterio de la calibración y Social y Estima.
 - **Calibrar sin relleno de no renovables (25 dic):** **resuelto:** sin relleno, y el mercado de Seguridad abre cuando se agotan todos.
-- **Reparto de la lactancia (26 dic):** hoy se divide entre todos los hijos vivos, también los mayores de 12 años. Claude recomienda contar solo a los menores de 12, como en la dote.
-- **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. Decidir si se deja, se declara o se separa a los hijos de la familia.
+- **OFAT nuevo (26 dic):** los niveles «nacidos por 3» y «nacidos por 0.33» ya no hacen nada, porque quien nace recibe solo la dote. Hay que quitarlos o cambiarlos por topes de la dote.
+- **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. El registro ya está programado. Se mide en la primera corrida larga y después se decide si se deja, se declara o se separa a los hijos de la familia.
 - **Criterio de la calibración (26 dic):** decidir si el crecimiento de 1 % anual debe ser parejo por década y cómo se elige la constante de reproducción. Se ve al recalibrar con las reglas nuevas.
 - **Social y Estima casi no se buscan (25 dic):** revisar después de recalibrar.
 - **Adultos jóvenes (25 dic):** mueren de más y el desgaste no lo corrige. Falta averiguar por qué les falta Energía desde los 12 años.
@@ -111,7 +111,7 @@ _____________________________________________________________________________
 - **Transmutación al vender Seguridad** (idea mía del inicio que no había anotado): quien tiene 0 unidades de Seguridad también puede vender, porque la transmuta de la Energía que cobra. Primero se crea la Seguridad de quien compra. La mitad de la Energía que queda se transmuta, al mismo costo por unidad, en Seguridad para quien vende. La otra mitad se queda como Energía. Esa Seguridad no es regalo y no sube el umbral. No aplica a lo que se vende de existencias.
 - **Fuga de tecnología sin relleno:** corregida. La Seguridad que deja quien muere sin herederos ya no permite subir a tecnología 2.
 
-**Decidí el primer umbral de quien nace, y falta un detalle:** los menores reciben únicamente la dote, y ese es su primer umbral. Ya no reciben 25 unidades de Social y 25 de Estima. **Falta que yo elija** qué pasa con lo que no reciben:
+**Decidí el primer umbral de quien nace, y falta un detalle:** los menores reciben únicamente la dote, y ese es su primer umbral. Ya no reciben 25 unidades de Social y 25 de Estima. **Faltaba que yo eligiera (resuelto por la noche: solo lo recibido)** qué pasa con lo que no reciben:
 
 | Opción | Umbral inicial de Energía / Seguridad / Social / Estima, unidades | Consecuencia |
 | --- | --- | --- |
@@ -152,9 +152,59 @@ _____________________________________________________________________________
 
 **Alimentación de los menores fundadores, leído en el código y medido en 40 corridas:** no tienen lactancia, porque solo empieza con un parto de la corrida. Son 17.75 por corrida en promedio (12 a 25). Reciben su dotación inicial, se les asigna un progenitor posible por edad y piden a la cascada: progenitor, hermanos, otros familiares, amigos y al final extraños junto con los parches. En el primer año reciben 38.6 unidades de Energía y extraen 36 (medianas). En las 40 corridas solo 1 murió por falta de Energía antes de los 12 años.
 
-**Defecto por decidir:** el umbral de quien empieza de niño no crece con su edad. Un fundador de 1 año empieza con un umbral de unas 2 unidades de Energía y puede llegar a adulto con un umbral mucho menor que las 25 de los demás. Lo mismo pasa con quien nace con 10. Claude recomienda que el umbral suba cada día en proporción a la edad hasta los 12 años.
+**Defecto por decidir (resuelto por la noche, solo para los menores fundadores):** el umbral de quien empieza de niño no crece con su edad. Un fundador de 1 año empieza con un umbral de unas 2 unidades de Energía y puede llegar a adulto con un umbral mucho menor que las 25 de los demás. Lo mismo pasa con quien nace con 10. Claude recomienda que el umbral suba cada día en proporción a la edad hasta los 12 años.
 
 #dote #umbral #transmutacion #cascada #desgaste
+
+#### Por la noche: regla completa de la dote, el ahorro y los menores fundadores
+
+**Decidí, y Claude ya lo programó en las tres ramas:**
+
+| Momento | KillSwitch apagado | KillSwitch encendido |
+| --- | --- | --- |
+| Concebir | Más de 0 unidades sobre su umbral en los cuatro satisfactores | Más de 0 unidades en los cuatro |
+| Ahorrar para el parto | Energía: umbral + 10 × (hijos vivos menores de 12 años + 2). Seguridad: umbral + 8 × (lo mismo) | Las mismas metas, sin sumar el umbral |
+| Parto: qué se reparte | Lo que sobra de su umbral, en los cuatro | Todo lo que tiene, en los cuatro |
+
+- **La meta de ahorro ya no es requisito para concebir.** Solo guía cuánto junta, también durante la gestación. Primero junta la Energía y después la Seguridad.
+- **Dote:** lo que se reparte, entre (hijos vivos menores de 12 años, incluido el que nace, + 1). Topes de 10 unidades de Energía, 8 de Seguridad, 6 de Social y 4 de Estima. El progenitor pierde lo que entrega. La tesis debe justificar la entrega de Social y Estima como vínculo del cuidado.
+- **Primer umbral de quien nace:** exactamente lo que recibió. Así habrá recién nacidos acostumbrados a la escasez. Con 0 unidades de Energía, muere. No acepté que los umbrales iniciales fueran 10, 8, 6 y 4 ni que el umbral de quien nace suba con la edad.
+- **No acepté una dote mínima de 1 unidad:** se vuelve un valor arbitrario.
+- **Menores fundadores:** su umbral empieza en 25, 20, 15 y 10 unidades × edad / 12. Hasta los 12 años suma cada día el umbral actual de su progenitor / (12 × 365). Sin progenitor vivo se usan 25, 20, 15 y 10. El PIB por persona y los regalos también lo mueven, y eso da variabilidad.
+- **Lactancia de los menores fundadores:** la reciben los que empiezan con menos de 694 días de edad, desde el día que les toca. Su progenitor no concibe hasta que termina.
+- **Reparto de la lactancia:** solo entre los hijos que están en periodo de lactancia.
+- **Desgaste, muertes de adultos jóvenes, crecimiento por década, constante de reproducción y búsqueda de Social y Estima:** veamos cómo funcionan las reglas nuevas.
+
+**Sustituye:** la meta de ahorro como requisito para concebir, la dote de solo Energía y Seguridad, el tope de 10 unidades de Seguridad, la pregunta sobre el primer umbral y la recomendación de repartir la lactancia entre los menores de 12 años.
+
+**Resolvió Claude al programar (yo no lo he revisado):**
+
+- Los partos de la corrida fijan el total de la lactancia el día del parto. Un fundador no tiene ese día y su progenitor empieza sin sobrante, así que el total saldría 0. Por eso, en los fundadores, cada día se entrega el peso de ese día × lo que al progenitor le sobra ese día. El peso es el mismo de los demás.
+- El progenitor junta Seguridad para el parto solo cuando le falta al menos 1 unidad entera, y no vende de lo que junta.
+
+**Comprobado por Claude en pruebas cortas del código, no son pilotos** (sin relleno de no renovables, 1,095 días; con KillSwitch, 730 días):
+
+| Corrida | Partos | Dote de Energía completa, partos | Dote de Seguridad de 0, partos | Muertos por nacer con 0 de Energía |
+| --- | --- | --- | --- | --- |
+| Bianclada, semilla 1 | 64 | 50 | 2 | 0 |
+| Bianclada, semilla 2 | 62 | 43 | 1 | 1 |
+| Monoanclada, semilla 1 | 52 | 44 | 0 | 0 |
+| Sin motor de muerte, semilla 1 | 64 | 54 | 1 | 1 |
+| Bianclada con KillSwitch, semilla 1 | 13 | 12 | 10 | 0 |
+
+- En los 255 partos, la dote, el primer umbral y lo que pierde el progenitor son exactamente los de la regla. Nadie concibió sin cumplir la condición.
+- La dote de Seguridad de 0 casi desapareció sin KillSwitch: antes, 16 de 17 partos. Con KillSwitch sigue: 10 de 13.
+- Los nacimientos no se desplomaron. En la bianclada con semilla 1 hubo 62 partos en unos 1,000 días con la regla de la tarde y 64 en 1,095 días con la de hoy.
+- Los menores fundadores que cumplieron 12 años llegaron con 25, 20, 15 y 10 unidades de umbral o muy cerca. El PIB por persona movió esos umbrales siempre hacia abajo y muy poco.
+- **La lactancia de los fundadores casi no tiene efecto.** En la semilla 1 había un solo niño en edad de lactancia: en 78 días recibió 0.02 unidades de Energía. En la semilla 2 no había ninguno. Al final de la lactancia el peso diario es muy chico y a los progenitores casi no les sobra.
+- Como los partos se separan al menos 694 días, casi siempre hay un solo lactante y recibe todo lo que se reparte.
+- Con las reglas apagadas, la corrida es idéntica (400 días, una semilla).
+
+**Límite:** una o dos semillas y 3 años. No dicen nada todavía sobre crecimiento, mortalidad por edad ni distancia a las referencias. Los resultados anteriores ya no son comparables y hay que recalibrar.
+
+**Hijos en la fórmula de muerte:** el registro de los términos por separado ya está programado desde el 25 dic. Falta medir, porque ninguna corrida larga lo tiene.
+
+#dote #umbral #lactancia #ahorro #fundadores
 
 ---
 

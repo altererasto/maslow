@@ -4215,3 +4215,17 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 **Líneas base 159, 166 y 170:** encendidos `DOTACION_FUNDADORES_PIRAMIDE`, `DOTE_AL_PARTO`, `LACTANCIA_TOPE_UMBRAL_PROGENITOR` y `TRANSMUTACION_MITAD_VENDEDOR`. No correr nada hasta fijar `PRIMER_UMBRAL_DOTE`. Los resultados anteriores no son comparables.
 
 **Desgaste:** diseño cerrado, estimado con 40 corridas y sin programar (bitácora, 26 dic).
+
+### 20261226 (noche) Dote de los cuatro satisfactores, ahorro de Seguridad y menores fundadores
+
+**Diseño con interruptor (apagados por omisión, encendidos en las líneas base 159, 166 y 170)**
+- **`DOTE_CUATRO_SATISFACTORES`:** para concebir basta tener más de 0 unidades sobre el umbral en los cuatro satisfactores (más de 0 con KillSwitch). La meta de ahorro deja de ser requisito y suma Seguridad: umbral + 8 × (hijos vivos menores de 12 años + 2). En el parto, el progenitor entrega y pierde su sobrante (todo con KillSwitch) entre (menores de 12 años, incluido el que nace, + 1), con topes de 10, 8, 6 y 4. No vende la Seguridad que junta para el parto.
+- **`PRIMER_UMBRAL_DOTE` = `recibido`:** elegido por Edgar. Los cuatro umbrales iniciales son lo recibido.
+- **`LACTANCIA_SOLO_LACTANTES`:** el reparto de la lactancia cuenta solo a los hijos con menos de 694 días de edad.
+- **`LACTANCIA_FUNDADORES`:** los fundadores con menos de 694 días la reciben desde el día que les toca: peso del día × sobrante de ese día. No hay total fijado, porque no hay día de parto y el progenitor empieza sin sobrante. El progenitor no concibe hasta que termina.
+- **`UMBRAL_FUNDADORES_SIGUE_PROGENITOR`:** hasta los 12 años suma cada día el umbral del progenitor / 4,380 (25, 20, 15 y 10 si no hay progenitor vivo).
+- `partos_dote`: columnas nuevas al final, `Umbral_S`, `Dote_Soc`, `Dote_Est` y `Menores_12`.
+
+**Comprobado:** identidad con todo apagado (400 días, semilla 1; solo cambian los renglones de parámetros y las columnas nuevas). 255 partos en 5 corridas sin relleno (1,095 días; 730 con KillSwitch): error 0 en dote, primer umbral y pérdida del progenitor; 0 concepciones sin cumplir la condición. Los 2 nacidos con 0 de Energía murieron a más tardar al día siguiente.
+
+**OFAT:** `nacidos_x3` y `nacidos_x033` quedan sin efecto. Falta quitarlos o cambiarlos.
