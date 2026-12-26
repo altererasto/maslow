@@ -4187,3 +4187,11 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Comprobado:** 380 días, semilla 1, bianclada. Todos los archivos idénticos salvo los corregidos, y en `datos_simulacion` solo cambia el encabezado.
 - **No se tocó:** `Muertes_KaplanMeier` sigue en 0 porque ese mecanismo está apagado.
 - **Decisiones de Edgar:** la etapa 2 de la calibración espera. No se imponen curvas de mortalidad por edad. Se diseña un término de desgaste dentro de D, sin acotarlo a ±1. La enfermedad y la inmunidad pasan a trabajo futuro. Nada de esto está programado.
+
+### 20261225 (noche) Términos de la fórmula por separado y de los vivos; decisiones sobre desgaste, dote, cascada y mercado
+
+- **`perfil_muerte`:** columnas nuevas al final, `Term_umbral_energy`, `_security`, `_social` y `_esteem` (los cuatro términos contra el umbral propio; su suma sigue en `Term_umbrales`). En los menores de 12 años con `CUIDADO_PADRES` son el promedio de sus progenitores vivos.
+- **`terminos_vivos_S*.csv` (nuevo):** cada 365 días, una fila por persona viva con D, P semanal, P de reproducción, los términos, los hijos (nacidos, vivos y menores de 12), los satisfactores y los cuatro umbrales. Los términos son los de la última evaluación semanal (`Tick_eval`).
+- **Comprobado:** 740 días, semilla 1, bianclada: 43 de 44 archivos idénticos byte a byte, y en `perfil_muerte` las columnas anteriores son iguales. En `terminos_vivos`, D coincide con la suma de sus términos (error máximo 0.000007).
+- **`NO_RENOVABLES_SIN_REPOSICION` con `ESCASEZ_ERAS` (prueba de código, 740 días, una semilla):** el mercado abre al agotarse todos los parches (día 122) y no cierra. Última venta el día 620, por falta de vendedores con Seguridad sobre su umbral. Fuga: la herencia sin herederos regresa Seguridad a un parche de nivel 1 y permite T = 2 (T media final 1.5). Por corregir.
+- **Decisiones de Edgar, sin programar:** desgaste contra el umbral propio, con tolerancia y desde el segundo día seguido, nunca menor que 0; la lactancia deja de contar como regalo; la dote es lo menor entre 10 y sobrante / (hijos + 1) en el parto, con hijos vivos menores de 12 años; la meta de ahorro usa la misma cuenta; con KillSwitch solo los progenitores dan bajo su umbral; se calibra sin relleno y con el mercado abierto al agotarse los no renovables. Detalle en la bitácora, 25 dic.

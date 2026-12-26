@@ -31,11 +31,12 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Desgaste (25 dic):** qué satisfactores cuentan, cuánto repara un día de sobra y qué tan fuerte entra en D. Claude recomienda los cuatro satisfactores y una reparación parcial.
-- **Umbral de los menores (25 dic):** qué hacer con la Energía de la lactancia, que sube el umbral para siempre. Claude recomienda que deje de contar como regalo.
-- **Calibrar sin relleno de no renovables (25 dic):** con o sin venta y transmutación de Seguridad. Claude recomienda sin mercado.
+- **Desgaste (25 dic):** **resuelto:** la carencia se mide contra el umbral propio, sin variante contra la banda de edad. **Pendiente:** limitar la reparación. Claude recomienda contar los cuatro satisfactores, limitar la sobra de cada uno a 1 por día y que repare solo una fracción (explorar 0, 0.1 y 0.25).
+- **Umbral de los menores (25 dic):** ya acepté que la lactancia deje de contar como regalo. **Pendiente:** aprobar el piloto que lo mide.
+- **Calibrar sin relleno de no renovables (25 dic):** **resuelto:** sin relleno, y el mercado de Seguridad abre cuando se agotan todos.
+- **Fuga de tecnología sin relleno (25 dic):** la Seguridad de quien muere sin herederos permite subir a tecnología 2. Claude recomienda corregirlo antes de calibrar.
 - **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. Decidir si se deja, se declara o se separa a los hijos de la familia.
-- **Dote proporcional a la Energía del progenitor (25 dic):** idea mía, después del desgaste.
+- **Dote proporcional a la Energía del progenitor (25 dic):** **regla resuelta** (entrada del 25 dic). **Pendiente:** autorizar que se programe, junto con la cascada y la meta de ahorro.
 - **Adultos jóvenes (25 dic):** mueren de más y el desgaste no lo corrige. Falta averiguar por qué les falta Energía desde los 12 años.
 - **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
 - **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
@@ -136,6 +137,78 @@ _____________________________________________________________________________
 **Arreglado por Claude, sin efecto en la dinámica** (380 días, una semilla, todo idéntico salvo lo corregido): dos registros guardaban D sin los términos del umbral propio, el factor tecnológico final salía siempre en 1.0, había columnas repetidas y la etiqueta de fecundidad decía «por mujer» cuando es por persona.
 
 **Enfermedad, línea futura (mi idea y las propuestas de Claude):** la enfermedad impacta la manera de obtener los satisfactores y así cambia la probabilidad de morir. Se contagia en encuentros e intercambios, como la tecnología. El enfermo gasta más Energía y extrae menos. Se recupera antes quien tiene más reservas y menos desgaste, y le queda inmunidad, que puede perderse. La mortalidad y el número de contagios se miden, no se ponen. Quedan por definir el inicio, la duración, la probabilidad de contagio y cómo se reintroduce. La mortalidad del primer año queda como limitación declarada en la tesis.
+
+#### Más noche: reglas del desgaste, la dote, la cascada y el mercado
+
+**Decidí, desgaste** (en diseño, sin programar, entra en la D de la muerte y en la de la reproducción):
+
+- La carencia se mide contra el **umbral propio** de cada persona, no contra su banda de edad. No habrá variante relativa, ni con interruptor ni en el OFAT. Con promedios de la calibración (pendiente 1) y solo con Energía sale al revés de lo esperado: +0.4 al día de 1 a 12 años y −2.4 al día en los de 65 años o más. Por eso pregunté si convenía la banda.
+- Razones, deducidas y sin probar: el desgaste responde a «¿me alcanza?», no a «¿tengo menos que mis pares?». Contra la banda, cerca de la mitad de cada edad se desgastaría y la otra mitad se repararía, y casi se borraría el efecto de la edad. La comparación con edades vecinas ya está en D y se contaría dos veces.
+- El desgaste nunca baja de cero.
+- Regla diaria por satisfactor: sobre el umbral, repara. Entre la tolerancia y el umbral, nada. Bajo la tolerancia, el primer día nada y desde el segundo día seguido desgasta. La tolerancia es 85 % del umbral en Energía, 70 % en Seguridad, 50 % en Social y 40 % en Estima. Los menores de 12 años usan los mismos porcentajes, solo para el desgaste.
+- No se ortogonaliza ni se calculan residuos, salvo que sea indispensable.
+- No importa que el desgaste no baje por sí solo la mortalidad de los adultos jóvenes. Lo que ocurra con ella por la dinámica de la población se mide.
+
+**Decidí, umbral de los menores:** la lactancia deja de contar como regalo, porque es alimento que se consume. Acepté un piloto que lo compare contra lo vigente. Claude me lo presenta completo antes de correrlo.
+
+**Decidí, dote al nacer:** el progenitor ya no aparta 10 unidades de Energía al concebir. En el parto entrega lo menor entre 10 unidades de Energía y su parte:
+
+- KillSwitch apagado: lo que tiene sobre su umbral / (hijos + 1).
+- KillSwitch encendido: todo lo que tiene / (hijos + 1).
+- «Hijos» son los vivos y menores de 12 años, incluido el que nace.
+- La meta de ahorro para concebir usa la misma cuenta: 10 unidades de Energía × (hijos vivos menores de 12 años ya nacidos + 2) sobre el umbral.
+- Se prueba separado del desgaste, para saber qué causa cada cambio.
+
+**Decidí, cascada de los menores de 12 años, para Energía y Seguridad:**
+
+- Se mantiene completa aunque el progenitor viva.
+- KillSwitch apagado: todos dan solo lo que tienen sobre su umbral.
+- KillSwitch encendido: los únicos obligados son los progenitores, que dan también lo de abajo. Los demás dan solo lo que tienen sobre su umbral.
+- Con cada nueva necesidad, el menor empieza otra vez por el progenitor.
+
+**Decidí, calibración:** no renovables sin relleno y mercado de Seguridad que abre cuando se agotan todos.
+
+**Verificado por Claude en el código:**
+
+| Regla | ¿Ya funciona así? | Qué cambiaría |
+| --- | --- | --- |
+| Orden de la cascada | Sí: progenitor, hermanos, otros familiares, amigos y al final extraños, estos junto con los parches. Se elige el primer escalón donde alguien tiene algo que dar | Nada |
+| Reinicio con cada necesidad | Sí. Mientras va en camino conserva a la persona elegida y, al recibir o si ya no puede darle, empieza otra vez por el progenitor | Nada |
+| KillSwitch apagado, Energía y Seguridad | Sí: dan lo que tienen sobre su umbral, hasta lo que le falta al menor | Nada, las líneas base quedan igual |
+| KillSwitch encendido | No: hoy todos dan también lo de abajo del umbral | Solo los progenitores darían lo de abajo |
+| Dote | No: aparta 10 al concebir | Regla nueva |
+| Hijos en la dote y en la meta de ahorro | No: cuentan todos los vivos, de cualquier edad | Solo los menores de 12 años |
+| Mercado sin relleno | Sí: abre una vez, cuando todos los parches se agotaron, y ya no cierra | Nada. Claude se había equivocado al decir que no abriría |
+
+**Medido por Claude, la sobra es enorme** (pendiente 1, personas de los años 10 a 30, contra el umbral mediano de su franja de edad): la Estima típica de 18 a 30 años es unas 40 veces su umbral de 8 unidades. Si esa sobra repara sin tope, aunque solo cuente la décima parte, desde los 5 años el promedio de cada edad se repara en vez de desgastarse. Limitando la sobra de cada satisfactor a 1 por día y contando la décima parte, el desgaste avanza de 0.23 a 0.32 por día a cualquier edad. Casi todo viene de la Seguridad en 0, así que funciona casi como un reloj de edad. **Me falta aceptar ese tope.**
+
+**Medido por Claude, partos** (110 corridas de la calibración, 29,085 partos):
+
+- Con la regla nueva y el ahorro actual, 13.2 % de los recién nacidos recibiría menos de 10 unidades de Energía, 6.4 % menos de 5 y 1.3 % nada. Con KillSwitch encendido, 2.4 % recibiría menos de 10. Es un cálculo sobre corridas ya hechas, no un piloto.
+- Partos desde los 45 años: 18.1 % (mediana entre corridas, de 9.0 a 34.3 %).
+
+**Medido por Claude, hijos y muerte** (mismas corridas, hijos vivos en la foto anual, muertes en el año siguiente, personas de 30 a 45 años, todas las corridas juntas):
+
+| Hijos vivos | Mueren por sorteo, % anual | Mueren por falta de Energía, % anual | Total, % anual |
+| --- | --- | --- | --- |
+| 0 | 8.08 | 0.09 | 8.17 |
+| 1 a 2 | 4.06 | 0.99 | 5.05 |
+| 3 o más | 0.55 | 5.13 | 5.68 |
+
+- Con más hijos hay menos muertes por sorteo y más por hambre. Comparando dentro de cada corrida, quienes tienen 3 o más hijos mueren menos en total que quienes no tienen en 37 de 55 corridas.
+- Quien tiene más hijos tiene más Social y mucha más Estima (mediana de 17 unidades de Estima sin hijos y 584 con 5 o más). La Energía no baja: 74 contra 106 unidades.
+- No prueba que los hijos protejan. Para tener hijos hace falta que sobre Energía, así que pudieron estar mejor desde antes.
+- En el código, el parto da Estima: 10 unidades por el número de hijos nacidos (10 el primero, 20 el segundo, 30 el tercero). No da Social. Lo que el menor pide a la cascada y la lactancia no dan Social ni Estima. Los regalos que hace quien busca Social o Estima sí dan ambas.
+
+**Registros nuevos en el simulador:** los cuatro términos contra el umbral propio van por separado al morir, y una vez al año se guardan todos los términos de la fórmula de cada persona viva, con sus cuatro umbrales y sus hijos. Las corridas en curso no los tienen.
+
+**Prueba corta del código, sin relleno** (bianclada, una semilla, 740 días, no es un piloto):
+
+- Los no renovables se agotan y el mercado abre el día 122. Hay 804 ventas, con 5,295 unidades de Seguridad, a unas 1.5 unidades de Energía por unidad de Seguridad. El 96 % de esa Seguridad es transmutada.
+- La última venta es el día 620. Después casi nadie tiene Seguridad sobre su umbral, que es el requisito para vender. A los dos años, 81 de 84 personas de 12 años o más tienen 0 de Seguridad.
+- **Fuga encontrada:** cuando alguien muere sin herederos, su Seguridad vuelve a un parche agotado, que ya está marcado con nivel 1. Quien la extrae sube a tecnología 2 y la contagia: al final la tecnología promedio es 1.5, cuando debía quedarse en 1. Claude recomienda corregirlo antes de calibrar.
+
+**Comprobado por Claude, registros nuevos:** en 740 días y una semilla, la corrida queda idéntica. Solo cambian las columnas y el archivo que se agregaron.
 
 #ronda57 #calibracion #mortalidad #umbral #tecnologia
 

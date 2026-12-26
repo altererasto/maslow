@@ -1669,7 +1669,9 @@ DEFAULT_PARAMS = {
     # NO_RENOVABLES_SIN_REPOSICION. True: un parche no renovable que llega a 0 se queda en 0 (no se rellena) y su τ no
     # cambia. Su nivel pasa a 1 una sola vez, como marca de "agotado", para que el candado del mercado de Seguridad
     # (promedio de nivel >= 1) siga teniendo sentido: con la opción encendida el mercado entre personas abre cuando
-    # TODOS los parches se agotaron. Como T de un agente es el mayor τ que adoptó y τ solo sube al rellenarse, con esta
+    # TODOS los parches se agotaron (20261225: también con ESCASEZ_ERAS; abre una vez y ya no cierra, porque el cierre
+    # depende de que un parche se rellene. OJO: la Seguridad de quien muere sin herederos vuelve a un parche con nivel 1 y
+    # quien la extrae sube a T = 2; por eso T no se queda en 1 como dice lo que sigue. Por corregir). Como T de un agente es el mayor τ que adoptó y τ solo sube al rellenarse, con esta
     # opción T = 1 y el costo por unidad se queda en C0: agotamiento sin tecnología ni encarecimiento. Lo único que
     # puede volver a poner unidades en un parche agotado es la herencia sin herederos. False = como antes.
     "NO_RENOVABLES_SIN_REPOSICION": False,
@@ -2107,6 +2109,7 @@ def merge_sim_files(sim_start_time, sim_ids):
         'embudo_reproduccion',
         'exposicion_edad',
         'perfil_muerte',
+        'terminos_vivos',  # 20261225
         'perfil_vivos_por_edad',
         'exposicion_edad_hijos',
         'mercado_seguridad',  # 20261004
@@ -3633,7 +3636,8 @@ def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
     # Solo lectura de valores ya calculados; no cambia el sorteo.
     _enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Causa,"
             "Energy,Security,Social,Esteem,Num_Hijos,Num_Amigos,Num_Familiares_Vivos,"
-            "D,P_Muerte," + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,Terminos_En_Piso,Term_umbrales")
+            "D,P_Muerte," + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,Terminos_En_Piso,Term_umbrales,"
+            + ",".join(f"Term_umbral_{n}" for n in _TERMINOS_UMBRAL))  # 20261225 (Edgar): los cuatro por separado
     edad_anos = (agente.age - 1) / 365.0  # edad al INICIO del tick, igual criterio que registrar_muerte_acumulativo
     _terms = [getattr(agente, f'_term_muerte_{n}', float('nan')) for n in _TERMINOS_MUERTE]
     _riesgo = getattr(agente, '_term_muerte_riesgo', float('nan'))
@@ -3646,8 +3650,44 @@ def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
             f"{len(agente.children)},{len(agente.amigos)},{agente._contar_familia_viva()},"
             f"{_D:.4f},{getattr(agente, 'probabilidad_muerte_actual', float('nan')):.6f},"
             + ",".join(f"{t:.4f}" for t in _terms) + f",{_riesgo:.4f},"
-            + "+".join(_terminos_en_piso(agente)) + f",{_umb:.4f}")
+            + "+".join(_terminos_en_piso(agente)) + f",{_umb:.4f},"
+            + ",".join(f"{t:.4f}" for t in _umbrales_por_separado(agente)))
     _buf_fila(model, archivo, _enc, fila)
+
+
+def _umbrales_por_separado(agente):
+    """20261225: los cuatro términos contra el umbral propio de la última evaluación de muerte (vacíos si no hubo)."""
+    return getattr(agente, '_terms_umbral_4', None) or (float('nan'),) * 4
+
+
+def registrar_terminos_vivos_acumulativo(model, sim_id):
+    """20261225 (Edgar: "que se registre"): cada 365 días, una fila por persona VIVA con su D, su P semanal y cada término
+    de la fórmula de muerte, para comparar con los de quienes mueren (perfil_muerte). Los términos son los de su última
+    evaluación semanal (Tick_eval, a lo más 6 días antes); los satisfactores y umbrales son los de hoy. Solo lectura."""
+    if model.schedule.steps % 365 != 0 or model.schedule.steps == 0:
+        return
+    archivo = f"terminos_vivos_S{sim_id:04d}_{model.sim_start_time}.csv"
+    _enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Tick_eval,D,P_Muerte,P_Reproduccion,"
+            + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,"
+            + ",".join(f"Term_umbral_{n}" for n in _TERMINOS_UMBRAL) + ",Term_umbrales,"
+            "Hijos_nacidos,Hijos_vivos,Hijos_vivos_menores12,Familiares_vivos,Amigos,"
+            "Energy,Security,Social,Esteem,Umbral_E,Umbral_S,Umbral_Soc,Umbral_Est")
+    nan = float('nan')
+    for a in model.get_agentes_vivos():
+        _t = getattr(a, '_tick_eval_muerte', None)
+        _hv = [c for c in a.children if c.is_alive]
+        v = [getattr(a, '_D_ult_muerte', nan) if _t is not None else nan,
+             getattr(a, 'probabilidad_muerte_actual', nan) if _t is not None else nan,
+             getattr(a, 'probabilidad_reproduccion_actual', nan)]
+        v += [getattr(a, f'_term_muerte_{n}', nan) for n in _TERMINOS_MUERTE]
+        v += [getattr(a, '_term_muerte_riesgo', nan), *_umbrales_por_separado(a), getattr(a, '_term_muerte_umbrales', nan)]
+        w = [a.recursos, a.satisfactores['Security'], a.satisfactores['Social'], a.satisfactores['Esteem'],
+             a.umbral_energia_personal, a.umbral_seguridad_personal, a.umbral_social_personal, a.umbral_estima_personal]
+        _buf_fila(model, archivo, _enc,
+                  f"{sim_id},{model.schedule.steps},{a.unique_id},{a.age / 365.0:.3f},{'' if _t is None else _t},"
+                  + ",".join(f"{float(x):.6g}" for x in v)
+                  + f",{len(a.children)},{len(_hv)},{sum(1 for c in _hv if c.age < 12 * 365)},{a._contar_familia_viva()},{len(a.amigos)},"
+                  + ",".join(f"{float(x):.6g}" for x in w))
 
 
 # 20261201: los 7 términos de protección de la fórmula de muerte, en el orden
@@ -3655,6 +3695,7 @@ def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
 # 20261201: canales por los que un agente pierde Seguridad (ver Agent._anotar_salida_seg)
 _CANALES_SALIDA_SEG = ('consumo', 'hacinamiento', 'tecnologia', 'parto', 'regalo', 'movimiento')
 _TERMINOS_MUERTE = ('energy', 'security', 'social', 'esteem', 'familia', 'amistad', 'contactos_amigos')
+_TERMINOS_UMBRAL = ('energy', 'security', 'social', 'esteem')  # 20261225: los cuatro contra el umbral propio
 _LOG_PISO_MUERTE = log(1e-3)  # mismo PISO_LOG de la fórmula
 
 
@@ -5390,18 +5431,27 @@ class TurtleAgent(Agent):
         """20261204 (camino i): suma de f(satisfactor / umbral personal) para Energía, Seguridad, Social y Estima.
         f es la misma transformación de los demás términos (TERMINO_MODO). Un menor de 12 años con
         FORMULA_MENORES_BASICA no suma la Estima, igual que en la vara de población."""
+        return self._terminos_umbral_propio_detalle()[0]
+
+    def _terminos_umbral_propio_detalle(self):
+        """20261225 (solo registro, Edgar: "que se registren los cuatro umbrales por separado"): (suma, (E, S, Soc, Est)). La
+        suma se hace en el mismo orden de siempre. Un menor con CUIDADO_PADRES lleva el promedio de sus progenitores vivos."""
         if self.model.cuidado_padres and self.age < 12 * 365:  # 20261205 CUIDADO_PADRES
             _vivos = [_p for _p in self.padres if _p.is_alive]
             if _vivos:
-                return sum(_p._terminos_umbral_propio() for _p in _vivos) / len(_vivos)
+                _d = [_p._terminos_umbral_propio_detalle() for _p in _vivos]
+                return sum(x[0] for x in _d) / len(_d), tuple(sum(x[1][i] for x in _d) / len(_d) for i in range(4))
         e = 1.0 if self.model.laplace_satisfactores else 1e-6  # 20261205 (4)
         f = self.model._f_razon
-        t = (f((self.recursos + e) / (self.umbral_energia_personal + e)) +
-             f((self.satisfactores["Security"] + e) / (self.umbral_seguridad_personal + e)) +
-             f((self.satisfactores["Social"] + e) / (self.umbral_social_personal + e)))
+        tE = f((self.recursos + e) / (self.umbral_energia_personal + e))
+        tS = f((self.satisfactores["Security"] + e) / (self.umbral_seguridad_personal + e))
+        tSoc = f((self.satisfactores["Social"] + e) / (self.umbral_social_personal + e))
+        tEst = 0.0
+        t = tE + tS + tSoc
         if not (getattr(self.model, 'formula_menores_basica', False) and self.age < 12 * 365):
-            t += f((self.satisfactores["Esteem"] + e) / (self.umbral_estima_personal + e))
-        return t
+            tEst = f((self.satisfactores["Esteem"] + e) / (self.umbral_estima_personal + e))
+            t += tEst
+        return t, (tE, tS, tSoc, tEst)
 
     def _contar_contactos_con_amigos(self):
         """
@@ -5933,7 +5983,9 @@ class TurtleAgent(Agent):
 
         # 20261204 (camino i, PROTECCION_UMBRAL_PROPIO): cada satisfactor contra el umbral PERSONAL del agente
         # (Maslow directo: la necesidad está cubierta si el satisfactor alcanza su umbral). Vara propia, no de la población.
-        self._term_muerte_umbrales = self._terminos_umbral_propio() if self.model.proteccion_umbral_propio else 0.0
+        self._term_muerte_umbrales, self._terms_umbral_4 = (self._terminos_umbral_propio_detalle()
+                                                            if self.model.proteccion_umbral_propio else (0.0, (0.0,) * 4))
+        self._tick_eval_muerte = self.model.schedule.steps  # 20261225: solo registro (terminos_vivos)
         self._term_muerte_abundancia = self._termino_abundancia_local() if self.model.abundancia_local else 0.0  # 20261205
         self._term_muerte_rla = self._termino_razon_local_absoluta() if self.model.razon_local_absoluta else 0.0  # 20261205 (4)
 
@@ -15636,6 +15688,7 @@ class MaslowModel(Model):
         # (investigación del pico de muertes 12-18 años).
         registrar_perfil_vivos_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
         registrar_umbrales_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))  # 20261217
+        registrar_terminos_vivos_acumulativo(self, getattr(self, 'sim_id_actual', 1))  # 20261225
         # 20260804 (tarea 1): exposición partida por con/sin hijos, cada tick.
         registrar_exposicion_edad_hijos_acumulativo(self, getattr(self, 'sim_id_actual', 1))
         # 20261201: evaluaciones de muerte con/sin término en el piso, por franja.
