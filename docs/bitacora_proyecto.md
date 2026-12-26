@@ -32,9 +32,9 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 **Por decidir yo**
 
 - **Desgaste (26 dic):** no se programa todavía. Primero se corren las reglas nuevas y se repite la estimación.
-- **Ver cómo funcionan las reglas nuevas (26 dic):** aprobar el primer piloto con las reglas del 26 dic. De él dependen el desgaste, los adultos jóvenes, el criterio de la calibración y Social y Estima.
+- **Ver cómo funcionan las reglas nuevas (26 dic):** el piloto de las tres ramas está en curso (ronda 58, pilotos 375 a 377). De él dependen el desgaste, los adultos jóvenes, el criterio de la calibración y Social y Estima.
 - **Calibrar sin relleno de no renovables (25 dic):** **resuelto:** sin relleno, y el mercado de Seguridad abre cuando se agotan todos.
-- **OFAT nuevo (26 dic):** los niveles «nacidos por 3» y «nacidos por 0.33» ya no hacen nada, porque quien nace recibe solo la dote. Hay que quitarlos o cambiarlos por topes de la dote.
+- **Encender o apagar por partes las reglas del 26 dic:** decidirlo con los resultados de la ronda 58.
 - **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. El registro ya está programado. Se mide en la primera corrida larga y después se decide si se deja, se declara o se separa a los hijos de la familia.
 - **Criterio de la calibración (26 dic):** decidir si el crecimiento de 1 % anual debe ser parejo por década y cómo se elige la constante de reproducción. Se ve al recalibrar con las reglas nuevas.
 - **Social y Estima casi no se buscan (25 dic):** revisar después de recalibrar.
@@ -45,7 +45,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 **Simulador y corridas, en este orden**
 
 - **Terminada el 26 dic, sin ganadora (la etapa 2 espera):** calibración de la bianclada, etapa 1 (pilotos 355 a 374, 160 corridas de 30 años). Después, etapa 2: afinar la constante de reproducción de cada pendiente b y confirmar con 32 semillas.
-- Lanzar el OFAT nuevo: 28 configuraciones, tres ramas, 32 semillas y 30 años (2,688 corridas, unos 32 días de máquina, estimado). Antes hay que recalibrar la bianclada.
+- Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
 - Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
 - Correr el caso curioso de los no renovables ×1,540 con las líneas base vigentes. No es OFAT.
@@ -205,6 +205,24 @@ _____________________________________________________________________________
 **Hijos en la fórmula de muerte:** el registro de los términos por separado ya está programado desde el 25 dic. Falta medir, porque ninguna corrida larga lo tiene.
 
 #dote #umbral #lactancia #ahorro #fundadores
+
+#### Más tarde: piloto con las reglas nuevas y OFAT de 26 configuraciones
+
+- **Quité del OFAT los niveles «nacidos por 3» y «nacidos por 0.33».** Ya no hacían nada, porque quien nace recibe solo la dote de su progenitor. No acepté cambiarlos por topes de dote más altos y más bajos, como recomendaba Claude. El OFAT queda en 26 configuraciones × 3 ramas × 32 semillas = 2,496 corridas (antes 28 y 2,688). Claude ya corrigió el lanzador y la tesis.
+- **Aprobé el primer piloto con todas las reglas del 26 dic (ronda 58, en curso).** Se compara el conjunto, no cada regla por separado.
+- **Qué sigue:** esperamos los resultados y, según lo que resulte, encendemos o apagamos los cambios por partes.
+
+| Piloto | Rama | Constantes | Corridas |
+| --- | --- | --- | --- |
+| 375 | Sin motor de muerte (159) | No usa sorteo de reproducción | 4 semillas, 30 años |
+| 376 | Monoanclada (166) | k = 8.551 | 4 semillas, 30 años |
+| 377 | Bianclada (170) | pendiente b = 1, constante de reproducción −6 | 4 semillas, 30 años |
+
+Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovables.
+
+**Cuidado al comparar (lo señala Claude):** el piloto 362, bianclada con las mismas constantes, sí rellenaba los no renovables. Entre el 362 y el 377 cambian las reglas del 26 dic y también el relleno, así que la diferencia no se puede atribuir solo a las reglas.
+
+#piloto #ronda58 #OFAT
 
 ---
 

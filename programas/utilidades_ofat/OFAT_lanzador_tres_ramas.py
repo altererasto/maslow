@@ -6,6 +6,7 @@ DISEÑO (decidido por el usuario el 17, 18 y 23 dic): tres ramas (159 sin motor 
 (1 a 32, iguales en todos los niveles para comparar en pares), 30 años (10,950 días) y edad inicial de 33.5 años. Cada nivel cambia un
 factor respecto a la línea base de su rama (lineas_base.json). Las dos combinaciones de recursos mueven dos factores y se reportan aparte.
 
+20261226 (usuario: "que se quiten"): salen nacidos_x3 y nacidos_x033, sin efecto desde que quien nace recibe solo la dote.
 ESTADO de cada nivel: "si" = entra al OFAT. "aparte" = no es OFAT (decidido por el usuario el 24 dic) y solo corre con --incluir_aparte o
 nombrándolo en --niveles.
 NO LANZAR hasta tener las líneas base cerradas y la bianclada recalibrada, y con la aprobación del usuario.
@@ -46,10 +47,8 @@ NIVELES = {
     "personas_concentradas": (dict(ConcentratedStart=True), EDAD, "si", "la población empieza junta"),
     "ambos_concentrados": (dict(ConcentratedResources=True, ConcentratedStart=True), EDAD, "si", "recursos y personas concentrados"),
     "misma_celda": (dict(VECINDAD_INTERCAMBIO="misma_celda"), EDAD, "si", "solo se intercambia con quien está en la misma celda"),
-    "fundadores_x3": (dict(STOCK_INICIAL_FUNDADORES=3.0), EDAD, "si", "75 unidades de cada satisfactor por fundador"),
-    "fundadores_x033": (dict(STOCK_INICIAL_FUNDADORES=0.33), EDAD, "si", "8.25 unidades de cada satisfactor por fundador"),
-    "nacidos_x3": (dict(STOCK_INICIAL_NACIDOS=3.0), EDAD, "si", "Social y Estima iniciales de los nacidos por 3"),
-    "nacidos_x033": (dict(STOCK_INICIAL_NACIDOS=0.33), EDAD, "si", "Social y Estima iniciales de los nacidos por 0.33"),
+    "fundadores_x3": (dict(STOCK_INICIAL_FUNDADORES=3.0), EDAD, "si", "75, 60, 45 y 30 unidades de Energía, Seguridad, Social y Estima por fundador; el umbral no cambia"),
+    "fundadores_x033": (dict(STOCK_INICIAL_FUNDADORES=0.33), EDAD, "si", "8.25, 6.6, 4.95 y 3.3 unidades de Energía, Seguridad, Social y Estima por fundador; el umbral no cambia"),
     "sin_tecnologia": (dict(TECNOLOGIA_AGENTE_FIJA=True), EDAD, "si", "T = 1 siempre"),
     "sin_encarecimiento": (dict(TAU_PARCHES_FIJO=True), EDAD, "si", "la Seguridad cuesta lo mismo en todas las eras"),
     "sin_reposicion": (dict(NO_RENOVABLES_SIN_REPOSICION=True), EDAD, "si", "un parche de Seguridad agotado no se rellena"),
