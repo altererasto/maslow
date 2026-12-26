@@ -31,6 +31,12 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
+- **Desgaste (25 dic):** qué satisfactores cuentan, cuánto repara un día de sobra y qué tan fuerte entra en D. Claude recomienda los cuatro satisfactores y una reparación parcial.
+- **Umbral de los menores (25 dic):** qué hacer con la Energía de la lactancia, que sube el umbral para siempre. Claude recomienda que deje de contar como regalo.
+- **Calibrar sin relleno de no renovables (25 dic):** con o sin venta y transmutación de Seguridad. Claude recomienda sin mercado.
+- **Hijos en la fórmula de muerte (25 dic):** suman riesgo y protección, y casi se cancelan. Decidir si se deja, se declara o se separa a los hijos de la familia.
+- **Dote proporcional a la Energía del progenitor (25 dic):** idea mía, después del desgaste.
+- **Adultos jóvenes (25 dic):** mueren de más y el desgaste no lo corrige. Falta averiguar por qué les falta Energía desde los 12 años.
 - **Equilibrio entre precio y rendimiento:** estudiar la deducción paso a paso (entrada del 24 dic) y contestar sus tres preguntas. Los experimentos quedan en pausa hasta entonces.
 - **Respaldo en GitHub:** ya le pasé a Claude mi perfil, github.com/altererasto. Falta crear ahí un repositorio privado y vacío y pasarle el enlace de ese repositorio.
 
@@ -83,11 +89,53 @@ _____________________________________________________________________________
 - **Seguridad.** El 99 % de las personas de 12 años o más tiene menos de 0.05 unidades de Seguridad desde el año 10. El 89 % de los partos entrega una dote de Seguridad de cero.
 - **Tecnología.** Solo del 0.7 al 2.6 % de las extracciones de renovables usa tecnología mayor que 1.
 
-**Leído en el código:** la fórmula de muerte no usa la edad y compara a cada persona con otras de edades vecinas. El regalo de Energía sube la reserva y el umbral del menor en la misma cantidad, así que lo que le falta no disminuye. La fórmula de reproducción pesa igual todas las edades de 12 a 55 años.
+**Leído en el código:** la fórmula de muerte no usa la edad y compara a cada persona con otras de edades vecinas. Corregido por la noche: la Energía que el menor pide y recibe NO sube su umbral. Lo suben la dote al nacer (10 unidades de Energía), la lactancia y los regalos de quien busca Social o Estima. La fórmula de reproducción pesa igual todas las edades de 12 a 55 años.
 
 **Deducido, sin probar:** ni la pendiente ni la constante de reproducción pueden corregir la mortalidad por edad. La relación entre población y falta de Energía es una asociación, no una prueba de causa.
 
-**Por decidir yo:** si la etapa 2 de la calibración espera a que se resuelvan la mortalidad por edad y el umbral de los menores. Claude recomienda que espere.
+**Por decidir yo:** nada de este punto. Ya decidí que la etapa 2 de la calibración espera.
+
+#### Por la noche: desgaste, enfermedad y calibración sin relleno
+
+**Conclusión:** con la construcción actual del motor de la bianclada, ningún par probado de pendiente (0.5 a 2) y constante de reproducción (−8 a −4) acerca a la vez el crecimiento y la mortalidad por edad a la referencia (94 de 160 corridas). Falta un mecanismo, no un mejor número.
+
+**Decidí:**
+
+- La etapa 2 de la calibración espera.
+- No se imponen curvas de mortalidad por edad, ni la de Siler ni otras parecidas.
+- Se diseña un término de **desgaste** dentro de D, sin acotarlo a ±1 y con exploración de valores amplios. También entra en la D de la reproducción. Después de incluirlo se vuelve a calibrar.
+- La carencia de cada día es lo que falta o sobra respecto del umbral, entre el umbral. Si sobra, es negativa y de ahí sale la reparación.
+- Los fundadores empiezan con algo de desgaste según su edad, con dispersión entre ellos. Es factor del OFAT.
+- La enfermedad y la inmunidad quedan como línea de trabajo futuro.
+- La reproducción es asexual porque la sexual implicaría definir reglas de relaciones de pareja. Queda fuera del alcance. No hay manera de aislar un valor de reproducción asexual desde las referencias, que son de reproducción sexual.
+- Lo que se implemente en la bianclada pasa después a la monoanclada y a la rama sin motor de muerte.
+
+**Propuse, por discutir:** calibrar con los no renovables sin relleno, sin precios crecientes y sin mercado de Seguridad. Sospecho que la linealidad que espero solo se da cuando los recursos son estables, y eso incluye el agotamiento de uno.
+
+**Para recordar (antes de trabajar con Claude):** reduje la cantidad de recursos para apreciar la dinámica más rápido. Esperaba una extinción por el agotamiento de los no renovables. Con las eras sucede lo mismo, solo prolongo la agonía para que emerja el mercado de Seguridad. La Seguridad en cero no es un defecto.
+
+**Medido por Claude, recursos altos** (ronda 49, 4 semillas, año 10, personas de 12 años o más, promedio entre semillas de la mediana, en orden 159 sin motor de muerte / 166 monoanclada / 170 bianclada):
+
+| Unidades de Seguridad en los parches | Seguridad por persona, unidades | Energía por persona, unidades |
+| --- | --- | --- |
+| 1,000 | 0 / 0 / 0 | 20.8 / 37.3 / 38.8 |
+| 1,540,000 | 12.7 / 18.2 / 16.6 | 23.0 / 45.0 / 41.3 |
+
+**Medido por Claude, términos de la fórmula de muerte** (106 corridas, muertes de personas de 12 años o más desde el día 365, correlación de Spearman, mediana entre corridas):
+
+- Riesgo por hijos con protección de la familia: 0.72. De 30 a 65 años, 0.97. Un hijo suma riesgo y también protección, y casi se cancelan.
+- Riesgo por hijos con amigos: 0.74. Amigos con Seguridad: −0.64.
+- Energía con Seguridad −0.16, con Social −0.17 y con Estima −0.34. La cadena «poca Energía, luego poca Seguridad, Social y Estima» no aparece entre quienes murieron.
+- La suma de los cuatro términos contra el umbral propio se relaciona con Social (0.56) y Estima (0.55), y casi nada con Energía (0.07).
+- Límite: solo se registran términos de quienes mueren, no de los vivos, y los cuatro del umbral propio vienen sumados.
+
+**Corrección de Claude:** la comparación con los pares sí nota una escasez general, porque promedia tres referencias y una son los fundadores. Al morir, el término de Seguridad vale −0.55 en promedio aunque casi todos estén en cero.
+
+**Medido por Claude, umbral de los menores:** en 106 corridas, el 80 % de la Energía que sube umbrales llega por la lactancia y el 20 % por la dote. La lactancia pasa 42.7 unidades de Energía por hijo en promedio, con mediana de 23.9 y un máximo de 686.
+
+**Arreglado por Claude, sin efecto en la dinámica** (380 días, una semilla, todo idéntico salvo lo corregido): dos registros guardaban D sin los términos del umbral propio, el factor tecnológico final salía siempre en 1.0, había columnas repetidas y la etiqueta de fecundidad decía «por mujer» cuando es por persona.
+
+**Enfermedad, línea futura (mi idea y las propuestas de Claude):** la enfermedad impacta la manera de obtener los satisfactores y así cambia la probabilidad de morir. Se contagia en encuentros e intercambios, como la tecnología. El enfermo gasta más Energía y extrae menos. Se recupera antes quien tiene más reservas y menos desgaste, y le queda inmunidad, que puede perderse. La mortalidad y el número de contagios se miden, no se ponen. Quedan por definir el inicio, la duración, la probabilidad de contagio y cómo se reintroduce. La mortalidad del primer año queda como limitación declarada en la tesis.
 
 #ronda57 #calibracion #mortalidad #umbral #tecnologia
 

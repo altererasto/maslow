@@ -7004,7 +7004,7 @@ PZ_METRICAS = [  # (columna en validacion_resumen, nombre, referencia, escala de
     ('puntaje_ajuste_siler', 'Puntaje Siler (menor = mejor)', 0.0, 1.0, 'Siler (cazadores-recolectores)'),
     ('supervivencia_15', 'Supervivencia a 15 años', 0.575, 0.575, 'Gurven y Kaplan 2007 (0.55-0.60)'),
     ('crecimiento_pct', 'Crecimiento %/año', 1.0, 1.0, 'Gurven y Kaplan 2007 (~1 %/año)'),
-    ('fecundidad_total_por_agente', 'Fecundidad (hijos por mujer)', 2.85, 2.85, 'Kaplan et al. 2000'),
+    ('fecundidad_total_por_agente', 'Fecundidad (hijos por persona, no por mujer)', 2.85, 2.85, 'Kaplan et al. 2000'),
     ('muerte_0_1', 'Muerte antes del año (nacidos)', 0.2335, 0.2335, 'Siler'),
     # 20261217 (usuario): tres cifras más para la distancia de calibración de la bianclada
     ('intervalo_sobrevive_media_meses', 'Intervalo entre nacimientos tras hijo vivo (meses, por agente)', 82.6, 82.6, 'Kaplan et al. 2000, Tabla 1 (41.3 por mujer)'),

@@ -2934,10 +2934,10 @@ def registrar_datos_netlogo_acumulativo(model, sim_id, variable_independiente_no
         "Poblacion_Total,Total_Trucks,Total_wrench,Energía_avg,Seguridad_avg,"
         "Social_avg,Estima_avg,AR_Activa,AR_Medio_NA,AR_Alto_NA,Tortugas_0-14,"
         "Tortugas_15-64,Tortugas_65+,Muertos_30ticks,Parches_con_renovables,Parches_con_no_renovables,"
-        "Renovables_restantes,No_Renovables_restantes,Disponible,Disponible,Disponible,Disponible,"
-        "Disponible,Disponible,Edad_muertos,MaxCrias,energiaminima,disminucion,"
+        "Renovables_restantes,No_Renovables_restantes,Disponible_1,Disponible_2,Disponible_3,Disponible_4,"
+        "Disponible_5,Disponible_6,Edad_muertos,MaxCrias,energiaminima,disminucion,"
         "MuerteNormal,NormalizacionTipo,Sistema_Referencia,Edad_Objetivo,"
-        "Gini_Material,CV_Relacional,Media_Material,Media_Relacional,Poblacion_Total,"
+        "Gini_Material,CV_Relacional,Media_Material,Media_Relacional,Poblacion_Total_repetida,"
         "Densidad_Promedio,Densidad_Maxima,Penalizacion_Security_Prom,Penalizacion_Social_Prom,"
         "Variable_Independiente_Nombre,Variable_Independiente_Valor,"
         "Hazard_Muerte_Promedio,Hazard_Reproduccion_Promedio,Nacimientos_Tick,Muertes_Tick,Ratio_Nacimientos_Muertes,"
@@ -3617,6 +3617,12 @@ def registrar_trayecto_acumulativo(model, sim_id, fila_str):
 # "cómo están típicamente los que siguen vivos" en la misma banda etaria.
 # ======================================================================
 
+def _T_media_adultos(model):
+    """20261225: factor tecnológico medio (T) de los vivos de 12 años o más; 1.0 si no hay. Solo lectura, para resultado.json."""
+    t = [float(getattr(a, 'tec_factor', 1.0)) for a in model.get_agentes_vivos() if a.age >= 12 * 365]
+    return sum(t) / len(t) if t else 1.0
+
+
 def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
     """Una fila POR MUERTE: satisfactores, hijos, amigos y familiares exactos al morir."""
     archivo = f"perfil_muerte_S{sim_id:04d}_{model.sim_start_time}.csv"
@@ -3627,18 +3633,20 @@ def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
     # Solo lectura de valores ya calculados; no cambia el sorteo.
     _enc = ("Simulacion_ID,Tick,Agente_ID,Edad_Anos,Causa,"
             "Energy,Security,Social,Esteem,Num_Hijos,Num_Amigos,Num_Familiares_Vivos,"
-            "D,P_Muerte," + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,Terminos_En_Piso")
+            "D,P_Muerte," + ",".join(f"Term_{n}" for n in _TERMINOS_MUERTE) + ",Term_riesgo,Terminos_En_Piso,Term_umbrales")
     edad_anos = (agente.age - 1) / 365.0  # edad al INICIO del tick, igual criterio que registrar_muerte_acumulativo
     _terms = [getattr(agente, f'_term_muerte_{n}', float('nan')) for n in _TERMINOS_MUERTE]
     _riesgo = getattr(agente, '_term_muerte_riesgo', float('nan'))
-    _D = _riesgo - sum(_terms)
+    # 20261225: D es la que usó el sorteo (_D_ult_muerte). Antes se rehacía sin los términos contra el umbral propio.
+    _D = getattr(agente, '_D_ult_muerte', _riesgo - sum(_terms))
+    _umb = getattr(agente, '_term_muerte_umbrales', 0.0)
     fila = (f"{sim_id},{model.schedule.steps},{agente.unique_id},{edad_anos:.6f},{causa},"
             f"{agente.recursos:.4f},{agente.satisfactores['Security']:.4f},"
             f"{agente.satisfactores['Social']:.4f},{agente.satisfactores['Esteem']:.4f},"
             f"{len(agente.children)},{len(agente.amigos)},{agente._contar_familia_viva()},"
             f"{_D:.4f},{getattr(agente, 'probabilidad_muerte_actual', float('nan')):.6f},"
             + ",".join(f"{t:.4f}" for t in _terms) + f",{_riesgo:.4f},"
-            + "+".join(_terminos_en_piso(agente)))
+            + "+".join(_terminos_en_piso(agente)) + f",{_umb:.4f}")
     _buf_fila(model, archivo, _enc, fila)
 
 
@@ -3672,7 +3680,10 @@ def _acumular_exposicion_piso(model, agente, p_anual):
     pisos = _terminos_en_piso(agente)
     # 20261201 (punto cero): reparto de D en intervalos de 0.25, para calcular después, con las mismas evaluaciones,
     # qué mortalidad darían otras formas de pasar de D a P. Solo cuenta.
-    _D = getattr(agente, '_term_muerte_riesgo', 0.0) - sum(getattr(agente, f'_term_muerte_{t}', 0.0) for t in _TERMINOS_MUERTE)
+    # 20261225: la D que usó el sorteo (antes se rehacía sin los términos contra el umbral propio)
+    _D = getattr(agente, '_D_ult_muerte', None)
+    if _D is None:
+        _D = getattr(agente, '_term_muerte_riesgo', 0.0) - sum(getattr(agente, f'_term_muerte_{t}', 0.0) for t in _TERMINOS_MUERTE)
     _b = int(min(160, max(-160, _D // 0.25)))   # 20261202 (noche): ±40 en vez de ±10; con ±10 se amontonaban en el borde
     h = model.__dict__.setdefault('_hist_D', {}).setdefault(franja, {})
     h[_b] = h.get(_b, 0) + 1
@@ -5828,6 +5839,10 @@ class TurtleAgent(Agent):
         logística sobre 6 razones contra la semilla congelada, sin ranking ni
         componente de población viva — la misma que corrió del 3 al 10 de
         agosto, y la misma que usó `transmutacion_fix` (7 de agosto).
+
+        VIGENTE EN LA BIANCLADA (20261225, nota): P semanal = 1 / (1 + e^−(b·D − c)); cada término es (r − 1)/(r + 1), entre −1
+        y +1, promediado contra tres referencias (fundadores, población actual y generación de los padres), más cuatro
+        términos contra el umbral propio. Lo que sigue describe la versión de agosto.
 
         D = riesgo − protección ; P_muerte = 1 / (1 + e⁻ᴰ)
 
@@ -16404,7 +16419,10 @@ def obtener_resumen_optimizado(model):
         'estima_cruces_adultos': model._estima_acum['adulto']['cr'],
         'donador_bono_eventos_total': model._donador_bono['eventos'],
         'donador_bono_cantidad_total': model._donador_bono['cantidad'],
-        'factor_tecnologico_final': getattr(model, '_F', 1.0),
+        # 20261225: antes 'factor_tecnologico_final' era solo el factor global del mecanismo anterior (_F), que con tecnología
+        # por agente se queda en 1.0. Ahora es la T media de los vivos de 12 años o más; el global queda aparte.
+        'factor_tecnologico_final': _T_media_adultos(model),
+        'factor_global_anterior_final': getattr(model, '_F', 1.0),
         'tau_medio_final': (sum(model._F_parche.get(p, 1.0) for p, c in model.capacidad_inicial_no_renovable.items() if c > 0)
                             / max(1, sum(1 for c in model.capacidad_inicial_no_renovable.values() if c > 0))),
         'mercado_utilidad_total': getattr(model, '_mercado_acum', {}).get('utilidad', 0.0),

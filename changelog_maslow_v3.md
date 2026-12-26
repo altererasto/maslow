@@ -4177,3 +4177,13 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Tesis, OFAT nuevo:** la lista de factores decía cosas que `OFAT_lanzador_tres_ramas.py` no corre. Ahora coincide con sus 28 configuraciones (2,688 corridas).
 - **Referencias nuevas en `referencias.bib`:** Wilkinson1973, Perez2004, Krausmann2011, Gaffney1967, Jacks2013 y SchwerhoffStuermer2019. PDF en `docs/literatura` (fuera de git).
 - **Infecundidad después del parto fuera del OFAT (Edgar: "se mencionan en la tesis, pero no se aplica OFAT sobre ellos"):** 694 días en todas las configuraciones. 581 (Ache) y 810 (Hiwi) quedan en la tesis solo como rango observado. El cuadro de parámetros decía "calibrada en pilotos"; se corrigió: 694 = (41.3 − 18.5) × 30.44.
+
+### 20261225 Registros corregidos y decisiones después de revisar la calibración
+
+- **`perfil_muerte` y `distribucion_D` guardaban D incompleta (corregido, sin interruptor):** se rehacía sin los cuatro términos contra el umbral propio. Ahora guardan la D que usó el sorteo, y `perfil_muerte` suma la columna `Term_umbrales` al final. El sorteo siempre usó la D completa. Los archivos anteriores no se pueden comparar en D con los nuevos.
+- **`resultado.json`:** `factor_tecnologico_final` es ahora la T media de los vivos de 12 años o más (antes daba siempre 1.0, porque leía el factor del mecanismo anterior, que queda en `factor_global_anterior_final`).
+- **`datos_simulacion`:** columnas repetidas con nombre propio (`Disponible_1` a `Disponible_6`, `Poblacion_Total_repetida`).
+- **Analytics:** «Fecundidad (hijos por mujer)» pasa a «Fecundidad (hijos por persona, no por mujer)». La referencia de 2.85 no cambia.
+- **Comprobado:** 380 días, semilla 1, bianclada. Todos los archivos idénticos salvo los corregidos, y en `datos_simulacion` solo cambia el encabezado.
+- **No se tocó:** `Muertes_KaplanMeier` sigue en 0 porque ese mecanismo está apagado.
+- **Decisiones de Edgar:** la etapa 2 de la calibración espera. No se imponen curvas de mortalidad por edad. Se diseña un término de desgaste dentro de D, sin acotarlo a ±1. La enfermedad y la inmunidad pasan a trabajo futuro. Nada de esto está programado.
