@@ -46,7 +46,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años).
+- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años). Después, ronda 59: la bianclada con relleno (piloto 378, 4 corridas).
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -59,14 +59,14 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Con los lotes finales, reportar tres situaciones vistas en la ronda 56: si con más no renovables el mercado de Seguridad dura más sin equilibrarse y bajan las muertes, si los renovables fijan el tamaño de la población y si la rama sin motor de muerte con la mitad de ambos recursos sigue siendo la más cercana a las referencias.
 - Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
-- Contrastar otra vez código y tesis cuando se cierren las líneas base. Incluye las reglas del 26 dic, que la tesis aún describe como estaban antes, y justificar la entrega de Social y Estima en el parto como vínculo del cuidado.
+- Contrastar otra vez código y tesis cuando se cierren las líneas base. Las reglas del 26 dic ya están en la tesis. Si alguna se apaga, hay que corregirla ahí.
 
 **Fuentes por leer antes de citar**
 
 - Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables. El archivo de Gaffney (1967) que subí no trae el capítulo de Herfindahl.
 - Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
 - Stiglitz (1974) y el texto completo de Grassini, Eskridge y Cassman (2013), sobre si la tecnología puede ganarle a la escasez y sobre el crecimiento en línea recta de las cosechas.
-- Falta buscar una fuente sobre el músculo formado en la juventud como protección en la edad adulta, si el desgaste se programa.
+- Timpka y colegas (2014) y Ortega y colegas (2012), sobre fuerza muscular en la juventud: ya están citados, pero solo se leyó el resumen.
 
 **Al final**
 
@@ -82,6 +82,24 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Por la tarde, cuarta vuelta: piloto con relleno y la tesis con las reglas del 26 dic
+
+- **Pedí un piloto que sí rellene los no renovables.** Es el 378 (ronda 59): bianclada, igual al 377 salvo el relleno, semillas 1 a 4, 30 años. Está en cola y empieza cuando termine la ronda 58.
+- **Por qué solo la bianclada (lo propuso Claude):** es la única rama con un piloto comparable de las reglas anteriores, el 362.
+- **La tesis ya describe las reglas del 26 dic,** en una sección propia dentro de las tres ramas: fundadores, concepción, dote, primer umbral, lactancia, cascada y venta de Seguridad. Incluye la entrega de Social y Estima como vínculo del cuidado.
+- **El desgaste entró a la tesis como trabajo futuro,** con el músculo de la juventud como analogía y con la estimación de Claude en contra.
+
+| Comparación | Qué mide |
+| --- | --- |
+| 377 contra 378 | El efecto del relleno, con las reglas del 26 dic |
+| 362 contra 378, semillas 1 a 4 | El efecto conjunto de las reglas del 26 dic, con relleno |
+
+**Límite:** son 4 semillas por piloto. Una diferencia chica no se distingue del azar.
+
+**Fuentes del músculo (Claude leyó los resúmenes, no los artículos completos):** Timpka y colegas (2014) y Ortega y colegas (2012). Miden fuerza y no cantidad de músculo, solo en hombres suecos, y muestran una asociación, no una causa.
+
+#piloto #ronda59 #tesis #desgaste
 
 #### Por la tarde, tercera vuelta: piloto con las reglas nuevas y OFAT de 26 configuraciones
 
@@ -153,9 +171,9 @@ Las tres empiezan con edad promedio de 33.5 años y no rellenan los no renovable
 
 ✍ **Edgar, 26 dic: recién nacidos y escasez**
 
-*“El umbral dependerá de la dote recibida al nacer que siempre debe ser mayor que cero. Así habrá recien nacidos acostumbrados a la escasez”.*
+*~~“El umbral dependerá de la dote recibida al nacer que siempre debe ser mayor que cero. Así habrá recien nacidos acostumbrados a la escasez”.~~*
 
-Va en la descripción de la dote, en el capítulo del modelo. Cuidado: la dote de Energía puede llegar en 0, y entonces el recién nacido muere.
+Ya está en la tesis, en la sección de reglas del 26 dic. Cuidado: la dote de Energía puede llegar en 0, y entonces el recién nacido muere.
 
 #dote #umbral #lactancia #ahorro #fundadores
 
@@ -216,9 +234,9 @@ Va en la descripción de la dote, en el capítulo del modelo. Cuidado: la dote d
 
 ✍ **Edgar, 26 dic: la reserva de la juventud**
 
-*“No me parece tan mal que haya acumulación de reparación, porque entiendo que hay estudios que demuestran, por ejemplo, que el músculo generado en la juventud puede proteger de enfermedades cardiacas en la edad adulta: la generación de músculo puede entenderse como resultado de la reparación acumulada de energía y seguridad. […] La abundancia ya protege hoy, pero el desgaste/reparación tienen efecto sobre el futuro”.*
+*~~“No me parece tan mal que haya acumulación de reparación, porque entiendo que hay estudios que demuestran, por ejemplo, que el músculo generado en la juventud puede proteger de enfermedades cardiacas en la edad adulta: la generación de músculo puede entenderse como resultado de la reparación acumulada de energía y seguridad. […] La abundancia ya protege hoy, pero el desgaste/reparación tienen efecto sobre el futuro”.~~*
 
-Va en la justificación del desgaste, si se programa. Cuidado: falta la fuente.
+Ya está en la tesis, en el trabajo futuro, con dos fuentes.
 
 #dote #umbral #transmutacion #cascada #desgaste
 

@@ -4234,3 +4234,9 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 
 - **OFAT nuevo:** salen `nacidos_x3` y `nacidos_x033` (Edgar: «que se quiten»). Quedan 26 configuraciones × 3 ramas × 32 semillas = 2,496 corridas. Corregidos el lanzador, la tesis y la tabla de escenarios. En los niveles de fundadores, las descripciones dicen ahora 75, 60, 45 y 30 unidades (×3) y 8.25, 6.6, 4.95 y 3.3 (×0.33).
 - **Ronda 58 lanzada (pilotos 375 a 377, aprobada por Edgar):** todas las reglas del 26 dic y `NO_RENOVABLES_SIN_REPOSICION`, en las ramas 159, 166 y 170. Semillas 1 a 4, 30 años, edad promedio inicial 33.5. La 170 va con b = 1 y REPRO_C = −6. Especificación: `resultados_simulacion/ronda58_reglas26dic_30a.json`.
+
+### 20261226 (tarde, cuarta vuelta) Piloto 378 con relleno y tesis con las reglas del 26 dic
+- **Ronda 59 en cola (piloto 378, pedido por Edgar):** igual al 377 (bianclada, b 1, `REPRO_C` −6) salvo `NO_RENOVABLES_SIN_REPOSICION=False`,
+  semillas 1 a 4, 30 años. Usa la misma copia del código que el 377. Especificación: `resultados_simulacion/ronda59_con_relleno_30a.json`.
+- **main.tex:** sección nueva `sec:reglas_26dic` (inicio, concepción, dote, primer umbral, lactancia, cascada y venta), parámetros declarados
+  al día, limitación del primer año corregida y desgaste como trabajo futuro. `referencias.bib`: Timpka2014 y Ortega2012 (leídos solo en resumen).
