@@ -85,9 +85,9 @@ _____________________________________________________________________________
 | Combinación (pendiente b, constante de reproducción) | Crecimiento del criterio (% al año) | Años 0 a 10 | Años 10 a 20 | Años 20 a 30 | Población final por semilla (personas) | Distancia (7 medidas) | ¿Cumple? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Referencia** | 1 (Gurven y Kaplan 2007) | 1 | 1 | 1 | más de 100 | 0 |  |
-| b 1, −7 | 0.82 | −1.87 | 1.61 | 2.95 | 90 a 228 | **0.57** | sí |
+| b 1, −7 | 0.82 | −1.87 | **1.61** | 2.95 | 90 a 228 | **0.57** | sí |
 | b 2, −7 | **0.94** | −2.26 | 2.54 | 4.78 | 67 a 242 | 0.84 | sí |
-| b 0.5, −7 | 0.65 | **0.48** | **0.16** | **1.29** | 79 a 220 | 0.58 | no |
+| b 0.5, −7 | 0.65 | **0.48** | 0.16 | **1.29** | 79 a 220 | 0.58 | no |
 
 **Lo que sí muestra:**
 
