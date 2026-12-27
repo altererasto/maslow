@@ -1688,6 +1688,11 @@ DEFAULT_PARAMS = {
     # 10 (nunca más de lo que sobra ni de lo que falta). Dote de Seguridad al nacer: hasta 10 en lugar de 8.
     # No cambian el consumo, los umbrales ni los pesos que convierten a unidades de Energía.
     "INTERCAMBIO_PAREJO": False,
+    # 20261226 (Edgar: la acumulación de Social y Estima viene del tamaño y del número de encuentros). Unidades que da o quita
+    # un encuentro: Social con cualquiera, Estima solo entre amigos. Un número mayor que 0 sustituye al tamaño de
+    # INTERCAMBIO_PAREJO (10 y 10) solo en los encuentros; Energía y Seguridad no cambian. False = como antes.
+    "ENCUENTRO_SOCIAL_UNIDADES": False,
+    "ENCUENTRO_ESTIMA_UNIDADES": False,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -8547,6 +8552,16 @@ class TurtleAgent(Agent):
             return 0.8 * float(self.model.energiaminima)
         return float(self.model.energiaminima) * (1.0 if self.model.intercambio_parejo else 4.0 / 5.0)
 
+    def _pesos_encuentro(self, tam):
+        """20261226: pesos que multiplican a `tam` para dar las unidades de Social y de Estima de un encuentro."""
+        m = self.model
+        ps, pe = (1.0, 1.0) if m.intercambio_parejo else (0.6, 0.4)
+        if m.encuentro_social_u:
+            ps = m.encuentro_social_u / tam
+        if m.encuentro_estima_u:
+            pe = m.encuentro_estima_u / tam
+        return ps, pe
+
     def _encuentro_social(self, otro, factor, sin_social=False, sin_estima=False):
         """
         20261223: con sin_social=True (SOCIAL_SIN_CASCADA_NI_PARTO) el encuentro no mueve el Social de nadie. El sorteo,
@@ -8559,7 +8574,7 @@ class TurtleAgent(Agent):
             return
         m = self.model
         tam = self._tope_intercambio(factor)
-        _ps, _pe = (1.0, 1.0) if m.intercambio_parejo else (0.6, 0.4)  # 20261223
+        _ps, _pe = self._pesos_encuentro(tam)  # 20261223, 20261226
         amigos = self._son_amigos(otro)
         _s0 = {self: self.satisfactores["Social"], otro: otro.satisfactores["Social"]}
         _e0 = {self: self.satisfactores["Esteem"], otro: otro.satisfactores["Esteem"]}
@@ -8727,7 +8742,7 @@ class TurtleAgent(Agent):
         m = self.model
         factor = self._factor_vinculo(otro)
         tam = self._tope_intercambio(factor)
-        _ps, _pe = (1.0, 1.0) if m.intercambio_parejo else (0.6, 0.4)  # 20261223
+        _ps, _pe = self._pesos_encuentro(tam)  # 20261223, 20261226
         p = self._mem_prob_bueno(otro)
         if tipo == "Social":
             b = (2.0 * p - 1.0) * _ps * tam
@@ -12673,6 +12688,12 @@ class MaslowModel(Model):
         self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
         self.estima_sin_cascada = _b(kwargs.get("ESTIMA_SIN_CASCADA", DEFAULT_PARAMS["ESTIMA_SIN_CASCADA"]))
         self.intercambio_parejo = _b(kwargs.get("INTERCAMBIO_PAREJO", DEFAULT_PARAMS["INTERCAMBIO_PAREJO"]))
+        for _k, _at in (("ENCUENTRO_SOCIAL_UNIDADES", "encuentro_social_u"), ("ENCUENTRO_ESTIMA_UNIDADES", "encuentro_estima_u")):
+            _v = kwargs.get(_k, DEFAULT_PARAMS[_k])  # 20261226
+            _v = 0.0 if _v in (False, None, "False", "false", "") else float(_v)
+            if _v < 0:
+                raise ValueError(f"{_k} debe ser False o un número mayor que 0")
+            setattr(self, _at, _v)
         self.tolerancia_edad_minima = float(kwargs.get("TOLERANCIA_EDAD_MINIMA", DEFAULT_PARAMS["TOLERANCIA_EDAD_MINIMA"]))
         if self.tolerancia_edad_minima < 0:
             raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
@@ -17132,6 +17153,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("SOCIAL_SIN_CASCADA_NI_PARTO", getattr(model, 'social_sin_cascada_ni_parto', False), "True: lo que un menor pide a la cascada y el parto no dan Social")
     _reg_param("ESTIMA_SIN_CASCADA", getattr(model, 'estima_sin_cascada', False), "True: lo que un menor pide a la cascada no da Estima; el parto si")
     _reg_param("INTERCAMBIO_PAREJO", getattr(model, 'intercambio_parejo', False), "True: 10 unidades por intercambio en los cuatro satisfactores, sin factor de vinculo ni pesos 0.6 y 0.4")
+    _reg_param("ENCUENTRO_SOCIAL_UNIDADES", getattr(model, 'encuentro_social_u', 0.0) or False, "Unidades de Social que da o quita un encuentro; False = tamano del intercambio")
+    _reg_param("ENCUENTRO_ESTIMA_UNIDADES", getattr(model, 'encuentro_estima_u', 0.0) or False, "Unidades de Estima que da o quita un encuentro entre amigos; False = tamano del intercambio")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")

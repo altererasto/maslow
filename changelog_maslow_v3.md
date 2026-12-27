@@ -4261,3 +4261,10 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Comprobado:** 368 días, semilla 1. Apagado, idéntico al código anterior (solo cambia el renglón del parámetro nuevo). Encendido, los 100 fundadores tienen los mismos valores en las dos formas, ninguno pasa de su edad y la D registrada coincide con la fórmula.
 - **Pilotos 379 y 380 detenidos** cerca del día 1,200 (iban con desgaste inicial 0). Datos parciales en `resultados_simulacion/_interrumpidas_379_380_desgaste_inicial_cero`. Sin relanzar: Edgar debe aprobar la tabla.
 - **Tesis:** desgaste inicial en la sección 4.4.3 y el equilibrio entre precio y rendimiento pasa de trabajo futuro a una etapa posterior.
+
+### 20261226 (noche, tercera vuelta) Tamaño del encuentro de Social y Estima con interruptor
+
+- **Interruptores nuevos `ENCUENTRO_SOCIAL_UNIDADES` y `ENCUENTRO_ESTIMA_UNIDADES`** (False por omisión y en las líneas base). Unidades que da o quita un encuentro: Social con cualquiera, Estima solo entre amigos. Sustituyen a las 10 de `INTERCAMBIO_PAREJO` en el encuentro y en lo que se espera ganar al elegir destino. Energía y Seguridad no cambian.
+- **Motivo (Edgar):** la acumulación viene del tamaño y del número de encuentros. La compraventa sí da Social, y Estima entre amigos.
+- **Comprobado:** 368 días, semilla 1, apagado: 37 de 38 archivos idénticos, solo cambian los dos renglones nuevos de parámetros. Con 3 y 2, 4 años, semillas 1 y 2: entran 76 y 74 de Social por persona y año (gasto 38) y 29 de Estima (gasto 25).
+- **Piloto 381 preparado, sin lanzar:** `resultados_simulacion/ronda61_encuentro_3y2_30a.json`.

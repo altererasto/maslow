@@ -39,7 +39,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir el tamaño de los encuentros (propuesta: 3 unidades de Social y 2 de Estima en lugar de 10). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Aprobar el piloto 381 (encuentros de 3 unidades de Social y 2 de Estima en lugar de 10; ya está programado, apagado). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
@@ -81,6 +81,28 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Noche: el asunto central es el tamaño y el número de los encuentros
+
+**Señalé** que estábamos divagando: Social y Estima se disparan por el tamaño y también por el número de los intercambios de esos dos satisfactores. Sobre la distancia de 1.020 del piloto 378 (bianclada con relleno), dije que es de esperarse, porque la referencia no contempla cambios de era tecnológica.
+
+**Medido, comparando el piloto 362** (bianclada con las reglas anteriores y con relleno) **y el 377** (bianclada con las reglas del 26 dic y sin relleno), 30 años, 4 semillas. No incluye los encuentros entre padres e hijos, que casi no mueven Social:
+
+| Piloto | Encuentros por persona y año | Social neto por encuentro, unidades | Social neto por persona y año, unidades | Tamaño del encuentro, unidades |
+| --- | --- | --- | --- | --- |
+| 362 | 53 | 0.9 | 48 | 10 |
+| 377 | 134 | 1.3 | 175 | 10 |
+
+- **El número explica el salto:** hay 2.5 veces más encuentros. Cada uno deja además 1.4 veces más Social neto, con el mismo tamaño de 10.
+- **El tamaño multiplica todo lo anterior,** y es lo que se puede ajustar sin tocar la regla de que la compraventa da Social y Estima.
+
+**Se programó** el tamaño del encuentro con interruptor (ENCUENTRO_SOCIAL_UNIDADES y ENCUENTRO_ESTIMA_UNIDADES), apagado. Energía y Seguridad no cambian.
+
+**Prueba con 3 unidades de Social y 2 de Estima** (4 años, semillas 1 y 2): entran 76 y 74 unidades de Social por persona y año contra un gasto de 38, y 29 de Estima contra 25. La mediana de Social al año 4 es 163 y 131 unidades, contra 675 y 691 con 10. Hay 70 y 68 nacimientos, contra 73 y 73.
+
+**Piloto 381, por aprobar:** igual al 377 con encuentros de 3 y 2, 30 años y 4 semillas.
+
+#social #estima #intercambios #piloto381
 
 #### Noche: tamaño de los encuentros de Social y Estima, y resultado del piloto 378
 
