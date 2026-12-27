@@ -39,10 +39,10 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si se prueba que comprar o vender Seguridad no dé Social ni Estima
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si se prueba que comprar o vender Seguridad no dé Social ni Estima y, si no basta, que los encuentros den 6 y 4 unidades en lugar de 10
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
-- **Respaldo en GitHub:** el repositorio altererasto/maslow ya es privado. Falta que yo inicie sesión en la ventana de GitHub de la computadora para que Claude pueda subir el proyecto.
+- **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
@@ -81,6 +81,33 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Después: qué deja cada compra de Seguridad y si conviene quitar la proporción 5:4:3:2 del consumo
+
+**Autoricé** subir el proyecto a GitHub aunque el repositorio sea público.
+
+**Pregunté:** si a los intercambios de Social y Estima les quitamos la proporción 5:4:3:2, ¿debemos quitarla también del consumo metabólico?
+
+**Medido en una prueba corta** (configuración del 377, bianclada con las reglas del 26 dic, primeros 4 años, semillas 1 y 2, personas de 12 años o más). Cada celda da las dos semillas:
+
+| Por persona y año | Encuentros | Social que entra, unidades | Estima que entra, unidades |
+| --- | --- | --- | --- |
+| Al comprar Seguridad | 13.6 y 14.7 | 72 y 80 | 42 y 44 |
+| Al vender Seguridad | 13.5 y 14.6 | 75 y 79 | 42 y 46 |
+| En los demás encuentros | 95 y 102 | 58 y 65 | 25 y 30 |
+| Gasto metabólico | No hay | 37 | 25 |
+
+- **Quien compra y quien vende reciben casi lo mismo.** Entre los dos papeles suman cerca de 71 % del Social y 76 % de la Estima que entra por encuentros.
+- **Cada compra deja al menos dos recuerdos en cada persona,** 2.4 en promedio: uno bueno seguro por la compraventa, otro según el sorteo de Social y un tercero si son amigos. Ocurre en las dos formas de venta.
+
+**Lo que recomienda Claude (yo no lo he decidido):**
+
+- **No quitar la proporción del consumo.** Los umbrales iniciales (25, 20, 15 y 10) y el consumo diario de un adulto (0.18, 0.144, 0.108 y 0.072 unidades) guardan la misma proporción, así que cada umbral dura 139 días. Sin ella durarían 139, 111, 83 y 56 días.
+- **Tampoco resolvería la acumulación.** El gasto de Social subiría de 37 a 62 unidades por persona y año, y entran más de 200. Además subiría 25 % el gasto de Seguridad, que ya le falta a la mayoría.
+- **Primero probar que la compraventa no dé Social ni Estima.** Quedarían de 58 a 65 unidades de Social contra 37 de gasto (estimado), así que podría seguir acumulándose, pero mucho más despacio.
+- **Si no basta, devolver la proporción a los encuentros:** 6 unidades de Social y 4 de Estima en lugar de 10.
+
+#social #estima #metabolismo #mercadoSeguridad #GitHub
 
 #### Último turno: por qué se acumulan Social y Estima, y auditoría de la reproducción
 
