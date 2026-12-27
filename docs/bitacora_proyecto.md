@@ -39,7 +39,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. En curso, el piloto 381 (intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si adopto los intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima (piloto 381 terminado), y revisar el premio de Estima por cruzar umbrales y el Social de los menores. Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
@@ -81,6 +81,28 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Noche: resultado del piloto 381 (bianclada con intercambios de 5, 4, 3 y 2)
+
+Comparé el piloto 381 con el 377 (la misma bianclada, con intercambios de 10 unidades en los cuatro satisfactores). Las cuatro corridas de cada uno llegaron al día 10,950 y ninguna población se extinguió.
+
+| Medida | Piloto 377 (intercambios de 10) | Piloto 381 (5 de Energía, 4 de Seguridad, 3 de Social, 2 de Estima) |
+| --- | --- | --- |
+| Mediana de Social, personas de 12 años o más, año 5 | 905 | 174 |
+| Mediana de Social, personas de 12 años o más, año 30 | 2,056 | 147 |
+| Mediana de Estima, personas de 12 años o más, año 5 | 580 | 184 |
+| Mediana de Estima, personas de 12 años o más, año 30 | 1,032 | 438 |
+| Menores de 5 a 11 años con Social en cero | 18 % | 59 % |
+| Muertes por sorteo, cuatro semillas juntas | 191 | 339 |
+| Muertes por falta de Energía, cuatro semillas juntas | 670 | 622 |
+| Supervivencia a los 15 años | 0.555 | 0.452 |
+| Distancia a la referencia (menor = mejor) | 0.776 | 0.904 |
+| Crecimiento de la población por año | 2.27 % | 2.36 % |
+
+- **Social:** dejó de acumularse a partir del año 5.
+- **Estima:** sigue subiendo, unas 15 unidades por persona adulta y año. La causa es el premio por cruzar un umbral: el código lo calcula para que devuelva, en promedio, toda la Estima que se gasta a diario. Todo lo que se gana en los encuentros se suma encima, sin importar su tamaño.
+- **Menores:** las muertes por sorteo suben en las cuatro semillas y en los tres grupos de edad (menores de 12 años, 12 a 17 y adultos). Entre los menores de 5 a 11 años que murieron por sorteo, el 86 % tenía Social en cero.
+- **Tope de Energía:** el 58 % de las ayudas a quien busca Energía llegó al tope de 5 unidades. Las visitas a otras personas por Energía bajaron de 10.7 a 6.1 por persona de 12 años o más y por año. Las muertes por falta de Energía suben en menores de 12 años (de 190 a 253) y bajan en los demás (de 480 a 369).
 
 #### Noche: intercambios de 5, 4, 3 y 2 en el piloto 381
 
