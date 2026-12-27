@@ -1661,7 +1661,7 @@ DEFAULT_PARAMS = {
     # come a diario y depende de otros. 0 = la tolerancia aplica a todas las edades (lo del 22 dic, rondas 49 y 50).
     "TOLERANCIA_EDAD_MINIMA": 0,
     # 20261226 (Edgar: "si se programa el desgaste [...] Corramos un piloto con cada opción"): DESGASTE_ACUMULADO. Cada persona
-    # lleva cuatro cuentas en años (Energía, Seguridad, Social, Estima) que empiezan en 0, también en los fundadores. Cada día,
+    # lleva cuatro cuentas en años (Energía, Seguridad, Social, Estima) que empiezan en 0 (fundadores: ver DESGASTE_FUNDADORES). Cada día,
     # contra su umbral propio y desde el segundo día seguido: bajo tolerancia × umbral suma (umbral − tiene) / umbral; sobre
     # (2 − tolerancia) × umbral resta (tiene − umbral) / umbral, a lo más 1 día. Entre los dos, nada. Puede bajar de 0
     # (reserva). La suma de tolerancia × desgaste acotado sube la D de muerte y baja la de reproducción. Forma de acotar:
@@ -1669,6 +1669,11 @@ DEFAULT_PARAMS = {
     #   "edad_mas_viejo": desgaste / edad de la persona más vieja viva
     # La edad de referencia, en años, se recalcula cada 7 días. False = sin desgaste.
     "DESGASTE_ACUMULADO": False,
+    # 20261226 (Edgar: "pienso que debiera ir en el piloto"): DESGASTE_FUNDADORES. Archivo JSON con el cambio anual de desgaste por
+    # año de edad (programas/utilidades_ofat/tabla_desgaste_inicial.py). Cada fundador empieza con la suma de un cambio tomado al
+    # azar por cada año que ya vivió (los cuatro satisfactores de la misma persona), y del año en curso solo la fracción vivida.
+    # El sorteo usa su propio generador: no mueve los demás sorteos. False = los fundadores empiezan en 0.
+    "DESGASTE_FUNDADORES": False,
     # 20261223 (usuario: "Los contactos de y con menores a causa de la cascada y del parto no cuentan para social"): True =
     # nadie gana ni pierde Social por la Energía o la Seguridad que un menor de 12 años pide a la cascada (ni el bono del
     # donador ni el encuentro que sigue) ni por el parto. La Estima, la memoria y las amistades quedan igual. Los menores
@@ -2168,6 +2173,7 @@ def merge_sim_files(sim_start_time, sim_ids):
         'perfil_muerte',
         'terminos_vivos',  # 20261225
         'desgaste',  # 20261226
+        'desgaste_inicial',  # 20261226
         'perfil_vivos_por_edad',
         'exposicion_edad_hijos',
         'mercado_seguridad',  # 20261004
@@ -12172,8 +12178,37 @@ class MaslowModel(Model):
         fija una vez cada 7 días, al empezar el día, antes de que actúe nadie."""
         return self._desgaste_edad_ref
 
+    def _dar_desgaste_fundadores(self, sim_id):
+        """20261226 DESGASTE_FUNDADORES: desgaste inicial según la edad, una sola vez, antes de que actúe nadie el primer día.
+        El archivo se busca tal cual y, si no, en la carpeta programas de alguna carpeta superior a la del código."""
+        import json, random as _rnd, zlib
+        ruta, d = self.desgaste_fundadores, os.path.dirname(os.path.abspath(__file__))
+        while not os.path.exists(ruta):
+            ruta = os.path.join(d, 'programas', self.desgaste_fundadores)
+            if os.path.dirname(d) == d and not os.path.exists(ruta):
+                raise FileNotFoundError(f"DESGASTE_FUNDADORES: no se encontró {self.desgaste_fundadores}")
+            d = os.path.dirname(d)
+        with open(ruta, encoding='utf-8') as f:
+            tabla = json.load(f)['por_edad']
+        gen = _rnd.Random(zlib.crc32(repr(random.getstate()).encode()))  # lee el estado de la semilla sin gastarlo
+        for a in self.get_agentes_vivos():
+            if not a._es_fundador:
+                continue
+            anios, resto = divmod(a.age, 365)
+            cuenta = [0.0] * 4
+            for e in range(anios + 1):
+                peso = 1.0 if e < anios else resto / 365.0
+                for i, x in enumerate(gen.choice(tabla[min(e, len(tabla) - 1)])):
+                    cuenta[i] += peso * x
+            a._desgaste = cuenta
+            _buf_fila(self, f"desgaste_inicial_S{sim_id:04d}_{self.sim_start_time}.csv",
+                      "Simulacion_ID,Agente_ID,Edad_Anos,Desgaste_E,Desgaste_S,Desgaste_Soc,Desgaste_Est",
+                      f"{sim_id},{a.unique_id},{a.age / 365.0:.3f}," + ",".join(f"{x:.4f}" for x in cuenta))
+
     def _actualizar_desgaste(self, sim_id):
         """20261226: recalcula la edad de referencia y registra la semana. Flujos en años-persona de los 7 días anteriores."""
+        if self._desgaste_edad_ref is None and self.desgaste_fundadores:
+            self._dar_desgaste_fundadores(sim_id)
         if self._desgaste_edad_ref is not None and self.schedule.steps % 7 != 0:
             return
         vivos = self.get_agentes_vivos()
@@ -12631,6 +12666,10 @@ class MaslowModel(Model):
         if self.desgaste_modo and not self.tolerancia_necesidades:
             raise ValueError("DESGASTE_ACUMULADO necesita TOLERANCIA_NECESIDADES")
         self._desgaste_edad_ref, self._desgaste_flujo = None, [0.0] * 8
+        _df = kwargs.get("DESGASTE_FUNDADORES", DEFAULT_PARAMS["DESGASTE_FUNDADORES"])  # 20261226
+        self.desgaste_fundadores = None if str(_df).strip().lower() in ('false', 'none', '') else str(_df).strip()
+        if self.desgaste_fundadores and not self.desgaste_modo:
+            raise ValueError("DESGASTE_FUNDADORES necesita DESGASTE_ACUMULADO")
         self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
         self.estima_sin_cascada = _b(kwargs.get("ESTIMA_SIN_CASCADA", DEFAULT_PARAMS["ESTIMA_SIN_CASCADA"]))
         self.intercambio_parejo = _b(kwargs.get("INTERCAMBIO_PAREJO", DEFAULT_PARAMS["INTERCAMBIO_PAREJO"]))
@@ -17141,6 +17180,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
     _reg_param("DESGASTE_ACUMULADO", getattr(model, 'desgaste_modo', None) or False, "Cuentas de desgaste por satisfactor en la D: edad_promedio = d/(edad promedio + |d|); edad_mas_viejo = d/edad del mas viejo; False = sin desgaste")
+    _reg_param("DESGASTE_FUNDADORES", getattr(model, 'desgaste_fundadores', None) or False, "Archivo con el cambio anual de desgaste por edad para dar desgaste inicial a los fundadores; False = empiezan en 0")
     _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
     _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
     _reg_param("LAPLACE_SATISFACTORES", getattr(model, 'laplace_satisfactores', False), "True: epsilon 1 en las razones de los satisfactores, (x+1)/(vara+1)")

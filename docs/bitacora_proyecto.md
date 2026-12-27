@@ -36,17 +36,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 - **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
   - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
-  - desgaste: comparar los pilotos 379 y 380 (ronda 60, en cola) contra el 377
+  - desgaste: aprobar la tabla del desgaste inicial de los fundadores, y después comparar los pilotos 379 y 380 (ronda 60, detenidos) contra el 377
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
   - Social y Estima: por qué casi no se buscan
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
-- **Equilibrio entre precio y rendimiento:** estudiar la deducción (24 dic) y contestar sus tres preguntas. Ya están en la tesis, en trabajo futuro. Experimentos en pausa.
-- **Respaldo en GitHub:** el repositorio altererasto/maslow ya existe, pero es público. Cambiarlo a privado y avisarle a Claude para que suba el proyecto.
+- **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
+- **Respaldo en GitHub:** el repositorio altererasto/maslow ya es privado. Falta que yo inicie sesión en la ventana de GitHub de la computadora para que Claude pueda subir el proyecto.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** rondas 59 y 60 juntas: la bianclada con relleno (piloto 378) y con desgaste (pilotos 379 y 380), 12 corridas de 30 años.
+- **En curso:** ronda 59, la bianclada con relleno (piloto 378, 4 corridas de 30 años). La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), espera mi aprobación de la tabla del desgaste inicial.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -81,6 +81,36 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Al cierre: desgaste inicial de los fundadores según su edad, y el equilibrio para otra etapa
+
+**Decidí:**
+
+- **El desgaste inicial de los fundadores va en los pilotos 379 y 380** (bianclada con desgaste, acotado con la edad promedio y con la edad de la persona más vieja). Añadirlo después cambiaría el resultado de todo lo demás. Sustituye el desgaste 0 que anoté más temprano.
+- **El equilibrio entre el precio de la Seguridad y el rendimiento de la tecnología es para otra etapa,** como un doctorado. No es un pendiente de esta tesis.
+- **El repositorio de GitHub ya es privado.**
+
+**Cómo se calcula el desgaste inicial:** por cada año que ya vivió el fundador se suma el cambio anual de desgaste de una persona de esa edad, tomada al azar del piloto 377 (bianclada con las reglas del 26 dic, sin desgaste). Los cuatro satisfactores salen de la misma persona. Los dos pilotos usan los mismos valores.
+
+| Edad del fundador (años) | Energía | Seguridad | Social | Estima |
+| --- | --- | --- | --- | --- |
+| 10 | 0.0 | 6.8 | −5.2 | −9.9 |
+| 20 | −3.7 | 12.1 | −13.6 | −19.8 |
+| 40 | −14.6 | 24.5 | −33.8 | −39.7 |
+| 60 | −22.9 | 36.6 | −53.5 | −59.8 |
+| 80 | −23.2 | 47.3 | −73.7 | −79.7 |
+
+Promedios en años de desgaste. Positivo es daño y negativo es reserva.
+
+**Cómo lo lee Claude (yo no lo he revisado):**
+
+- **En conjunto domina la reserva.** Los fundadores de 30 a 50 años empezarían con un riesgo semanal de morir por sorteo de cerca de 0.64 veces el que tendrían sin desgaste, y los de 50 a 70, de 0.52 a 0.58 veces. Es lo contrario de empezar con algo de daño.
+- **Social y Estima pesan mucho** porque les sobran a casi todos los adultos, así que suman casi un año de reserva por año vivido.
+- **Límites:** solo cuenta a quienes seguían vivos en la foto anual, y sortea cada año por separado. En el 377, quien careció un año tendió a carecer el siguiente (correlación de 0.42 a 0.45), por lo que la dispersión real sería mayor.
+
+**Estado:** los pilotos 379 y 380 se detuvieron cerca del día 1,200 y no se han relanzado. Esperan que yo apruebe esta tabla. El 378 (con relleno) sigue corriendo.
+
+#desgaste #piloto #ronda60 #equilibrio #GitHub
 
 #### Más noche: resultado de la ronda 58, las tres ramas con las reglas del 26 dic
 

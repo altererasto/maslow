@@ -4252,3 +4252,12 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Ronda 60 en cola (pilotos 379 y 380, aprobada por Edgar):** iguales al 377 salvo el desgaste. `resultados_simulacion/ronda60_desgaste_30a.json`, 8 corridas, después del 378.
 - **Criterio de calibración (Edgar):** el 1 % de crecimiento es el promedio del periodo y de las semillas. El código ya lo medía así.
 - **Tesis:** sección 4.4.3 del desgaste, pendiente del equilibrio en trabajo futuro, y corregido el signo de D en la descripción de la bianclada.
+
+### 20261226 (noche, segunda vuelta) Desgaste inicial de los fundadores según su edad
+
+- **Interruptor nuevo `DESGASTE_FUNDADORES`** (False por omisión y en las líneas base; pide `DESGASTE_ACUMULADO`). Nombre de un archivo JSON con el cambio anual de desgaste por año de edad. Cada fundador empieza con la suma de un cambio al azar por cada año vivido, y del año en curso solo la fracción vivida. Los cuatro satisfactores salen de la misma foto. Función `_dar_desgaste_fundadores`, registro `desgaste_inicial_S*.csv`.
+- **El sorteo usa un generador propio** que lee el estado de la semilla sin gastarlo. Por eso 379 y 380 reciben los mismos valores.
+- **Tabla:** `programas/desgaste_inicial_piloto377.json` (22,703 fotos anuales del 377), hecha con `programas/utilidades_ofat/tabla_desgaste_inicial.py`.
+- **Comprobado:** 368 días, semilla 1. Apagado, idéntico al código anterior (solo cambia el renglón del parámetro nuevo). Encendido, los 100 fundadores tienen los mismos valores en las dos formas, ninguno pasa de su edad y la D registrada coincide con la fórmula.
+- **Pilotos 379 y 380 detenidos** cerca del día 1,200 (iban con desgaste inicial 0). Datos parciales en `resultados_simulacion/_interrumpidas_379_380_desgaste_inicial_cero`. Sin relanzar: Edgar debe aprobar la tabla.
+- **Tesis:** desgaste inicial en la sección 4.4.3 y el equilibrio entre precio y rendimiento pasa de trabajo futuro a una etapa posterior.

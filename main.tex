@@ -1310,7 +1310,7 @@ La intención de la regla es que la dote sea siempre mayor que cero, y la condic
 
 Sin este mecanismo, la probabilidad de morir depende de lo que el agente tiene en la semana en que se evalúa. Haber pasado años con carencias o con abundancia no deja una huella propia. El desgaste la agrega. Está programado con un interruptor (\texttt{DESGASTE\_ACUMULADO}) y apagado en las líneas base. Se prueba en la rama bianclada, en dos formas, contra un piloto igual sin desgaste.
 
-\paragraph{La cuenta.} Cada agente lleva una cuenta en años por cada satisfactor $j$, que empieza en cero. Cada día se compara lo que tiene, $x_j$, con su umbral propio, $u_j$, usando la tolerancia $\theta_j$ de ese satisfactor, que es de 0.85 en Energía, 0.70 en Seguridad, 0.50 en Social y 0.40 en Estima. El cambio del día, en días, es
+\paragraph{La cuenta.} Cada agente lleva una cuenta en años por cada satisfactor $j$. Quien nace en la simulación empieza en cero, y quien la funda empieza con el desgaste inicial que se describe más abajo. Cada día se compara lo que tiene, $x_j$, con su umbral propio, $u_j$, usando la tolerancia $\theta_j$ de ese satisfactor, que es de 0.85 en Energía, 0.70 en Seguridad, 0.50 en Social y 0.40 en Estima. El cambio del día, en días, es
 \begin{equation}
 \Delta_j =
 \begin{cases}
@@ -1331,7 +1331,30 @@ a_j = \frac{A_j}{e_{\max}} \quad \text{(forma 2)},
 \end{equation}
 donde $\bar{e}$ es la edad promedio de los vivos y $e_{\max}$ la edad de la persona viva más vieja, ambas en años y recalculadas cada 7~días. A la $D$ de la reproducción se le resta la misma cantidad. En las dos formas $a_j$ queda entre $-1$ y $1$ sin un tope adicional. En la primera porque el denominador siempre es mayor que el numerador, y en la segunda porque nadie acumula más años de desgaste que los que ha vivido. Por eso $W$ queda entre $-2{.}45$ y $2{.}45$. En la primera forma, un agente llega a la mitad del máximo cuando su desgaste iguala la edad promedio. En la segunda, el valor dice qué parte de la vida más larga del momento equivale a su desgaste.
 
-\paragraph{Qué se supone.} La escala sale de la población y no de un número fijo, pero elegir la edad promedio o la edad máxima sigue siendo una decisión de diseño. En la primera forma, si nacen muchos niños la edad promedio baja y el mismo desgaste pesa más. En la segunda, la muerte de una sola persona cambia el peso del desgaste de todas las demás. Los fundadores empiezan con desgaste cero aunque tengan 40~años, porque no se conoce su pasado. En una corrida de 30~años nadie nacido antes puede acumular más de 30, así que al principio la cuenta mide los años vividos en la simulación y no la edad.
+\paragraph{Qué se supone.} La escala sale de la población y no de un número fijo, pero elegir la edad promedio o la edad máxima sigue siendo una decisión de diseño. En la primera forma, si nacen muchos niños la edad promedio baja y el mismo desgaste pesa más. En la segunda, la muerte de una sola persona cambia el peso del desgaste de todas las demás.
+
+\paragraph{El desgaste inicial de los fundadores.} Un fundador de 40~años ya vivió 40~años, y darle una cuenta en cero supondría que llega como nuevo. Como no se conoce su pasado, se reconstruye con lo que le ocurre a cada edad en un piloto igual y sin desgaste (el 377). De ese piloto se toma la foto anual de cada persona viva y se calcula el cambio de un día con la Ecuación~\ref{eq:desgaste_diario}, sin la condición de los dos días seguidos, que una foto no permite comprobar. A cada fundador se le suma un cambio por cada año vivido, tomado al azar de una persona que tenía esa edad (\texttt{DESGASTE\_FUNDADORES}). Es la misma idea de una tabla de vida de periodo, que junta lo que hoy le pasa a cada edad. El sorteo produce la dispersión entre fundadores de la misma edad, y las dos formas de acotar usan los mismos valores iniciales.
+
+El Cuadro~\ref{tab:desgaste_inicial} muestra el resultado. En promedio, los fundadores adultos empiezan con daño en Seguridad y con reserva en Energía, Social y Estima. En conjunto domina la reserva, por lo que el desgaste inicial los protege, y más a los de mayor edad.
+
+\begin{table}[htbp]
+\centering
+\caption{Desgaste inicial promedio de un fundador según su edad, en años. Un valor positivo es daño y uno negativo es reserva. Entre paréntesis, la desviación estándar. Promedio de 1\,000 sorteos por edad con las 22\,703 fotos anuales del piloto 377.}
+\label{tab:desgaste_inicial}
+\begin{tabular}{rrrrr}
+\hline
+Edad (años) & Energía & Seguridad & Social & Estima \\
+\hline
+10 & 0.0 (0.2) & 6.8 (1.3) & $-5.2$ (2.4) & $-9.9$ (0.4) \\
+20 & $-3.7$ (1.3) & 12.1 (2.2) & $-13.6$ (2.8) & $-19.8$ (0.5) \\
+40 & $-14.6$ (2.6) & 24.5 (3.6) & $-33.8$ (2.7) & $-39.7$ (0.6) \\
+60 & $-22.9$ (3.1) & 36.6 (4.2) & $-53.5$ (2.9) & $-59.8$ (0.6) \\
+80 & $-23.2$ (3.2) & 47.3 (4.9) & $-73.7$ (2.7) & $-79.7$ (0.6) \\
+\hline
+\end{tabular}
+\end{table}
+
+La reconstrucción tiene tres límites. Solo incluye a quienes seguían vivos el día de la foto, por lo que puede subestimar el daño. Cada año se sortea por separado, cuando en el piloto quien tuvo una carencia un año tendió a tenerla el siguiente (correlación de 0.42 a 0.45), así que la dispersión real sería mayor. Y proviene de un mundo sin desgaste.
 
 \paragraph{La reserva de la juventud.} Que la cuenta pueda bajar de cero expresa una hipótesis. Las reservas acumuladas en la juventud protegen después, aunque ya no se tengan. El músculo sirve de analogía, porque puede entenderse como el resultado de Energía y Seguridad que sobraron durante años. En una cohorte de 38\,588 hombres suecos medidos alrededor de los 18~años, los de mayor fuerza muscular tuvieron menos eventos cardiovasculares en la edad media que los de fuerza intermedia (razón de riesgo de 0.88, intervalo de 95~\% de 0.77 a 0.99), pero no menos muertes cardiovasculares (0.98, de 0.78 a 1.24). Los de menor fuerza sí tuvieron más de esas muertes (1.31, de 1.02 a 1.67) \cite{Timpka2014}. En otra cohorte sueca, de 1\,142\,599 hombres de 16 a 19~años, los más débiles tuvieron el mayor riesgo de morir antes de los 55~años. La ventaja de los demás llegó a cerca de 20~\% y dejó de crecer cerca de la fuerza intermedia \cite{Ortega2012}.
 
@@ -2478,9 +2501,7 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 
 \item \textbf{Incorporar la enfermedad como mecanismo.} Se consideraron dos caminos. El primero es un modelo clásico de contagio, recuperación y muerte, que exigiría tomar de la literatura constantes como el número de contagios por enfermo. El segundo, que es el que se propone, consiste en que la enfermedad afecte la manera en que los agentes obtienen sus satisfactores y que por esa vía cambie su probabilidad de morir. El contagio ocurriría en los encuentros e intercambios, igual que hoy se transmite la tecnología. Mientras dura, el enfermo gastaría más Energía y extraería menos. El gasto adicional es necesario para que la enfermedad alcance a los bebés, que viven de lo que reciben y casi no extraen. Se recuperaría antes quien tiene más reservas, y después quedaría con una inmunidad que puede perderse. El recién nacido no la tendría y la ganaría al enfermar y recuperarse, lo que ofrece un origen posible para la mortalidad del primer año. Así, la mortalidad y el número de contagios por enfermo se medirían como resultados y no se fijarían como parámetros. Quedan por definir cómo aparece la enfermedad, cuánto dura, con qué probabilidad se transmite y cuándo se pierde la inmunidad. También habría que decidir cómo se reintroduce, porque con 100 a 250 agentes puede extinguirse sola. No hay garantía de que este mecanismo alcance los valores de referencia.
 
-\item \textbf{Afinar el desgaste que se acumula con los años.} El mecanismo ya está programado y en prueba (Sección~\ref{sec:desgaste}). Quedan tres preguntas. La primera es cuánto depende el resultado de la escala, lo que pide repetir la prueba con la mitad y con el doble de la edad de referencia. La segunda es si los fundadores deben empezar con un desgaste acorde con su edad. La tercera es si la reserva debe dejar de proteger a partir de cierto punto, como sugiere la evidencia sobre fuerza muscular \cite{Ortega2012}.
-
-\item \textbf{Decidir qué equilibrio se busca entre el precio de la Seguridad y el rendimiento de la tecnología.} La Sección~\ref{sec:equilibrio_precio} deduce que, con un precio que se multiplica en cada era y un rendimiento que crece en línea recta, siempre llega una era en que la Seguridad ya no puede pagarse. Quedan abiertas tres preguntas que la deducción no contesta, porque son de diseño. La primera es si se quiere un equilibrio permanente o basta con saber cuántas eras se sostienen con cada base. La segunda es si tiene sentido suponer que el rendimiento crece más rápido que el precio, que es la condición para que el equilibrio sea permanente. La tercera es si el cobro por usar la tecnología debe seguir creciendo con la era. Las respuestas definirían los experimentos, que no se han corrido. Una propuesta es probar en las tres ramas las bases 1.77, 1.35, 1.17 y 1.07, que según el Cuadro~\ref{tab:base_equilibrio} sostendrían hasta la era 5, 10, 20 y 46. Elegir de antemano un rendimiento que gane al precio pondría el equilibrio como supuesto. Serviría como escenario y no como prueba de que el sistema se equilibra solo.
+\item \textbf{Afinar el desgaste que se acumula con los años.} El mecanismo ya está programado y en prueba (Sección~\ref{sec:desgaste}). Quedan tres preguntas. La primera es cuánto depende el resultado de la escala, lo que pide repetir la prueba con la mitad y con el doble de la edad de referencia. La segunda es cuánto depende del desgaste inicial que se da a los fundadores, que aquí se reconstruye con un solo piloto. La tercera es si la reserva debe dejar de proteger a partir de cierto punto, como sugiere la evidencia sobre fuerza muscular \cite{Ortega2012}.
 
 \item \textbf{Incorporar una dinámica de opiniones.} Los agentes ya tienen vínculos y memoria de sus intercambios. Se propone darles además una opinión que cambie al interactuar con otros, como en los modelos de confianza acotada \cite{HegselmannKrause2002}, para estudiar si la satisfacción de necesidades influye en que una sociedad llegue a un acuerdo o se divida.
 
@@ -2488,6 +2509,13 @@ Este trabajo realiza las siguientes contribuciones al campo de las ciencias de l
 
 \item \textbf{Cruzar la centralidad de red con el rol de intercambio (parcialmente resuelto el 1 nov 2026).} La parte de concentración de la centralidad ya se respondió (PI~34/P31, Gini~=~0.3313 en la línea base): el Analytics rescató la métrica por agente que ya calculaba y descartaba (\texttt{run\_network\_analysis}, Apéndice~\ref{ap:control_cambios}), sin necesitar ninguna corrida nueva. Lo que falta es cruzar esa centralidad contra el rol conductual de cada agente (intercambiador/extractor/autorrealizado/sin rol) para saber si los nodos más centrales de la red de amistad coinciden con los agentes clasificados como intercambiadores, eso sí requiere la misma instrumentación nueva que la riqueza por rol (punto anterior), porque el rol (\texttt{Shape}) tampoco se guarda hoy en ningún archivo de la corrida.
 \end{enumerate}
+
+\subsection{Para una etapa posterior de investigación}
+\label{sec:etapa_posterior}
+
+El tema siguiente rebasa el alcance de esta tesis y se deja para una etapa posterior, como un doctorado. Requiere decisiones de diseño y un plan de experimentos propio.
+
+\paragraph{El equilibrio entre el precio de la Seguridad y el rendimiento de la tecnología.} La Sección~\ref{sec:equilibrio_precio} deduce que, con un precio que se multiplica en cada era y un rendimiento que crece en línea recta, siempre llega una era en que la Seguridad ya no puede pagarse. Quedan abiertas tres preguntas que la deducción no contesta, porque son de diseño. La primera es si se quiere un equilibrio permanente o basta con saber cuántas eras se sostienen con cada base. La segunda es si tiene sentido suponer que el rendimiento crece más rápido que el precio, que es la condición para que el equilibrio sea permanente. La tercera es si el cobro por usar la tecnología debe seguir creciendo con la era. Las respuestas definirían los experimentos, que no forman parte de este trabajo. Una propuesta es probar en las tres ramas las bases 1.77, 1.35, 1.17 y 1.07, que según el Cuadro~\ref{tab:base_equilibrio} sostendrían hasta la era 5, 10, 20 y 46. Elegir de antemano un rendimiento que gane al precio pondría el equilibrio como supuesto. Serviría como escenario y no como prueba de que el sistema se equilibra solo.
 
 % ====================
 % APÉNDICE: GLOSARIO DE TÉCNICAS ANALÍTICAS
