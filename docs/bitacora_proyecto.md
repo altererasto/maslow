@@ -36,17 +36,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 - **Con los resultados de la ronda 58 (en curso, pilotos 375 a 377):**
   - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
-  - desgaste: repetir la estimación antes de programarlo
+  - desgaste: comparar los pilotos 379 y 380 (ronda 60, en cola) contra el 377
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
   - Social y Estima: por qué casi no se buscan
-- **Criterio de la calibración:** si el 1 % de crecimiento al año debe ser parejo por década y cómo se elige la constante de reproducción.
-- **Equilibrio entre precio y rendimiento:** estudiar la deducción (24 dic) y contestar sus tres preguntas. Experimentos en pausa.
-- **Respaldo en GitHub:** crear un repositorio privado y vacío en github.com/altererasto y pasarle el enlace a Claude.
+- **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
+- **Equilibrio entre precio y rendimiento:** estudiar la deducción (24 dic) y contestar sus tres preguntas. Ya están en la tesis, en trabajo futuro. Experimentos en pausa.
+- **Respaldo en GitHub:** el repositorio altererasto/maslow ya existe, pero es público. Cambiarlo a privado y avisarle a Claude para que suba el proyecto.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años). Después, ronda 59: la bianclada con relleno (piloto 378, 4 corridas).
+- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años). Después, ronda 59: la bianclada con relleno (piloto 378, 4 corridas). Después, ronda 60: la bianclada con desgaste (pilotos 379 y 380, 8 corridas).
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -66,7 +66,6 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables. El archivo de Gaffney (1967) que subí no trae el capítulo de Herfindahl.
 - Bohannon y Andrews (2011): solo se leyó una tabla que los cita.
 - Stiglitz (1974) y el texto completo de Grassini, Eskridge y Cassman (2013), sobre si la tecnología puede ganarle a la escasez y sobre el crecimiento en línea recta de las cosechas.
-- Timpka y colegas (2014) y Ortega y colegas (2012), sobre fuerza muscular en la juventud: ya están citados, pero solo se leyó el resumen.
 
 **Al final**
 
@@ -82,6 +81,43 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Por la noche: desgaste programado, dos pilotos en cola y respaldo en GitHub
+
+**Decidí:**
+
+- **El desgaste se programa y se prueba con un piloto.** No tiene sentido seguir estimando si se puede correr. Sustituye la decisión de repetir antes la estimación.
+- **Un piloto por cada manera de acotar.** Las dos quedan entre −1 y +1 sin un tope aparte y sin un número de años fijo. Descarté el 1 de la fórmula del 26 dic, porque era un número de años escondido, y también los 70 años y el decil más viejo.
+- **Los fundadores empiezan con desgaste 0.** Sustituye lo del 25 dic, que era empezar con algo de desgaste según su edad.
+- **Que la reserva proteja a los mayores no es un error.** La protección es parte del diseño y se reporta como resultado.
+- **El 1 % de crecimiento al año es un promedio** de todo el periodo y de las semillas. No se exige en cada década.
+- **Las tres preguntas del equilibrio entre precio y rendimiento** quedan en la tesis como pendiente, con su contexto.
+
+| Piloto | Desgaste | Cómo se acota cada cuenta |
+| --- | --- | --- |
+| 377 (base) | Apagado | No aplica |
+| 379 | Encendido | desgaste / (edad promedio de los vivos + desgaste sin signo) |
+| 380 | Encendido | desgaste / edad de la persona viva más vieja |
+
+Los tres son la bianclada con las reglas del 26 dic, sin relleno de no renovables, pendiente 1, constante de reproducción −6, semillas 1 a 4 y 30 años. La edad de referencia se recalcula cada 7 días. Los pilotos 379 y 380 (ronda 60) empiezan cuando termine el 378.
+
+**Cómo funciona la cuenta:** cada persona lleva una por satisfactor, en años, contra su umbral propio y desde el segundo día seguido. Suma daño bajo la tolerancia y resta sobre el margen espejo, a lo más 1 día por día. Cada cuenta acotada se multiplica por su tolerancia (0.85, 0.70, 0.50 y 0.40). La suma sube la D de la muerte y baja la de la reproducción. Con un umbral de 0 no hay carencia ni sobra, y ese día no cuenta.
+
+**Comprobado por Claude en pruebas cortas (370 días, una semilla), no son pilotos:** con el desgaste apagado la corrida es idéntica a la del código anterior. Encendido, la suma registrada coincide con la fórmula en las 100 personas vivas y ninguna cuenta pasa de los años vividos. En ese primer año domina la reserva en los cuatro satisfactores, porque los fundadores empiezan con sus umbrales cubiertos.
+
+**Límites (los señala Claude):**
+
+- En 30 años ningún fundador puede acumular más de 30 años de desgaste, y las dos maneras de acotar se parecen. Si salen iguales no prueba que sean equivalentes.
+- En el 379, si nacen muchos niños la edad promedio baja y el mismo desgaste pesa más. En el 380, la muerte de una sola persona cambia el peso del desgaste de todas.
+- Son 4 semillas por piloto. Una diferencia chica no se distingue del azar.
+
+**Fuerza muscular en la juventud (Claude ya leyó los dos artículos completos, están en docs/literatura):** la asociación basta para justificar que la hipótesis se pruebe, no para darla por cierta. Los dos apoyan que la debilidad temprana se asocia con más muertes. Que una reserva cada vez mayor proteja cada vez más no tiene apoyo: en Ortega y colegas (2012) la ventaja llega a cerca de 20 % y se detiene cerca de la fuerza intermedia, y en Timpka y colegas (2014) los más fuertes tuvieron menos eventos cardiovasculares pero no menos muertes por esa causa.
+
+**Tesis:** sección nueva del desgaste con sus ecuaciones, pendiente del equilibrio en trabajo futuro, criterio del 1 % en el apéndice de calibración y una corrección: en la descripción de la bianclada, D es riesgo menos protección para la muerte, y estaba al revés.
+
+**GitHub:** creé el repositorio altererasto/maslow. Está vacío y es público, así que Claude no subió nada. Falta cambiarlo a privado.
+
+#piloto #ronda60 #desgaste #calibracion #equilibrio #GitHub
 
 #### Por la tarde, cuarta vuelta: piloto con relleno y la tesis con las reglas del 26 dic
 

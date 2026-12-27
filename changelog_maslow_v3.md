@@ -4240,3 +4240,15 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
   semillas 1 a 4, 30 años. Usa la misma copia del código que el 377. Especificación: `resultados_simulacion/ronda59_con_relleno_30a.json`.
 - **main.tex:** sección nueva `sec:reglas_26dic` (inicio, concepción, dote, primer umbral, lactancia, cascada y venta), parámetros declarados
   al día, limitación del primer año corregida y desgaste como trabajo futuro. `referencias.bib`: Timpka2014 y Ortega2012 (leídos solo en resumen).
+
+### 20261226 (noche) Desgaste acumulado con interruptor y pilotos 379 y 380
+
+- **Interruptor nuevo `DESGASTE_ACUMULADO`** (False por omisión y en las líneas base). Cuatro cuentas por persona, en años, contra el umbral propio y desde el segundo día seguido: daño bajo la tolerancia (0.85, 0.70, 0.50, 0.40), reparación sobre 2 − tolerancia, a lo más 1 día por día. Puede bajar de 0. Los fundadores empiezan en 0. Con umbral 0 el día no cuenta.
+  - `"edad_promedio"`: desgaste / (edad promedio de los vivos + desgaste sin signo).
+  - `"edad_mas_viejo"`: desgaste / edad de la persona más vieja viva.
+  - La suma de tolerancia × desgaste acotado se suma al riesgo en la D de muerte y de reproducción. La edad de referencia se recalcula cada 7 días.
+- **Funciones:** `_anotar_desgaste`, `_termino_desgaste`, `_actualizar_desgaste`, `_edad_ref_desgaste`. Registro: `desgaste_S*.csv` (semanal: edades de referencia, daño y reparación por satisfactor, en años-persona) y cinco columnas al final de `terminos_vivos` y `perfil_muerte`, solo con el interruptor encendido.
+- **Comprobado:** 370 días, semilla 1. Apagado, idéntico al código anterior (solo cambia el renglón del parámetro nuevo). Encendido, el término y la D registrados coinciden con la fórmula en las 100 personas vivas.
+- **Ronda 60 en cola (pilotos 379 y 380, aprobada por Edgar):** iguales al 377 salvo el desgaste. `resultados_simulacion/ronda60_desgaste_30a.json`, 8 corridas, después del 378.
+- **Criterio de calibración (Edgar):** el 1 % de crecimiento es el promedio del periodo y de las semillas. El código ya lo medía así.
+- **Tesis:** sección 4.4.3 del desgaste, pendiente del equilibrio en trabajo futuro, y corregido el signo de D en la descripción de la bianclada.

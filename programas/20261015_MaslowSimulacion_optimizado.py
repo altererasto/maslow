@@ -1660,6 +1660,15 @@ DEFAULT_PARAMS = {
     # aplica TOLERANCIA_NECESIDADES. Quien no la cumple busca cada necesidad en cuanto baja de su umbral, porque un niño
     # come a diario y depende de otros. 0 = la tolerancia aplica a todas las edades (lo del 22 dic, rondas 49 y 50).
     "TOLERANCIA_EDAD_MINIMA": 0,
+    # 20261226 (Edgar: "si se programa el desgaste [...] Corramos un piloto con cada opción"): DESGASTE_ACUMULADO. Cada persona
+    # lleva cuatro cuentas en años (Energía, Seguridad, Social, Estima) que empiezan en 0, también en los fundadores. Cada día,
+    # contra su umbral propio y desde el segundo día seguido: bajo tolerancia × umbral suma (umbral − tiene) / umbral; sobre
+    # (2 − tolerancia) × umbral resta (tiene − umbral) / umbral, a lo más 1 día. Entre los dos, nada. Puede bajar de 0
+    # (reserva). La suma de tolerancia × desgaste acotado sube la D de muerte y baja la de reproducción. Forma de acotar:
+    #   "edad_promedio": desgaste / (edad promedio de los vivos + desgaste sin signo)
+    #   "edad_mas_viejo": desgaste / edad de la persona más vieja viva
+    # La edad de referencia, en años, se recalcula cada 7 días. False = sin desgaste.
+    "DESGASTE_ACUMULADO": False,
     # 20261223 (usuario: "Los contactos de y con menores a causa de la cascada y del parto no cuentan para social"): True =
     # nadie gana ni pierde Social por la Energía o la Seguridad que un menor de 12 años pide a la cascada (ni el bono del
     # donador ni el encuentro que sigue) ni por el parto. La Estima, la memoria y las amistades quedan igual. Los menores
@@ -2158,6 +2167,7 @@ def merge_sim_files(sim_start_time, sim_ids):
         'exposicion_edad',
         'perfil_muerte',
         'terminos_vivos',  # 20261225
+        'desgaste',  # 20261226
         'perfil_vivos_por_edad',
         'exposicion_edad_hijos',
         'mercado_seguridad',  # 20261004
@@ -3700,6 +3710,9 @@ def registrar_perfil_muerte_acumulativo(model, sim_id, agente, causa):
             + ",".join(f"{t:.4f}" for t in _terms) + f",{_riesgo:.4f},"
             + "+".join(_terminos_en_piso(agente)) + f",{_umb:.4f},"
             + ",".join(f"{t:.4f}" for t in _umbrales_por_separado(agente)))
+    if model.desgaste_modo:  # 20261226
+        _enc += ",Desgaste_E,Desgaste_S,Desgaste_Soc,Desgaste_Est,Term_desgaste"
+        fila += "," + ",".join(f"{x:.6f}" for x in (*agente._desgaste, agente._term_desgaste))
     _buf_fila(model, archivo, _enc, fila)
 
 
@@ -3721,6 +3734,8 @@ def registrar_terminos_vivos_acumulativo(model, sim_id):
             "Hijos_nacidos,Hijos_vivos,Hijos_vivos_menores12,Familiares_vivos,Amigos,"
             "Energy,Security,Social,Esteem,Umbral_E,Umbral_S,Umbral_Soc,Umbral_Est")
     nan = float('nan')
+    if model.desgaste_modo:  # 20261226: columnas solo con el desgaste encendido
+        _enc += ",Desgaste_E,Desgaste_S,Desgaste_Soc,Desgaste_Est,Term_desgaste"
     for a in model.get_agentes_vivos():
         _t = getattr(a, '_tick_eval_muerte', None)
         _hv = [c for c in a.children if c.is_alive]
@@ -3731,6 +3746,8 @@ def registrar_terminos_vivos_acumulativo(model, sim_id):
         v += [getattr(a, '_term_muerte_riesgo', nan), *_umbrales_por_separado(a), getattr(a, '_term_muerte_umbrales', nan)]
         w = [a.recursos, a.satisfactores['Security'], a.satisfactores['Social'], a.satisfactores['Esteem'],
              a.umbral_energia_personal, a.umbral_seguridad_personal, a.umbral_social_personal, a.umbral_estima_personal]
+        if model.desgaste_modo:
+            w += [*a._desgaste, a._term_desgaste]
         _buf_fila(model, archivo, _enc,
                   f"{sim_id},{model.schedule.steps},{a.unique_id},{a.age / 365.0:.3f},{'' if _t is None else _t},"
                   + ",".join(f"{float(x):.6g}" for x in v)
@@ -4394,6 +4411,9 @@ class TurtleAgent(Agent):
         # MOTIVO: _actualizar_necesidades_y_umbrales() necesita estados anteriores
         # CAMBIO: Inicializar atributos para seguimiento de satisfacción
         # ======================================================================
+        self._desgaste = [0.0] * 4              # 20261226: DESGASTE_ACUMULADO, años (positivo = daño, negativo = reserva)
+        self._desgaste_ayer = [0] * 4           # 1 = ayer bajo la tolerancia, -1 = ayer sobre el margen espejo, 0 = en medio
+        self._term_desgaste = 0.0
         self._buscando = [None] * 4             # 20261222: TOLERANCIA_NECESIDADES (None = aún sin evaluar)
         self._umbral_habilitado = [True] * 4    # 20261222: umbral congelado mientras busca necesidades superiores
         self._umbral_por_aumento = [False] * 4  # 20261222: descubierta por el propio aumento del umbral
@@ -5510,6 +5530,31 @@ class TurtleAgent(Agent):
             t += tEst
         return t, (tE, tS, tSoc, tEst)
 
+    def _anotar_desgaste(self):
+        """20261226 DESGASTE_ACUMULADO: suma o resta el día de hoy a las cuatro cuentas. Se mide al final de la conducta del
+        día, contra el umbral propio de hoy. Un umbral de 0 no define carencia ni sobra: ese día no cuenta."""
+        m = self.model
+        vals = (self.recursos, self.satisfactores["Security"], self.satisfactores["Social"], self.satisfactores["Esteem"])
+        umbs = (self.umbral_energia_personal, self.umbral_seguridad_personal, self.umbral_social_personal,
+                self.umbral_estima_personal)
+        for i, (v, u, tol) in enumerate(zip(vals, umbs, m.tolerancia_necesidades)):
+            hoy = 0 if u <= 0 else (1 if v < tol * u else (-1 if v > (2.0 - tol) * u else 0))
+            if hoy and hoy == self._desgaste_ayer[i]:
+                c = max(-1.0, min(1.0, (u - v) / u)) / 365.0
+                self._desgaste[i] += c
+                m._desgaste_flujo[i if c > 0 else i + 4] += abs(c)
+            self._desgaste_ayer[i] = hoy
+
+    def _termino_desgaste(self):
+        """20261226: suma de tolerancia × desgaste acotado de los cuatro satisfactores (de -2.45 a +2.45). 0 si está apagado."""
+        m = self.model
+        if not m.desgaste_modo:
+            return 0.0
+        ref = m._edad_ref_desgaste()
+        if m.desgaste_modo == 'edad_promedio':
+            return sum(t * d / (ref + abs(d)) for t, d in zip(m.tolerancia_necesidades, self._desgaste))
+        return sum(t * d / ref for t, d in zip(m.tolerancia_necesidades, self._desgaste))
+
     def _contar_contactos_con_amigos(self):
         """
         20260815 (petición del usuario — factor de red de amigos, protección
@@ -6083,6 +6128,9 @@ class TurtleAgent(Agent):
             self._term_muerte_rla
         )
         riesgo = self._term_muerte_riesgo
+        if self.model.desgaste_modo:  # 20261226, ver _termino_desgaste
+            self._term_desgaste = self._termino_desgaste()
+            riesgo += self._term_desgaste
 
         D = riesgo - proteccion
         self._D_ult_muerte = D  # 20261205: para PUNTO_NEUTRO_EDAD
@@ -6433,6 +6481,8 @@ class TurtleAgent(Agent):
         if self.model.razon_local_absoluta:  # 20261205 (4), ver _termino_razon_local_absoluta
             proteccion += self._termino_razon_local_absoluta()
         riesgo = term_riesgo
+        if self.model.desgaste_modo:  # 20261226, ver _termino_desgaste
+            riesgo += self._termino_desgaste()
 
         # 20260812 — corrección de dilución por candado de edad (idea del
         # usuario, formalizada en log-momios en vez de multiplicar la
@@ -7590,6 +7640,8 @@ class TurtleAgent(Agent):
         # ======================================================================
         # 7. ACTUALIZACIÓN DE NECESIDADES Y UMBRALES
         # ======================================================================
+        if self.model.desgaste_modo:  # 20261226
+            self._anotar_desgaste()
         self._actualizar_necesidades_y_umbrales()
         self._estima_por_cruce_umbral()  # 20261007: la estima sube al cruzar un umbral
 
@@ -12115,6 +12167,29 @@ class MaslowModel(Model):
             return (r - 1.0) / (r + 1.0)
         return log(max(1e-3, r))
 
+    def _edad_ref_desgaste(self):
+        """20261226 DESGASTE_ACUMULADO: edad de referencia en años (promedio de los vivos o la de la persona más vieja viva). Se
+        fija una vez cada 7 días, al empezar el día, antes de que actúe nadie."""
+        return self._desgaste_edad_ref
+
+    def _actualizar_desgaste(self, sim_id):
+        """20261226: recalcula la edad de referencia y registra la semana. Flujos en años-persona de los 7 días anteriores."""
+        if self._desgaste_edad_ref is not None and self.schedule.steps % 7 != 0:
+            return
+        vivos = self.get_agentes_vivos()
+        if not vivos:
+            return
+        ed = [a.age / 365.0 for a in vivos]
+        prom, viejo = sum(ed) / len(ed), max(ed)
+        self._desgaste_edad_ref = max(1.0 / 365.0, prom if self.desgaste_modo == 'edad_promedio' else viejo)
+        _n4 = ('E', 'S', 'Soc', 'Est')
+        _buf_fila(self, f"desgaste_S{sim_id:04d}_{self.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Vivos,Edad_promedio,Edad_mas_viejo," + ",".join(f"Dano_{n}" for n in _n4) + ","
+                  + ",".join(f"Reparacion_{n}" for n in _n4),
+                  f"{sim_id},{self.schedule.steps},{len(vivos)},{prom:.4f},{viejo:.4f},"
+                  + ",".join(f"{x:.6g}" for x in self._desgaste_flujo))
+        self._desgaste_flujo = [0.0] * 8
+
     def _razon_energia_global(self):
         """20261205 (4) (RAZON_LOCAL_ABSOLUTA "global"): Energía renovable total del mundo / suma de los umbrales de
         Energía de todos los vivos. Se calcula una vez por tick."""
@@ -12549,6 +12624,13 @@ class MaslowModel(Model):
         if self.tolerancia_necesidades is not None and (len(self.tolerancia_necesidades) != 4
                                                         or not all(0.0 < x <= 1.0 for x in self.tolerancia_necesidades)):
             raise ValueError(f"TOLERANCIA_NECESIDADES debe tener 4 fracciones entre 0 y 1: {_tol}")
+        _dg = kwargs.get("DESGASTE_ACUMULADO", DEFAULT_PARAMS["DESGASTE_ACUMULADO"])  # 20261226
+        self.desgaste_modo = None if str(_dg).strip().lower() in ('false', 'none', '') else str(_dg).strip().lower()
+        if self.desgaste_modo not in (None, 'edad_promedio', 'edad_mas_viejo'):
+            raise ValueError(f"DESGASTE_ACUMULADO desconocido: {_dg}")
+        if self.desgaste_modo and not self.tolerancia_necesidades:
+            raise ValueError("DESGASTE_ACUMULADO necesita TOLERANCIA_NECESIDADES")
+        self._desgaste_edad_ref, self._desgaste_flujo = None, [0.0] * 8
         self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
         self.estima_sin_cascada = _b(kwargs.get("ESTIMA_SIN_CASCADA", DEFAULT_PARAMS["ESTIMA_SIN_CASCADA"]))
         self.intercambio_parejo = _b(kwargs.get("INTERCAMBIO_PAREJO", DEFAULT_PARAMS["INTERCAMBIO_PAREJO"]))
@@ -15814,6 +15896,9 @@ class MaslowModel(Model):
         # 20261015 (2/2): umbral de hacinamiento relativo del día (antes de que los agentes midan su densidad)
         self._actualizar_umbral_densidad()
 
+        if self.desgaste_modo:  # 20261226
+            self._actualizar_desgaste(getattr(self, 'sim_id_actual', 1))
+
         # 1. Ejecutar step() de todos los agentes
         self.schedule.step()
         self._registrar_umbral_densidad()
@@ -17055,6 +17140,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DENSIDAD_MODO", getattr(model, 'densidad_modo', 'relativo'), "Hacinamiento: relativo (radio 3 contra media + 1 DE de las celdas) o mismo_parche (regla de Sugarscape: un agente por celda; x = 1 - 1/n)")
     _reg_param("FORMULA_MENORES_BASICA", getattr(model, 'formula_menores_basica', True), "Menores de 12: la formula de muerte no usa Estima, amigos ni contactos con amigos")
     _reg_param("ANCLAJE_DEMOGRAFICO", getattr(model, 'anclaje_demografico', False), "True: motor anclado a datos humanos (calibrada); False: motor anterior (logistica /52, reproduccion simetrica)")
+    _reg_param("DESGASTE_ACUMULADO", getattr(model, 'desgaste_modo', None) or False, "Cuentas de desgaste por satisfactor en la D: edad_promedio = d/(edad promedio + |d|); edad_mas_viejo = d/edad del mas viejo; False = sin desgaste")
     _reg_param("TERMINO_MODO", getattr(model, 'termino_modo', 'log_piso'), "log_piso: log(max(1e-3, razon)); acotado: (r-1)/(r+1), de -1 a +1")
     _reg_param("PROTECCION_UMBRAL_PROPIO", getattr(model, 'proteccion_umbral_propio', False), "True: 4 terminos de proteccion satisfactor / umbral personal")
     _reg_param("LAPLACE_SATISFACTORES", getattr(model, 'laplace_satisfactores', False), "True: epsilon 1 en las razones de los satisfactores, (x+1)/(vara+1)")
