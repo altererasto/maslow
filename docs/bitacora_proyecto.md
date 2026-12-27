@@ -36,17 +36,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 - **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
   - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
-  - desgaste: aprobar la tabla del desgaste inicial de los fundadores, y después comparar los pilotos 379 y 380 (ronda 60, detenidos) contra el 377
+  - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: por qué casi no se buscan
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si se prueba que comprar o vender Seguridad no dé Social ni Estima
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** el repositorio altererasto/maslow ya es privado. Falta que yo inicie sesión en la ventana de GitHub de la computadora para que Claude pueda subir el proyecto.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** ronda 59, la bianclada con relleno (piloto 378, 4 corridas de 30 años). La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), espera mi aprobación de la tabla del desgaste inicial.
+- **En curso:** ronda 59, la bianclada con relleno (piloto 378, 4 corridas de 30 años). La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa por la acumulación de Social y Estima.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -81,6 +81,45 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Último turno: por qué se acumulan Social y Estima, y auditoría de la reproducción
+
+**Decidí:** revisar por qué se acumulan Social y Estima antes de correr los pilotos 379 y 380 (bianclada con desgaste). Quedan en pausa, igual que la tabla del desgaste inicial, porque casi toda la reserva de los fundadores viene de esos dos satisfactores. También pedí subir el PDF de la tesis a GitHub.
+
+**Social y Estima, medido (4 semillas, personas de 12 años o más):**
+
+| Medida, por persona y año | 362, bianclada, reglas anteriores | 377, bianclada, reglas del 26 dic |
+| --- | --- | --- |
+| Compras de Seguridad | 0.07 | 6.8 |
+| Social que entra por encuentros, unidades | 37 | 160 |
+| Social que se gasta en vivir, unidades | 39 | 39 |
+| Estima que entra por encuentros, unidades (neta) | 7 | 51 |
+| Estima que se gasta en vivir, unidades | 26 | 26 |
+| Mediana de Social en el año 30, unidades | 40 | 2,056 |
+| Mediana de Estima en el año 30, unidades | 260 | 1,032 |
+
+El gasto en vivir se calculó con la regla del código para un adulto. Lo demás se midió en los archivos. A la Estima se suma el bono por cubrir un umbral, de 12 a 29 unidades por persona y año.
+
+**Cómo lo lee Claude (yo no lo he revisado):**
+
+- **La causa principal es la compra de Seguridad.** Cada compra termina en un encuentro que da o quita 10 unidades de Social, y además se anota como buen recuerdo, lo que sube la probabilidad de que el siguiente encuentro sea bueno. Los viajes para comprar Seguridad dan 70 de las 108 unidades de Social que gana quien viaja.
+- **Con las reglas anteriores casi no pasaba en Social,** porque el mercado de Seguridad cerraba el primer año. La Estima ya crecía, más despacio.
+- **Pesa mucho en la muerte por sorteo.** En los adultos vivos del 377, la D promedio es −2.49, y Social y Estima aportan −3.04. Sin ellos sería +0.55.
+- **Propuesta sin programar:** que comprar o vender Seguridad no dé Social ni Estima, como ya se decidió para lo que pide un menor. Quien vende ya recibe Energía a cambio.
+
+**Auditoría de la reproducción (12 corridas de la ronda 58, 3,816 concepciones y 3,636 partos):**
+
+- Nadie concibió antes de los 12 años ni después de los 55.
+- Todos los partos ocurrieron 268 días después de concebir.
+- Nadie volvió a concebir antes de 694 días. El mínimo fue 698.
+- Las dotes de Energía y Seguridad coinciden con la regla en todos los partos.
+- La condición de tener más de 0 unidades sobre el umbral no quedó registrada en estas corridas. En las pruebas cortas se cumplió en las 291 concepciones.
+
+**Nacidos con 0 unidades de Energía:** 103 de 1,250 en el 377. En los 103 casos el progenitor estaba en su umbral de Energía o debajo al parir, así que lo que le sobraba al concebir se gastó durante la gestación.
+
+**Las concepciones se juntan al inicio:** 56 por corrida en el primer año del 377, contra 34 en el 362.
+
+#social #estima #mercadoSeguridad #reproduccion #desgaste #GitHub
 
 #### Al cierre: desgaste inicial de los fundadores según su edad, y el equilibrio para otra etapa
 
