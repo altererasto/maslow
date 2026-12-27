@@ -34,7 +34,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Con los resultados de la ronda 58 (en curso, pilotos 375 a 377):**
+- **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
   - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
   - desgaste: comparar los pilotos 379 y 380 (ronda 60, en cola) contra el 377
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
@@ -46,7 +46,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** ronda 58, las tres ramas con las reglas del 26 dic y sin relleno de no renovables (12 corridas de 30 años). Después, ronda 59: la bianclada con relleno (piloto 378, 4 corridas). Después, ronda 60: la bianclada con desgaste (pilotos 379 y 380, 8 corridas).
+- **En curso:** rondas 59 y 60 juntas: la bianclada con relleno (piloto 378) y con desgaste (pilotos 379 y 380), 12 corridas de 30 años.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -81,6 +81,38 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Más noche: resultado de la ronda 58, las tres ramas con las reglas del 26 dic
+
+Las 12 corridas llegaron al día 10,950, sin días repetidos y con balance de población correcto. Ninguna se extinguió. El 362 es la bianclada con las reglas anteriores y con relleno de no renovables (se usan sus semillas 1 a 4).
+
+| Medida | Referencia | 362, bianclada, reglas anteriores | 377, bianclada | 376, monoanclada | 375, sin motor de muerte |
+| --- | --- | --- | --- | --- | --- |
+| Distancia (5 cifras, menor es mejor) | 0 | 1.025 | 0.776 | 0.723 | **0.579** |
+| Distancia de calibración (7 cifras) | 0 | 0.794 | 0.605 | 0.567 | **0.473** |
+| Crecimiento de la población, % al año, por década | 1 en promedio | 0.67 / 3.53 / 3.32 | 7.56 / −1.21 / 0.44 | 7.30 / −1.90 / 1.12 | 8.28 / −2.17 / 0.68 |
+| Nacidos que mueren antes del año, % | 23.35 | 1.3 | 12.0 | 11.5 | **13.2** |
+| Llegan a los 15 años, % | 57.5 | 67.8 | **55.5** | 61.0 | 62.9 |
+| Hijos por persona | 2.85 | 6.46 | 5.17 | 4.68 | **4.52** |
+| Muertes por falta de Energía, % de todas las muertes | No hay | 11 | 78 | 81 | 100 |
+| Personas vivas al final, promedio | No hay | 212.5 | 197.3 | 191.8 | 197.3 |
+
+**Cómo lo lee Claude (yo no lo he revisado):**
+
+- **La población llega a su tope de Energía en 10 años.** En las cuatro configuraciones se extraen de 59 a 63 unidades de Energía al día desde el año 10, sin importar cuánta gente haya. Con unas 200 personas tocan cerca de 0.3 unidades de Energía por persona y día, casi lo que se gasta en metabolismo y en caminar. Desde ahí el hambre decide quién muere.
+- **Por eso las tres ramas se parecen.** Las muertes por sorteo son 19 a 22 % en la monoanclada y la bianclada. Así no se puede juzgar qué motor de muerte es mejor.
+- **El llenado viene de los nacimientos:** de 89 a 100 por corrida en los primeros 5 años, contra 50 en el 362. La sospecha es que ahora basta tener más de 0 unidades sobre el umbral para concebir. Falta probarlo.
+- **El 1 % promedio puede engañar.** El 362 y el 377 crecen 2.27 % al año en promedio, pero uno sube al final y el otro se llena en 10 años y se detiene. Con la población en su tope, el promedio depende sobre todo de cuántas personas caben.
+- **Muertes antes del año:** de 86 a 121 nacidos por piloto mueren el primer día, casi los mismos que nacen con 0 unidades de Energía de dote (7 a 9 % de los partos). La cifra se acerca a la referencia por esa regla, no por una enfermedad ni otra causa médica.
+- **Desde los 12 años el hambre sube de golpe.** En el 377 mueren de hambre 48 personas de 12 años contra 14 de 13. Quienes mueren de hambre no compraron Seguridad en sus últimos 30 días, y casi ninguno había parido en ese tiempo.
+- **El mercado de Seguridad ya no se apaga.** Hay ventas hasta el último día. En el 362 la última venta fue antes del día 365. Aun así, de 56 a 93 % de las personas de 12 años o más tiene 0 unidades de Seguridad en las fotos anuales de los años 10 a 30.
+- **Social y Estima sobran** desde los 12 años: cientos de unidades contra umbrales de 4 a 15. Por eso casi no se buscan.
+
+**Límite:** entre el 362 y el 377 cambian las reglas del 26 dic y también el relleno. El 378 los separa.
+
+**Pilotos 378, 379 y 380:** el 378 no arrancó por un error de Claude en la espera. Ya corren los tres juntos (12 corridas, 6 a la vez).
+
+#ronda58 #piloto #hambre #capacidad #calibracion
 
 #### Por la noche: desgaste programado, dos pilotos en cola y respaldo en GitHub
 
