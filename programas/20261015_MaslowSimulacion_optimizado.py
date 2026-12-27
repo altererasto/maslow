@@ -1693,6 +1693,11 @@ DEFAULT_PARAMS = {
     # INTERCAMBIO_PAREJO (10 y 10) solo en los encuentros; Energía y Seguridad no cambian. False = como antes.
     "ENCUENTRO_SOCIAL_UNIDADES": False,
     "ENCUENTRO_ESTIMA_UNIDADES": False,
+    # 20261226 (Edgar: 5, 4, 3 y 2, "los topes serían iguales a los tamaños de los intercambios"). Lo más que se puede regalar de
+    # Energía y de Seguridad en un intercambio. No cambian compraventa, dote, extracción ni lo que los menores exigen a la
+    # cascada (EXIGENCIA_CASCADA_MENORES: sin tope). False = como antes (10 con INTERCAMBIO_PAREJO).
+    "INTERCAMBIO_ENERGIA_UNIDADES": False,
+    "INTERCAMBIO_SEGURIDAD_UNIDADES": False,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -2183,6 +2188,7 @@ def merge_sim_files(sim_start_time, sim_ids):
         'exposicion_edad_hijos',
         'mercado_seguridad',  # 20261004
         'regalos_menores',  # 20261007
+        'ayudas_tope',  # 20261226
         'cruces_umbral',  # 20261007
         'censo_final',  # 20261007
         'extraccion_cooperativa',  # 20261008
@@ -3595,6 +3601,16 @@ def registrar_censo_final_agentes(model, sim_id):
         padre = getattr(a, 'parent', None)
         huerfano = int(not (padre is not None and getattr(padre, 'is_alive', False)))
         _buf_fila(model, archivo, _enc, f"{sim_id},{model.schedule.steps},{a.unique_id},{a.age},{huerfano}")
+
+
+def registrar_ayudas_tope(model, sim_id):
+    """20261226: cada 365 días, regalos acumulados entre personas por satisfactor y situación, y cuántos llegan al tope."""
+    if model.schedule.steps % 365 != 0:
+        return
+    for (tipo, sitio), (n, k, u) in sorted(getattr(model, '_ayudas_tope', {}).items()):
+        _buf_fila(model, f"ayudas_tope_S{sim_id:04d}_{model.sim_start_time}.csv",
+                  "Simulacion_ID,Tick,Satisfactor,Situacion,Regalos_acum,Al_tope_acum,Unidades_acum",
+                  f"{sim_id},{model.schedule.steps},{tipo},{sitio},{n},{k},{u:.6g}")
 
 
 def registrar_mercado_seguridad_acumulativo(model, sim_id):
@@ -8029,7 +8045,8 @@ class TurtleAgent(Agent):
         #  - Quien regala gana Social y Estima (_bonificar_donador_por_menor, ya sin límite de edad del receptor).
         #  - Cada cosa recibida se anota en la memoria del receptor (bueno; el despojo del KillSwitch, malo).
         # ======================================================================
-        max_mov = self._tope_intercambio(factor)
+        max_mov = self._tope_intercambio(factor, "E")
+        max_mov_s = self._tope_intercambio(factor, "S")  # 20261226
         hubo_intercambio = _regalo_menor > 0
         energia_a_pasar = 0.0
         security_comprada = 0.0
@@ -8106,6 +8123,7 @@ class TurtleAgent(Agent):
             # quien busca (self) recibe de vecino
             energia_a_pasar, _energia_normal = self._energia_a_recibir_de(vecino, max_mov)  # 20261221: cálculo separado
             if energia_a_pasar > 0:
+                self._anotar_ayuda("Energia", "a_quien_busca_energia", energia_a_pasar, max_mov)
                 hubo_intercambio = True
                 vecino.recursos = max(0.0, vecino.recursos - energia_a_pasar)
                 if self.model.KillSwitch and energia_a_pasar > _energia_normal and vecino.recursos <= 0:
@@ -8171,8 +8189,9 @@ class TurtleAgent(Agent):
         if vecino.age < (12 * 365) and self.model.regalos_menores_activos:
             _deficit_security = max(0.0, vecino.umbral_seguridad_personal - vecino.satisfactores["Security"])
             _superavit_security = max(0.0, self.satisfactores["Security"] - self.umbral_seguridad_personal)
-            _security_regalada = min(max_mov, _superavit_security, _deficit_security)
+            _security_regalada = min(max_mov_s, _superavit_security, _deficit_security)
             if _security_regalada > 0:
+                self._anotar_ayuda("Seguridad", "a_menor_en_encuentro", _security_regalada, max_mov_s)
                 _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
                 self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - _security_regalada)
                 self._anotar_salida_seg('regalo', _seg_antes)
@@ -8541,8 +8560,21 @@ class TurtleAgent(Agent):
             a.amigos_ultimo_encuentro[b.unique_id] = tick
             a._mem_registrar(b, True)
 
-    def _tope_intercambio(self, factor):
-        """20261223 INTERCAMBIO_PAREJO: tamaño de un intercambio en unidades del satisfactor que se mueve."""
+    def _anotar_ayuda(self, tipo, sitio, cantidad, tope):
+        """20261226: registro de solo lectura de regalos entre personas: cuántos, cuántos llegan al tope y unidades."""
+        d = self.model.__dict__.setdefault('_ayudas_tope', {})
+        c = d.setdefault((tipo, sitio), [0, 0, 0.0])
+        c[0] += 1
+        c[1] += int(cantidad >= tope - 1e-9)
+        c[2] += cantidad
+
+    def _tope_intercambio(self, factor, satisfactor=None):
+        """20261223 INTERCAMBIO_PAREJO: tamaño de un intercambio en unidades del satisfactor que se mueve.
+        20261226: satisfactor "E" o "S" usa el tope propio de Energía o Seguridad si está puesto."""
+        if satisfactor == "E" and self.model.intercambio_energia_u:
+            return self.model.intercambio_energia_u
+        if satisfactor == "S" and self.model.intercambio_seguridad_u:
+            return self.model.intercambio_seguridad_u
         return float(self.model.energiaminima) if self.model.intercambio_parejo else factor * self.model.energiaminima
 
     def _dote_seguridad_max(self):
@@ -8671,7 +8703,7 @@ class TurtleAgent(Agent):
             if self._security_requerida() <= 1e-9:
                 return 'no_necesita'
             return 'techo' if rech else 'no_alcanza_pagar_o_sin_vendible'
-        energia, _n = self._energia_a_recibir_de(ag, self._tope_intercambio(self._factor_intercambio(ag)))
+        energia, _n = self._energia_a_recibir_de(ag, self._tope_intercambio(self._factor_intercambio(ag), "E"))
         return None if energia > 0 else 'sin_excedente'
 
     def _motivo_no_extrae_renovable(self, posicion, nivel_paquete=0):
@@ -8705,12 +8737,13 @@ class TurtleAgent(Agent):
         intercambio buscado por Social o Estima, el que busca regala lo que le sobra y la otra persona necesita, a lo más
         factor × energiaminima de Energía y lo mismo de Seguridad. Devuelve lo regalado (Energía + Seguridad).
         """
-        tope = self._tope_intercambio(factor)
+        tope, tope_s = self._tope_intercambio(factor, "E"), self._tope_intercambio(factor, "S")  # 20261226
         dar_e = min(tope, self._excedente_energia_regalable(),
                     max(0.0, receptor.umbral_energia_personal - receptor.recursos))
-        dar_s = min(tope, self._security_vendible(),
+        dar_s = min(tope_s, self._security_vendible(),
                     max(0.0, receptor.umbral_seguridad_personal - receptor.satisfactores["Security"]))
         if dar_e > 0:
+            self._anotar_ayuda("Energia", "de_quien_busca_social_o_estima", dar_e, tope)
             self.recursos -= dar_e
             receptor.recursos += dar_e
             receptor.energy_recibida += dar_e
@@ -8720,6 +8753,7 @@ class TurtleAgent(Agent):
             self._bonificar_donador_por_menor(self, receptor, dar_e, factor, "E_regalo")
             receptor._mem_registrar(self, True)
         if dar_s > 0:
+            self._anotar_ayuda("Seguridad", "de_quien_busca_social_o_estima", dar_s, tope_s)
             _seg_antes = self.satisfactores["Security"]  # 20261201: registro de salidas de Seguridad
             self.satisfactores["Security"] = max(0.0, self.satisfactores["Security"] - dar_s)
             self._anotar_salida_seg('regalo', _seg_antes)
@@ -8749,8 +8783,8 @@ class TurtleAgent(Agent):
         else:
             _da = (self in otro.amigos) if getattr(m, 'amistad_unilateral', False) else self._son_amigos(otro)  # 20261215
             b = (2.0 * p - 1.0) * _pe * tam if _da else 0.0
-        dar_e = min(tam, self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
-        dar_s = min(tam, self._security_vendible(),
+        dar_e = min(self._tope_intercambio(factor, "E"), self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
+        dar_s = min(self._tope_intercambio(factor, "S"), self._security_vendible(),
                     max(0.0, otro.umbral_seguridad_personal - otro.satisfactores["Security"]))
         return b + (dar_e + dar_s) * factor
 
@@ -8780,7 +8814,7 @@ class TurtleAgent(Agent):
     def _cantidad_regalo_security(self, donador, factor):
         """20261221: Seguridad que `donador` le regalaría hoy a este menor (sin aplicar nada). Separado de
         _recibir_regalo_security, sin cambios, para que la validez del destino use exactamente el mismo cálculo."""
-        regalada = min(self._tope_intercambio(factor), donador._security_vendible(),
+        regalada = min(self._tope_intercambio(factor, "S"), donador._security_vendible(),
                        max(0.0, self.umbral_seguridad_personal - self.satisfactores["Security"]))
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: da lo que tenga sobre su umbral (todo con
             _disp = donador.satisfactores["Security"] if getattr(self.model, 'KillSwitch', False) and donador in self.padres else                 donador.satisfactores["Security"] - donador.umbral_seguridad_personal      # KillSwitch), hasta lo que le falta
@@ -8825,7 +8859,7 @@ class TurtleAgent(Agent):
             sobrante = max(0.0, donador.recursos)
         else:
             sobrante = max(0.0, donador.recursos - donador.umbral_energia_personal)
-        regalada = min(self._tope_intercambio(factor), sobrante,
+        regalada = min(self._tope_intercambio(factor, "E"), sobrante,
                        max(0.0, self.umbral_energia_personal - self.recursos))
         if getattr(self.model, 'exigencia_cascada_menores', False):  # 20261208: sobrante ya respeta KillSwitch; sin tope de vínculo
             regalada = min(sobrante, max(0.0, self.umbral_energia_personal - self.recursos))
@@ -9947,7 +9981,7 @@ class TurtleAgent(Agent):
                     if self.model.KillSwitch:
                         beneficio = min(_falta, max(0.0, agente_destino.recursos))
                     else:
-                        beneficio = min(self._tope_intercambio(self._factor_intercambio(agente_destino)),
+                        beneficio = min(self._tope_intercambio(self._factor_intercambio(agente_destino), "E"),
                                         agente_destino._excedente_energia_regalable(), _falta)
 
             elif tipo_satisfactor == "Security":
@@ -12688,7 +12722,8 @@ class MaslowModel(Model):
         self.social_sin_cascada_ni_parto = _b(kwargs.get("SOCIAL_SIN_CASCADA_NI_PARTO", DEFAULT_PARAMS["SOCIAL_SIN_CASCADA_NI_PARTO"]))  # 20261223
         self.estima_sin_cascada = _b(kwargs.get("ESTIMA_SIN_CASCADA", DEFAULT_PARAMS["ESTIMA_SIN_CASCADA"]))
         self.intercambio_parejo = _b(kwargs.get("INTERCAMBIO_PAREJO", DEFAULT_PARAMS["INTERCAMBIO_PAREJO"]))
-        for _k, _at in (("ENCUENTRO_SOCIAL_UNIDADES", "encuentro_social_u"), ("ENCUENTRO_ESTIMA_UNIDADES", "encuentro_estima_u")):
+        for _k, _at in (("ENCUENTRO_SOCIAL_UNIDADES", "encuentro_social_u"), ("ENCUENTRO_ESTIMA_UNIDADES", "encuentro_estima_u"),
+                        ("INTERCAMBIO_ENERGIA_UNIDADES", "intercambio_energia_u"), ("INTERCAMBIO_SEGURIDAD_UNIDADES", "intercambio_seguridad_u")):
             _v = kwargs.get(_k, DEFAULT_PARAMS[_k])  # 20261226
             _v = 0.0 if _v in (False, None, "False", "false", "") else float(_v)
             if _v < 0:
@@ -16057,6 +16092,7 @@ class MaslowModel(Model):
         registrar_exposicion_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
         # 20261004: niveles de los parches no renovables + mercado de seguridad.
         registrar_mercado_seguridad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
+        registrar_ayudas_tope(self, getattr(self, 'sim_id_actual', 1))  # 20261226
         # 20260804 (2/2): perfil de los vivos por franja de edad, cada 100 ticks
         # (investigación del pico de muertes 12-18 años).
         registrar_perfil_vivos_por_edad_acumulativo(self, getattr(self, 'sim_id_actual', 1))
@@ -17155,6 +17191,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("INTERCAMBIO_PAREJO", getattr(model, 'intercambio_parejo', False), "True: 10 unidades por intercambio en los cuatro satisfactores, sin factor de vinculo ni pesos 0.6 y 0.4")
     _reg_param("ENCUENTRO_SOCIAL_UNIDADES", getattr(model, 'encuentro_social_u', 0.0) or False, "Unidades de Social que da o quita un encuentro; False = tamano del intercambio")
     _reg_param("ENCUENTRO_ESTIMA_UNIDADES", getattr(model, 'encuentro_estima_u', 0.0) or False, "Unidades de Estima que da o quita un encuentro entre amigos; False = tamano del intercambio")
+    _reg_param("INTERCAMBIO_ENERGIA_UNIDADES", getattr(model, 'intercambio_energia_u', 0.0) or False, "Lo mas que se regala de Energia en un intercambio; False = tamano del intercambio")
+    _reg_param("INTERCAMBIO_SEGURIDAD_UNIDADES", getattr(model, 'intercambio_seguridad_u', 0.0) or False, "Lo mas que se regala de Seguridad en un intercambio; False = tamano del intercambio")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")

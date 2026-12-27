@@ -39,7 +39,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Aprobar el piloto 381 (encuentros de 3 unidades de Social y 2 de Estima en lugar de 10; ya está programado, apagado). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. En curso, el piloto 381 (intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
@@ -81,6 +81,32 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Noche: intercambios de 5, 4, 3 y 2 en el piloto 381
+
+**Decidí** que los intercambios sean de 5 unidades de Energía, 4 de Seguridad, 3 de Social y 2 de Estima, con los topes iguales a los tamaños, y que se corra solo ese piloto. Es la proporción 5:4:3:2 del consumo: cada intercambio completo equivale a 28 días de consumo de un adulto en los cuatro satisfactores. Este diseño sustituye al 381 que dejaba Energía y Seguridad en 10.
+
+- **Energía y Seguridad:** 5 y 4 son lo más que se regala, sin pasar de lo que le falta a quien recibe ni de lo que le sobra a quien da.
+- **Social y Estima:** 3 y 2 son lo que da o quita cada encuentro, la Estima solo entre amigos.
+- **No cambian** la compraventa de Seguridad, la dote (hasta 10, 8, 6 y 4) ni la extracción de los parches.
+- **Los menores de 12 años no tienen tope** cuando piden Energía o Seguridad a la cascada (padres, hermanos y demás personas). Reciben lo que les falta, si quien da lo tiene de sobra. El tope de 5 solo limita las ayudas de Energía entre adultos y los regalos de quien busca Social o Estima.
+
+**Por qué cada encuentro deja 1.4 veces más Social en el 377 que en el 362** (deducido): hay muchas más compras de Seguridad, y cada compraventa deja cerca de 5.4 unidades de Social por persona, contra 0.6 en los demás encuentros. La probabilidad de que el encuentro salga bien es casi igual, 77 % y 76 %.
+
+**Medido en una prueba corta** (configuración del 377, bianclada con las reglas del 26 dic, 4 años, semillas 1 y 2, personas de 12 años o más):
+
+| Tamaño de los intercambios: Energía, Seguridad, Social y Estima, unidades | Social que entra por persona y año (gasto: 37) | Estima que entra por persona y año (gasto: 25) | Nacimientos en 4 años | Muertes por hambre en 4 años |
+| --- | --- | --- | --- | --- |
+| 10, 10, 10 y 10 (hoy) | 205 y 223 | 109 y 120 | 73 y 73 | 3 y 4 |
+| 10, 10, 3 y 2 | 76 y 74 | 29 y 29 | 70 y 68 | 0 y 1 |
+| 5, 4, 3 y 2 | 75 y 74 | 27 y 29 | 67 y 68 | 1 y 1 |
+
+- **Bajar Energía y Seguridad casi no se notó en 4 años.** De las ayudas de Energía a quien la busca, 30 % y 28 % llegaron al tope de 5.
+- **Registro nuevo:** cuántos regalos hay, cuántos llegan al tope y cuántas unidades suman (archivo ayudas_tope).
+
+**Piloto 381 en curso:** igual al 377 salvo los intercambios, 30 años y 4 semillas. Se vigilan las muertes por hambre y por sorteo, las concepciones, quién supera cada umbral, los viajes a pedir Energía y las ayudas que llegan al tope.
+
+#intercambios #social #estima #energia #piloto381
 
 #### Noche: el asunto central es el tamaño y el número de los encuentros
 

@@ -4267,4 +4267,13 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Interruptores nuevos `ENCUENTRO_SOCIAL_UNIDADES` y `ENCUENTRO_ESTIMA_UNIDADES`** (False por omisión y en las líneas base). Unidades que da o quita un encuentro: Social con cualquiera, Estima solo entre amigos. Sustituyen a las 10 de `INTERCAMBIO_PAREJO` en el encuentro y en lo que se espera ganar al elegir destino. Energía y Seguridad no cambian.
 - **Motivo (Edgar):** la acumulación viene del tamaño y del número de encuentros. La compraventa sí da Social, y Estima entre amigos.
 - **Comprobado:** 368 días, semilla 1, apagado: 37 de 38 archivos idénticos, solo cambian los dos renglones nuevos de parámetros. Con 3 y 2, 4 años, semillas 1 y 2: entran 76 y 74 de Social por persona y año (gasto 38) y 29 de Estima (gasto 25).
-- **Piloto 381 preparado, sin lanzar:** `resultados_simulacion/ronda61_encuentro_3y2_30a.json`.
+- **El piloto 381 con solo 3 y 2 no se corrió:** lo sustituye el diseño de la entrada siguiente.
+
+### 20261226 (noche, cuarta vuelta) Intercambios de 5, 4, 3 y 2, y piloto 381
+
+- **Decisión (Edgar):** intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima, con los topes iguales a los tamaños.
+- **Interruptores nuevos `INTERCAMBIO_ENERGIA_UNIDADES` e `INTERCAMBIO_SEGURIDAD_UNIDADES`** (False por omisión y en las líneas base): lo más que se regala entre personas. Valen también para lo que se espera recibir o regalar al elegir destino. No cambian compraventa, dote ni extracción.
+- **Lo que exigen los menores a la cascada no tiene tope** (`EXIGENCIA_CASCADA_MENORES`, desde el 8 dic), así que el tope de 5 no los limita. Lo que un menor espera recibir al elegir destino sigue en 10.
+- **Archivo nuevo `ayudas_tope_S*.csv`** (cada 365 días, acumulado): regalos por satisfactor y situación, cuántos llegan al tope y unidades. Solo lectura.
+- **Comprobado:** 368 días, semilla 1, apagado: idéntico salvo los dos renglones nuevos de parámetros y el archivo nuevo. Encendido, 4 años, semillas 1 y 2: 67 y 68 nacimientos, 1 muerte por hambre en cada una, 30 % y 28 % de las ayudas de Energía a quien la busca llegan al tope.
+- **Piloto 381 en curso:** `resultados_simulacion/ronda61_intercambios_5432_30a.json`, igual al 377 en lo demás, 30 años, 4 semillas.
