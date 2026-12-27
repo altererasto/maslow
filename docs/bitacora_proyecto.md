@@ -39,7 +39,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si se prueba que comprar o vender Seguridad no dé Social ni Estima y, si no basta, que los encuentros den 6 y 4 unidades en lugar de 10
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir el tamaño de los encuentros (propuesta: 3 unidades de Social y 2 de Estima en lugar de 10). Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
@@ -81,6 +81,39 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
+
+#### Noche: tamaño de los encuentros de Social y Estima, y resultado del piloto 378
+
+**Decidí** que comprar y vender Seguridad sí da Social, y también Estima cuando es con un amigo. Es lo que ya hace el simulador, así que no se programa el cambio que proponía Claude.
+
+**Pregunté:** ¿y si el intercambio baja de 10 a 1 unidad? ¿Sería coherente regresar el tamaño de los intercambios a la proporción 5:4:3:2?
+
+**Medido en pruebas cortas** (configuración del 377, bianclada con las reglas del 26 dic, 4 años, semillas 1 y 2, personas de 12 años o más). Solo cambió el tamaño de lo que se da en un encuentro:
+
+| Social y Estima por encuentro, unidades | Social que entra por persona y año (gasto: 37) | Estima que entra por persona y año (gasto: 25) | Mediana de Social al año 4 | Nacimientos en 4 años |
+| --- | --- | --- | --- | --- |
+| 10 y 10 (hoy) | 205 y 223 | 109 y 120 | 675 y 691 | 73 y 73 |
+| 6 y 4 | 149 y 133 | 51 y 48 | 443 y 360 | 71 y 68 |
+| 2 y 2 | 54 y 55 | 28 y 30 | 65 y 63 | 64 y 63 |
+| 1 y 1 | 42 y 42 | 25 y 24 | 16 y 19 | 58 y 58 |
+| 0.6 y 0.4 | 39 y 39 | 16 y 17 | 13 y 13 | 36 y 39 |
+
+- **La proporción 6 y 4 es coherente con el consumo, pero sola no evita la acumulación.** Lo que más pesa es el tamaño.
+- **Hubo un derrumbe con 1 y 1.** En otra versión de esa prueba, que solo cambió el encuentro y no lo que se espera regalar, la semilla 2 terminó con 8 personas. El mercado de Seguridad nunca abrió: abre cuando se agotan los 90 parches no renovables, y quedaron dos con 3.3 unidades en total. Falta averiguar por qué nadie los terminó.
+- **Lo que recomienda Claude (yo no lo he decidido):** 3 unidades de Social y 2 de Estima. Cada una equivale a 28 días de consumo de su satisfactor. Energía y Seguridad no cambian. No se ha probado.
+
+**Piloto 378** (ronda 59: bianclada con las reglas del 26 dic y con relleno de no renovables, 30 años, 4 semillas), comparado con el 377, que es igual pero sin relleno:
+
+| Piloto | Distancia (menor = mejor) | Crecimiento, % al año | Población final promedio | Muertes por hambre | Concepciones por quinquenio, suma de 4 semillas |
+| --- | --- | --- | --- | --- | --- |
+| 377, sin relleno | **0.776** | 2.27 | 197 | 78 % | 463, 82, 96, 248, 217, 204 |
+| 378, con relleno | 1.020 | −1.44 | 71 | 9 % | 259, 0, 4, 11, 8, 9 |
+
+- **Con relleno casi no hay nacimientos después del año 5.** Para concebir se necesita superar el umbral en los cuatro satisfactores. De las personas de 12 a 55 años, solo 0.3 % supera el de Seguridad, contra 9.7 % sin relleno (medido después del año 5).
+- **La poca hambre del 378 no es una mejora.** Hay menos gente para la misma comida.
+- **La diferencia entre el 362 y el 377 mezcla las reglas y el relleno,** y el relleno pesa mucho con las reglas nuevas.
+
+#social #estima #intercambios #piloto378 #relleno #reproduccion
 
 #### Después: qué deja cada compra de Seguridad y si conviene quitar la proporción 5:4:3:2 del consumo
 
