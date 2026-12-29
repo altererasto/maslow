@@ -39,14 +39,14 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Falta aprobar el piloto 382 (reglas nuevas de signo, dote y premio), decidir si los padres crean Social y Estima para sus hijos menores, y si la Estima por parto y el premio a quien regala siguen la pirámide. Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). Falta decidir la regla del menor en proporción a lo que recibe (piloto 386) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** nada corriendo. El piloto 382 (bianclada con intercambios de 5, 4, 3 y 2 y las reglas del 28 dic) espera mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
+- **En curso:** nada corriendo. Los pilotos 382 a 385 terminaron el 29 dic. Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe) y 387 (el 386 más hacinamiento) esperan mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -80,11 +80,73 @@ _____________________________________________________________________________
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
+### 29 dic 2026: pilotos 382 a 385, reservas infladas de los menores y falla de los parches
+
+#### Lo que decidí antes de correr
+
+- **Estima por parto:** 4 unidades, el tope de Estima de la dote, por el número de hijos vivos y muertos.
+- **Premio a quien regala:** se quita con interruptor. El factor de vínculo también se usa al elegir destino para Energía o Seguridad, y ese uso se queda. La tesis declara que sus valores, 0.1 y 0.2, son de diseño.
+- **Menores:** los padres crean Social y Estima para el hijo que les pide, según su edad. En las pruebas de 5 años, si también ganaban los padres, los adultos acumulaban Social y Estima. Por eso gana solo el hijo.
+- **Extracción:** un encuentro por pareja y por día entre quienes extraen del mismo parche.
+- **Hacinamiento:** cuentan la pareja y los padres de un adulto, también gasta Energía y el paso se frena a 1/n. Quiero los dos frenos de velocidad, por edad y por hacinamiento, en las líneas base.
+
+#### Falla corregida: el resto de Seguridad en los parches
+
+La Seguridad de quien muere sin hijos vuelve al parche con decimales, y solo se extraen unidades enteras. Quedaba un resto menor que 1 unidad que nadie podía sacar. En 3 de 16 pruebas de 5 años el parche nunca se agotó, el mercado de Seguridad no abrió y la población casi desapareció (1, 38 y 32 personas). Ya está corregida. Los pilotos 375, 376, 377, 381 y 382 corrieron con la falla, y la elección de los intercambios de 5, 4, 3 y 2 se apoyó en ellos: hay que leerlos con reserva.
+
+#### Resultados (bianclada, 30 años, 4 semillas, ninguna extinta)
+
+| Piloto | Distancia a la referencia demográfica (menor es mejor) | Supervivencia a los 15 años | Probabilidad anual de morir, 12 a 18 años | Fecundidad, hijos por persona | Mediana de Social, 12 a 18 años, desde el año 10 | Mediana de Estima, 12 a 18 años, desde el año 10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Referencia | 0 | 0.575 (Gurven y Kaplan 2007) | 0.013 (Siler) | 2.85 (Kaplan et al. 2000) | sin dato | sin dato |
+| 382: signo único, dote creada y premio nuevo, con la falla | 1.014 | 0.388 | 0.156 | 6.74 | 65 unidades | 8 unidades |
+| 385: el 382 con la falla corregida | 1.055 | **0.483** | 0.135 | 5.84 | **32 unidades** | 17 unidades |
+| 383: el 385 más los cambios de Social y Estima | **0.750** | 0.767 | 0.021 | **3.77** | 1,985 unidades | 1,402 unidades |
+| 384: el 383 más hacinamiento | 0.773 | 0.748 | **0.013** | 4.21 | 1,612 unidades | 1,171 unidades |
+| 386: el 383 con la ganancia del menor en proporción a lo que recibe | propuesto |  |  |  |  |  |
+| 387: el 386 más hacinamiento | propuesto |  |  |  |  |  |
+
+**El buen ajuste de los pilotos 383 y 384 es engañoso.** El hijo gana 3 de Social y 2 de Estima, por su edad entre 12, cada vez que uno de sus padres le da algo, sea 0.1 o 5 unidades de Energía. Llega a los 12 años con una reserva enorme que lo protege del sorteo de muerte.
+
+#### Prueba del arreglo (15 años, 4 semillas, en una copia)
+
+El Social y la Estima del hijo son proporcionales a lo que recibe: por 5 unidades de Energía o 4 de Seguridad gana 3 de Social y 2 de Estima, por su edad entre 12. No agrega constantes.
+
+| Primeros 15 años | Piloto 385 | Piloto 383 | Prueba proporcional |
+| --- | --- | --- | --- |
+| Mediana de Social, 5 a 12 años, años 10 a 15 | 0 unidades | 1,002 unidades | 1.4 unidades |
+| Menores de 5 a 12 años con Social en cero, años 10 a 15 | 62 % | 1 % | 21 % |
+| Muertes por sorteo al año por cada 100 personas de 12 a 18 años, aproximado | 13.6 | 0.5 | 11.0 |
+
+La acumulación desaparece y casi toda la mejora en la mortalidad también. Queda abierto por qué muere más de 10 % al año entre los 12 y los 18 años. En las tres versiones la mediana de Seguridad a esas edades es cero.
+
+#### Hacinamiento (384 contra 383)
+
+- La pérdida de Seguridad por hacinamiento pasa de 6 % a 10 % del consumo diario de Seguridad.
+- La mediana de Social de los mayores de 45 años baja de 65 a 19 unidades.
+- La distancia casi no cambia (0.750 y 0.773). Con 4 semillas no distingo esa diferencia. Los tres cambios de hacinamiento van juntos, así que este piloto no los separa.
+- **Curiosidad:** la gente comparte celda con alguien fuera de su familia en 31 a 40 % de sus días en los pilotos 385 y 383, y en 42 a 45 % en el 384, que además cuenta a la pareja y a los padres de un adulto. En cerca de la mitad o más de esos días no hay ningún encuentro (48 a 69 %).
+
+#### Bucles de Estima a 30 años
+
+Bucle: la persona vuelve a cruzar su umbral de Estima mientras le queda premio del cruce anterior. Necesitó el premio si sin ese resto no habría cruzado.
+
+| Piloto | Cruces del umbral de Estima | Cruces en bucle | Cruces que necesitaron el premio | Personas con bucle, % de quienes vivieron | Más cruces seguidos | Duración máxima, días |
+| --- | --- | --- | --- | --- | --- | --- |
+| 382 | 8,680 | 0.8 % | 8 | 3.6 % | 3 | 45 |
+| 385 | 6,837 | 0.7 % | 5 | 2.6 % | 3 | 42 |
+| 383 | 3,249 | 5.4 % | 50 | 7.8 % | 7 | 48 |
+| 384 | 3,265 | 7.0 % | 80 | 9.7 % | 8 | 71 |
+
+Quienes tienen bucle pasan autorrealizadas entre 8 y 16 % de los días dentro del bucle, contra 7 a 8 % de quienes cruzaron sin bucle. Son pocos casos y varían mucho entre semillas: no prueba que el bucle lleve a la autorrealización.
+
+**Falta que decida:** si apruebo los pilotos 386 y 387. Las líneas base no cambiaron.
+
 ### 28 dic 2026: Social y Estima se crean, premio con la pirámide y líneas base con 5, 4, 3 y 2
 
 #### Noche: decisiones sobre premios, menores y hacinamiento
 
-**Decidí, falta programar:**
+**Decidí esa noche (la versión final está en la entrada del 29 dic):**
 
 - **Estima por parto:** se modifica. Hoy son 10 unidades por el número de hijo. Claude propone 4 unidades por parto, el tope de Estima de la dote.
 - **Premio a quien regala:** se ajusta. Hoy da lo mismo de Social que de Estima. Claude propone 0.6 de lo actual en Social y 0.4 en Estima.
