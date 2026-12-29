@@ -28,7 +28,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Umbral de los menores fundadores (desde el 26 dic):** empieza en 25, 20, 15 y 10 unidades × edad / 12 y suma cada día el umbral de su progenitor / (12 × 365), hasta los 12 años.
 - **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
 - **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
-- **Intercambios (desde el 24 dic):** a lo más 10 unidades por intercambio en Energía, Seguridad, Social y Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
+- **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
 
 # PENDIENTES
 
@@ -39,14 +39,14 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Decidir si adopto los intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima (piloto 381 terminado), y revisar el premio de Estima por cruzar umbrales y el Social de los menores. Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Falta aprobar el piloto 382 (reglas nuevas de signo, dote y premio), decidir si los padres crean Social y Estima para sus hijos menores, y si la Estima por parto y el premio a quien regala siguen la pirámide. Averiguar por qué en una prueba el mercado de Seguridad nunca abrió
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** ronda 59, la bianclada con relleno (piloto 378, 4 corridas de 30 años). La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa por la acumulación de Social y Estima.
+- **En curso:** nada corriendo. El piloto 382 (bianclada con intercambios de 5, 4, 3 y 2 y las reglas del 28 dic) espera mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -79,6 +79,70 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 28 dic 2026: Social y Estima se crean, premio con la pirámide y líneas base con 5, 4, 3 y 2
+
+**Decidí:** los intercambios de 5 unidades de Energía, 4 de Seguridad, 3 de Social y 2 de Estima son la base de los próximos pilotos. Ya están en las tres ramas.
+
+✍ **Edgar, 28 dic: Social y Estima son intangibles**
+
+*“Debieramos poder crear social y estima, además de intercambiarlos, por ser satisfactores (bienes) intangibles”.*
+
+✍ **Edgar, 28 dic: la humillación existe**
+
+*“Me parece que aumentar la propia estima a costa de disminiuir la estima de alguien más es una humillación, y existe en ‘la realidad’”.*
+
+#### Premisas de Social y Estima
+
+1. Son satisfactores intangibles. Se crean en los encuentros, no se traspasan de una persona a otra y no hay conservación de sus cantidades.
+2. En cada encuentro cambian las dos personas, cada una con su propio signo y la misma cantidad (3 unidades de Social y 2 de Estima). Pueden ganar las dos, perder las dos, o ganar una y perder la otra.
+3. Para una misma persona, Social y Estima llevan el mismo signo, y manda el de la Estima. Si no hay Estima en juego, porque no son amigos, el Social tiene su propio signo.
+4. El Social y la Estima de la dote se crean. No se le descuentan al progenitor.
+5. El premio de Estima por cruzar un umbral sigue la pirámide al revés: 1 Energía, 2 Seguridad, 3 Social, 4 Estima, y 5 queda para la autorrealización. Solo cuentan los días encima del umbral vigente.
+
+#### Qué hacía el código y qué se corrigió
+
+| Premisa | Antes (leído en el código) | Ahora |
+| --- | --- | --- |
+| Cambian las dos personas | ya era así | igual |
+| Un solo signo por persona | dos sorteos separados | un sorteo, el de la Estima |
+| La dote se crea | el progenitor perdía el Social y la Estima que entregaba | no los pierde |
+| Premio según la pirámide | el mismo premio por Energía, Seguridad y Social, y nada por Estima | pesos 1/4, 2/4, 3/4 y 4/4 |
+| Días encima del umbral | contaban todos los días | cada día cuenta la fracción de los cuatro umbrales que la persona tiene cubiertos |
+
+**De dónde sale el signo de un encuentro:** es un sorteo cargado por la memoria. La probabilidad de recibir algo bueno de una persona es (recuerdos buenos + 1) / (recuerdos totales + 2). Con un desconocido es 1/2. Quien recibe un regalo, y las dos personas de una compraventa, guardan un recuerdo bueno seguro antes del sorteo, así que después de la primera compraventa sube a 2/3. La memoria no se olvida.
+
+**Hacinamiento:** ya gasta Social y Seguridad cuando la persona comparte celda con quien no es su familia inmediata, hasta el doble del consumo diario. En las pruebas suma cerca de 5 % al consumo (medido en Seguridad, con la misma fórmula para Social). Mi idea de que el aislamiento desgaste más entre la multitud es distinta y queda para después.
+
+#### Prueba de 5 años con las reglas nuevas (2 semillas)
+
+| Medida en el año 5 | Piloto 381 (intercambios de 5, 4, 3 y 2) | Con las reglas nuevas |
+| --- | --- | --- |
+| Mediana de Social, 12 años o más | 175 y 196 | 229 y 198 |
+| Mediana de Estima, 12 años o más | 178 y 200 | 95 y 102 |
+| Menores de 1 a 11 años con Estima en cero | 0 % y 0 % | 61 % y 56 % |
+| Premio por cruzar el umbral de Energía, unidades de Estima, 12 años o más, promedio de los 5 años | 1.82 y 1.89 | 0.31 y 0.34 |
+| Premio por cruzar el umbral de Estima, unidades de Estima, 12 años o más, promedio de los 5 años | no había | 0.94 y 1.06 |
+
+- La Estima de los adultos no se agota y sube más despacio.
+- El premio de Estima quedó cerca de 1 unidad, no de 2.3, porque ya no cuentan los días debajo del umbral.
+- Bucles: 5 de 365 y 6 de 360 cruces de Estima ocurrieron mientras duraba el premio de otro cruce de Estima.
+- Son 5 años y dos semillas. No muestran qué pasa a 30 años.
+
+#### Dónde más no se sigue la proporción de la pirámide
+
+- **Estima por parto:** el progenitor gana 10 unidades por el número de hijo. En el piloto 381 fueron 19 por parto en promedio.
+- **Premio a quien regala:** gana lo mismo de Social que de Estima.
+- **Extracción:** el máximo es de 10 unidades por vez, igual en Energía y en Seguridad.
+- Ya la siguen el consumo, los umbrales iniciales, la dote, los intercambios, el hacinamiento y el valor en unidades de Energía. Nada de esta lista se ha cambiado.
+
+#### Por qué los menores están en cero de Social
+
+Lo que un menor de 12 años pide a su familia no da Social ni Estima a nadie. Es mi regla del 23 dic. Por eso sus 86 encuentros al año con sus padres le dejan casi nada. Mi idea nueva, que los padres creen Social y Estima para el hijo según su edad, cambia esa regla. Falta decidirlo.
+
+**Piloto 382, preparado y sin correr:** igual al 381 más las tres reglas nuevas.
+
+---
 
 ### 26 dic 2026: reglas nuevas de la dote, piloto en curso y fin de la etapa 1 de la calibración
 

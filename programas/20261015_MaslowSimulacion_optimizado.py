@@ -1698,6 +1698,20 @@ DEFAULT_PARAMS = {
     # cascada (EXIGENCIA_CASCADA_MENORES: sin tope). False = como antes (10 con INTERCAMBIO_PAREJO).
     "INTERCAMBIO_ENERGIA_UNIDADES": False,
     "INTERCAMBIO_SEGURIDAD_UNIDADES": False,
+    # 20261228 (Edgar: "si el signo para un agente es positivo para social, también debe ser positivo para estima", "el signo de
+    # estima manda"). True = en un encuentro cada persona tiene un solo signo, el de la Estima, y su Social usa ese mismo signo.
+    # Si no hay Estima en juego (no son amigos), el Social tiene su propio signo. Las dos personas del encuentro cambian, cada una
+    # con su sorteo y la misma cantidad (ya era así). False = Social y Estima se sortean por separado.
+    "ENCUENTRO_SIGNO_UNICO": False,
+    # 20261228 (Edgar: Social y Estima son intangibles, "debe crearse"). True = el Social y la Estima de la dote se crean al
+    # nacer el hijo; el progenitor no los pierde. La cantidad sigue saliendo de lo que tiene sobre su umbral, con topes 6 y 4.
+    "DOTE_SOCIAL_ESTIMA_SE_CREA": False,
+    # 20261228 (Edgar: premio proporcional a la pirámide, solo por los días encima del umbral vigente). True = el premio de
+    # Estima por cruzar un umbral es d × consumo diario de Estima × peso, con peso 1/4 Energía, 2/4 Seguridad, 3/4 Social y
+    # 4/4 Estima (1, 2, 3 y 4 de 5; 5 queda para la autorrealización). d = agente-días encima de sus umbrales / cruces del grupo:
+    # cada persona suma al día la fracción de sus cuatro umbrales vigentes que tiene cubiertos. Cruzar el umbral de Estima
+    # también da premio. False = el premio anterior: todos los días cuentan, igual para los tres umbrales, sin premio de Estima.
+    "PREMIO_CRUCE_PIRAMIDE": False,
     # 20261223 (usuario: "quita el tope por necesidad en la extracción de Seguridad en todas las eras, con interruptor").
     # True = desde la era 1 la persona extrae a lo más la Seguridad que le falta para su umbral más la reserva para pagar
     # tecnología. False = sin ese tope: la limitan lo que puede pagar, lo que tiene el parche y energiaminima (10 unidades
@@ -7421,7 +7435,7 @@ class TurtleAgent(Agent):
         else:
             if not _apart:  # 20261211: con dote apartada ya se descontó al concebir
                 self.recursos -= dote_e
-                if _dote4:  # 20261226: el progenitor pierde el Social y la Estima que entrega
+                if _dote4 and not self.model.dote_social_se_crea:  # 20261226 (20261228: salvo que se cree): el progenitor pierde el Social y la Estima que entrega
                     self.satisfactores["Social"] -= _dote4[2]
                     self.satisfactores["Esteem"] -= _dote4[3]
             if _anticip and _parto_gest:  # 20261215: lo que tiene sobre sus umbrales se irá pagando al hijo en la lactancia
@@ -8621,7 +8635,7 @@ class TurtleAgent(Agent):
         _conv_s, _conv_e = (0.6, 0.4) if getattr(m, 'valor_en_energia', False) else (1.0, 1.0)
         self._ult_encuentro = {'Social': None, 'Esteem': None}  # 20261221: registro de llegadas (solo lectura)
         for rec, dad in ((self, otro), (otro, self)):
-            sg = 1 if random.random() < p[rec] else -1
+            sg = 1 if random.random() < p[rec] else -1  # 20261228 ENCUENTRO_SIGNO_UNICO: entre amigos este signo es el de la Estima
             if rec is self:
                 self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
@@ -8633,7 +8647,7 @@ class TurtleAgent(Agent):
             rec._mem_sumar_valor(dad, _dv * _conv_s if _conv_s != 1.0 else _dv)
             rec._enc_tick[dad.unique_id] = sg > 0
             if (rec in dad.amigos) if getattr(m, 'amistad_unilateral', False) else amigos:  # 20261215: la da quien considera amigo
-                se = 1 if random.random() < p[rec] else -1
+                se = sg if m.encuentro_signo_unico else (1 if random.random() < p[rec] else -1)  # 20261228
                 if rec is self:
                     self._ult_encuentro['Esteem'] = se
                 _antes = rec.satisfactores["Esteem"]
@@ -8892,8 +8906,9 @@ class TurtleAgent(Agent):
             donador.actuo_este_tick = True
         return regalada
 
-    def _bono_estima_cruce(self):
+    def _bono_estima_cruce(self, peso=1.0):
         """
+        20261228 PREMIO_CRUCE_PIRAMIDE: `peso` es la fracción del premio según el umbral cruzado (1/4, 2/4, 3/4 y 4/4).
         20261008 (decidido con el usuario): bono de estima de UN cruce de umbral. Con el bono
         adaptativo, d = agente-días acumulados del grupo del agente / cruces acumulados del grupo
         (contando el actual), con dos grupos (menores de 12 años y adultos) según la edad del agente
@@ -8918,7 +8933,7 @@ class TurtleAgent(Agent):
             dias = (acum['menor']['ad'] + acum['adulto']['ad']) / cruces
             base = grupo + "_conjunta"
         m._estima_dias_ultimo[grupo] = dias
-        return dias * desgaste_dia, base, dias
+        return dias * desgaste_dia * peso, base, dias
 
     def _paso(self):
         """20261011: costo en energía de moverse una casilla: el metabolismo del agente (crece con los cruces de umbral)."""
@@ -9022,16 +9037,22 @@ class TurtleAgent(Agent):
                    self.satisfactores["Social"] >= self.umbral_social_personal)
         ganancia = 0.0
         n_cruces = 0
+        _pir = getattr(m_, 'premio_cruce_piramide', False)  # 20261228
+        _peso = dict(Energy=0.25, Security=0.5, Social=0.75) if _pir else dict(Energy=1.0, Security=1.0, Social=1.0)
         for antes, ahora, nombre in zip(self._estado_umbrales, estados, ("Energy", "Security", "Social")):
             if ahora and not antes:
                 n_cruces += 1
                 if bono_activo:
-                    bono, base, dias = self._bono_estima_cruce()
+                    bono, base, dias = self._bono_estima_cruce(_peso[nombre])
                     ganancia += bono
                     registrar_cruce_umbral_acumulativo(m_, self, nombre, bono, base, dias)  # solo escritura
         estima_ahora = self.satisfactores["Esteem"] >= self.umbral_estima_personal
         if estima_ahora and not self._estado_estima:
             n_cruces += 1
+            if _pir and bono_activo:  # 20261228 (Edgar): también se premia cruzar el umbral de Estima
+                bono, base, dias = self._bono_estima_cruce(1.0)
+                ganancia += bono
+                registrar_cruce_umbral_acumulativo(m_, self, "Esteem", bono, base, dias)
         self._estado_umbrales = estados
         self._estado_estima = estima_ahora
         m_._cruces_anio = getattr(m_, '_cruces_anio', 0) + n_cruces  # 20261217: solo registro
@@ -12729,6 +12750,11 @@ class MaslowModel(Model):
             if _v < 0:
                 raise ValueError(f"{_k} debe ser False o un número mayor que 0")
             setattr(self, _at, _v)
+        self.encuentro_signo_unico = _b(kwargs.get("ENCUENTRO_SIGNO_UNICO", DEFAULT_PARAMS["ENCUENTRO_SIGNO_UNICO"]))  # 20261228
+        self.dote_social_se_crea = _b(kwargs.get("DOTE_SOCIAL_ESTIMA_SE_CREA", DEFAULT_PARAMS["DOTE_SOCIAL_ESTIMA_SE_CREA"]))
+        self.premio_cruce_piramide = _b(kwargs.get("PREMIO_CRUCE_PIRAMIDE", DEFAULT_PARAMS["PREMIO_CRUCE_PIRAMIDE"]))
+        if self.premio_cruce_piramide and not self.estima_bono_adaptativo:
+            raise ValueError("PREMIO_CRUCE_PIRAMIDE necesita ESTIMA_BONO_ADAPTATIVO")
         self.tolerancia_edad_minima = float(kwargs.get("TOLERANCIA_EDAD_MINIMA", DEFAULT_PARAMS["TOLERANCIA_EDAD_MINIMA"]))
         if self.tolerancia_edad_minima < 0:
             raise ValueError(f"TOLERANCIA_EDAD_MINIMA no puede ser negativa: {self.tolerancia_edad_minima}")
@@ -14072,11 +14098,17 @@ class MaslowModel(Model):
             return
         limite = 12 * 365
         menores = adultos = 0
+        _pir = getattr(self, 'premio_cruce_piramide', False)
         for a in self.get_agentes_vivos():
+            _d = 1
+            if _pir:  # 20261228: solo lo que está encima de su umbral vigente, un cuarto de día por necesidad cubierta
+                _s = a.satisfactores
+                _d = 0.25 * ((a.recursos >= a.umbral_energia_personal) + (_s["Security"] >= a.umbral_seguridad_personal)
+                             + (_s["Social"] >= a.umbral_social_personal) + (_s["Esteem"] >= a.umbral_estima_personal))
             if a.age < limite:
-                menores += 1
+                menores += _d
             else:
-                adultos += 1
+                adultos += _d
         self._estima_acum['menor']['ad'] += menores
         self._estima_acum['adulto']['ad'] += adultos
 
@@ -17193,6 +17225,9 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ENCUENTRO_ESTIMA_UNIDADES", getattr(model, 'encuentro_estima_u', 0.0) or False, "Unidades de Estima que da o quita un encuentro entre amigos; False = tamano del intercambio")
     _reg_param("INTERCAMBIO_ENERGIA_UNIDADES", getattr(model, 'intercambio_energia_u', 0.0) or False, "Lo mas que se regala de Energia en un intercambio; False = tamano del intercambio")
     _reg_param("INTERCAMBIO_SEGURIDAD_UNIDADES", getattr(model, 'intercambio_seguridad_u', 0.0) or False, "Lo mas que se regala de Seguridad en un intercambio; False = tamano del intercambio")
+    _reg_param("ENCUENTRO_SIGNO_UNICO", getattr(model, 'encuentro_signo_unico', False), "True: un solo signo por persona y encuentro; el de Estima manda sobre el de Social")
+    _reg_param("DOTE_SOCIAL_ESTIMA_SE_CREA", getattr(model, 'dote_social_se_crea', False), "True: el Social y la Estima de la dote se crean; el progenitor no los pierde")
+    _reg_param("PREMIO_CRUCE_PIRAMIDE", getattr(model, 'premio_cruce_piramide', False), "True: premio de Estima por cruce con pesos 1/4 2/4 3/4 4/4 (Energia Seguridad Social Estima) y solo dias encima del umbral vigente")
     _reg_param("TOLERANCIA_EDAD_MINIMA", getattr(model, 'tolerancia_edad_minima', 0), "Edad en anios desde la que aplica TOLERANCIA_NECESIDADES; 0 = a todas las edades")
     _reg_param("PROTEGER_AHORRO_PARTO", getattr(model, 'proteger_ahorro_parto', False), "True = la Energia ahorrada para el parto no se gasta en Seguridad")
     _reg_param("META_ENERGIA_MODO", getattr(model, 'meta_energia_modo', 'anterior'), "Cuanta Energia junta la persona: anterior | completa_tras_primera | completa_sin_esperar")

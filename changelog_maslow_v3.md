@@ -4277,3 +4277,14 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Archivo nuevo `ayudas_tope_S*.csv`** (cada 365 días, acumulado): regalos por satisfactor y situación, cuántos llegan al tope y unidades. Solo lectura.
 - **Comprobado:** 368 días, semilla 1, apagado: idéntico salvo los dos renglones nuevos de parámetros y el archivo nuevo. Encendido, 4 años, semillas 1 y 2: 67 y 68 nacimientos, 1 muerte por hambre en cada una, 30 % y 28 % de las ayudas de Energía a quien la busca llegan al tope.
 - **Piloto 381 en curso:** `resultados_simulacion/ronda61_intercambios_5432_30a.json`, igual al 377 en lo demás, 30 años, 4 semillas.
+
+### 20261228 Social y Estima se crean: signo único, dote y premio por cruce; intercambios de 5, 4, 3 y 2 en las líneas base
+
+- **Líneas base 159, 166 y 170 (Edgar: "Sí, dejamos los intercambios de 5 de Energía, 4 de Seguridad, 3 de Social y 2 de Estima como base"):** `INTERCAMBIO_ENERGIA_UNIDADES` 5, `INTERCAMBIO_SEGURIDAD_UNIDADES` 4, `ENCUENTRO_SOCIAL_UNIDADES` 3 y `ENCUENTRO_ESTIMA_UNIDADES` 2.
+- **Interruptores nuevos** (False por omisión, True en las tres líneas base):
+  - `ENCUENTRO_SIGNO_UNICO`: en un encuentro cada persona tiene un solo signo. Entre amigos es el de la Estima y el Social lo sigue. Antes eran dos sorteos con la misma probabilidad. Que cambien las dos personas, cada una con su sorteo y la misma cantidad, ya era así.
+  - `DOTE_SOCIAL_ESTIMA_SE_CREA`: el progenitor ya no pierde el Social y la Estima de la dote (lo hacía desde el 26 dic).
+  - `PREMIO_CRUCE_PIRAMIDE`: premio de Estima por cruce = d × 0.072 × peso, con peso 1/4 Energía, 2/4 Seguridad, 3/4 Social y 4/4 Estima. d cuenta solo la fracción de umbrales vigentes que cada persona tiene cubiertos cada día. Cruzar el umbral de Estima ahora da premio y se registra en `cruces_umbral_S*.csv` (Necesidad = Esteem).
+- **Comprobado:** 368 días, semilla 1, con la configuración del 381 y los tres apagados: 43 de 44 archivos idénticos, solo cambian los renglones nuevos de parámetros.
+- **Prueba de 5 años, semillas 1 y 2, con los tres encendidos, contra el 381 hasta el año 5:** mediana de Estima de 12 años o más 95 y 102 (381: 178 y 200), de Social 229 y 198 (381: 175 y 196). Estima en cero de 1 a 11 años: 61 % y 56 % (381: 0 % y 0 %). Posibles bucles (cruce de Estima mientras dura el premio del anterior): 5 de 365 y 6 de 360.
+- **Piloto 382 preparado, sin correr:** `resultados_simulacion/ronda62_premio_signo_dote_30a.json`.
