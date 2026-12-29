@@ -120,7 +120,26 @@ El tope casi no actúa en la Energía y sí actúa en una de cada nueve entregas
 | --- | --- | --- |
 | 386 | El 383 con la regla del hijo en proporción y con tope | por aprobar |
 | 387 | El 386 más los tres cambios de hacinamiento del 384 | por aprobar |
-| 388 | El 386 más el factor de vínculo nuevo | por aprobar, con prueba de 15 años en curso |
+| 388 | El 386 más el factor de vínculo nuevo | por decidir: en la prueba de 15 años sube mucho Social y Estima |
+
+#### Prueba de 15 años del factor de vínculo nuevo (29 dic, tarde)
+
+Bianclada, 4 semillas por configuración, ninguna extinta. Las dos configuraciones llevan la regla del hijo con tope. Es una prueba corta, no un piloto.
+
+| Medida | Sin factor nuevo | Con factor nuevo |
+| --- | --- | --- |
+| Mediana de Social en adultos (18 años o más), año 7 | 143 unidades | 340 unidades |
+| Mediana de Social en adultos, año 15 | 90 unidades | 236 unidades |
+| Mediana de Estima en adultos, año 15 | 32 unidades | 128 unidades |
+| Social ganado por un adulto en cada encuentro con un amigo, promedio | 2.10 unidades | 3.81 unidades |
+| Muertes por sorteo al año por cada 100 personas de 5 a 12 años | 2.5 | 1.1 |
+| Muertes por sorteo al año por cada 100 personas de 12 a 18 años | 10.6 | 9.6 |
+
+- Social y Estima no crecen sin límite: suben hasta el año 7 y luego bajan. Pero en el año 15 los adultos guardan 2.6 veces más Social y 4 veces más Estima.
+- 236 unidades de Social equivalen a unos 6 años del consumo de un adulto (0.108 al día). Con reservas así, Social casi deja de presionar.
+- La razón probable es que solo los amigos dan Estima y son también quienes tienen el factor más alto, así que casi todos sus encuentros van cerca del doble.
+- La mortalidad de 12 a 18 años casi no cambia, así que el factor no resuelve ese problema.
+- **Recomendación por decidir:** aplicar el factor solo a los regalos de Energía y Seguridad y a la elección de destino, y dejar Social en 3 y Estima en 2 por encuentro. Ese sería el piloto 388.
 
 ### 29 dic 2026: pilotos 382 a 385, reservas infladas de los menores y falla de los parches
 

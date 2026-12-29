@@ -4312,3 +4312,4 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Comprobado:** 1,000 días, semilla 1, configuración del 383, interruptores apagados: idéntico salvo los dos renglones nuevos de parámetros. Las tres líneas base corren 60 días sin error.
 - **Medido en el 383:** pasan de 5 unidades 0.09 % de las 1,530,569 entregas de Energía a menores, y de 4 unidades 11.0 % de las 61,450 de Seguridad.
 - **Propuestos, sin aprobar:** 386 (383 + proporción y tope), 387 (386 + hacinamiento), 388 (386 + factor de vínculo nuevo).
+- **Prueba de 15 años (4 semillas por configuración, 0 extintas):** con el factor nuevo, la mediana de Social en adultos (18 años o más) sube hasta 340 unidades en el año 7 y baja a 236 en el año 15 (sin factor: 143 y 90). Estima en el año 15: 128 contra 32. Cada encuentro con amigo da 3.81 de Social por persona en promedio, contra 2.10. No crece sin límite en 15 años, pero la reserva llega a más del doble.
