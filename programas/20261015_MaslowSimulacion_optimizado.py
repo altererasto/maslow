@@ -1723,6 +1723,18 @@ DEFAULT_PARAMS = {
     # ENCUENTRO_ESTIMA_UNIDADES de Estima × edad/12, con signo. "ambos" = para el hijo y para el padre o la madre;
     # "hijo" = solo para el hijo; False = nada para nadie (SOCIAL_SIN_CASCADA_NI_PARTO y ESTIMA_SIN_CASCADA).
     "PADRES_CREAN_SOCIAL_MENOR": False,
+    # 20261229 (Edgar: "debe toparse a esto, no?"). True = lo anterior se multiplica por la menor entre 1 y lo recibido / 5 de
+    # Energía o / 4 de Seguridad (INTERCAMBIO_ENERGIA_UNIDADES e INTERCAMBIO_SEGURIDAD_UNIDADES). Tope por encuentro:
+    # 3 × edad/12 de Social y 2 × edad/12 de Estima. False = la misma ganancia sin importar cuánto recibió el hijo.
+    "SOCIAL_MENOR_PROPORCIONAL": False,
+    # 20261229 (Edgar: "El factor sí debe aplicarse en el intercambio, de todos los satisfactores", "este 10 debe quitarse", "y estos
+    # también" (los 0.1), "así, cuando más, se duplicaría"). True = factor de vínculo 1 + v / v máximo, de 0 a 2; v = valor neto de
+    # Social y Estima recibido de esa persona, en unidades de Energía. 1 si nadie le ha dado nada; 0 si sale negativo.
+    # Multiplica: el tope de Energía y de Seguridad que se regala (5 y 4), y el Social y la Estima de un encuentro (3 y 2),
+    # también si son pérdida; ahí cada persona usa su propio factor hacia la otra. Al elegir destino usa el mismo factor.
+    # No multiplica: compras de Seguridad, lo que un menor pide a la cascada, ni el Social y la Estima que un hijo gana
+    # con sus padres (ya tienen tope). False = 0.1 + 0.1 × v / v máximo, que con tamaños fijos no cambia el intercambio.
+    "FACTOR_VINCULO_INTERCAMBIO": False,
     # 20261228 (Edgar: "Creo que debiera intercambiar con todos", "Un encuentro por pareja, de acuerdo"). True = quien extrae de
     # un parche tiene un encuentro con cada persona que extrajo ahí ese día, uno por pareja y día. False = uno por persona, con
     # quien su memoria marca como más prometedora.
@@ -8265,7 +8277,7 @@ class TurtleAgent(Agent):
             # 20261223 SOCIAL_SIN_CASCADA_NI_PARTO: el menor vino a pedir Energía o Seguridad a la cascada
             _pide_menor = self.age < 12 * 365 and necesidad_origen in ("Energy", "Security")
             if _pide_menor and self.model.padres_crean_social and vecino in self.padres:  # 20261228 PADRES_CREAN_SOCIAL_MENOR
-                self._encuentro_social(vecino, factor, escala=self.age / (12 * 365.0),
+                self._encuentro_social(vecino, factor, escala=self.age / (12 * 365.0) * self._fraccion_regalo_menor(_regalo_menor, necesidad_origen),
                                        solo_yo=self.model.padres_crean_social == "hijo")
             else:
                 self._encuentro_social(vecino, factor, sin_social=self.model.social_sin_cascada_ni_parto and _pide_menor,
@@ -8538,7 +8550,7 @@ class TurtleAgent(Agent):
             return constante
         if modo == "ninguno":
             return 1.0
-        return 10.0 * self._factor_vinculo(otro)
+        return self._factor_vinculo(otro) * (1.0 if self.model.factor_vinculo_intercambio else 10.0)  # 20261229
 
     # ======================================================================
     # 20261128 (decisión del usuario): MEMORIA, RECIPROCIDAD Y ENCUENTRO SOCIAL
@@ -8645,10 +8657,17 @@ class TurtleAgent(Agent):
         """20261223 INTERCAMBIO_PAREJO: tamaño de un intercambio en unidades del satisfactor que se mueve.
         20261226: satisfactor "E" o "S" usa el tope propio de Energía o Seguridad si está puesto."""
         if satisfactor == "E" and self.model.intercambio_energia_u:
-            return self.model.intercambio_energia_u
+            return self.model.intercambio_energia_u * (factor if self.model.factor_vinculo_intercambio else 1.0)  # 20261229
         if satisfactor == "S" and self.model.intercambio_seguridad_u:
-            return self.model.intercambio_seguridad_u
+            return self.model.intercambio_seguridad_u * (factor if self.model.factor_vinculo_intercambio else 1.0)
         return float(self.model.energiaminima) if self.model.intercambio_parejo else factor * self.model.energiaminima
+
+    def _fraccion_regalo_menor(self, recibido, necesidad):
+        """20261229 SOCIAL_MENOR_PROPORCIONAL: lo recibido entre el tamaño de un intercambio (5 Energía, 4 Seguridad), a lo más 1."""
+        m = self.model
+        if not m.social_menor_proporcional:
+            return 1.0
+        return min(1.0, recibido / (m.intercambio_energia_u if necesidad == "Energy" else m.intercambio_seguridad_u))
 
     def _dote_seguridad_max(self):
         """20261223: Seguridad que se aparta para la dote: 8 unidades (proporción 5:4) o 10 con INTERCAMBIO_PAREJO.
@@ -8684,6 +8703,10 @@ class TurtleAgent(Agent):
         _ps, _pe = self._pesos_encuentro(tam)  # 20261223, 20261226
         if escala is not None:
             _ps, _pe = _ps * escala, _pe * escala
+        # 20261229 FACTOR_VINCULO_INTERCAMBIO: cada quien recibe por su propio factor hacia la otra persona (antes de anotar nada)
+        _fv = {self: 1.0, otro: 1.0}
+        if m.factor_vinculo_intercambio and escala is None:
+            _fv = {self: self._factor_vinculo(otro), otro: otro._factor_vinculo(self)}
         amigos = self._son_amigos(otro)
         _s0 = {self: self.satisfactores["Social"], otro: otro.satisfactores["Social"]}
         _e0 = {self: self.satisfactores["Esteem"], otro: otro.satisfactores["Esteem"]}
@@ -8703,7 +8726,7 @@ class TurtleAgent(Agent):
                 self._ult_encuentro['Social'] = sg
             d['social_pos'] += int(sg > 0)
             _antes = rec.satisfactores["Social"]
-            _mov = 0.0 if sin_social or (solo_yo and rec is not self) else sg * _ps * tam
+            _mov = 0.0 if sin_social or (solo_yo and rec is not self) else sg * _ps * tam * _fv[rec]
             rec.satisfactores["Social"] = max(0.0, rec.satisfactores["Social"] + _mov)
             rec._mem_registrar(dad, sg > 0)
             _dv = _mov if _completo else rec.satisfactores["Social"] - _antes
@@ -8714,7 +8737,7 @@ class TurtleAgent(Agent):
                 if rec is self:
                     self._ult_encuentro['Esteem'] = se
                 _antes = rec.satisfactores["Esteem"]
-                _mov = 0.0 if sin_estima or (solo_yo and rec is not self) else se * _pe * tam
+                _mov = 0.0 if sin_estima or (solo_yo and rec is not self) else se * _pe * tam * _fv[rec]
                 rec.satisfactores["Esteem"] = max(0.0, rec.satisfactores["Esteem"] + _mov)
                 rec._mem_registrar(dad, se > 0)
                 _dv = _mov if _completo else rec.satisfactores["Esteem"] - _antes
@@ -8854,6 +8877,8 @@ class TurtleAgent(Agent):
         factor = self._factor_vinculo(otro)
         tam = self._tope_intercambio(factor)
         _ps, _pe = self._pesos_encuentro(tam)  # 20261223, 20261226
+        if m.factor_vinculo_intercambio:  # 20261229
+            _ps, _pe = _ps * factor, _pe * factor
         p = self._mem_prob_bueno(otro)
         if tipo == "Social":
             b = (2.0 * p - 1.0) * _ps * tam
@@ -8877,6 +8902,8 @@ class TurtleAgent(Agent):
                 # neto recibido, no por la ventana de los últimos 100 contactos: 0.1 + 0.1 × valor / mayor valor propio.
                 vals, mx = self._valores_vinculo()
                 v = vals.get(otro.unique_id, 0.0)
+                if self.model.factor_vinculo_intercambio:  # 20261229
+                    return max(0.0, 1.0 + v / mx) if mx > 0 else 1.0
                 return 0.1 + 0.1 * v / mx if (mx > 0 and v > 0) else 0.1
             _, cnt, mx = self._conteo_contactos()
             return 0.1 + 0.1 * cnt.get(otro.unique_id, 0) / mx if mx > 0 else 0.1
@@ -12851,6 +12878,10 @@ class MaslowModel(Model):
         self.padres_crean_social = None if _v in ("false", "none", "") else _v
         if self.padres_crean_social not in (None, "ambos", "hijo"):
             raise ValueError(f"PADRES_CREAN_SOCIAL_MENOR desconocido: {_v}")
+        self.social_menor_proporcional = _b(kwargs.get("SOCIAL_MENOR_PROPORCIONAL", DEFAULT_PARAMS["SOCIAL_MENOR_PROPORCIONAL"]))  # 20261229
+        if self.social_menor_proporcional and not (self.padres_crean_social and self.intercambio_energia_u and self.intercambio_seguridad_u):
+            raise ValueError("SOCIAL_MENOR_PROPORCIONAL necesita PADRES_CREAN_SOCIAL_MENOR e INTERCAMBIO_ENERGIA/SEGURIDAD_UNIDADES")
+        self.factor_vinculo_intercambio = _b(kwargs.get("FACTOR_VINCULO_INTERCAMBIO", DEFAULT_PARAMS["FACTOR_VINCULO_INTERCAMBIO"]))
         self.encuentro_extraccion_todos = _b(kwargs.get("ENCUENTRO_EXTRACCION_TODOS", DEFAULT_PARAMS["ENCUENTRO_EXTRACCION_TODOS"]))
         self.hacinamiento_familia_menor = _b(kwargs.get("HACINAMIENTO_FAMILIA_MENOR", DEFAULT_PARAMS["HACINAMIENTO_FAMILIA_MENOR"]))
         self.hacinamiento_energia = _b(kwargs.get("HACINAMIENTO_ENERGIA", DEFAULT_PARAMS["HACINAMIENTO_ENERGIA"]))
@@ -12915,6 +12946,12 @@ class MaslowModel(Model):
         self.vinculo_modo = str(kwargs.get("VINCULO_MODO", DEFAULT_PARAMS["VINCULO_MODO"])) if self.vinculo_activo else "ninguno"
         if self.vinculo_modo not in ("emergente", "parentesco", "ninguno"):
             raise ValueError(f"VINCULO_MODO desconocido: {self.vinculo_modo}")
+        if self.factor_vinculo_intercambio and not (  # 20261229
+                self.vinculo_modo == "emergente" and self.amistad_medida == "valor" and self.valor_en_energia and not self.premio_regalo
+                and self.intercambio_parejo and self.encuentro_social_u and self.encuentro_estima_u
+                and self.intercambio_energia_u and self.intercambio_seguridad_u):
+            raise ValueError("FACTOR_VINCULO_INTERCAMBIO necesita VINCULO_MODO emergente, AMISTAD_MEDIDA valor, VALOR_EN_ENERGIA, "
+                             "INTERCAMBIO_PAREJO, los cuatro tamaños de intercambio y PREMIO_REGALO=False")
         self.transmision_tecnologia = frozenset(x.strip() for x in str(kwargs.get("TRANSMISION_TECNOLOGIA", DEFAULT_PARAMS["TRANSMISION_TECNOLOGIA"])).split(",") if x.strip())
         if self.transmision_tecnologia - {"descendencia", "regalo", "comercio"}:
             raise ValueError("TRANSMISION_TECNOLOGIA admite descendencia, regalo, comercio")
@@ -17353,6 +17390,8 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("ESTIMA_PARTO_UNIDADES", "False" if model.estima_parto_u is None else model.estima_parto_u, "Estima por parto = unidades x numero de hijo (vivos y muertos); False = 10")
     _reg_param("PREMIO_REGALO", model.premio_regalo, "True: quien regala gana Social y Estima (cantidad x factor de vinculo)")
     _reg_param("PADRES_CREAN_SOCIAL_MENOR", model.padres_crean_social or "False", "ambos/hijo: al pedir el menor a sus padres se crean Social y Estima x edad/12, con signo")
+    _reg_param("SOCIAL_MENOR_PROPORCIONAL", model.social_menor_proporcional, "True: ese Social y Estima x lo recibido / 5 de Energia o / 4 de Seguridad; a lo mas 1")
+    _reg_param("FACTOR_VINCULO_INTERCAMBIO", model.factor_vinculo_intercambio, "True: factor 1 + v/vmax (0 a 2) en destino; regalos y encuentros")
     _reg_param("ENCUENTRO_EXTRACCION_TODOS", model.encuentro_extraccion_todos, "True: un encuentro por pareja y dia entre quienes extraen del mismo parche")
     _reg_param("HACINAMIENTO_FAMILIA_MENOR", model.hacinamiento_familia_menor, "True: del hacinamiento solo se excluyen hijos y hermanos menores de 12, y los padres de un menor de 12")
     _reg_param("HACINAMIENTO_ENERGIA", model.hacinamiento_energia, "True: el hacinamiento gasta tambien Energia, con factor 1")

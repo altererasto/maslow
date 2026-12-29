@@ -6,7 +6,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 26 dic 2026. Las reglas del 26 dic ya están programadas; si se quedan se decide con la ronda 58. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 29 dic 2026. Las reglas del 26 dic ya están programadas; si se quedan se decide con la ronda 58. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
@@ -28,7 +28,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Umbral de los menores fundadores (desde el 26 dic):** empieza en 25, 20, 15 y 10 unidades × edad / 12 y suma cada día el umbral de su progenitor / (12 × 365), hasta los 12 años.
 - **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
 - **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
-- **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a nadie. El parto da Estima solo al progenitor y no da Social.
+- **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a quien se lo da. Desde el 29 dic, si se lo da uno de sus padres, el hijo gana o pierde 3 de Social y 2 de Estima × edad/12 × la menor entre 1 y lo recibido / 5 de Energía o / 4 de Seguridad. El parto da Estima solo al progenitor y no da Social.
 
 # PENDIENTES
 
@@ -39,14 +39,14 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
   - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). Falta decidir la regla del menor en proporción a lo que recibe (piloto 386) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta probarla 30 años (piloto 386), decidir el factor de vínculo nuevo (piloto 388) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** nada corriendo. Los pilotos 382 a 385 terminaron el 29 dic. Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe) y 387 (el 386 más hacinamiento) esperan mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
+- **En curso:** nada corriendo. Los pilotos 382 a 385 terminaron el 29 dic. Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo nuevo) esperan mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -79,6 +79,48 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 29 dic 2026 (mediodía): Social y Estima del hijo con tope, y factor de vínculo nuevo
+
+#### Regla del hijo: pasa a las líneas base
+
+Decidí que solo el hijo gana Social y Estima cuando pide Energía o Seguridad a uno de sus padres y la recibe, y que la cantidad lleva tope. Ya está en las líneas base 159 (sin motor de muerte), 166 (monoanclada) y 170 (bianclada).
+
+- **Social por encuentro** = 3 unidades × edad/12 × la menor entre 1 y lo recibido / 5 unidades de Energía (o / 4 de Seguridad)
+- **Estima por encuentro** = 2 unidades × edad/12 × esa misma fracción
+- El hijo puede ganar o perder esa cantidad. El padre o la madre no gana ni pierde.
+- La Energía y la Seguridad que el hijo recibe siguen sin tope.
+
+**Cuándo actúa el tope, medido en el piloto 383 (cambios de Social y Estima), 30 años, 4 semillas, todo lo que los menores de 12 años pidieron y recibieron, de sus padres o de otras personas:**
+
+| Lo que recibe el menor | Entregas | Promedio por entrega | Entregas menores de 1 unidad | Entregas que pasan del tamaño completo |
+| --- | --- | --- | --- | --- |
+| Energía (tamaño completo: 5 unidades) | 1,530,569 | 0.30 unidades | 96.0 % | 0.09 % |
+| Seguridad (tamaño completo: 4 unidades) | 61,450 | 1.32 unidades | 78.5 % | 11.0 % |
+
+El tope casi no actúa en la Energía y sí actúa en una de cada nueve entregas de Seguridad.
+
+#### Factor de vínculo nuevo: programado con interruptor, apagado, fuera de las líneas base
+
+**factor = 1 + v / v máximo**, donde v es el valor neto de Social y Estima que he recibido de esa persona, en unidades de Energía (Social × 0.6 y Estima × 0.4), y v máximo es lo más que he recibido de alguien. Se quitan el 10 y los dos 0.1.
+
+- Vale 2 con quien más me ha dado, 1 con quien no me ha dado nada o si nadie me ha dado nada, y 0 si me ha quitado tanto o más que v máximo.
+- Se usa al elegir destino y en el intercambio: hasta 5 unidades de Energía y 4 de Seguridad por regalo, y 3 de Social y 2 de Estima por encuentro, todo × factor. Las pérdidas también se multiplican.
+- Energía y Seguridad siguen sujetas a lo que le sobra a quien da, a lo que le falta a quien recibe y a KillSwitch.
+- No aplica a la cantidad de Seguridad que se compra, a lo que un menor pide a la cascada ni al Social y la Estima del hijo con sus padres, que ya tienen tope.
+- El premio extra de Social y Estima por haber regalado se apaga. Con este factor pagaría 10 veces lo de antes.
+- En un encuentro cada persona usa su propio factor hacia la otra, así que las dos pueden mover cantidades distintas.
+- Si Social o Estima se acumulan, la alternativa es aplicar el factor solo a Energía y Seguridad.
+
+**Comprobado en el código:** la conversión a unidades de Energía ya está encendida en las tres líneas base. El factor anterior solo cambiaba el resultado en dos lugares: el premio a quien regala y la elección de destino al buscar Seguridad. Al buscar **Energía** no intervenía, aunque la tesis y mis notas decían que sí. Ya lo corregí en la tesis.
+
+#### Pilotos propuestos (bianclada, 30 años, 4 semillas, sin relleno, pendiente 1, constante de reproducción −6)
+
+| Piloto | Qué cambia | Estado |
+| --- | --- | --- |
+| 386 | El 383 con la regla del hijo en proporción y con tope | por aprobar |
+| 387 | El 386 más los tres cambios de hacinamiento del 384 | por aprobar |
+| 388 | El 386 más el factor de vínculo nuevo | por aprobar, con prueba de 15 años en curso |
 
 ### 29 dic 2026: pilotos 382 a 385, reservas infladas de los menores y falla de los parches
 
