@@ -7628,6 +7628,99 @@ def am_nacimientos_corrida(d):
     return nac
 
 
+def be_corrida(d):
+    """Bucles de Estima de una corrida (ver be_bucles). Devuelve (resumen, lista de episodios); (None, []) si no aplica."""
+    a = glob.glob(os.path.join(glob.escape(d), 'cruces_umbral_S*.csv'))
+    if not a:
+        return None, []
+    x = pd.read_csv(a[0], encoding='utf-8-sig', low_memory=False)
+    e = x[x['Necesidad'] == 'Esteem'].sort_values(['Agente_ID', 'Tick'], kind='stable').reset_index(drop=True)
+    if e.empty or 'Resto_premio_Estima' not in x.columns:
+        return None, []
+    e['bucle'] = (e['Resto_premio_Estima'] > 0) & e['Agente_ID'].eq(e['Agente_ID'].shift())
+    e['necesario'] = e['bucle'] & (e['Estima'] - e['Resto_premio_Estima'] < e['Umbral_Estima'])
+    e['ep'] = (~e['bucle']).cumsum()
+    m = _pc_csv(d, 'muertes', ['Agente_ID', 'Tick', 'Causa']).drop_duplicates('Agente_ID').set_index('Agente_ID')
+    eps = []
+    for _, g in e.groupby('ep'):
+        if len(g) < 2:
+            continue
+        p, u = g.iloc[0], g.iloc[-1]
+        dias = int(u['Tick'] - p['Tick'])
+        ag = p['Agente_ID']
+        eps.append({'Agente_ID': ag, 'dia_inicio': int(p['Tick']), 'edad_inicio_anios': p['Edad_Anos'],
+                    'cruces_seguidos': len(g), 'cruces_que_necesitaron_el_premio': int(g['necesario'].sum()),
+                    'duracion_dias': dias, 'dias_autorrealizada': int(u['Dias_autorrealizada'] - p['Dias_autorrealizada']),
+                    'premio_recibido_unidades': round(g['Bono_Estima'].sum(), 3),
+                    'umbral_estima_inicio': p['Umbral_Estima'],
+                    'causa_de_muerte': m.at[ag, 'Causa'] if ag in m.index else 'viva al final',
+                    'dias_del_fin_del_bucle_a_la_muerte': int(m.at[ag, 'Tick'] - u['Tick']) if ag in m.index else np.nan})
+    con = {q['Agente_ID'] for q in eps}
+    nec = {q['Agente_ID'] for q in eps if q['cruces_que_necesitaron_el_premio'] > 0}
+    # % de días autorrealizada entre el primer y el último cruce registrado (de cualquier umbral) de cada persona
+    g = x.sort_values('Tick', kind='stable').groupby('Agente_ID')
+    v = pd.DataFrame({'dias': g['Tick'].last() - g['Tick'].first(),
+                      'ar': g['Dias_autorrealizada'].last() - g['Dias_autorrealizada'].first()})
+    v = v[v['dias'] > 0]
+    ep_d, ep_a = {}, {}
+    for q in eps:
+        ep_d[q['Agente_ID']] = ep_d.get(q['Agente_ID'], 0) + q['duracion_dias']
+        ep_a[q['Agente_ID']] = ep_a.get(q['Agente_ID'], 0) + q['dias_autorrealizada']
+    c = v.index.isin(con)
+    cruzo = v.index.isin(set(e['Agente_ID']))
+    pct = lambda n, k: round(100.0 * n / k, 1) if k else np.nan
+    personas = _pc_csv(d, 'nacimientos', ['Tick']).shape[0] + 100
+    j = os.path.join(d, 'resultado.json')
+    if os.path.exists(j):
+        personas = int(json.load(open(j, encoding='utf-8')).get('nacimientos_totales', personas - 100)) + 100
+    f = {'personas_que_vivieron': personas, 'cruzaron_su_umbral_de_Estima': e['Agente_ID'].nunique(),
+         'cruces_de_Estima': len(e), 'cruces_en_bucle': int(e['bucle'].sum()), 'pct_cruces_en_bucle': pct(e['bucle'].sum(), len(e)),
+         'cruces_que_necesitaron_el_premio': int(e['necesario'].sum()),
+         'pct_cruces_que_necesitaron_el_premio': pct(e['necesario'].sum(), len(e)),
+         'personas_con_bucle': len(con), 'pct_de_las_personas_que_vivieron': pct(len(con), personas),
+         'personas_con_bucle_que_necesito_el_premio': len(nec),
+         'pct_de_las_personas_que_vivieron_necesito_el_premio': pct(len(nec), personas), 'episodios': len(eps),
+         'max_episodios_por_persona': max((sum(1 for q in eps if q['Agente_ID'] == k) for k in con), default=0),
+         'cruces_seguidos_mediana': float(np.median([q['cruces_seguidos'] for q in eps])) if eps else np.nan,
+         'cruces_seguidos_max': max((q['cruces_seguidos'] for q in eps), default=0),
+         'duracion_mediana_dias': float(np.median([q['duracion_dias'] for q in eps])) if eps else np.nan,
+         'duracion_max_dias': max((q['duracion_dias'] for q in eps), default=0),
+         'pct_dias_autorrealizada_dentro_del_bucle': pct(sum(ep_a.values()), sum(ep_d.values())),
+         'pct_dias_autorrealizada_mismas_personas_fuera_del_bucle': pct(v.loc[c, 'ar'].sum() - sum(ep_a.values()),
+                                                                       v.loc[c, 'dias'].sum() - sum(ep_d.values())),
+         'pct_dias_autorrealizada_cruzaron_sin_bucle': pct(v.loc[cruzo & ~c, 'ar'].sum(), v.loc[cruzo & ~c, 'dias'].sum()),
+         'personas_con_bucle_autorrealizadas_en_el_bucle': len({k for k, n in ep_a.items() if n > 0})}
+    return f, eps
+
+
+def be_bucles(carpetas, salida):
+    """20261228 (Edgar: "Medición de bucles de estima, debe estar presentado como resultado en las salidas"). Un bucle es
+    cruzar hacia arriba el umbral de Estima mientras queda algo del premio recibido por el cruce anterior de ese mismo umbral
+    (el consumo diario de Estima se descuenta primero del premio). Un cruce "necesitó el premio" si, sin lo que quedaba de él,
+    la persona no habría llegado a su umbral ese día: es la prueba contable de que el premio provocó el cruce, con lo demás
+    igual (no corrige lo que la persona habría hecho distinto). Un episodio son cruces seguidos en bucle de la misma persona.
+      1. bucles_estima_por_corrida.csv: una fila por corrida.   2. bucles_estima_episodios.csv: una fila por episodio.
+    Necesita corridas con PREMIO_CRUCE_PIRAMIDE hechas desde el 28 dic 2026 (columnas Estima, Umbral_Estima, Resto_premio_Estima)."""
+    os.makedirs(salida, exist_ok=True)
+    R, E = [], []
+    for nombre, carpeta in carpetas.items():
+        for d in sorted(glob.glob(os.path.join(carpeta, '*'))):
+            if not os.path.exists(os.path.join(d, 'resultado.json')):
+                continue
+            f, eps = be_corrida(d)
+            if f is None:
+                print('sin registro de bucles:', d); continue
+            k = {'piloto': nombre, 'corrida': os.path.basename(d)}
+            R.append({**k, **f}); E += [{**k, **q} for q in eps]
+    if not R:
+        print('Ninguna corrida tiene el registro de bucles de Estima.'); return
+    R = pd.DataFrame(R)
+    R.to_csv(os.path.join(salida, 'bucles_estima_por_corrida.csv'), index=False, encoding='utf-8-sig')
+    pd.DataFrame(E).to_csv(os.path.join(salida, 'bucles_estima_episodios.csv'), index=False, encoding='utf-8-sig')
+    print(R.drop(columns='corrida').set_index('piloto').T.to_string())
+    print('Salidas en', salida)
+
+
 def am_kaplan_meier(dur, cens):
     """Curva de supervivencia de Kaplan-Meier: fracción de amistades que siguen después de t días, contando las que
     seguían al terminar la corrida (censuradas) sin tratarlas como terminadas."""
@@ -8704,6 +8797,8 @@ if __name__ == "__main__":
                         help='Muertes maternas por orden de parto y por días desde el parto anterior (usa --salida)')
     parser.add_argument('--amistades', nargs='+', default=None, dest='amistades', metavar='NOMBRE=CARPETA',
                         help='Duración de las amistades (parpadeos, supervivencia, olvido emergente) y evolución del cupo')
+    parser.add_argument('--bucles-estima', nargs='+', default=None, dest='bucles_estima', metavar='NOMBRE=CARPETA',
+                        help='Bucles de Estima: cruces provocados por el premio del cruce anterior, episodios, duración y autorrealización')
     parser.add_argument('--pizarra', default=None, dest='pizarra', metavar='RAIZ_RESULTADOS',
                         help='20261206: pizarra de pilotos (cuadrícula pilotos x métricas contra referencia) en figuras/pizarra_pilotos.html')
     parser.add_argument('--calibracion', default=None, metavar='CARPETA',
@@ -8783,6 +8878,10 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.seguridad_cero:
         vd_seguridad_cero(dict(x.split('=', 1) for x in args.seguridad_cero), salida=args.salida)
+    if args.bucles_estima:
+        be_bucles(dict(x.split('=', 1) for x in args.bucles_estima),
+                  args.salida or os.path.join(os.path.dirname(args.bucles_estima[0].split('=', 1)[1]), 'bucles_estima'))
+        sys.exit(0)
     if args.amistades:
         am_amistades(dict(x.split('=', 1) for x in args.amistades), salida=args.salida or '_amistades')
         sys.exit(0)
