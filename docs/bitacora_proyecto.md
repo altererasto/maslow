@@ -82,6 +82,50 @@ _____________________________________________________________________________
 
 ### 28 dic 2026: Social y Estima se crean, premio con la pirámide y líneas base con 5, 4, 3 y 2
 
+#### Noche: decisiones sobre premios, menores y hacinamiento
+
+**Decidí, falta programar:**
+
+- **Estima por parto:** se modifica. Hoy son 10 unidades por el número de hijo. Claude propone 4 unidades por parto, el tope de Estima de la dote.
+- **Premio a quien regala:** se ajusta. Hoy da lo mismo de Social que de Estima. Claude propone 0.6 de lo actual en Social y 0.4 en Estima.
+- **Extracción:** se queda en un máximo de 10 unidades por vez, en Energía y en Seguridad.
+- **Menores:** sus padres crean Social y Estima para ellos en proporción a su edad.
+- **Hacinamiento:** no cuenta la familia inmediata menor de 12 años. Si la persona es menor de 12 años, tampoco cuentan sus padres. Se aplica también a la Energía con factor 1 y se activa el freno de velocidad con velocidad mínima 0, los dos con interruptor. El multiplicador se queda en 1 y se declara en la tesis.
+
+**En discusión:** quien extrae de un parche convive con todas las personas que extrajeron ahí ese día, un encuentro por pareja. En el piloto 381 (intercambios de 5, 4, 3 y 2), el 93 % de las extracciones conjuntas de renovables fue de dos personas. Con esa regla los encuentros por extraer juntos bajarían cerca de 44 % (calculado, no simulado), porque hoy dos personas solas en un parche tienen dos encuentros el mismo día.
+
+#### Fórmula del hacinamiento (vigente)
+
+x = 1 − 1/n, donde n es el número de personas en la celda, contándose a sí misma y sin su familia inmediata. Cada día la persona pierde, además de su consumo, x × su consumo diario de Seguridad y x × su consumo diario de Social. También resta esa pérdida al elegir destino.
+
+| Personas en la celda | x | Seguridad extra perdida al día, un adulto | Social extra perdido al día, un adulto |
+| --- | --- | --- | --- |
+| 2 | 0.50 | 0.072 unidades | 0.054 unidades |
+| 3 | 0.67 | 0.096 unidades | 0.072 unidades |
+| 5 | 0.80 | 0.115 unidades | 0.086 unidades |
+
+#### Las dos ecuaciones de velocidad
+
+- **Por edad, activa:** la velocidad es 1 hasta los 45 años y baja en línea recta entre estos puntos: 0.97 a los 54.5 años, 0.91 a los 64.5, 0.85 a los 74.5 y 0.68 a los 89.5. Sale de Bohannon y Andrews (2011).
+- **Por hacinamiento, apagada:** factor = máximo entre v y 1 − x × (1 − v). La apagué el 17 dic con v = 1, porque el 0.4 anterior no tenía fuente y el dato de Weidmann (1993) está en personas por metro cuadrado, que el modelo no tiene. Con v = 0 el factor es 1/n y no hace falta esa constante.
+
+#### Bucles de Estima por el premio de Estima
+
+Posible bucle: una persona vuelve a cruzar su umbral de Estima mientras todavía le dura el premio del cruce anterior. Prueba de 5 años con las reglas nuevas.
+
+| Medida | Semilla 1 | Semilla 2 |
+| --- | --- | --- |
+| Cruces del umbral de Estima | 365 | 360 |
+| Cruces dentro de un posible bucle | 5 | 6 |
+| Personas que cruzaron al menos una vez | 151 | 161 |
+| Personas con algún posible bucle | 5 | 4 |
+| Cruces seguidos por episodio | 2 | 2, y uno de 3 |
+| Duración del episodio, días del primer al último cruce | 2 a 13 | 5 a 45 |
+| Autorrealización de quienes tuvieron bucle, % de las observaciones desde los 12 años | 33 % (7 de 21) | 25 % (5 de 20) |
+| Autorrealización de los demás, % de las observaciones desde los 12 años | 30 % | 33 % |
+
+El modelo considera autorrealizada a la persona que está encima de sus cuatro umbrales. Esta medida solo muestra coincidencia en el tiempo. Para probar la causa hay que anotar en cada cruce la Estima y el umbral, y revisar si habría cruzado sin lo que queda del premio anterior.
+
 **Decidí:** los intercambios de 5 unidades de Energía, 4 de Seguridad, 3 de Social y 2 de Estima son la base de los próximos pilotos. Ya están en las tres ramas.
 
 ✍ **Edgar, 28 dic: Social y Estima son intangibles**
