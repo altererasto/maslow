@@ -104,6 +104,24 @@ _____________________________________________________________________________
 
 El piloto 386 y la prueba de 15 años están en curso. El 387 entra en cuanto se libere la computadora.
 
+#### Recuento desde la última calibración (etapa 1, terminada el 26 dic)
+
+**Por decidir yo**
+
+- Si pasan a las líneas base los cambios que hoy solo están en los pilotos: 4 de Estima por parto, quitar el premio a quien regala, un encuentro por pareja al extraer, hacinamiento con sus tres cambios y factor de vínculo.
+- Qué reglas del 26 dic se quedan, y si los hijos siguen en la fórmula de muerte.
+- Con qué piloto como base se rehace la tabla del desgaste inicial, para poder correr los pilotos 379 y 380 (las dos formas de acotar el desgaste).
+
+**Sin revisar o sin comprobar**
+
+- La lectura que hizo Claude de la etapa 1 (sin ganadora, constante de reproducción cerca de −7 para crecer 1 % al año). Se hizo con reglas anteriores y con relleno de no renovables, así que solo sirve como punto de partida.
+- Por qué muere más de 10 % al año entre los 12 y los 18 años.
+- Si concebir con más de 0 unidades sobre el umbral es lo que llena la población en los primeros años (ronda 58).
+- Cuánto pesan los hijos en la fórmula de muerte. El registro existe, falta medirlo.
+- La elección de 5, 4, 3 y 2 se apoyó en pilotos que tenían la falla del resto de Seguridad en los parches (375 a 377, 381 y 382).
+- La regla del hijo con tope entró a las líneas base sin una corrida de 30 años. La prueba es el piloto 386.
+- El 383 cambió varias reglas a la vez, así que no se sabe cuánto aporta cada una.
+
 ### 29 dic 2026 (mediodía): Social y Estima del hijo con tope, y factor de vínculo nuevo
 
 #### Regla del hijo: pasa a las líneas base
