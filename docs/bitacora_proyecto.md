@@ -46,7 +46,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** piloto 386 y prueba de 15 años del factor de vínculo de 0 a 1 (30 dic). Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo de 0 a 1) ya están aprobados. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
+- **En curso:** pilotos 386 y 387, y en fila el 388 (30 dic). Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo de 0 a 1) ya están aprobados. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -103,6 +103,22 @@ _____________________________________________________________________________
 #### Estado
 
 El piloto 386 y la prueba de 15 años están en curso. El 387 entra en cuanto se libere la computadora.
+
+#### Prueba de 15 años del factor de vínculo de 0 a 1
+
+Bianclada, 4 semillas por configuración, ninguna extinta. Las tres llevan la regla del hijo con tope.
+
+| Medida | Sin factor nuevo | Factor de 0 a 1 | Factor de 0 a 2 (descartado) |
+| --- | --- | --- | --- |
+| Mediana de Social en adultos (18 años o más), año 15 | 90 unidades | 13 unidades | 236 unidades |
+| Mediana de Estima en adultos, año 15 | 32 unidades | 69 unidades | 128 unidades |
+| Muertes por sorteo al año por cada 100 personas de 5 a 12 años | 2.5 | 4.1 | 1.1 |
+| Muertes por sorteo al año por cada 100 personas de 12 a 18 años | 10.6 | 14.4 | 9.6 |
+
+- Social y Estima no se acumulan, así que el piloto 388 corre con los cuatro satisfactores, como decidí. Entra al terminar el 386.
+- Aparece el problema contrario: Social baja de 78 unidades en el año 6 a 13 en el año 14 y sigue en 13 en el año 15.
+- La mediana de Estima queda arriba de la de Social, al revés de la pirámide.
+- La mortalidad de 5 a 18 años sale más alta que sin el factor. Falta ver si se sostiene en 30 años.
 
 #### Recuento desde la última calibración (etapa 1, terminada el 26 dic)
 
