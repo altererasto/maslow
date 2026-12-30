@@ -4313,3 +4313,10 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Medido en el 383:** pasan de 5 unidades 0.09 % de las 1,530,569 entregas de Energía a menores, y de 4 unidades 11.0 % de las 61,450 de Seguridad.
 - **Propuestos, sin aprobar:** 386 (383 + proporción y tope), 387 (386 + hacinamiento), 388 (386 + factor de vínculo nuevo).
 - **Prueba de 15 años (4 semillas por configuración, 0 extintas):** con el factor nuevo, la mediana de Social en adultos (18 años o más) sube hasta 340 unidades en el año 7 y baja a 236 en el año 15 (sin factor: 143 y 90). Estima en el año 15: 128 contra 32. Cada encuentro con amigo da 3.81 de Social por persona en promedio, contra 2.10. No crece sin límite en 15 años, pero la reserva llega a más del doble.
+
+### 20261230 Factor de vínculo acotado de 0 a 1
+
+- **`FACTOR_VINCULO_INTERCAMBIO`** (sigue apagado, fuera de las líneas base): factor = max(0, 0.5 + v / (2 × v máximo)); 0.5 sin historia. Es la mitad del factor del 29 dic, que queda descartado. Los tamaños 5, 4, 3 y 2 pasan a ser máximos, en los cuatro satisfactores.
+- **Leído en el código:** la mitad no reduce lo que un menor recibe al pedir Energía o Seguridad (con `EXIGENCIA_CASCADA_MENORES` recibe todo lo que le falta, si hay sobrante). Al comparar destinos para comprar Seguridad, un vendedor sin historia cuenta a la mitad, aunque la cantidad comprada no cambia.
+- **Comprobado:** 300 días, semilla 1, configuración del 386, interruptor apagado: idéntico salvo el texto del renglón del parámetro.
+- **Pilotos aprobados por Edgar:** 386 y 387 (en curso o en fila) y 388, que espera la prueba de 15 años del factor nuevo. Si Social o Estima se acumulan, el factor se aplica solo a Energía y Seguridad.

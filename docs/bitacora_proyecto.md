@@ -46,7 +46,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** nada corriendo. Los pilotos 382 a 385 terminaron el 29 dic. Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo nuevo) esperan mi aprobación. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
+- **En curso:** piloto 386 y prueba de 15 años del factor de vínculo de 0 a 1 (30 dic). Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo de 0 a 1) ya están aprobados. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -79,6 +79,30 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 30 dic 2026: factor de vínculo de 0 a 1 y pilotos 386, 387 y 388 aprobados
+
+#### Lo que decidí
+
+- **Factor de vínculo:** ½ + v / (2 × v máximo), con mínimo 0, en los cuatro satisfactores. Va de 0 a 1. Sustituye al factor de 0 a 2 del 29 de diciembre, que queda descartado.
+- **Si Social o Estima se acumulan:** el factor se aplica solo a los regalos de Energía y Seguridad y a la elección de destino.
+- **Regla del hijo:** se queda la proporcional con tope. No aplican ni la ganancia fija (piloto 383) ni ninguna ganancia (piloto 385).
+- **Pilotos 386, 387 y 388:** aprobados. El 388 corre después de una prueba de 15 años con el factor nuevo, porque la anterior usó el de 0 a 2.
+
+| Con quién | Factor | Energía por regalo | Seguridad por regalo | Social por encuentro | Estima por encuentro con un amigo |
+| --- | --- | --- | --- | --- | --- |
+| Quien más me ha dado | 1 | hasta 5 unidades | hasta 4 unidades | 3 unidades | 2 unidades |
+| Sin historia | 0.5 | hasta 2.5 | hasta 2 | 1.5 | 1 |
+| Me ha quitado tanto como v máximo, o más | 0 | nada | nada | nada | nada |
+
+#### Leído en el código
+
+- Los regalos a menores no bajan a la mitad: quien pide Energía o Seguridad antes de los 12 años recibe todo lo que le falta, si al otro le sobra.
+- Al comparar destinos para comprar Seguridad, un vendedor sin historia cuenta a la mitad, aunque la cantidad comprada no cambia. Eso puede inclinar la elección hacia los parches cuando hay Seguridad en ellos.
+
+#### Estado
+
+El piloto 386 y la prueba de 15 años están en curso. El 387 entra en cuanto se libere la computadora.
 
 ### 29 dic 2026 (mediodía): Social y Estima del hijo con tope, y factor de vínculo nuevo
 

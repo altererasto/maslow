@@ -1728,8 +1728,9 @@ DEFAULT_PARAMS = {
     # 3 × edad/12 de Social y 2 × edad/12 de Estima. False = la misma ganancia sin importar cuánto recibió el hijo.
     "SOCIAL_MENOR_PROPORCIONAL": False,
     # 20261229 (Edgar: "El factor sí debe aplicarse en el intercambio, de todos los satisfactores", "este 10 debe quitarse", "y estos
-    # también" (los 0.1), "así, cuando más, se duplicaría"). True = factor de vínculo 1 + v / v máximo, de 0 a 2; v = valor neto de
-    # Social y Estima recibido de esa persona, en unidades de Energía. 1 si nadie le ha dado nada; 0 si sale negativo.
+    # también" (los 0.1), "así, cuando más, se duplicaría"). True = factor de vínculo ½ + v / (2 × v máximo), de 0 a 1
+    # (20261230, Edgar: "para acotar de 0 a 1 el resultado del factor"; el 29 dic era 1 + v / v máximo, de 0 a 2); v = valor neto de
+    # Social y Estima recibido de esa persona, en unidades de Energía. 0.5 sin historia; 0 si sale negativo. Los tamaños 5, 4, 3 y 2 son máximos.
     # Multiplica: el tope de Energía y de Seguridad que se regala (5 y 4), y el Social y la Estima de un encuentro (3 y 2),
     # también si son pérdida; ahí cada persona usa su propio factor hacia la otra. Al elegir destino usa el mismo factor.
     # No multiplica: compras de Seguridad, lo que un menor pide a la cascada, ni el Social y la Estima que un hijo gana
@@ -8903,7 +8904,7 @@ class TurtleAgent(Agent):
                 vals, mx = self._valores_vinculo()
                 v = vals.get(otro.unique_id, 0.0)
                 if self.model.factor_vinculo_intercambio:  # 20261229
-                    return max(0.0, 1.0 + v / mx) if mx > 0 else 1.0
+                    return max(0.0, 0.5 + 0.5 * v / mx) if mx > 0 else 0.5  # 20261230: de 0 a 1 (antes 1 + v/mx, de 0 a 2)
                 return 0.1 + 0.1 * v / mx if (mx > 0 and v > 0) else 0.1
             _, cnt, mx = self._conteo_contactos()
             return 0.1 + 0.1 * cnt.get(otro.unique_id, 0) / mx if mx > 0 else 0.1
@@ -17391,7 +17392,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("PREMIO_REGALO", model.premio_regalo, "True: quien regala gana Social y Estima (cantidad x factor de vinculo)")
     _reg_param("PADRES_CREAN_SOCIAL_MENOR", model.padres_crean_social or "False", "ambos/hijo: al pedir el menor a sus padres se crean Social y Estima x edad/12, con signo")
     _reg_param("SOCIAL_MENOR_PROPORCIONAL", model.social_menor_proporcional, "True: ese Social y Estima x lo recibido / 5 de Energia o / 4 de Seguridad; a lo mas 1")
-    _reg_param("FACTOR_VINCULO_INTERCAMBIO", model.factor_vinculo_intercambio, "True: factor 1 + v/vmax (0 a 2) en destino; regalos y encuentros")
+    _reg_param("FACTOR_VINCULO_INTERCAMBIO", model.factor_vinculo_intercambio, "True: factor 0.5 + v/(2 vmax) (0 a 1) en destino; regalos y encuentros")
     _reg_param("ENCUENTRO_EXTRACCION_TODOS", model.encuentro_extraccion_todos, "True: un encuentro por pareja y dia entre quienes extraen del mismo parche")
     _reg_param("HACINAMIENTO_FAMILIA_MENOR", model.hacinamiento_familia_menor, "True: del hacinamiento solo se excluyen hijos y hermanos menores de 12, y los padres de un menor de 12")
     _reg_param("HACINAMIENTO_ENERGIA", model.hacinamiento_energia, "True: el hacinamiento gasta tambien Energia, con factor 1")
