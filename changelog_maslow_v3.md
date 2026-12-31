@@ -4322,3 +4322,12 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Pilotos aprobados por Edgar:** 386 y 387 (en curso o en fila) y 388, que espera la prueba de 15 años del factor nuevo. Si Social o Estima se acumulan, el factor se aplica solo a Energía y Seguridad.
 - **Prueba de 15 años (4 semillas, 0 extintas), adultos al final:** mediana de Social 13 unidades (90 sin el factor) y de Estima 69 (32). No se acumulan, así que el 388 corre con los cuatro satisfactores. Social baja desde el año 6. Muertes por sorteo por cada 100 personas al año: 4.1 de 5 a 12 años (2.5) y 14.4 de 12 a 18 (10.6).
 - **Piloto 386 terminado (30 años, 4 semillas, 0 extintas):** distancia 1.102 (385: 1.055; 383: 0.750), supervivencia a 15 años 0.490 (0.483; 0.767), probabilidad anual de morir de 12 a 18 años 0.099 (0.135; 0.021). Mediana de Social de 12 a 18 años 23 unidades (32; 1,985). Social y Estima no se acumulan y el buen ajuste del 383 desaparece. Cruces de Estima en bucle: 1.2 % (385: 0.8 %).
+
+### 20261230 (2) Todos los cambios probados pasan a las tres líneas base
+
+- **Decisión de Edgar:** una prueba corta por cambio, y si se acepta entra de inmediato a las líneas base, con interruptor. Se detuvieron los pilotos 387 (año 26) y 388 (año 8 o 9).
+- **`HIJOS_SEPARADOS_FAMILIA` (nuevo):** en las fórmulas de muerte y reproducción, y en las medianas de referencia, el factor familia ya no cuenta a los hijos. Quedan solo en su propio factor (`Term_riesgo`), que ya existía. Función `_familia_formula`.
+- **`PREMIO_REGALO` con `FACTOR_VINCULO_INTERCAMBIO`:** ya se pueden usar juntos. El premio conserva su factor de 0.1 a 0.2 (`_factor_premio`: 0.1 + 0.1 × max(0, 2f − 1), con f el factor de 0 a 1).
+- **Líneas base 159, 166 y 170:** `ESTIMA_PARTO_UNIDADES`=4, `PREMIO_REGALO`=True, `ENCUENTRO_EXTRACCION_TODOS`, `FACTOR_VINCULO_INTERCAMBIO`, `HACINAMIENTO_FAMILIA_MENOR`, `HACINAMIENTO_ENERGIA`, `DENSITY_SPEED_REDUCTION_MAX`=0, `HIJOS_SEPARADOS_FAMILIA`, `DESGASTE_ACUMULADO`="edad_promedio" (la otra forma, "edad_mas_viejo", es excluyente) y `DESGASTE_FUNDADORES`="desgaste_inicial_piloto386.json" (tabla nueva, 23,113 fotos anuales).
+- **Comprobado:** 300 días, semilla 1, configuración del 386, interruptores nuevos apagados: idéntico salvo los renglones de parámetros. Las tres líneas base corren 100 días sin error.
+- **En curso:** prueba conjunta de 15 años, 4 semillas, sin relleno: 159, 166, 170 y 170 con "edad_mas_viejo".

@@ -6,7 +6,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 29 dic 2026. Las reglas del 26 dic ya están programadas; si se quedan se decide con la ronda 58. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 29 dic 2026. El 30 dic entraron todos los cambios probados y se confirmaron las reglas del 26 dic. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
@@ -29,15 +29,16 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
 - **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
 - **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a quien se lo da. Desde el 29 dic, si se lo da uno de sus padres, el hijo gana o pierde 3 de Social y 2 de Estima × edad/12 × la menor entre 1 y lo recibido / 5 de Energía o / 4 de Seguridad. El parto da Estima solo al progenitor y no da Social.
+- **Desde el 30 dic, en las tres:** 4 unidades de Estima por parto × número de hijo, un encuentro por pareja al extraer del mismo parche, factor de vínculo de 0 a 1 en los cuatro satisfactores (los 5, 4, 3 y 2 son máximos), hacinamiento que cuenta a la pareja y a los padres de un adulto, gasta también Energía y frena el paso a 1/n, hijos fuera del factor familia en las fórmulas, y desgaste acumulado con valor inicial según la edad, acotado con la edad promedio. El premio a quien regala se queda, con su factor de 0.1 a 0.2.
 
 # PENDIENTES
 
 **Por decidir yo**
 
 - **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
-  - qué reglas del 26 dic se quedan encendidas y cuáles se apagan
-  - desgaste: en pausa. Los pilotos 379 y 380 (ronda 60) y la tabla del desgaste inicial esperan a que se resuelva la acumulación de Social y Estima
-  - hijos en la fórmula de muerte: si se dejan, se declaran o se separan de la familia
+  - reglas del 26 dic: resuelto el 30 dic, se quedan todas
+  - desgaste: encendido en las líneas base desde el 30 dic, acotado con la edad promedio. Falta confirmar esa forma con la prueba conjunta de 15 años, que corre también la otra
+  - hijos en la fórmula de muerte: resuelto el 30 dic, se miden y se separan del factor familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
   - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta probarla 30 años (piloto 386), decidir el factor de vínculo nuevo (piloto 388) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
@@ -46,7 +47,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** pilotos 386 y 387, y en fila el 388 (30 dic). Los pilotos 386 (Social y Estima del menor en proporción a lo que recibe), 387 (el 386 más hacinamiento) y 388 (el 386 más el factor de vínculo de 0 a 1) ya están aprobados. La ronda 60, con desgaste (pilotos 379 y 380, 8 corridas), está en pausa: necesita una tabla de desgaste inicial nueva, hecha con el piloto que quede como base.
+- **En curso:** prueba conjunta de 15 años con todos los cambios del 30 dic, en las tres ramas. Con ella se elige la forma de acotar el desgaste. Los pilotos 379, 380, 387 y 388 ya no se corren.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -79,6 +80,86 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 30 dic 2026 (noche): todos los cambios probados pasan a las líneas base
+
+#### Cómo voy a trabajar desde hoy
+
+✍ **Edgar, 30 dic: una prueba por cambio**
+
+*“Estaríamos probando 3 veces el mismo mecanismo. Para mí, con la información que presentas de cada prueba puedo decidir si entra o no a la línea base salvo que los resultados no sean determinantes.”*
+
+*“Además, como no los vas subiendo a las líneas base, se van quedando pendientes y como no se prueban todos juntos no detectamos que problemas emergen hasta que se vuelve a correr la calibración o los lotes.”*
+
+- Cada cambio lleva una sola prueba corta. Con ella decido, y si lo acepto entra de inmediato a las tres líneas base, con interruptor.
+- Los cambios se prueban juntos. La corrida larga es la de la calibración.
+- Detuve los pilotos 387 (hacinamiento) y 388 (factor de vínculo de 0 a 1). No se relanzan.
+
+#### Lo que entró a las líneas base 159, 166 y 170
+
+| Cambio | Valor | Interruptor |
+| --- | --- | --- |
+| Estima por parto | 4 unidades × número de hijo, contando vivos y muertos | `ESTIMA_PARTO_UNIDADES` = 4 |
+| Encuentro al extraer del mismo parche | uno por pareja y día | `ENCUENTRO_EXTRACCION_TODOS` |
+| Factor de vínculo | ½ + v / (2 × v máximo), de 0 a 1, en los cuatro satisfactores | `FACTOR_VINCULO_INTERCAMBIO` |
+| Hacinamiento: a quién se cuenta | también la pareja y los padres de un adulto | `HACINAMIENTO_FAMILIA_MENOR` |
+| Hacinamiento: Energía | gasta x × el consumo diario de Energía, con x = 1 − 1/n y n = personas en la celda | `HACINAMIENTO_ENERGIA` |
+| Hacinamiento: freno del paso | la velocidad baja a 1/n | `DENSITY_SPEED_REDUCTION_MAX` = 0 |
+| Hijos en las fórmulas de muerte y reproducción | salen del factor familia y quedan solo en su propio factor | `HIJOS_SEPARADOS_FAMILIA` |
+| Desgaste acumulado | acotado con la edad promedio de los vivos | `DESGASTE_ACUMULADO` = edad_promedio |
+| Desgaste inicial de los fundadores | según su edad, con la tabla del piloto 386 | `DESGASTE_FUNDADORES` |
+
+**Se quedan como estaban:** el premio a quien regala, las reglas del 26 de diciembre (todas), los tamaños 5, 4, 3 y 2 y la regla del hijo con tope.
+
+#### Tres precisiones
+
+- **Premio a quien regala:** lo conservo porque el Social de los adultos bajó en la última prueba. Antes el programa no dejaba usarlo con el factor de vínculo nuevo. Ahora conviven, y el premio sigue usando su factor de 0.1 a 0.2. Con el factor de 0 a 1, un regalo de 5 unidades daría hasta 5 de Social y 5 de Estima, más que el propio encuentro.
+- **Desgaste:** las dos formas de acotarlo son excluyentes, porque son dos fórmulas para la misma cuenta. Quedó encendida la de la edad promedio y la de la edad de la persona más vieja es la variante. La prueba en curso corre las dos.
+- **Rama 159 (sin motor de muerte):** no usa las fórmulas de probabilidad. Ahí el desgaste y la separación de los hijos quedan encendidos, pero no cambian quién muere ni quién se reproduce.
+
+#### Cuánto pesan los hijos en la fórmula de muerte
+
+**Leído en el código:** los hijos ya tenían un factor propio (más hijos que los demás de su edad, más riesgo de morir) y además contaban dentro de familia (más familiares, menos riesgo).
+
+**Medido en el piloto 386,** bianclada, 30 años, 4 semillas, promedio de la aportación a D de las personas con hijos vivos:
+
+| Edad | Riesgo que suma el factor hijos | Protección que resta el factor familia | Diferencia |
+| --- | --- | --- | --- |
+| 12 a 18 años | 0.16 | 0.25 | −0.10 |
+| 18 a 30 años | 0.23 | 0.29 | −0.06 |
+| 30 a 45 años | 0.34 | 0.36 | −0.02 |
+| 45 años o más | 0.33 | 0.40 | −0.07 |
+
+Los dos factores casi se anulaban. Al separarlos, tener más hijos que los demás solo sube el riesgo de morir.
+
+#### Resultados de las pruebas
+
+**Hacinamiento, piloto 387 contra el 386, primeros 26 años, 4 semillas:**
+
+| Medida | 386, sin los cambios | 387, con hacinamiento |
+| --- | --- | --- |
+| Población al año 26, promedio de las semillas | 203 | 198 |
+| Muertes por sorteo al año por cada 100 personas de 5 a 12 años | 3.5 | 4.2 |
+| Muertes por sorteo al año por cada 100 personas de 12 a 18 años | 10.5 | 12.5 |
+| Mediana de Social de 45 años o más, desde el año 10 | 117 unidades | 78 unidades |
+| Mediana de Estima de 45 años o más, desde el año 10 | 37 unidades | 59 unidades |
+
+**Factor de vínculo de 0 a 1:** la prueba de 15 años ya está en la entrada anterior. El piloto 388 llegó al año 8 y apunta a lo mismo: menos Social en los adultos.
+
+**Desgaste:** los pilotos 379 y 380 nunca terminaron, así que todavía no hay resultados de ninguna de las dos formas.
+
+**Prueba conjunta en curso:** las tres ramas con todos los cambios, más la bianclada con la otra forma de acotar el desgaste. 15 años, 4 semillas, sin relleno de no renovables.
+
+#### Horizonte para calibrar
+
+La calibración vale solo para el periodo en que se evalúa. No tiene por qué servir para cualquier duración.
+
+- **Medido en los pilotos 386 y 387, sin relleno:** el mercado de Seguridad abre entre los días 61 y 82, y sin relleno solo abre cuando se agotan todos los parches no renovables. La población no cae después: alcanza un máximo local alrededor de los años 6 a 12 y oscila entre unas 180 y 220 personas hasta el año 30.
+- **Propuesta de Claude:** 30 años. Es la duración del OFAT, cabe al menos una generación (el primer hijo llega cerca de los 20 años) e incluye el ascenso y lo que sigue después del máximo local. La corrida de 60 años sirve para declarar hasta dónde vale, no para recalibrar.
+
+#### Vocabulario
+
+En lugar de «la población se llenó» se dice «la población alcanzó un máximo local».
 
 ### 30 dic 2026: factor de vínculo de 0 a 1 y pilotos 386, 387 y 388 aprobados
 

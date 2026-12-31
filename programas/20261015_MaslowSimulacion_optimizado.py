@@ -1735,7 +1735,14 @@ DEFAULT_PARAMS = {
     # también si son pérdida; ahí cada persona usa su propio factor hacia la otra. Al elegir destino usa el mismo factor.
     # No multiplica: compras de Seguridad, lo que un menor pide a la cascada, ni el Social y la Estima que un hijo gana
     # con sus padres (ya tienen tope). False = 0.1 + 0.1 × v / v máximo, que con tamaños fijos no cambia el intercambio.
+    # 20261230 (Edgar: el premio por regalar "se queda"): se puede usar junto con PREMIO_REGALO. El premio conserva su propio
+    # factor, el de siempre (0.1 a 0.2, ver _factor_premio): con el de 0 a 1 un regalo daría más que el encuentro.
     "FACTOR_VINCULO_INTERCAMBIO": False,
+    # 20261230 (Edgar: separar a los hijos de la familia, en el registro y en la fórmula, "deben aplicarse ambos"). True = en las
+    # fórmulas de muerte y de reproducción, y en las medianas con que se comparan, el factor familia cuenta progenitores,
+    # hermanos y demás parientes vivos, sin los hijos. Los hijos quedan solo en su propio factor, que ya existía (más hijos que
+    # sus pares: más riesgo de morir y menos de concebir). False = los hijos vivos cuentan en los dos factores, con signo opuesto.
+    "HIJOS_SEPARADOS_FAMILIA": False,
     # 20261228 (Edgar: "Creo que debiera intercambiar con todos", "Un encuentro por pareja, de acuerdo"). True = quien extrae de
     # un parche tiene un encuentro con cada persona que extrajo ahí ese día, uno por pareja y día. False = uno por persona, con
     # quien su memoria marca como más prometedora.
@@ -5364,6 +5371,11 @@ class TurtleAgent(Agent):
 
         return familia_viva
 
+    def _familia_formula(self):
+        """20261230 HIJOS_SEPARADOS_FAMILIA: familiares vivos que cuentan en el factor familia de las fórmulas (sin hijos si está encendido)."""
+        n = self._contar_familia_viva()
+        return n - sum(1 for h in self.children if h.is_alive) if self.model.hijos_separados_familia else n
+
     def _referencia_cohorte_anterior(self, semilla):
         """
         20260816 (petición del usuario — tercera referencia de coetaneidad:
@@ -6161,7 +6173,7 @@ class TurtleAgent(Agent):
         else:
             ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
-        num_familiares = self._contar_familia_viva()
+        num_familiares = self._familia_formula()
         num_contactos_amigos = self._contar_contactos_con_amigos()
 
         # 20260812 (petición del usuario: medir qué tan "fuerte" es cada
@@ -6537,7 +6549,7 @@ class TurtleAgent(Agent):
         else:
             ref_semilla, ref_actual, ref_cohorte = semilla, actual, cohorte_anterior
 
-        num_familiares = self._contar_familia_viva()
+        num_familiares = self._familia_formula()
         # 20260815-16 (petición del usuario) — red de amigos: mismo
         # mecanismo que la fórmula de muerte (contactos con amigos, sin
         # lado de semilla en ningún modo).
@@ -8889,7 +8901,12 @@ class TurtleAgent(Agent):
         dar_e = min(self._tope_intercambio(factor, "E"), self._excedente_energia_regalable(), max(0.0, otro.umbral_energia_personal - otro.recursos))
         dar_s = min(self._tope_intercambio(factor, "S"), self._security_vendible(),
                     max(0.0, otro.umbral_seguridad_personal - otro.satisfactores["Security"]))
-        return b + (dar_e + dar_s) * factor if m.premio_regalo else b  # 20261228
+        return b + (dar_e + dar_s) * self._factor_premio(factor) if m.premio_regalo else b  # 20261228
+
+    def _factor_premio(self, factor):
+        """20261230: factor del premio por regalar, siempre de 0.1 a 0.2. Con FACTOR_VINCULO_INTERCAMBIO llega ½ + v/(2 v máximo) y
+        se regresa a 0.1 + 0.1 × v / v máximo (0.1 si v es negativo), que es el que usaba el premio."""
+        return 0.1 + 0.1 * max(0.0, 2.0 * factor - 1.0) if self.model.factor_vinculo_intercambio else factor
 
     def _factor_vinculo(self, otro):
         """20261005: el mismo factor de vínculo que usa `interact()` (0.2 padre/hijo,
@@ -9562,7 +9579,7 @@ class TurtleAgent(Agent):
                                                cantidad, factor, tipo)
         if not self.model.premio_regalo:  # 20261228
             return
-        bono = cantidad * factor
+        bono = cantidad * self._factor_premio(factor)  # 20261230
         self.model._donador_bono['eventos'] += 1
         self.model._donador_bono['cantidad'] += bono
         _cascada = receptor.age < 12 * 365 and tipo in ("E_busca", "S_busca", "E_interact")  # 20261223: lo que pidió el menor
@@ -12883,6 +12900,7 @@ class MaslowModel(Model):
         if self.social_menor_proporcional and not (self.padres_crean_social and self.intercambio_energia_u and self.intercambio_seguridad_u):
             raise ValueError("SOCIAL_MENOR_PROPORCIONAL necesita PADRES_CREAN_SOCIAL_MENOR e INTERCAMBIO_ENERGIA/SEGURIDAD_UNIDADES")
         self.factor_vinculo_intercambio = _b(kwargs.get("FACTOR_VINCULO_INTERCAMBIO", DEFAULT_PARAMS["FACTOR_VINCULO_INTERCAMBIO"]))
+        self.hijos_separados_familia = _b(kwargs.get("HIJOS_SEPARADOS_FAMILIA", DEFAULT_PARAMS["HIJOS_SEPARADOS_FAMILIA"]))  # 20261230
         self.encuentro_extraccion_todos = _b(kwargs.get("ENCUENTRO_EXTRACCION_TODOS", DEFAULT_PARAMS["ENCUENTRO_EXTRACCION_TODOS"]))
         self.hacinamiento_familia_menor = _b(kwargs.get("HACINAMIENTO_FAMILIA_MENOR", DEFAULT_PARAMS["HACINAMIENTO_FAMILIA_MENOR"]))
         self.hacinamiento_energia = _b(kwargs.get("HACINAMIENTO_ENERGIA", DEFAULT_PARAMS["HACINAMIENTO_ENERGIA"]))
@@ -12948,11 +12966,11 @@ class MaslowModel(Model):
         if self.vinculo_modo not in ("emergente", "parentesco", "ninguno"):
             raise ValueError(f"VINCULO_MODO desconocido: {self.vinculo_modo}")
         if self.factor_vinculo_intercambio and not (  # 20261229
-                self.vinculo_modo == "emergente" and self.amistad_medida == "valor" and self.valor_en_energia and not self.premio_regalo
+                self.vinculo_modo == "emergente" and self.amistad_medida == "valor" and self.valor_en_energia
                 and self.intercambio_parejo and self.encuentro_social_u and self.encuentro_estima_u
                 and self.intercambio_energia_u and self.intercambio_seguridad_u):
             raise ValueError("FACTOR_VINCULO_INTERCAMBIO necesita VINCULO_MODO emergente, AMISTAD_MEDIDA valor, VALOR_EN_ENERGIA, "
-                             "INTERCAMBIO_PAREJO, los cuatro tamaños de intercambio y PREMIO_REGALO=False")
+                             "INTERCAMBIO_PAREJO y los cuatro tamaños de intercambio")
         self.transmision_tecnologia = frozenset(x.strip() for x in str(kwargs.get("TRANSMISION_TECNOLOGIA", DEFAULT_PARAMS["TRANSMISION_TECNOLOGIA"])).split(",") if x.strip())
         if self.transmision_tecnologia - {"descendencia", "regalo", "comercio"}:
             raise ValueError("TRANSMISION_TECNOLOGIA admite descendencia, regalo, comercio")
@@ -14334,7 +14352,7 @@ class MaslowModel(Model):
             'mediana_security': float(np.median([a.satisfactores["Security"] for a in grupo])),
             'mediana_social': float(np.median([a.satisfactores["Social"] for a in grupo])),
             'mediana_esteem': float(np.median([a.satisfactores["Esteem"] for a in grupo])),
-            'mediana_familiares': float(np.median([a._contar_familia_viva() for a in grupo])),
+            'mediana_familiares': float(np.median([a._familia_formula() for a in grupo])),
             'mediana_amigos': float(np.median([len(a.amigos) for a in grupo])),
             'mediana_hijos': float(np.median([a._n_hijos() for a in grupo])),
             **({'mediana_contactos_amigos': float(np.median([a._contar_contactos_con_amigos() for a in grupo]))}
@@ -16755,7 +16773,7 @@ class MaslowModel(Model):
                     'security': a.satisfactores["Security"],
                     'social': a.satisfactores["Social"],
                     'esteem': a.satisfactores["Esteem"],
-                    'familiares': a._contar_familia_viva(),
+                    'familiares': a._familia_formula(),
                     'amigos': len(a.amigos),
                     'hijos': a._n_hijos(),
                 }
@@ -17389,10 +17407,11 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("DOTE_SOCIAL_ESTIMA_SE_CREA", getattr(model, 'dote_social_se_crea', False), "True: el Social y la Estima de la dote se crean; el progenitor no los pierde")
     _reg_param("PREMIO_CRUCE_PIRAMIDE", getattr(model, 'premio_cruce_piramide', False), "True: premio de Estima por cruce con pesos 1/4 2/4 3/4 4/4 (Energia Seguridad Social Estima) y solo dias encima del umbral vigente")
     _reg_param("ESTIMA_PARTO_UNIDADES", "False" if model.estima_parto_u is None else model.estima_parto_u, "Estima por parto = unidades x numero de hijo (vivos y muertos); False = 10")
-    _reg_param("PREMIO_REGALO", model.premio_regalo, "True: quien regala gana Social y Estima (cantidad x factor de vinculo)")
+    _reg_param("PREMIO_REGALO", model.premio_regalo, "True: quien regala gana Social y Estima (cantidad x factor de vinculo de 0.1 a 0.2)")
     _reg_param("PADRES_CREAN_SOCIAL_MENOR", model.padres_crean_social or "False", "ambos/hijo: al pedir el menor a sus padres se crean Social y Estima x edad/12, con signo")
     _reg_param("SOCIAL_MENOR_PROPORCIONAL", model.social_menor_proporcional, "True: ese Social y Estima x lo recibido / 5 de Energia o / 4 de Seguridad; a lo mas 1")
     _reg_param("FACTOR_VINCULO_INTERCAMBIO", model.factor_vinculo_intercambio, "True: factor 0.5 + v/(2 vmax) (0 a 1) en destino; regalos y encuentros")
+    _reg_param("HIJOS_SEPARADOS_FAMILIA", model.hijos_separados_familia, "True: el factor familia de las formulas no cuenta a los hijos; solo su propio factor")
     _reg_param("ENCUENTRO_EXTRACCION_TODOS", model.encuentro_extraccion_todos, "True: un encuentro por pareja y dia entre quienes extraen del mismo parche")
     _reg_param("HACINAMIENTO_FAMILIA_MENOR", model.hacinamiento_familia_menor, "True: del hacinamiento solo se excluyen hijos y hermanos menores de 12, y los padres de un menor de 12")
     _reg_param("HACINAMIENTO_ENERGIA", model.hacinamiento_energia, "True: el hacinamiento gasta tambien Energia, con factor 1")
