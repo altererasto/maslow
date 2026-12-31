@@ -6,11 +6,11 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 30 dic 2026. Entraron todos los cambios probados, se apagó el premio a quien regala y se confirmaron las reglas del 26 dic. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 31 dic 2026. Se confirmó el desgaste dividido con la edad promedio. El 30 dic entraron todos los cambios probados, se apagó el premio a quien regala y se confirmaron las reglas del 26 dic. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
-- **170, bianclada:** dos anclas, la de muerte (1 % al año en el punto neutro) y la de reproducción (−6, provisional: en la etapa 1 de la calibración dio 2.53 % de crecimiento al año, y el 1 % queda cerca de −7), con pendiente b = 1. También lleva protección del umbral propio y cuidado de los padres.
+- **170, bianclada:** dos anclas, la de muerte (1 % al año en el punto neutro) y la de reproducción (−6), con pendiente b = 1. Las dos cifras son provisionales: están en recalibración desde el 31 dic, sin relleno de no renovables. También lleva protección del umbral propio y cuidado de los padres.
 
 **Lo que comparten las tres:**
 
@@ -35,24 +35,18 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
-  - reglas del 26 dic: resuelto el 30 dic, se quedan todas
-  - desgaste: encendido en las líneas base desde el 30 dic, acotado con la edad promedio. Falta elegir entre esa forma y la de la edad de la persona más vieja (segundo paso del plan)
-  - hijos en la fórmula de muerte: resuelto el 30 dic, se miden y se separan del factor familia
-  - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta decidir si el factor de vínculo va de 0 a 1 o de 0 a 2 (primer paso del plan). Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
-- **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas. El 30 dic fijé el horizonte en 30 años, y la calibración vale solo para ese periodo.
-- **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
-- **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
+- **Segunda etapa de la recalibración de la bianclada:** hasta 4 combinaciones de pendiente y constante de reproducción por 32 semillas, 128 corridas de 30 años. La apruebo o no con la tabla de la primera etapa.
+- **Valores de k de la monoanclada:** Claude propone los valores y el número de corridas al terminar la calibración.
+- **Respaldo de resultados e imágenes:** GitHub tiene el código y los documentos, pero no los resultados de las simulaciones ni las imágenes. Necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** prueba de 10 años del factor de vínculo, de 0 a 2 contra de 0 a 1, en las tres ramas. Sigue la prueba de las dos formas de acotar el desgaste, también en las tres. Los pilotos 379, 380, 387 y 388 ya no se corren.
-- Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
-- Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
-- Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
-- Con el OFAT nuevo, revisar las muertes de menores de 12 años con todas las semillas.
-- Correr el caso curioso de los no renovables ×1,540 con las líneas base vigentes. No es OFAT.
+1. **En curso desde el 31 dic:** primera etapa de la recalibración de la bianclada, sin relleno de no renovables. Son 12 combinaciones por 8 semillas, 96 corridas de 30 años. Es lo único que corre.
+2. Segunda etapa de la recalibración, si la apruebo.
+3. Monoanclada con varios valores de k, su probabilidad de morir en el punto neutro.
+4. OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Con él reviso las muertes de menores de 12 años.
+5. Corridas de 60 años y el caso curioso de los no renovables ×1,540, con las líneas base vigentes.
+6. Para después: mi idea de que el aislamiento desgaste más entre la multitud.
 
 **Tesis**
 
@@ -61,6 +55,8 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Copiar de cada PDF la frase exacta que respalda los valores que queden en el OFAT.
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
 - Contrastar otra vez código y tesis cuando se cierren las líneas base. Las reglas del 26 dic ya están en la tesis. Si alguna se apaga, hay que corregirla ahí.
+
+* Agregar el resultado de la prueba del desgaste: edad promedio contra edad de la persona más vieja, empate, se queda la edad promedio.
 
 **Fuentes por leer antes de citar**
 
@@ -73,13 +69,58 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Diagrama de flujo o pseudocódigo, con el código definitivo.
 - Optimización general del simulador, el Analytics y la tesis, cuando yo dé la señal.
 
-Última actualización: 26 dic 2026. El detalle de algunos puntos está en ANEXOS, al final. Salieron de esta lista por estar resueltos: ronda 47, sociedad de referencia, contador de tecnología no pagada, destino que se puede pagar, información local y revisión línea por línea del código.
+Última actualización: 31 dic 2026. El detalle de algunos puntos está en ANEXOS, al final. Salieron de esta lista por estar resueltos: ronda 47, sociedad de referencia, contador de tecnología no pagada, destino que se puede pagar, información local y revisión línea por línea del código.
 
 _____________________________________________________________________________
 
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 31 dic 2026: desgaste con la edad promedio y recalibración de la bianclada en curso
+
+**Documentos al día (mañana).** Pregunté si la Pizarra de pilotos y esta bitácora estaban actualizadas. No lo estaban del todo.
+
+- **Pizarra de pilotos:** se actualizan las seis pestañas. Entran la prueba del factor de vínculo, la del desgaste y los pilotos 274 a 291 (rondas 47 y 48). Los pilotos 211, 224 a 234 y 244 a 273 se borraron en limpiezas anteriores, y de 235 a 243 no hay corridas con resultados.
+- **Esta bitácora:** el 31 de diciembre tiene su propia entrada, se agregaron las líneas entre entradas que faltaban y se pusieron al día las líneas base y los pendientes.
+- **Decidí llamar «reglas» a lo que decía «opciones».** Una regla dice cómo se comporta la persona o el entorno, y se enciende o se apaga. Los valores que se ajustan, como k, la constante de reproducción y la pendiente, van en un grupo aparte como parámetros. Los registros también van aparte.
+
+**Tercer paso, en curso: recalibrar la bianclada (170), sin relleno de no renovables.** Uso el método que ya estaba fijado:
+
+- **Qué se ajusta:** la pendiente b (0.5, 1, 1.5 y 2), que dice cuánto cambian las probabilidades de morir y de reproducirse con la situación de la persona, y la constante de reproducción (−8, −7 y −6). La vigente es b = 1 con constante −6.
+- **Primera etapa:** 12 combinaciones por 8 semillas, 96 corridas de 30 años.
+- **Criterio, fijado antes de correr:** crecimiento promedio de 0.8 a 1.2 % al año, población final mayor que 100 personas y ninguna semilla extinta. Entre las que cumplen gana la de menor distancia.
+- **Cambio respecto a la calibración del 24 de diciembre:** salen las constantes −5 y −4. En la ronda 57 (primera etapa de esa calibración) el crecimiento ya no subía por encima de −6. Si con alguna pendiente ningún valor da 1 %, el programa agrega constantes de una en una.
+- **Segunda etapa:** hasta 4 combinaciones con 32 semillas, 128 corridas. Espera mi aprobación con la tabla de la primera.
+
+**Decisión (31 dic): el desgaste se queda dividido con la edad promedio en las tres líneas base** (159 sin motor de muerte, 166 monoanclada y 170 bianclada). Ya era el valor vigente.
+
+**Resultado de la prueba del desgaste (31 dic, 00:02).** Terminaron las 12 corridas nuevas, sin extinciones. Las medianas de Social y Estima son de todas las edades, de los años 5 a 10.
+
+| Medida | Referencia | 170 bianclada, edad promedio | 170 bianclada, persona más vieja | 166 monoanclada, edad promedio | 166 monoanclada, persona más vieja | 159 sin motor de muerte, edad promedio | 159 sin motor de muerte, persona más vieja |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mediana de Social (unidades) | sin referencia | 1.1 | 0.8 | 2.0 | 1.9 | 0.1 | 0.1 |
+| Mediana de Estima (unidades) | sin referencia | 2.1 | 1.3 | 3.9 | 4.2 | 0.7 | 0.7 |
+| Distancia (menor = mejor) | 0 | **1.62** | 1.63 | **1.64** | 1.66 | 1.63 | 1.63 |
+| Distancia de calibración (7 cifras) | 0 | 1.30 | 1.30 | **1.32** | 1.33 | 1.29 | 1.29 |
+| Puntaje Siler (menor = mejor) | 0 | 1.451 | **1.417** | 2.140 | **2.024** | 1.801 | 1.801 |
+| Supervivencia a 15 años | 0.575 | **0.584** | 0.667 | **0.679** | 0.689 | 0.908 | 0.908 |
+| Crecimiento de la población (% al año) | 1 | 8.77 | **8.75** | **8.26** | 8.71 | 8.49 | 8.49 |
+| Fecundidad (hijos por persona) | 2.85 | 10.82 | **10.64** | **8.77** | 9.25 | 8.50 | 8.50 |
+| Muerte antes del año (nacidos) | 0.2335 | 0.037 | **0.041** | **0.043** | 0.042 | 0.053 | 0.053 |
+| Intervalo entre nacimientos tras hijo vivo (meses) | 82.6 | **41.4** | 41.3 | 40.6 | **42.7** | 48.3 | 48.3 |
+| Edad media al primer hijo (años) | 19.7 | **29.1** | 29.2 | 30.3 | **29.8** | 29.0 | 29.0 |
+| Edad media al último hijo (años) | 39.0 | **53.6** | 53.8 | **53.5** | 53.8 | 53.7 | 53.7 |
+| Vara | sin referencia | promedio | promedio | promedio | promedio | no usa | no usa |
+| Forma | sin referencia | acotada | acotada | acotada | acotada | no usa | no usa |
+| Población final (inicio 100) | sin referencia | 200 | 200 | 192 | 200 | 227 | 227 |
+| Semillas extintas | 0 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 |
+
+Es un empate. La distancia cambia 0.01 en la bianclada y 0.02 en la monoanclada, menos que la diferencia entre semillas de una misma opción. Al comparar corridas con la misma semilla, la persona más vieja tiene menor distancia en 4 de 4 en la bianclada y en 1 de 4 en la monoanclada. En la rama sin motor de muerte el resultado es el mismo, porque el desgaste no interviene en quién muere ni en quién se reproduce.
+
+Diez años son pocos para una cuenta que se acumula, así que el empate no prueba que las dos opciones den lo mismo a 30 años. Recomendación recibida: conservar la edad promedio, porque tiene la misma forma acotada que los demás factores y no depende de la edad de una sola persona. Falta mi decisión.
+
+---
 
 ### 30 dic 2026 (última entrada): plan de trabajo y prueba del factor de vínculo
 
@@ -135,40 +176,7 @@ La prueba compara las dos opciones entre sí. No valida ninguna rama, porque el 
 
 La prueba es de 10 años, sin relleno de no renovables, con las tres ramas y 4 semillas. Solo corro las 12 corridas de la persona más vieja. Las 12 de la edad promedio son las del factor de vínculo de 0 a 1 que ya terminaron, porque tienen el mismo código y la misma configuración.
 
-**Resultado de la prueba del desgaste (31 dic, 00:02).** Terminaron las 12 corridas nuevas, sin extinciones. Las medianas de Social y Estima son de todas las edades, de los años 5 a 10.
-
-| Medida | Referencia | 170 bianclada, edad promedio | 170 bianclada, persona más vieja | 166 monoanclada, edad promedio | 166 monoanclada, persona más vieja | 159 sin motor de muerte, edad promedio | 159 sin motor de muerte, persona más vieja |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Mediana de Social (unidades) | sin referencia | 1.1 | 0.8 | 2.0 | 1.9 | 0.1 | 0.1 |
-| Mediana de Estima (unidades) | sin referencia | 2.1 | 1.3 | 3.9 | 4.2 | 0.7 | 0.7 |
-| Distancia (menor = mejor) | 0 | **1.62** | 1.63 | **1.64** | 1.66 | 1.63 | 1.63 |
-| Distancia de calibración (7 cifras) | 0 | 1.30 | 1.30 | **1.32** | 1.33 | 1.29 | 1.29 |
-| Puntaje Siler (menor = mejor) | 0 | 1.451 | **1.417** | 2.140 | **2.024** | 1.801 | 1.801 |
-| Supervivencia a 15 años | 0.575 | **0.584** | 0.667 | **0.679** | 0.689 | 0.908 | 0.908 |
-| Crecimiento de la población (% al año) | 1 | 8.77 | **8.75** | **8.26** | 8.71 | 8.49 | 8.49 |
-| Fecundidad (hijos por persona) | 2.85 | 10.82 | **10.64** | **8.77** | 9.25 | 8.50 | 8.50 |
-| Muerte antes del año (nacidos) | 0.2335 | 0.037 | **0.041** | **0.043** | 0.042 | 0.053 | 0.053 |
-| Intervalo entre nacimientos tras hijo vivo (meses) | 82.6 | **41.4** | 41.3 | 40.6 | **42.7** | 48.3 | 48.3 |
-| Edad media al primer hijo (años) | 19.7 | **29.1** | 29.2 | 30.3 | **29.8** | 29.0 | 29.0 |
-| Edad media al último hijo (años) | 39.0 | **53.6** | 53.8 | **53.5** | 53.8 | 53.7 | 53.7 |
-| Vara | sin referencia | promedio | promedio | promedio | promedio | no usa | no usa |
-| Forma | sin referencia | acotada | acotada | acotada | acotada | no usa | no usa |
-| Población final (inicio 100) | sin referencia | 200 | 200 | 192 | 200 | 227 | 227 |
-| Semillas extintas | 0 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 |
-
-Es un empate. La distancia cambia 0.01 en la bianclada y 0.02 en la monoanclada, menos que la diferencia entre semillas de una misma opción. Al comparar corridas con la misma semilla, la persona más vieja tiene menor distancia en 4 de 4 en la bianclada y en 1 de 4 en la monoanclada. En la rama sin motor de muerte el resultado es el mismo, porque el desgaste no interviene en quién muere ni en quién se reproduce.
-
-Diez años son pocos para una cuenta que se acumula, así que el empate no prueba que las dos opciones den lo mismo a 30 años. Recomendación recibida: conservar la edad promedio, porque tiene la misma forma acotada que los demás factores y no depende de la edad de una sola persona. Falta mi decisión.
-
-**Decisión (31 dic): el desgaste se queda dividido con la edad promedio en las tres líneas base** (159 sin motor de muerte, 166 monoanclada y 170 bianclada). Ya era el valor vigente.
-
-**Tercer paso, en curso: recalibrar la bianclada (170), sin relleno de no renovables.** Uso el método que ya estaba fijado:
-
-- **Qué se ajusta:** la pendiente b (0.5, 1, 1.5 y 2), que dice cuánto cambian las probabilidades de morir y de reproducirse con la situación de la persona, y la constante de reproducción (−8, −7 y −6). La vigente es b = 1 con constante −6.
-- **Primera etapa:** 12 combinaciones por 8 semillas, 96 corridas de 30 años.
-- **Criterio, fijado antes de correr:** crecimiento promedio de 0.8 a 1.2 % al año, población final mayor que 100 personas y ninguna semilla extinta. Entre las que cumplen gana la de menor distancia.
-- **Cambio respecto a la calibración del 24 de diciembre:** salen las constantes −5 y −4. En la ronda 57 (primera etapa de esa calibración) el crecimiento ya no subía por encima de −6. Si con alguna pendiente ningún valor da 1 %, el programa agrega constantes de una en una.
-- **Segunda etapa:** hasta 4 combinaciones con 32 semillas, 128 corridas. Espera mi aprobación con la tabla de la primera.
+---
 
 ### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
 
@@ -200,6 +208,8 @@ Diez años son pocos para una cuenta que se acumula, así que el empate no prueb
 Con dos semillas por lado no se ve un cambio grande al quitar el premio, pero la comparación no alcanza para afirmar que no influye. Las medianas de Social y Estima son bajas porque más de la mitad de las personas tiene menos de 12 años.
 
 **En curso:** ninguna. Detuve la misma prueba en la monoanclada y en la rama sin motor de muerte, y se conservan las corridas terminadas. Descarto el premio a quien regala en las tres líneas base, porque en la bianclada no mostró un efecto relevante.
+
+---
 
 ### 30 dic 2026 (noche): todos los cambios probados pasan a las líneas base
 
@@ -281,6 +291,8 @@ La calibración vale solo para el periodo en que se evalúa. No tiene por qué s
 
 En lugar de «la población se llenó» se dice «la población alcanzó un máximo local».
 
+---
+
 ### 30 dic 2026: factor de vínculo de 0 a 1 y pilotos 386, 387 y 388 aprobados
 
 #### Lo que decidí
@@ -359,6 +371,8 @@ Bianclada, 30 años, 4 semillas, ninguna extinta. Lo comparo con el 385 (referen
 - **Límite:** la diferencia de distancia entre 385 y 386 (0.047) no alcanza, con 4 semillas, para decir cuál ajusta mejor.
 - **Medido:** la mediana de Seguridad es cero en todas las edades a partir de 1 año. No he comprobado si explica las muertes de 5 a 30 años.
 
+---
+
 ### 29 dic 2026 (mediodía): Social y Estima del hijo con tope, y factor de vínculo nuevo
 
 #### Regla del hijo: pasa a las líneas base
@@ -419,6 +433,8 @@ Bianclada, 4 semillas por configuración, ninguna extinta. Las dos configuracion
 - La razón probable es que solo los amigos dan Estima y son también quienes tienen el factor más alto, así que casi todos sus encuentros van cerca del doble.
 - La mortalidad de 12 a 18 años casi no cambia, así que el factor no resuelve ese problema.
 - **Recomendación por decidir:** aplicar el factor solo a los regalos de Energía y Seguridad y a la elección de destino, y dejar Social en 3 y Estima en 2 por encuentro. Ese sería el piloto 388.
+
+---
 
 ### 29 dic 2026: pilotos 382 a 385, reservas infladas de los menores y falla de los parches
 
@@ -481,6 +497,8 @@ Bucle: la persona vuelve a cruzar su umbral de Estima mientras le queda premio d
 Quienes tienen bucle pasan autorrealizadas entre 8 y 16 % de los días dentro del bucle, contra 7 a 8 % de quienes cruzaron sin bucle. Son pocos casos y varían mucho entre semillas: no prueba que el bucle lleve a la autorrealización.
 
 **Falta que decida:** si apruebo los pilotos 386 y 387. Las líneas base no cambiaron.
+
+---
 
 ### 28 dic 2026: Social y Estima se crean, premio con la pirámide y líneas base con 5, 4, 3 y 2
 
@@ -4076,7 +4094,7 @@ Fuente **[CAI]**: las conversaciones del proyecto en Claude.ai (exportación del
 
 # ANEXOS
 
-## Detalle de los pendientes
+## Detalle de los pendientes al 18 de diciembre (histórico: lo sustituye el plan del 30 de diciembre)
 
 Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código o estimadas.
 
@@ -4162,6 +4180,18 @@ Cifras "medidas" = salen de corridas. Cifras "deducidas" = leídas en el código
 **E2. Optimización general** del simulador, el Analytics y la tesis. Solo cuando yo dé la señal. El análisis de objetivos y alcances, sin ejecutar nada, está en docs/analisis_optimizacion.md (16 dic).
 
 ## Cerrados (ya no pendientes)
+
+### Cerrados el 30 y 31 dic
+
+- **Factor de vínculo:** de 0 a 1 en las tres líneas base.
+- **Desgaste acumulado:** dividido con la edad promedio de los vivos en las tres líneas base.
+- **Hijos, familia y amigos en las fórmulas:** tres factores separados.
+- **Reglas del 26 dic:** se quedan todas.
+- **Premio a quien regala:** descartado.
+- **Criterio de la calibración:** 1 % de crecimiento al año, promedio del periodo y de las semillas, con horizonte de 30 años.
+- **Muertes de los adultos jóvenes por falta de Energía:** no las investigo por separado.
+- **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado.
+- **Pilotos 379, 380, 387 y 388:** no se corren.
 
 ### Cerrados el 26 dic
 

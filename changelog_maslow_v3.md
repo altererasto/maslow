@@ -4360,3 +4360,9 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Calibración automática (no toca reglas del modelo):** `cal_nueva` agrega `NO_RENOVABLES_SIN_REPOSICION`=True (se calibra sin relleno). La rejilla inicial de la constante pasa de −8 a −4 a −8, −7 y −6, porque en la ronda 57 el crecimiento ya no subía por encima de −6; se amplía sola si no encierra la meta. Opción nueva `--solo-etapa1`: se detiene al proponer la etapa 2.
 - **Comprobado:** corrida de 40 días con la calibración: termina y registra los parámetros esperados.
 - **En curso:** etapa 1, pendiente 0.5, 1, 1.5 y 2 × constante −8, −7 y −6, 8 semillas, 10,950 días, 96 corridas, 7 a la vez. Carpeta `resultados_simulacion/calibracion_bianclada_20261231`. La etapa 2 espera la aprobación de Edgar.
+
+### 20261231 (2) Pizarra de pilotos al día y "opciones" pasa a llamarse "reglas"
+
+- **Decisión de Edgar:** llamar "reglas" a lo que decía "opciones". `docs/otras_opciones.md` pasa a `docs/reglas.md`, reescrito con las líneas base vigentes. Los valores que se ajustan (k, constante de reproducción, pendiente, muerte anual) y los registros van en grupos aparte. No cambia el simulador.
+- **Analytics (respaldo antes del cambio):** `pz_hoja_reglas` sustituye a `pz_hoja_otras_opciones`; nuevas `pz_seccion` y `pz_hoja_lineas_base`; Pendientes y Líneas base se leen de la bitácora; Configuración acepta corridas fuera de `resultados_simulacion`; la columna de Pilotos se llama "Reglas y cambios".
+- **Pizarra (Claude Sheet, revisión 68):** agrega las pruebas del factor de vínculo y del desgaste, la calibración en curso y los pilotos 274 a 291.

@@ -7285,8 +7285,10 @@ def pz_corrida_de_linea(raiz, extra):
     return mejor[1] if mejor else None
 
 
-def pz_hoja_configuracion(raiz, wb, gris):
-    """20261215: hoja Configuración. Un renglón por parámetro del simulador con su valor en cada línea base vigente,
+def pz_hoja_configuracion(raiz, wb, gris, corridas=None, ajustes=None):
+    """20261231: corridas = {línea: carpeta} para leer corridas fuera de resultados_simulacion; ajustes = {parámetro: valor} para lo
+    que esas corridas llevaban distinto de la línea base (se anota en la descripción).
+    20261215: hoja Configuración. Un renglón por parámetro del simulador con su valor en cada línea base vigente,
     leído del parametros_simulacion_*.csv de una corrida con el mismo extra (no se infiere: es lo que el simulador
     usó). Columnas: parámetro, descripción, valor en cada línea, si la línea lo fija en su extra y si difiere entre
     líneas."""
@@ -7299,8 +7301,8 @@ def pz_hoja_configuracion(raiz, wb, gris):
     vig = [(k, v) for k, v in lb.get('lineas', {}).items() if v.get('vigente')]
     valores, desc, orden, fuentes = {}, {}, [], []
     for k, v in vig:
-        d = pz_corrida_de_linea(raiz, v['extra'])
-        fuentes.append(f"{k} ({v.get('rama', '')}): {os.path.relpath(d, raiz) if d else 'sin corrida con este extra'}")
+        d = (corridas or {}).get(k) or pz_corrida_de_linea(raiz, v['extra'])
+        fuentes.append(f"{k} ({v.get('rama', '')}): {(os.path.basename(os.path.dirname(d)) + '/' + os.path.basename(d)) if d else 'sin corrida con este extra'}")
         if not d:
             continue
         fp = glob.glob(os.path.join(d, 'parametros_simulacion_*.csv'))[0]
@@ -7331,6 +7333,10 @@ def pz_hoja_configuracion(raiz, wb, gris):
                 mm = re.search(r'^\s*"' + re.escape(nom) + r'"\s*:\s*([^,\n]+)', txt, re.M)
                 if mm:
                     valores.setdefault(nom, {})[k] = mm.group(1).strip() + ' (por omisión)'
+    for nom, val in (ajustes or {}).items():
+        for k, _ in vig: valores.setdefault(nom, {})[k] = str(val)
+        desc[nom] = desc.get(nom, '') + ' [valor de la línea base; la corrida de referencia usó otro]'
+        if nom not in orden: orden.append(nom)
     ws = wb.create_sheet('Configuración')
     ws.append(['Configuración de las líneas base vigentes, tal como la registró el simulador en cada corrida de referencia'])
     ws['A1'].font = Font(bold=True)
@@ -7338,7 +7344,7 @@ def pz_hoja_configuracion(raiz, wb, gris):
         ws.append(['Corrida de referencia: ' + f])
     ws.append([])
     enc = ['Parámetro', 'Descripción'] + [f"{k} ({v.get('rama', '')})" for k, v in vig] + \
-          ['Fijado en el extra de', 'Difiere entre líneas']
+          ['Fijado en la línea base de', 'Difiere entre líneas']
     ws.append(enc); fila_enc = ws.max_row
     for c in ws[fila_enc]: c.fill = gris; c.font = Font(bold=True); c.alignment = Alignment(wrap_text=True, vertical='top')
     amarillo = PatternFill('solid', fgColor='FAEEDA')
@@ -7372,27 +7378,27 @@ def _pz_tabla_en_hoja(ws, nombre, fila0, ncols, anchos, gris):
     ws.freeze_panes = f'C{fila0 + 1}'
 
 
-def pz_hoja_otras_opciones(raiz, wb, gris):
-    """20261216: hoja Otras opciones, leída de docs/otras_opciones.md (una fila por opción, con su grupo, qué hace, si
+def pz_hoja_reglas(raiz, wb, gris):
+    """20261216: hoja Reglas (hasta el 31 dic 2026 se llamaba Otras opciones), leída de docs/reglas.md (una fila por regla, con su grupo, qué hace, si
     está encendida en cada línea base y por qué). Un resumen arriba cuenta cuántas están encendidas por rama."""
     import re
     from openpyxl.styles import Font, PatternFill
-    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'otras_opciones.md')
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'reglas.md')
     if not os.path.exists(fmd):
         return
     filas, grupo = [], ''
     for ln in open(fmd, encoding='utf-8'):
         if ln.startswith('## '):
             grupo = ln.strip('# \n'); continue
-        if ln.startswith('|') and not ln.startswith('|---') and not ln.startswith('| Opción'):
+        if ln.startswith('|') and not ln.startswith('|---') and not ln.startswith(('| Opción', '| Regla |')):
             c = [re.sub(r'\*\*(.+?)\*\*', r'\1', x.strip()) for x in ln.strip().strip('|').split('|')]
             if len(c) >= 6: filas.append([grupo] + c[:6])
-    ws = wb.create_sheet('Otras opciones')
-    ws.append(['Otras opciones: qué hacen y en qué rama están encendidas (fuente: docs/otras_opciones.md)'])
+    ws = wb.create_sheet('Reglas')
+    ws.append(['Reglas: qué hacen y en qué rama están encendidas (fuente: docs/reglas.md)'])
     ws['A1'].font = Font(bold=True, size=13)
-    ramas = ['Monoanclada 166', 'Bianclada 170', 'Sin motor 159']
-    ws.append(['Encendidas que actúan'] + [''] * 2 + [sum(1 for f in filas if f[3 + i].startswith('sí') and 'sin efecto' not in f[3 + i]) for i in range(3)])
-    ws.append(['Encendidas sin efecto'] + [''] * 2 + [sum(1 for f in filas if 'sin efecto' in f[3 + i]) for i in range(3)])
+    ramas = ['Monoanclada 166', 'Bianclada 170', 'Sin motor de muerte 159']
+    ws.append(['Reglas encendidas que actúan'] + [''] * 2 + [sum(1 for f in filas if 'no reglas' not in f[0] and 'registro' not in f[0].lower() and f[3 + i].startswith('sí') and 'sin efecto' not in f[3 + i]) for i in range(3)])
+    ws.append(['Reglas encendidas sin efecto'] + [''] * 2 + [sum(1 for f in filas if 'sin efecto' in f[3 + i]) for i in range(3)])
     azul = PatternFill('solid', fgColor='E6F1FB')
     for r in (2, 3):
         for c in ws[r]: c.fill = azul
@@ -7400,7 +7406,7 @@ def pz_hoja_otras_opciones(raiz, wb, gris):
     for i in range(3):
         ws.cell(2, 4 + i).font = Font(bold=True, size=14)
     ws.append([])
-    ws.append(['Grupo', 'Opción', 'Qué hace'] + ramas + ['Por qué'])
+    ws.append(['Grupo', 'Regla', 'Qué hace'] + ramas + ['Por qué'])
     verde = PatternFill('solid', fgColor='EAF3DE'); ambar = PatternFill('solid', fgColor='FAEEDA')
     for f in filas:
         ws.append(f)
@@ -7408,7 +7414,36 @@ def pz_hoja_otras_opciones(raiz, wb, gris):
             c = ws.cell(ws.max_row, 4 + i)
             if 'sin efecto' in c.value: c.fill = ambar
             elif c.value.startswith('sí'): c.fill = verde
-    _pz_tabla_en_hoja(ws, 'OtrasOpciones', 5, 7, [16, 34, 40, 14, 14, 14, 50], gris)
+    _pz_tabla_en_hoja(ws, 'Reglas', 5, 7, [16, 34, 40, 14, 14, 14, 50], gris)
+
+
+def pz_seccion(fmd, titulo):
+    """20261231: renglones de una sección de primer nivel de la bitácora, hasta el siguiente título o la línea de guiones bajos."""
+    out, dentro = [], False
+    for ln in open(fmd, encoding='utf-8'):
+        if ln.startswith('# ') or ln.startswith('_____'):
+            dentro = ln.strip() == titulo; continue
+        if dentro: out.append(ln.rstrip('\n'))
+    return out
+
+
+def pz_hoja_lineas_base(raiz, wb, gris):
+    """20261231: hoja Líneas base, leída de la sección "# LÍNEAS BASE VIGENTES" de docs/bitacora_proyecto.md (tema y detalle)."""
+    import re
+    from openpyxl.styles import Font
+    fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'bitacora_proyecto.md')
+    plano = lambda t: re.sub(r'`(.+?)`', r'\1', re.sub(r'\*\*(.+?)\*\*', r'\1', t)).strip()
+    sec = pz_seccion(fmd, '# LÍNEAS BASE VIGENTES')
+    ws = wb.create_sheet('Líneas base')
+    ws.append(['Líneas base vigentes (fuente: docs/bitacora_proyecto.md)']); ws['A1'].font = Font(bold=True, size=13)
+    ws.append([next((plano(x) for x in sec if x.startswith('Última')), '')]); ws.append([])
+    ws.append(['Aplica a', 'Tema', 'Qué dice'])
+    grupo = 'Una rama'
+    for ln in sec:
+        if ln.startswith('**Lo que comparten'): grupo = 'Las tres'
+        m = re.match(r'^[-*]\s+\*\*(.+?):?\*\*:?\s*(.*)$', ln)
+        if m: ws.append([grupo, plano(m.group(1)).rstrip(':'), plano(m.group(2))])
+    _pz_tabla_en_hoja(ws, 'LineasBase', 4, 3, [12, 34, 120], gris)
 
 
 def pz_hoja_pendientes(raiz, wb, gris):
@@ -7419,41 +7454,25 @@ def pz_hoja_pendientes(raiz, wb, gris):
     import re
     from openpyxl.styles import Font, PatternFill
     fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'bitacora_proyecto.md')
-    lineas, marca = [], '## '
-    if os.path.exists(fmd):
-        dentro = False
-        for ln in open(fmd, encoding='utf-8'):
-            if ln.startswith('## '):
-                dentro = ln.startswith('## Pendientes'); continue
-            if dentro:
-                lineas.append(ln)
-        marca = '### '
-    if not lineas:
-        fmd = os.path.join(os.path.dirname(os.path.abspath(raiz)), 'docs', 'pendientes.md')
-        if not os.path.exists(fmd):
-            return
-        lineas, marca = open(fmd, encoding='utf-8').readlines(), '## '
-    items, grupo, cur = [], '', None
-    for ln in lineas:
-        if ln.startswith(marca):
-            grupo = ln.strip('# \n'); cur = None; continue
-        m = re.match(r'^\*\*([A-Z]\d+)\.\s*(.+?)\*\*\s*(.*)$', ln.strip())
+    # 20261231: sección "# PENDIENTES" de la bitácora: grupos en negritas y una viñeta o número por punto
+    items, grupo, letra = [], '', ''
+    plano = lambda t: re.sub(r'`(.+?)`', r'\1', re.sub(r'\*\*(.+?)\*\*', r'\1', t)).strip()
+    for ln in pz_seccion(fmd, '# PENDIENTES'):
+        m = re.match(r'^\*\*([^*]+)\*\*\s*$', ln.strip())
         if m:
-            tema = m.group(2).rstrip('.')
-            low = tema.lower()
-            estado = ('hecho con pendientes' if low.startswith('hecho con pendientes') else
-                      'hecho' if low.startswith('hecho') or grupo.lower().startswith('cerrados') else 'abierto')
-            tema = re.sub(r'^hecho( con pendientes)?\s*(\([^)]*\))?:\s*', '', tema, flags=re.I)
-            cur = [grupo, m.group(1), tema[:1].upper() + tema[1:], estado, m.group(3).strip()]
-            items.append(cur); continue
-        if cur is not None and ln.strip():
-            cur[4] = (cur[4] + '\n' + re.sub(r'\*\*(.+?)\*\*', r'\1', ln.strip())).strip()
-    for it in items:
-        it[4] = re.sub(r'\*\*(.+?)\*\*', r'\1', it[4]); it[4] = re.sub(r'`(.+?)`', r'\1', it[4])
+            grupo = m.group(1); letra = chr(ord(letra) + 1) if letra else 'A'; n = 0; continue
+        m = re.match(r'^(?:[-*]|\d+\.)\s+(.*)$', ln)
+        if m and grupo:
+            n += 1; t = m.group(1); q = re.match(r'^\*\*(.+?):?\*\*:?\s*(.*)$', t)
+            tema, det = (q.group(1).rstrip(':'), q.group(2)) if q and q.group(2) else (plano(t).split('. ')[0], '')
+            if not det and '. ' in plano(t): det = plano(t).split('. ', 1)[1]
+            items.append([grupo, f'{letra}{n}', plano(tema), 'en curso' if 'en curso' in t.lower() else 'abierto', plano(det)])
+        elif ln.strip() and items and ln.startswith(' '):
+            items[-1][4] = (items[-1][4] + '\n' + plano(ln)).strip()
     ws = wb.create_sheet('Pendientes')
     ws.append(['Pendientes (fuente: ' + os.path.relpath(fmd, os.path.dirname(os.path.dirname(fmd))).replace(os.sep, '/') + ')']); ws['A1'].font = Font(bold=True, size=13)
     azul = PatternFill('solid', fgColor='E6F1FB')
-    for est in ('abierto', 'hecho con pendientes', 'hecho'):
+    for est in ('en curso', 'abierto'):
         ws.append([est.capitalize(), sum(1 for it in items if it[3] == est)])
         for c in ws[ws.max_row]: c.fill = azul
         ws.cell(ws.max_row, 2).font = Font(bold=True, size=14)
@@ -7463,7 +7482,7 @@ def pz_hoja_pendientes(raiz, wb, gris):
     roja = PatternFill('solid', fgColor='FCEBEB'); ambar = PatternFill('solid', fgColor='FAEEDA'); verde = PatternFill('solid', fgColor='EAF3DE')
     for it in items:
         ws.append(it)
-        ws.cell(ws.max_row, 4).fill = {'abierto': roja, 'hecho con pendientes': ambar}.get(it[3], verde)
+        ws.cell(ws.max_row, 4).fill = {'abierto': roja, 'en curso': ambar}.get(it[3], verde)
     _pz_tabla_en_hoja(ws, 'Pendientes', fila0, 5, [22, 7, 45, 14, 100], gris)
 
 
@@ -7479,7 +7498,7 @@ def pz_hoja(raiz, df, salida_xlsx=None):
         s = re.sub(r'\*\*(.+?)\*\*', r'\1', str(s)); return re.sub(r'`(.+?)`', r'\1', s)
     wb = Workbook(); ws = wb.active; ws.title = 'Pilotos'
     mets = [nom for _, nom, _, _, _ in PZ_METRICAS]
-    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)', 'Distancia de calibración (7 cifras)'] + mets + ['Vara', 'Forma', 'Otras opciones',
+    cols = ['Piloto', 'Rama', 'Distancia (menor = mejor)', 'Distancia de calibración (7 cifras)'] + mets + ['Vara', 'Forma', 'Reglas y cambios',
                                                                       'Población final (inicio 100)', 'Semillas extintas']
     ws.append(['Referencia', '', 0, 0] + [ref for _, _, ref, _, _ in PZ_METRICAS])
     ws.append(['Fuente', '', '', ''] + [src for _, _, _, _, src in PZ_METRICAS])
@@ -7519,24 +7538,11 @@ def pz_hoja(raiz, df, salida_xlsx=None):
     for col, w in zip('ABCD', [8, 40, 12, 90]): wb2.column_dimensions[col].width = w
     for r in wb2.iter_rows(min_row=2):
         for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
-    # Líneas base
-    wb3 = wb.create_sheet('Líneas base')
-    fmd = _md_variantes(raiz)  # 20261217: la lista vive en la bitácora (anotación de ramas)
-    if os.path.exists(fmd):
-        en = False
-        for ln in open(fmd, encoding='utf-8'):
-            if ln.startswith('#'):
-                en = ln.strip('# \n').lower().startswith('líneas base vigentes')
-                if en: wb3.append([ln.strip('# \n')]); wb3['A1'].font = Font(bold=True)
-                continue
-            if en and ln.strip(): wb3.append([plano(re.sub(r'^[-*]\s+', '', ln.strip()))])
-    wb3.column_dimensions['A'].width = 110
-    for r in wb3.iter_rows():
-        for c in r: c.alignment = Alignment(wrap_text=True, vertical='top')
+    pz_hoja_lineas_base(raiz, wb, gris)
     # Configuración (20261215, usuario: "la información de configuración para que yo la estudie")
     pz_hoja_configuracion(raiz, wb, gris)
     # 20261216 (usuario: "integra 'Otras opciones' y 'pendientes' en la Pizarra... al estilo de un dashboard")
-    pz_hoja_otras_opciones(raiz, wb, gris)
+    pz_hoja_reglas(raiz, wb, gris)
     pz_hoja_pendientes(raiz, wb, gris)
     salida_xlsx = salida_xlsx or os.path.join(raiz, '_pizarra', 'pizarra_pilotos.xlsx')
     wb.save(salida_xlsx)
@@ -8401,7 +8407,7 @@ PIB, precios, inflación y productividad laboral están en <code>resultados_simu
 </p>
 {pz_cabecera(raiz)}
 {_filtro}
-<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Otras opciones</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
+<table><thead><tr><th>Piloto</th><th>Vara</th><th>Forma</th><th>Reglas y cambios</th>{th}<th>Distancia (menor = mejor)</th><th>Población final (inicio 100)</th><th>Semillas extintas</th></tr>
 {ref_row}</thead><tbody>{cuerpo}</tbody></table>{pz_bitacora(raiz)}</body></html>'''
     salida_html = salida_html or os.path.join(os.path.dirname(os.path.abspath(raiz)), 'figuras', 'pizarra_pilotos.html')
     open(salida_html, 'w', encoding='utf-8').write(doc)
