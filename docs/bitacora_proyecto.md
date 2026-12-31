@@ -29,7 +29,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
 - **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
 - **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a quien se lo da. Desde el 29 dic, si se lo da uno de sus padres, el hijo gana o pierde 3 de Social y 2 de Estima × edad/12 × la menor entre 1 y lo recibido / 5 de Energía o / 4 de Seguridad. El parto da Estima solo al progenitor y no da Social.
-- **Desde el 30 dic, en las tres:** 4 unidades de Estima por parto × número de hijo, un encuentro por pareja al extraer del mismo parche, factor de vínculo de 0 a 1 en los cuatro satisfactores (los 5, 4, 3 y 2 son máximos), hacinamiento que cuenta a la pareja y a los padres de un adulto, gasta también Energía y frena el paso a 1/n, hijos fuera del factor familia en las fórmulas, y desgaste acumulado con valor inicial según la edad, acotado con la edad promedio. El premio a quien regala está apagado.
+- **Desde el 30 dic, en las tres:** 4 unidades de Estima por parto × número de hijo, un encuentro por pareja al extraer del mismo parche, factor de vínculo de 0 a 1 en los cuatro satisfactores (los 5, 4, 3 y 2 son máximos), hacinamiento que cuenta a la pareja y a los padres de un adulto, gasta también Energía y frena el paso a 1/n, hijos fuera del factor familia en las fórmulas, y desgaste acumulado con valor inicial según la edad, acotado con la edad promedio. El premio a quien regala está descartado y queda apagado.
 
 # PENDIENTES
 
@@ -110,7 +110,7 @@ _____________________________________________________________________________
 
 Con dos semillas por lado no se ve un cambio grande al quitar el premio, pero la comparación no alcanza para afirmar que no influye. Las medianas de Social y Estima son bajas porque más de la mitad de las personas tiene menos de 12 años.
 
-**En curso:** la misma prueba sin premio en la monoanclada y en la rama sin motor de muerte, 4 semillas cada una.
+**En curso:** ninguna. Detuve la misma prueba en la monoanclada y en la rama sin motor de muerte, y se conservan las corridas terminadas. Descarto el premio a quien regala en las tres líneas base, porque en la bianclada no mostró un efecto relevante.
 
 ### 30 dic 2026 (noche): todos los cambios probados pasan a las líneas base
 
