@@ -6,7 +6,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 # LÍNEAS BASE VIGENTES
 
-Última actualización: 29 dic 2026. El 30 dic entraron todos los cambios probados y se confirmaron las reglas del 26 dic. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
+Última actualización: 30 dic 2026. Entraron todos los cambios probados, se apagó el premio a quien regala y se confirmaron las reglas del 26 dic. Definición completa en `programas/utilidades_ofat/lineas_base.json`.
 
 - **159, sin motor de muerte:** nadie muere por sorteo, solo por falta de Energía. La reproducción no tiene sorteo.
 - **166, monoanclada:** una sola constante k = 8.551 para morir y para reproducirse, que da 1 % de muerte al año en el punto neutro. Lleva protección del umbral propio y cuidado de los padres.
@@ -29,7 +29,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - **Lactancia:** dura 694 días y se reparte solo entre los hijos en ese periodo. Desde el 26 dic la reciben también los fundadores con menos de 694 días de edad.
 - **Comparación con los demás en las fórmulas de muerte y reproducción:** contra el promedio de las edades vecinas, con los fundadores como parte de la referencia. En la 166 y la 170 cada término se acota entre −1 y 1.
 - **Intercambios (desde el 28 dic):** a lo más 5 unidades de Energía y 4 de Seguridad por regalo entre adultos, y 3 de Social y 2 de Estima por encuentro. Social y Estima se crean, no se traspasan. Cambian las dos personas, cada una con un solo signo. La dote de Social y Estima también se crea. El premio de Estima por cruzar un umbral pesa 1 en Energía, 2 en Seguridad, 3 en Social y 4 en Estima. Lo que pide un menor de 12 años no da Social ni Estima a quien se lo da. Desde el 29 dic, si se lo da uno de sus padres, el hijo gana o pierde 3 de Social y 2 de Estima × edad/12 × la menor entre 1 y lo recibido / 5 de Energía o / 4 de Seguridad. El parto da Estima solo al progenitor y no da Social.
-- **Desde el 30 dic, en las tres:** 4 unidades de Estima por parto × número de hijo, un encuentro por pareja al extraer del mismo parche, factor de vínculo de 0 a 1 en los cuatro satisfactores (los 5, 4, 3 y 2 son máximos), hacinamiento que cuenta a la pareja y a los padres de un adulto, gasta también Energía y frena el paso a 1/n, hijos fuera del factor familia en las fórmulas, y desgaste acumulado con valor inicial según la edad, acotado con la edad promedio. El premio a quien regala se queda, con su factor de 0.1 a 0.2.
+- **Desde el 30 dic, en las tres:** 4 unidades de Estima por parto × número de hijo, un encuentro por pareja al extraer del mismo parche, factor de vínculo de 0 a 1 en los cuatro satisfactores (los 5, 4, 3 y 2 son máximos), hacinamiento que cuenta a la pareja y a los padres de un adulto, gasta también Energía y frena el paso a 1/n, hijos fuera del factor familia en las fórmulas, y desgaste acumulado con valor inicial según la edad, acotado con la edad promedio. El premio a quien regala está apagado.
 
 # PENDIENTES
 
@@ -41,7 +41,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
   - hijos en la fórmula de muerte: resuelto el 30 dic, se miden y se separan del factor familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
   - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta probarla 30 años (piloto 386), decidir el factor de vínculo nuevo (piloto 388) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
-- **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas.
+- **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas. El 30 dic fijé el horizonte en 30 años, y la calibración vale solo para ese periodo.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
@@ -80,6 +80,37 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
+
+#### Decisiones
+
+- **Premio a quien regala: apagado** en las tres líneas base (sin motor de muerte, monoanclada y bianclada). Queda solo el factor de vínculo de 0 a 1. Sustituye lo que decidí antes el mismo día, que era conservarlo.
+- **Horizonte de la calibración: 30 años.** La calibración vale solo para ese periodo.
+- **Hijos, familia y amigos en las fórmulas de muerte y reproducción: cerrado.** Quedan tres factores separados en las líneas base y en la prueba en curso.
+- **Solo corren las pruebas que yo pido.** Detuve la prueba conjunta de 15 años con el premio encendido. Terminaron 7 de sus 16 corridas y se conservan.
+
+| Factor | Quiénes cuentan | Qué hace con el riesgo de morir |
+| --- | --- | --- |
+| Hijos | Solo los hijos vivos | Tener más que la referencia lo sube |
+| Familia | Padres, hermanos, abuelos, tíos, primos, sobrinos y nietos vivos, sin los hijos ni la pareja | Tener más que la referencia lo baja |
+| Amigos | Los amigos | Tener más que la referencia lo baja |
+
+#### Prueba sin premio, rama bianclada
+
+15 años, sin relleno de no renovables, todas las edades juntas. Las medianas son de los años 10 a 15 y las muertes son de los 15 años completos. Ninguna corrida se extinguió.
+
+| Medida | Con premio (semillas 1 y 2) | Sin premio (semillas 1 y 2) | Sin premio (semillas 1 a 4) |
+| --- | --- | --- | --- |
+| Población al año 15, promedio de las semillas | 178 personas | 178 personas | 184 personas |
+| Mediana de Social | 0.8 unidades | 0.8 unidades | 0.9 unidades |
+| Mediana de Estima | 3.4 unidades | 2.5 unidades | 3.5 unidades |
+| Muertes por sorteo al año por cada 100 personas | 3.5 | 3.3 | 3.3 |
+| Cruces del umbral de Estima que ocurren en bucle | 1.4 % | 1.0 % | 1.1 % |
+
+Con dos semillas por lado no se ve un cambio grande al quitar el premio, pero la comparación no alcanza para afirmar que no influye. Las medianas de Social y Estima son bajas porque más de la mitad de las personas tiene menos de 12 años.
+
+**En curso:** la misma prueba sin premio en la monoanclada y en la rama sin motor de muerte, 4 semillas cada una.
 
 ### 30 dic 2026 (noche): todos los cambios probados pasan a las líneas base
 

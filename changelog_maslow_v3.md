@@ -4331,3 +4331,11 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Líneas base 159, 166 y 170:** `ESTIMA_PARTO_UNIDADES`=4, `PREMIO_REGALO`=True, `ENCUENTRO_EXTRACCION_TODOS`, `FACTOR_VINCULO_INTERCAMBIO`, `HACINAMIENTO_FAMILIA_MENOR`, `HACINAMIENTO_ENERGIA`, `DENSITY_SPEED_REDUCTION_MAX`=0, `HIJOS_SEPARADOS_FAMILIA`, `DESGASTE_ACUMULADO`="edad_promedio" (la otra forma, "edad_mas_viejo", es excluyente) y `DESGASTE_FUNDADORES`="desgaste_inicial_piloto386.json" (tabla nueva, 23,113 fotos anuales).
 - **Comprobado:** 300 días, semilla 1, configuración del 386, interruptores nuevos apagados: idéntico salvo los renglones de parámetros. Las tres líneas base corren 100 días sin error.
 - **En curso:** prueba conjunta de 15 años, 4 semillas, sin relleno: 159, 166, 170 y 170 con "edad_mas_viejo".
+
+### 20261230 (3) Premio por regalar apagado, horizonte de calibración de 30 años
+
+- **`PREMIO_REGALO`=False** en las líneas base 159 (sin motor de muerte), 166 (monoanclada) y 170 (bianclada), por decisión de Edgar. Sustituye el True de la entrada anterior. Sin cambios en el simulador.
+- **Horizonte de la calibración:** 30 años (`dias=10950`, valor que la calibración automática ya usaba).
+- **Hijos, familia y amigos:** cerrado. `HIJOS_SEPARADOS_FAMILIA`=True en las tres.
+- **Prueba conjunta con premio:** detenida; 7 de 16 corridas terminadas.
+- **Prueba sin premio, 170, 15 años, 4 semillas, todas las edades:** población 184; mediana de Social 0.9 y de Estima 3.5 unidades (años 10 a 15); 3.3 muertes por sorteo al año por cada 100 personas. Con premio (semillas 1 y 2): 178, 0.8, 3.4 y 3.5. En curso: 166 y 159 sin premio.
