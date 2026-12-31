@@ -138,6 +138,26 @@ Bianclada, 4 semillas por configuración, ninguna extinta. Las tres llevan la re
 - La regla del hijo con tope entró a las líneas base sin una corrida de 30 años. La prueba es el piloto 386.
 - El 383 cambió varias reglas a la vez, así que no se sabe cuánto aporta cada una.
 
+#### Resultado del piloto 386 (regla del hijo con proporción y tope)
+
+Bianclada, 30 años, 4 semillas, ninguna extinta. Lo comparo con el 385 (referencia, sin los cambios de Social y Estima) y con el 383 (los mismos cambios, con ganancia fija para el hijo).
+
+| Medida | 385, referencia | 383, ganancia fija | 386, proporción y tope |
+| --- | --- | --- | --- |
+| Distancia (menor = mejor) | 1.055 | 0.750 | 1.102 |
+| Supervivencia a 15 años (proporción de nacidos) | 0.483 | 0.767 | 0.490 |
+| Probabilidad anual de morir, de 12 a 18 años (Siler: 0.013) | 0.135 | 0.021 | 0.099 |
+| Mediana de Social de 12 a 18 años, desde el año 10 (unidades) | 32 | 1,985 | 23 |
+| Mediana de Estima de 12 a 18 años, desde el año 10 (unidades) | 17 | 1,402 | 18 |
+| Cruces de Estima que ocurren en bucle | 0.8 % | sin comparar aquí | 1.2 % |
+
+- **Medido:** con la regla que ya está en las líneas base, Social y Estima no se acumulan en 30 años.
+- **Medido:** el buen ajuste del 383 desaparece. La supervivencia a 15 años vuelve al nivel del 385.
+- **Medido:** la mortalidad anual baja de 12 a 18 años (0.135 a 0.099), pero sube de 5 a 12 (0.031 a 0.041) y de 18 a 30 (0.040 a 0.063).
+- **Deducido:** el ajuste del 383 venía de las reservas infladas de los menores.
+- **Límite:** la diferencia de distancia entre 385 y 386 (0.047) no alcanza, con 4 semillas, para decir cuál ajusta mejor.
+- **Medido:** la mediana de Seguridad es cero en todas las edades a partir de 1 año. No he comprobado si explica las muertes de 5 a 30 años.
+
 ### 29 dic 2026 (mediodía): Social y Estima del hijo con tope, y factor de vínculo nuevo
 
 #### Regla del hijo: pasa a las líneas base
