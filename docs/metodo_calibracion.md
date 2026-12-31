@@ -13,7 +13,8 @@ El procedimiento es una opción del simulador y la tabla la calcula el Analytics
 - **Qué hace solo:** etapa 1 (rejilla), ampliación de la rejilla si no encierra 1 %, etapa 2 (32 semillas) y elección. No escribe en `lineas_base.json`: la ganadora se aprueba aparte.
 - **Archivos en `resultados_simulacion/calibracion_bianclada_<fecha>/`:** `plan.json` (valores y criterio, escritos antes de correr), `codigo_usado.py`, `calibracion_tabla.md` y `.csv`, `calibracion_resultado.json`.
 - **Criterio:** crecimiento de 0.8 a 1.2 % al año, población final mayor que 100 personas, cero semillas extintas y, entre las que cumplan, la menor distancia de calibración.
-- **Calibración en curso:** `calibracion_bianclada_20261224_1351`. Su etapa 1 es la ronda 57 (pilotos 355 a 374).
+- **Calibración vigente desde el 31 dic 2026:** `calibracion_bianclada_20261231`, con las líneas base del 31 dic, sin relleno y con la constante en −8, −7 y −6 (se amplía sola). Se lanza con `--solo-etapa1`; la etapa 2 espera aprobación.
+- **Calibración anterior, sustituida:** `calibracion_bianclada_20261224_1351`. Su etapa 1 es la ronda 57 (pilotos 355 a 374).
 
 Lo que sigue es historia del método.
 

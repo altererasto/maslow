@@ -4353,3 +4353,10 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Decisión de Edgar:** el factor de vínculo se queda de 0 a 1. `FACTOR_VINCULO_MAXIMO`=1.0 escrito en las líneas base 159 (sin motor de muerte), 166 (monoanclada) y 170 (bianclada). Es el valor por omisión, así que los resultados no cambian. Sin cambios en el simulador.
 - **En curso:** prueba de 10 años del desgaste, `DESGASTE_ACUMULADO`="edad_mas_viejo", 3 ramas × 4 semillas (12 corridas), sin relleno. Se compara con las 12 corridas de "edad_promedio" ya terminadas en la prueba (4), mismo código y configuración.
 - **Terminada (12 de 12, 0 extintas): empate.** Distancia con edad promedio contra persona más vieja: bianclada (170) 1.62 y 1.63; monoanclada (166) 1.64 y 1.66; sin motor de muerte (159) 1.63 y 1.63. Tabla completa en la bitácora. Decisión de Edgar pendiente; las líneas base siguen en "edad_promedio".
+
+### 20261231 Desgaste con la edad promedio; recalibración de la bianclada, etapa 1
+
+- **Decisión de Edgar:** `DESGASTE_ACUMULADO`="edad_promedio" se queda en las líneas base 159, 166 y 170. Ya era el valor vigente.
+- **Calibración automática (no toca reglas del modelo):** `cal_nueva` agrega `NO_RENOVABLES_SIN_REPOSICION`=True (se calibra sin relleno). La rejilla inicial de la constante pasa de −8 a −4 a −8, −7 y −6, porque en la ronda 57 el crecimiento ya no subía por encima de −6; se amplía sola si no encierra la meta. Opción nueva `--solo-etapa1`: se detiene al proponer la etapa 2.
+- **Comprobado:** corrida de 40 días con la calibración: termina y registra los parámetros esperados.
+- **En curso:** etapa 1, pendiente 0.5, 1, 1.5 y 2 × constante −8, −7 y −6, 8 semillas, 10,950 días, 96 corridas, 7 a la vez. Carpeta `resultados_simulacion/calibracion_bianclada_20261231`. La etapa 2 espera la aprobación de Edgar.

@@ -18597,7 +18597,7 @@ def _ejecutar_una_simulacion(args):
 # Se puede interrumpir: al repetir la orden con la misma carpeta solo se corre lo que falta.
 # ======================================================================
 CAL_PLAN = dict(
-    linea="170", pendientes=[0.5, 1.0, 1.5, 2.0], constantes=[-8.0, -7.0, -6.0, -5.0, -4.0],
+    linea="170", pendientes=[0.5, 1.0, 1.5, 2.0], constantes=[-8.0, -7.0, -6.0],  # 20261231: sin -5 ni -4 (ronda 57: arriba de -6 el crecimiento ya no sube); si falta, se amplía sola
     semillas_etapa1=8, semillas_etapa2=32, dias=10950, edad=33.5, poblacion_inicial=100, ampliar=3,
     criterio=dict(crecimiento_meta=1.0, crecimiento_tolerancia=0.2, poblacion_final_minima=100, semillas_extintas_max=0))
 CAL_ARGS_FIJOS = dict(  # los mismos de los pilotos y del OFAT (correr_una_base.py, OFAT_lanzador_tres_ramas.py)
@@ -18630,7 +18630,8 @@ def cal_nueva(carpeta, **cambios):
     import OFAT_lanzador_1547 as _L
     plan = {**CAL_PLAN, **cambios}
     base = json.load(open(os.path.join(programas, "utilidades_ofat", "lineas_base.json"), encoding="utf-8"))
-    plan["parametros_linea_base"] = {**_L.parametros("E1"), **base["lineas"][plan["linea"]]["extra"]}
+    plan["parametros_linea_base"] = {**_L.parametros("E1"), **base["lineas"][plan["linea"]]["extra"],
+                                      "NO_RENOVABLES_SIN_REPOSICION": True}  # Edgar: se calibra sin relleno de no renovables
     plan["creado"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     plan["combinaciones"] = [_cal_combinacion(b, c, 1, plan["semillas_etapa1"])
                              for b in plan["pendientes"] for c in plan["constantes"]]
@@ -18743,8 +18744,9 @@ def cal_siguiente(plan, resultado):
         else ["Ninguna pendiente alcanza la meta. No hay etapa 2."]))
 
 
-def cal_calibrar(carpeta, procesos=None, confirmar=True, **cambios):
-    """Procedimiento completo: etapa 1, ampliaciones, etapa 2 y elección. No modifica la línea base."""
+def cal_calibrar(carpeta, procesos=None, confirmar=True, solo_etapa1=False, **cambios):
+    """Procedimiento completo: etapa 1, ampliaciones, etapa 2 y elección. No modifica la línea base. Con solo_etapa1 se
+    detiene al proponer la etapa 2; al repetir la orden sin esa opción, continúa."""
     carpeta = os.path.abspath(carpeta)
     procesos = procesos or max(1, (os.cpu_count() or 2) - 1)
     plan = _cal_leer(carpeta) if os.path.exists(os.path.join(carpeta, "plan.json")) else cal_nueva(carpeta, **cambios)
@@ -18770,6 +18772,9 @@ def cal_calibrar(carpeta, procesos=None, confirmar=True, **cambios):
         print("\n" + texto)
         if not nuevas:
             return resultado
+        if solo_etapa1 and nuevas[0]["etapa"] == 2:
+            print("ETAPA 1 TERMINADA. La etapa 2 espera aprobación.")
+            return resultado
         plan["combinaciones"] += nuevas
         _cal_guardar(carpeta, plan)
 
@@ -18794,9 +18799,10 @@ def cal_menu(argv):
         ap.add_argument(argv[0], dest="carpeta", nargs="?", default=None)
         ap.add_argument("--procesos", type=int, default=None)
         ap.add_argument("--si", action="store_true", help="no pide confirmación")
+        ap.add_argument("--solo-etapa1", action="store_true", help="se detiene antes de la etapa 2")
         a = ap.parse_args(argv)
         if argv[0] == "--calibrar":
-            cal_calibrar(a.carpeta or reciente or nueva, a.procesos, confirmar=not a.si)
+            cal_calibrar(a.carpeta or reciente or nueva, a.procesos, confirmar=not a.si, solo_etapa1=a.solo_etapa1)
         elif a.carpeta or reciente:
             cal_tabla_desde_analytics(os.path.abspath(a.carpeta or reciente))
         else:

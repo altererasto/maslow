@@ -160,6 +160,16 @@ Es un empate. La distancia cambia 0.01 en la bianclada y 0.02 en la monoanclada,
 
 Diez años son pocos para una cuenta que se acumula, así que el empate no prueba que las dos opciones den lo mismo a 30 años. Recomendación recibida: conservar la edad promedio, porque tiene la misma forma acotada que los demás factores y no depende de la edad de una sola persona. Falta mi decisión.
 
+**Decisión (31 dic): el desgaste se queda dividido con la edad promedio en las tres líneas base** (159 sin motor de muerte, 166 monoanclada y 170 bianclada). Ya era el valor vigente.
+
+**Tercer paso, en curso: recalibrar la bianclada (170), sin relleno de no renovables.** Uso el método que ya estaba fijado:
+
+- **Qué se ajusta:** la pendiente b (0.5, 1, 1.5 y 2), que dice cuánto cambian las probabilidades de morir y de reproducirse con la situación de la persona, y la constante de reproducción (−8, −7 y −6). La vigente es b = 1 con constante −6.
+- **Primera etapa:** 12 combinaciones por 8 semillas, 96 corridas de 30 años.
+- **Criterio, fijado antes de correr:** crecimiento promedio de 0.8 a 1.2 % al año, población final mayor que 100 personas y ninguna semilla extinta. Entre las que cumplen gana la de menor distancia.
+- **Cambio respecto a la calibración del 24 de diciembre:** salen las constantes −5 y −4. En la ronda 57 (primera etapa de esa calibración) el crecimiento ya no subía por encima de −6. Si con alguna pendiente ningún valor da 1 %, el programa agrega constantes de una en una.
+- **Segunda etapa:** hasta 4 combinaciones con 32 semillas, 128 corridas. Espera mi aprobación con la tabla de la primera.
+
 ### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
 
 #### Decisiones

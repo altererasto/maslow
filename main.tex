@@ -2858,7 +2858,7 @@ Desajuste con la mortalidad por edad & 0 & Modelo de Siler \cite{Gurven2007} \\
 
 \begin{enumerate}
 \item \textbf{Plan y criterio.} El simulador crea una carpeta con la línea base vigente, una copia del código, los valores por probar y el criterio de elección. El archivo queda escrito antes de la primera corrida.
-\item \textbf{Etapa 1, rejilla.} Se corren las 20 combinaciones de $b$ igual a 0.5, 1, 1.5 y 2 con $c_r$ igual a $-8$, $-7$, $-6$, $-5$ y $-4$. Cada una usa ocho semillas. Son 160 corridas de 10\,950~días (30~años), con 100 fundadores de 33.5~años en promedio y la cuadrícula de $30 \times 30$. Cada corrida usa su propio proceso.
+\item \textbf{Etapa 1, rejilla.} Se corren las 12 combinaciones de $b$ igual a 0.5, 1, 1.5 y 2 con $c_r$ igual a $-8$, $-7$ y $-6$. La primera versión incluía también $-5$ y $-4$, que se quitaron porque por encima de $-6$ el crecimiento ya no subía. Los parches no renovables no se rellenan. Cada combinación usa ocho semillas. Son 96 corridas de 10\,950~días (30~años), con 100 fundadores de 33.5~años en promedio y la cuadrícula de $30 \times 30$. Cada corrida usa su propio proceso.
 \item \textbf{Comprobación.} Cada corrida debe llegar al último día o a la extinción, sin días repetidos y con un balance de población correcto. Una combinación con una corrida defectuosa no puede ganar.
 \item \textbf{Medición.} Las medidas se toman desde el día 365, porque en el primer año los fundadores empiezan casi iguales. El crecimiento es la media de las tasas anuales continuas de las semillas.
 \item \textbf{Interpolación.} Para cada $b$ se buscan los dos valores vecinos de $c_r$ entre los que el crecimiento cruza la meta. El valor que daría la meta se obtiene con una línea recta entre ellos,
