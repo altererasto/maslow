@@ -126,6 +126,15 @@ Con el factor de 0 a 1 la distancia es menor en las tres ramas y en las 12 parej
 
 La prueba compara las dos opciones entre sí. No valida ninguna rama, porque el crecimiento sigue entre 8 y 9 % al año y falta recalibrar. En 10 años, la fecundidad, la supervivencia a 15 años y la edad al último hijo se estiman con pocos datos. Recomendación recibida: conservar de 0 a 1. Falta mi decisión.
 
+**Decisión: el factor de vínculo se queda de 0 a 1 en las tres líneas base** (159 sin motor de muerte, 166 monoanclada y 170 bianclada). Quedó escrito en el archivo de líneas base como `FACTOR_VINCULO_MAXIMO` = 1.
+
+**Segundo paso, en curso: cómo dividir el desgaste acumulado.** Comparo dos opciones, con d como los años de desgaste acumulado de un satisfactor (negativo si es reserva):
+
+- **Edad promedio (vigente):** d / (edad promedio de los vivos + |d|). Cada año adicional de desgaste pesa menos que el anterior.
+- **Persona más vieja:** d / edad de la persona más vieja viva. Cada año de desgaste pesa igual.
+
+La prueba es de 10 años, sin relleno de no renovables, con las tres ramas y 4 semillas. Solo corro las 12 corridas de la persona más vieja. Las 12 de la edad promedio son las del factor de vínculo de 0 a 1 que ya terminaron, porque tienen el mismo código y la misma configuración.
+
 ### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
 
 #### Decisiones

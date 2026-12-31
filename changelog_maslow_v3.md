@@ -4347,3 +4347,8 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Comprobado:** 200 días, bianclada, semilla 1, valor 1: idéntico al programa anterior salvo el renglón del parámetro nuevo.
 - **En curso:** prueba de 10 años, 3 ramas × 2 valores × 4 semillas (24 corridas), sin relleno.
 - **Terminada (24 de 24, 0 extintas).** Distancia con 0 a 1 contra 0 a 2: bianclada (170) 1.62 y 1.80; monoanclada (166) 1.64 y 1.81; sin motor de muerte (159) 1.63 y 1.82. Menor con 0 a 1 en las 12 parejas de corridas con la misma semilla. Mediana de Social de todas las edades, años 5 a 10: 1.1 y 3.4; 2.0 y 5.4; 0.1 y 1.6 unidades. Tabla completa en la bitácora. Decisión de Edgar pendiente; las líneas base siguen en 0 a 1.
+
+### 20261230 (5) Factor de vínculo de 0 a 1 en las tres líneas base; prueba del desgaste
+
+- **Decisión de Edgar:** el factor de vínculo se queda de 0 a 1. `FACTOR_VINCULO_MAXIMO`=1.0 escrito en las líneas base 159 (sin motor de muerte), 166 (monoanclada) y 170 (bianclada). Es el valor por omisión, así que los resultados no cambian. Sin cambios en el simulador.
+- **En curso:** prueba de 10 años del desgaste, `DESGASTE_ACUMULADO`="edad_mas_viejo", 3 ramas × 4 semillas (12 corridas), sin relleno. Se compara con las 12 corridas de "edad_promedio" ya terminadas en la prueba (4), mismo código y configuración.
