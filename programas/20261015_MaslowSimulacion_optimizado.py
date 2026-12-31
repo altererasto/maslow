@@ -1738,6 +1738,9 @@ DEFAULT_PARAMS = {
     # 20261230 (Edgar: el premio por regalar "se queda"): se puede usar junto con PREMIO_REGALO. El premio conserva su propio
     # factor, el de siempre (0.1 a 0.2, ver _factor_premio): con el de 0 a 1 un regalo daría más que el encuentro.
     "FACTOR_VINCULO_INTERCAMBIO": False,
+    # 20261230 (Edgar: comparar el vínculo acotado de 0 a 2 contra el de 0 a 1). Valor máximo del factor anterior: 1 = ½ + v / (2 × v
+    # máximo), de 0 a 1 (los tamaños 5, 4, 3 y 2 son máximos); 2 = 1 + v / v máximo, de 0 a 2 (son lo que se intercambia sin historia).
+    "FACTOR_VINCULO_MAXIMO": 1.0,
     # 20261230 (Edgar: separar a los hijos de la familia, en el registro y en la fórmula, "deben aplicarse ambos"). True = en las
     # fórmulas de muerte y de reproducción, y en las medianas con que se comparan, el factor familia cuenta progenitores,
     # hermanos y demás parientes vivos, sin los hijos. Los hijos quedan solo en su propio factor, que ya existía (más hijos que
@@ -8906,7 +8909,7 @@ class TurtleAgent(Agent):
     def _factor_premio(self, factor):
         """20261230: factor del premio por regalar, siempre de 0.1 a 0.2. Con FACTOR_VINCULO_INTERCAMBIO llega ½ + v/(2 v máximo) y
         se regresa a 0.1 + 0.1 × v / v máximo (0.1 si v es negativo), que es el que usaba el premio."""
-        return 0.1 + 0.1 * max(0.0, 2.0 * factor - 1.0) if self.model.factor_vinculo_intercambio else factor
+        return 0.1 + 0.1 * max(0.0, 2.0 * factor / self.model.factor_vinculo_maximo - 1.0) if self.model.factor_vinculo_intercambio else factor
 
     def _factor_vinculo(self, otro):
         """20261005: el mismo factor de vínculo que usa `interact()` (0.2 padre/hijo,
@@ -8921,7 +8924,7 @@ class TurtleAgent(Agent):
                 vals, mx = self._valores_vinculo()
                 v = vals.get(otro.unique_id, 0.0)
                 if self.model.factor_vinculo_intercambio:  # 20261229
-                    return max(0.0, 0.5 + 0.5 * v / mx) if mx > 0 else 0.5  # 20261230: de 0 a 1 (antes 1 + v/mx, de 0 a 2)
+                    return self.model.factor_vinculo_maximo * (max(0.0, 0.5 + 0.5 * v / mx) if mx > 0 else 0.5)  # 20261230: de 0 a 1, o de 0 a 2
                 return 0.1 + 0.1 * v / mx if (mx > 0 and v > 0) else 0.1
             _, cnt, mx = self._conteo_contactos()
             return 0.1 + 0.1 * cnt.get(otro.unique_id, 0) / mx if mx > 0 else 0.1
@@ -12900,6 +12903,9 @@ class MaslowModel(Model):
         if self.social_menor_proporcional and not (self.padres_crean_social and self.intercambio_energia_u and self.intercambio_seguridad_u):
             raise ValueError("SOCIAL_MENOR_PROPORCIONAL necesita PADRES_CREAN_SOCIAL_MENOR e INTERCAMBIO_ENERGIA/SEGURIDAD_UNIDADES")
         self.factor_vinculo_intercambio = _b(kwargs.get("FACTOR_VINCULO_INTERCAMBIO", DEFAULT_PARAMS["FACTOR_VINCULO_INTERCAMBIO"]))
+        self.factor_vinculo_maximo = float(kwargs.get("FACTOR_VINCULO_MAXIMO", DEFAULT_PARAMS["FACTOR_VINCULO_MAXIMO"]))  # 20261230
+        if self.factor_vinculo_maximo not in (1.0, 2.0):
+            raise ValueError("FACTOR_VINCULO_MAXIMO debe ser 1 o 2")
         self.hijos_separados_familia = _b(kwargs.get("HIJOS_SEPARADOS_FAMILIA", DEFAULT_PARAMS["HIJOS_SEPARADOS_FAMILIA"]))  # 20261230
         self.encuentro_extraccion_todos = _b(kwargs.get("ENCUENTRO_EXTRACCION_TODOS", DEFAULT_PARAMS["ENCUENTRO_EXTRACCION_TODOS"]))
         self.hacinamiento_familia_menor = _b(kwargs.get("HACINAMIENTO_FAMILIA_MENOR", DEFAULT_PARAMS["HACINAMIENTO_FAMILIA_MENOR"]))
@@ -17411,6 +17417,7 @@ def run_simulation_optimizada(sim_id, sim_start_time, num_steps=1000,
     _reg_param("PADRES_CREAN_SOCIAL_MENOR", model.padres_crean_social or "False", "ambos/hijo: al pedir el menor a sus padres se crean Social y Estima x edad/12, con signo")
     _reg_param("SOCIAL_MENOR_PROPORCIONAL", model.social_menor_proporcional, "True: ese Social y Estima x lo recibido / 5 de Energia o / 4 de Seguridad; a lo mas 1")
     _reg_param("FACTOR_VINCULO_INTERCAMBIO", model.factor_vinculo_intercambio, "True: factor 0.5 + v/(2 vmax) (0 a 1) en destino; regalos y encuentros")
+    _reg_param("FACTOR_VINCULO_MAXIMO", model.factor_vinculo_maximo, "1: factor de 0 a 1; 2: el doble (1 + v/vmax; de 0 a 2)")
     _reg_param("HIJOS_SEPARADOS_FAMILIA", model.hijos_separados_familia, "True: el factor familia de las formulas no cuenta a los hijos; solo su propio factor")
     _reg_param("ENCUENTRO_EXTRACCION_TODOS", model.encuentro_extraccion_todos, "True: un encuentro por pareja y dia entre quienes extraen del mismo parche")
     _reg_param("HACINAMIENTO_FAMILIA_MENOR", model.hacinamiento_familia_menor, "True: del hacinamiento solo se excluyen hijos y hermanos menores de 12, y los padres de un menor de 12")

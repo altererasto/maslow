@@ -4340,3 +4340,9 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Prueba conjunta con premio:** detenida; 7 de 16 corridas terminadas.
 - **Prueba sin premio, 170, 15 años, 4 semillas, todas las edades:** población 184; mediana de Social 0.9 y de Estima 3.5 unidades (años 10 a 15); 3.3 muertes por sorteo al año por cada 100 personas. Con premio (semillas 1 y 2): 178, 0.8, 3.4 y 3.5. Las pruebas de 166 y 159 sin premio se detuvieron por decisión de Edgar.
 - **Premio por regalar: descartado** en las tres líneas base (queda el interruptor, apagado), porque en la 170 no mostró un efecto relevante.
+
+### 20261230 (4) Factor de vínculo de 0 a 1 o de 0 a 2
+
+- **`FACTOR_VINCULO_MAXIMO` (nuevo):** 1 (por omisión) = ½ + v / (2 × v máximo), de 0 a 1; 2 = 1 + v / v máximo, de 0 a 2. Aplica en destino, regalos y encuentros.
+- **Comprobado:** 200 días, bianclada, semilla 1, valor 1: idéntico al programa anterior salvo el renglón del parámetro nuevo.
+- **En curso:** prueba de 10 años, 3 ramas × 2 valores × 4 semillas (24 corridas), sin relleno.
