@@ -4352,3 +4352,4 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 
 - **Decisión de Edgar:** el factor de vínculo se queda de 0 a 1. `FACTOR_VINCULO_MAXIMO`=1.0 escrito en las líneas base 159 (sin motor de muerte), 166 (monoanclada) y 170 (bianclada). Es el valor por omisión, así que los resultados no cambian. Sin cambios en el simulador.
 - **En curso:** prueba de 10 años del desgaste, `DESGASTE_ACUMULADO`="edad_mas_viejo", 3 ramas × 4 semillas (12 corridas), sin relleno. Se compara con las 12 corridas de "edad_promedio" ya terminadas en la prueba (4), mismo código y configuración.
+- **Terminada (12 de 12, 0 extintas): empate.** Distancia con edad promedio contra persona más vieja: bianclada (170) 1.62 y 1.63; monoanclada (166) 1.64 y 1.66; sin motor de muerte (159) 1.63 y 1.63. Tabla completa en la bitácora. Decisión de Edgar pendiente; las líneas base siguen en "edad_promedio".

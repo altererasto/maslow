@@ -135,6 +135,31 @@ La prueba compara las dos opciones entre sí. No valida ninguna rama, porque el 
 
 La prueba es de 10 años, sin relleno de no renovables, con las tres ramas y 4 semillas. Solo corro las 12 corridas de la persona más vieja. Las 12 de la edad promedio son las del factor de vínculo de 0 a 1 que ya terminaron, porque tienen el mismo código y la misma configuración.
 
+**Resultado de la prueba del desgaste (31 dic, 00:02).** Terminaron las 12 corridas nuevas, sin extinciones. Las medianas de Social y Estima son de todas las edades, de los años 5 a 10.
+
+| Medida | Referencia | 170 bianclada, edad promedio | 170 bianclada, persona más vieja | 166 monoanclada, edad promedio | 166 monoanclada, persona más vieja | 159 sin motor de muerte, edad promedio | 159 sin motor de muerte, persona más vieja |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mediana de Social (unidades) | sin referencia | 1.1 | 0.8 | 2.0 | 1.9 | 0.1 | 0.1 |
+| Mediana de Estima (unidades) | sin referencia | 2.1 | 1.3 | 3.9 | 4.2 | 0.7 | 0.7 |
+| Distancia (menor = mejor) | 0 | **1.62** | 1.63 | **1.64** | 1.66 | 1.63 | 1.63 |
+| Distancia de calibración (7 cifras) | 0 | 1.30 | 1.30 | **1.32** | 1.33 | 1.29 | 1.29 |
+| Puntaje Siler (menor = mejor) | 0 | 1.451 | **1.417** | 2.140 | **2.024** | 1.801 | 1.801 |
+| Supervivencia a 15 años | 0.575 | **0.584** | 0.667 | **0.679** | 0.689 | 0.908 | 0.908 |
+| Crecimiento de la población (% al año) | 1 | 8.77 | **8.75** | **8.26** | 8.71 | 8.49 | 8.49 |
+| Fecundidad (hijos por persona) | 2.85 | 10.82 | **10.64** | **8.77** | 9.25 | 8.50 | 8.50 |
+| Muerte antes del año (nacidos) | 0.2335 | 0.037 | **0.041** | **0.043** | 0.042 | 0.053 | 0.053 |
+| Intervalo entre nacimientos tras hijo vivo (meses) | 82.6 | **41.4** | 41.3 | 40.6 | **42.7** | 48.3 | 48.3 |
+| Edad media al primer hijo (años) | 19.7 | **29.1** | 29.2 | 30.3 | **29.8** | 29.0 | 29.0 |
+| Edad media al último hijo (años) | 39.0 | **53.6** | 53.8 | **53.5** | 53.8 | 53.7 | 53.7 |
+| Vara | sin referencia | promedio | promedio | promedio | promedio | no usa | no usa |
+| Forma | sin referencia | acotada | acotada | acotada | acotada | no usa | no usa |
+| Población final (inicio 100) | sin referencia | 200 | 200 | 192 | 200 | 227 | 227 |
+| Semillas extintas | 0 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 |
+
+Es un empate. La distancia cambia 0.01 en la bianclada y 0.02 en la monoanclada, menos que la diferencia entre semillas de una misma opción. Al comparar corridas con la misma semilla, la persona más vieja tiene menor distancia en 4 de 4 en la bianclada y en 1 de 4 en la monoanclada. En la rama sin motor de muerte el resultado es el mismo, porque el desgaste no interviene en quién muere ni en quién se reproduce.
+
+Diez años son pocos para una cuenta que se acumula, así que el empate no prueba que las dos opciones den lo mismo a 30 años. Recomendación recibida: conservar la edad promedio, porque tiene la misma forma acotada que los demás factores y no depende de la edad de una sola persona. Falta mi decisión.
+
 ### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
 
 #### Decisiones
