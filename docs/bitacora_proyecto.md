@@ -37,17 +37,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 - **Con los resultados de la ronda 58 (terminada, pilotos 375 a 377) y del piloto 378:**
   - reglas del 26 dic: resuelto el 30 dic, se quedan todas
-  - desgaste: encendido en las líneas base desde el 30 dic, acotado con la edad promedio. Falta confirmar esa forma con la prueba conjunta de 15 años, que corre también la otra
+  - desgaste: encendido en las líneas base desde el 30 dic, acotado con la edad promedio. Falta elegir entre esa forma y la de la edad de la persona más vieja (segundo paso del plan)
   - hijos en la fórmula de muerte: resuelto el 30 dic, se miden y se separan del factor familia
   - adultos jóvenes: por qué les falta Energía desde los 12 años
-  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta probarla 30 años (piloto 386), decidir el factor de vínculo nuevo (piloto 388) y entender por qué muere más de 10 % al año entre los 12 y los 18 años. Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
+  - Social y Estima: se acumulan sobre todo por las compras de Seguridad. Los intercambios de 5, 4, 3 y 2 ya son base (28 dic). Las reglas de signo, dote y premio, la Estima por parto y el premio a quien regala ya se probaron (pilotos 383 y 385). La regla del hijo en proporción a lo que recibe y con tope ya está en las líneas base (29 dic). Falta decidir si el factor de vínculo va de 0 a 1 o de 0 a 2 (primer paso del plan). Resuelto: el mercado de Seguridad no abría por un resto menor que 1 en los parches
 - **Criterio de la calibración:** resuelto el 26 dic. El 1 % de crecimiento al año es el promedio de todo el periodo y de las semillas. El 30 dic fijé el horizonte en 30 años, y la calibración vale solo para ese periodo.
 - **Equilibrio entre precio y rendimiento:** queda para otra etapa, como un doctorado (26 dic). La tesis lo dice así, con sus tres preguntas.
 - **Respaldo en GitHub:** autoricé subir el proyecto a altererasto/maslow aunque sea público. Los resultados de las simulaciones y las imágenes no se suben y necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-- **En curso:** prueba conjunta de 15 años con todos los cambios del 30 dic, en las tres ramas. Con ella se elige la forma de acotar el desgaste. Los pilotos 379, 380, 387 y 388 ya no se corren.
+- **En curso:** prueba de 10 años del factor de vínculo, de 0 a 2 contra de 0 a 1, en las tres ramas. Sigue la prueba de las dos formas de acotar el desgaste, también en las tres. Los pilotos 379, 380, 387 y 388 ya no se corren.
 - Recalibrar la bianclada con las reglas que queden y sin relleno. La etapa 1 terminó el 26 dic sin ganadora. La etapa 2 espera.
 - Lanzar el OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Antes hay que recalibrar la bianclada.
 - Correr la familia de valores de k de la monoanclada y las corridas de 60 años. Incluye lo que antes estaba anotado como «recalcular el punto neutro»: k es la probabilidad de morir en el punto neutro.
@@ -80,6 +80,51 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 30 dic 2026 (última entrada): plan de trabajo y prueba del factor de vínculo
+
+#### Plan, en este orden
+
+1. **Factor de vínculo:** prueba de 10 años de 0 a 2 contra de 0 a 1, en las tres ramas. Con el resultado decido cuál queda en las líneas base.
+2. **Desgaste:** acotado con la edad promedio de los vivos contra acotado con la edad de la persona más vieja, en las tres ramas. Con el resultado decido cuál queda.
+3. **Corridas:** recalibrar la bianclada sin relleno, correr la monoanclada con varios valores de k (su probabilidad de morir en el punto neutro), correr el OFAT nuevo (2,496 corridas, unos 30 días de máquina, estimado) y revisar con él las muertes de menores, y al final las corridas de 60 años y el caso de los no renovables ×1,540.
+4. **Tesis:** rehacer el Capítulo 5, el resumen, las conclusiones y las limitaciones con el OFAT nuevo, contrastar otra vez código y tesis, copiar las frases exactas de cada PDF, leer las fuentes que faltan y hacer el árbol completo desde NetLogo. Al final, el diagrama de flujo y, con mi señal, la optimización general.
+
+#### Prueba 1, en curso: factor de vínculo
+
+24 corridas: 3 ramas × 2 valores × 4 semillas, de 10 años y sin relleno de no renovables. Todo lo demás es igual a las líneas base.
+
+| Opción | Fórmula | Qué son 5, 4, 3 y 2 unidades de Energía, Seguridad, Social y Estima | Interruptor |
+| --- | --- | --- | --- |
+| De 0 a 1 (vigente) | ½ + v / (2 × v máximo) | El máximo de un intercambio | `FACTOR_VINCULO_MAXIMO` = 1 |
+| De 0 a 2 | 1 + v / v máximo | Lo que se intercambia con alguien sin historia. El máximo es el doble | `FACTOR_VINCULO_MAXIMO` = 2 |
+
+v es el valor neto de Social y Estima recibido de esa persona, y v máximo es el mayor que se ha recibido de alguien.
+
+**Resultado de la prueba del factor de vínculo (30 dic, 22:42).** Terminaron las 24 corridas: 3 ramas, 2 opciones y 4 semillas, de 10 años y sin relleno de no renovables. Las medianas de Social y Estima son de todas las edades, de los años 5 a 10.
+
+| Medida | Referencia | 170 bianclada, 0 a 1 | 170 bianclada, 0 a 2 | 166 monoanclada, 0 a 1 | 166 monoanclada, 0 a 2 | 159 sin motor de muerte, 0 a 1 | 159 sin motor de muerte, 0 a 2 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mediana de Social (unidades) | sin referencia | 1.1 | 3.4 | 2.0 | 5.4 | 0.1 | 1.6 |
+| Mediana de Estima (unidades) | sin referencia | 2.1 | 2.6 | 3.9 | 4.2 | 0.7 | 1.3 |
+| Distancia (menor = mejor) | 0 | **1.62** | 1.80 | **1.64** | 1.81 | **1.63** | 1.82 |
+| Distancia de calibración (7 cifras) | 0 | **1.30** | 1.42 | **1.32** | 1.44 | **1.29** | 1.43 |
+| Puntaje Siler (menor = mejor) | 0 | **1.451** | 2.238 | **2.140** | 2.399 | **1.801** | 2.652 |
+| Supervivencia a 15 años | 0.575 | **0.584** | 0.764 | **0.679** | 0.808 | **0.908** | 0.965 |
+| Crecimiento de la población (% al año) | 1 | **8.77** | 9.26 | **8.26** | 9.39 | 8.49 | **8.20** |
+| Fecundidad (hijos por persona) | 2.85 | 10.82 | **9.80** | **8.77** | 9.40 | 8.50 | **7.98** |
+| Muerte antes del año (nacidos) | 0.2335 | **0.037** | 0.005 | **0.043** | 0.012 | **0.053** | 0.010 |
+| Intervalo entre nacimientos tras hijo vivo (meses) | 82.6 | **41.4** | 40.7 | 40.6 | 40.6 | **48.3** | 46.6 |
+| Edad media al primer hijo (años) | 19.7 | 29.1 | **28.9** | 30.3 | **29.7** | 29.0 | 29.0 |
+| Edad media al último hijo (años) | 39.0 | **53.6** | 53.7 | **53.5** | 53.7 | 53.7 | **53.5** |
+| Vara | sin referencia | promedio | promedio | promedio | promedio | no usa | no usa |
+| Forma | sin referencia | acotada | acotada | acotada | acotada | no usa | no usa |
+| Población final (inicio 100) | sin referencia | 200 | 218 | 192 | 214 | 227 | 231 |
+| Semillas extintas | 0 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 | 0 de 4 |
+
+Con el factor de 0 a 1 la distancia es menor en las tres ramas y en las 12 parejas de corridas con la misma semilla. En las personas de 18 años o más, la mediana de Social pasa de 35 a 270 unidades en la bianclada, de 91 a 398 en la monoanclada y de 2.5 a 95 en la rama sin motor de muerte al cambiar de 0 a 1 a 0 a 2.
+
+La prueba compara las dos opciones entre sí. No valida ninguna rama, porque el crecimiento sigue entre 8 y 9 % al año y falta recalibrar. En 10 años, la fecundidad, la supervivencia a 15 años y la edad al último hijo se estiman con pocos datos. Recomendación recibida: conservar de 0 a 1. Falta mi decisión.
 
 ### 30 dic 2026 (cierre del día): premio apagado, horizonte de 30 años e hijos separados
 
