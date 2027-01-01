@@ -56,8 +56,6 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
 - Contrastar otra vez código y tesis cuando se cierren las líneas base. Las reglas del 26 dic ya están en la tesis. Si alguna se apaga, hay que corregirla ahí.
 
-*
-
 **Fuentes por leer antes de citar**
 
 - Haberl y colegas (2011), Hotelling (1931) y Herfindahl (1967), sobre energía por persona y precio de los recursos no renovables. El archivo de Gaffney (1967) que subí no trae el capítulo de Herfindahl.
