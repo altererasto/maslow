@@ -4366,3 +4366,8 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 - **Decisión de Edgar:** llamar "reglas" a lo que decía "opciones". `docs/otras_opciones.md` pasa a `docs/reglas.md`, reescrito con las líneas base vigentes. Los valores que se ajustan (k, constante de reproducción, pendiente, muerte anual) y los registros van en grupos aparte. No cambia el simulador.
 - **Analytics (respaldo antes del cambio):** `pz_hoja_reglas` sustituye a `pz_hoja_otras_opciones`; nuevas `pz_seccion` y `pz_hoja_lineas_base`; Pendientes y Líneas base se leen de la bitácora; Configuración acepta corridas fuera de `resultados_simulacion`; la columna de Pilotos se llama "Reglas y cambios".
 - **Pizarra (Claude Sheet, revisión 68):** agrega las pruebas del factor de vínculo y del desgaste, la calibración en curso y los pilotos 274 a 291.
+
+### 20261231 (3) Resultado parcial de la recalibración; resultado del desgaste en la tesis
+
+- **Parcial, 76 de 96 corridas (18:42):** las 12 combinaciones crecen de 1.6 a 2.2 % al año en promedio de 30 años; la meta es 0.8 a 1.2. La población sube en los primeros 10 a 15 años y después casi no crece. Edgar decidió seguir con el plan: el programa amplía la constante a −9, −10 y −11 donde haga falta. Sin cambios en el simulador.
+- **Tesis:** párrafo «Qué se eligió» en la sección «Desgaste acumulado».

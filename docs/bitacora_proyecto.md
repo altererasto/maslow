@@ -56,7 +56,7 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 - Árbol del diseño completo desde NetLogo, en un anexo. Hoy solo está la versión simplificada.
 - Contrastar otra vez código y tesis cuando se cierren las líneas base. Las reglas del 26 dic ya están en la tesis. Si alguna se apaga, hay que corregirla ahí.
 
-* Agregar el resultado de la prueba del desgaste: edad promedio contra edad de la persona más vieja, empate, se queda la edad promedio.
+*
 
 **Fuentes por leer antes de citar**
 
@@ -78,6 +78,13 @@ _____________________________________________________________________________
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
 
 ### 31 dic 2026: desgaste con la edad promedio y recalibración de la bianclada en curso
+
+**Resultado parcial de la recalibración de la bianclada (170), 18:42.** Iban 76 de 96 corridas, con 6 o 7 semillas de 8 por combinación.
+
+- **Medido:** ninguna de las 12 combinaciones está en la meta de 0.8 a 1.2 % de crecimiento al año. Todas crecen de más, de 1.6 a 2.2 % al año en promedio de 30 años. La más cercana es pendiente 0.5 con constante −8. Ninguna población se extinguió. Las poblaciones finales promedio van de 161 a 195 personas.
+- **Problema de método que señaló Claude:** en casi todas las combinaciones la población sube a entre 170 y 200 personas en los primeros 10 a 15 años y después casi no crece. Un promedio de 1 % en 30 años no probaría un crecimiento sostenido de 1 % al año.
+- **Decidí seguir con el plan:** la calibración continúa como estaba fijada. Donde no se alcance la meta, el programa agrega las constantes −9, −10 y −11, hasta 96 corridas más. La segunda etapa sigue esperando mi aprobación.
+- **Tesis:** ya tiene el resultado de la prueba del desgaste, en la sección «Desgaste acumulado».
 
 **Documentos al día (mañana).** Pregunté si la Pizarra de pilotos y esta bitácora estaban actualizadas. No lo estaban del todo.
 
