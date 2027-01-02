@@ -35,18 +35,17 @@ Copias editables: el Claude Docs "Proyecto Maslow" (https://claude.ai/artifact/V
 
 **Por decidir yo**
 
-- **Segunda etapa de la recalibración de la bianclada:** hasta 4 combinaciones de pendiente y constante de reproducción por 32 semillas, 128 corridas de 30 años. La apruebo o no con la tabla de la primera etapa.
+- **Segunda etapa de la recalibración de la bianclada:** pendiente 0.5 con constante −9.86, 32 corridas de 30 años, o elegir por menor distancia (pendiente 0.5 con constante −7). La primera etapa terminó el 1 de enero de 2027.
 - **Valores de k de la monoanclada:** Claude propone los valores y el número de corridas al terminar la calibración.
 - **Respaldo de resultados e imágenes:** GitHub tiene el código y los documentos, pero no los resultados de las simulaciones ni las imágenes. Necesitan otro respaldo.
 
 **Simulador y corridas, en este orden**
 
-1. **En curso desde el 31 dic:** primera etapa de la recalibración de la bianclada, sin relleno de no renovables. Son 12 combinaciones por 8 semillas, 96 corridas de 30 años. Es lo único que corre.
-2. Segunda etapa de la recalibración, si la apruebo.
-3. Monoanclada con varios valores de k, su probabilidad de morir en el punto neutro.
-4. OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Con él reviso las muertes de menores de 12 años.
-5. Corridas de 60 años y el caso curioso de los no renovables ×1,540, con las líneas base vigentes.
-6. Para después: mi idea de que el aislamiento desgaste más entre la multitud.
+1. Segunda etapa de la recalibración, si la apruebo.
+2. Monoanclada con varios valores de k, su probabilidad de morir en el punto neutro.
+3. OFAT nuevo: 26 configuraciones, tres ramas, 32 semillas y 30 años (2,496 corridas, unos 30 días de máquina, estimado). Con él reviso las muertes de menores de 12 años.
+4. Corridas de 60 años y el caso curioso de los no renovables ×1,540, con las líneas base vigentes.
+5. Para después: mi idea de que el aislamiento desgaste más entre la multitud.
 
 **Tesis**
 
@@ -74,6 +73,18 @@ _____________________________________________________________________________
 # ENTRADAS
 
 ## Dic 2026: motores de probabilidad, calibración y tres modelos
+
+### 1 ene 2027: termina la primera etapa de la recalibración de la bianclada
+
+**Resultado.** Terminaron 184 corridas de 30 años: las 96 previstas y 88 que el programa agregó con constantes de reproducción −9, −10 y −11. Son 23 combinaciones de 8 semillas. Ninguna población se extinguió.
+
+- **Medido:** solo una combinación cumple el criterio que fijé antes de correr, pendiente 0.5 con constante −10. La población crece 0.89 % al año, contado desde el día 365, y termina con 127 personas en promedio. Contado desde el día 1, el crecimiento es de 0.80 % al año.
+- **Problema de método que señaló Claude:** esa combinación cumple el crecimiento, pero se aleja de las referencias en otras medidas. Tiene 0.79 hijos por persona (referencia 2.85), 90 % llega a los 15 años (referencia 57.5 %) y el primer hijo llega a los 35.2 años (referencia 19.7). La edad promedio final es de 50 años. Crece porque casi nadie muere joven.
+- **La menor distancia a las referencias** es la de pendiente 0.5 con constante −7: 0.54, contra 0.96 de los valores vigentes (pendiente 1, constante −6) y 0.88 de la que cumple. Tiene 3.37 hijos por persona, 67 % llega a los 15 años y el primer hijo llega a los 24.4 años. Con constantes −6 y −8 la distancia es casi igual (0.56 y 0.59).
+- **Por qué no cumple:** con pendiente 0.5 y constante −7 la población pasa de 98 a 188 personas entre los años 1 y 15, y baja a 175 en el año 30. Alcanza un máximo local.
+- **Por decidir yo:** la segunda etapa que propone el programa (pendiente 0.5 con constante −9.86, 32 corridas) o elegir por menor distancia. Lo segundo cambia el criterio después de ver los resultados, y la tesis tendría que decirlo.
+
+---
 
 ### 31 dic 2026: desgaste con la edad promedio y recalibración de la bianclada en curso
 

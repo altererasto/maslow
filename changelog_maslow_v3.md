@@ -4371,3 +4371,10 @@ Decisiones del usuario (chat del 21 dic) y lo que Claude programó. Respaldo del
 
 - **Parcial, 76 de 96 corridas (18:42):** las 12 combinaciones crecen de 1.6 a 2.2 % al año en promedio de 30 años; la meta es 0.8 a 1.2. La población sube en los primeros 10 a 15 años y después casi no crece. Edgar decidió seguir con el plan: el programa amplía la constante a −9, −10 y −11 donde haga falta. Sin cambios en el simulador.
 - **Tesis:** párrafo «Qué se eligió» en la sección «Desgaste acumulado».
+
+### 20270101 Termina la etapa 1 de la recalibración de la bianclada
+
+- **184 corridas (23 combinaciones × 8 semillas, 10,950 días, sin relleno), cero extintas.** El programa agregó las constantes −9, −10 y −11. Carpeta `resultados_simulacion/calibracion_bianclada_20261231`, tabla `calibracion_tabla.md`.
+- **Cumple el criterio solo** pendiente 0.5 con constante −10: crecimiento 0.89 % al año desde el día 365 (0.80 desde el día 1), distancia 0.88. Menor distancia: pendiente 0.5 con constante −7 (0.54, crecimiento 2.00 %). Valores vigentes (pendiente 1, constante −6): distancia 0.96, crecimiento 2.58 %.
+- **El crecimiento de la tabla se mide desde el día 365.** Las cifras parciales del 31 de diciembre se midieron desde las 100 personas iniciales, por eso son más bajas.
+- **Etapa 2 propuesta por el programa:** pendiente 0.5 con constante −9.86, 32 corridas. Espera la decisión de Edgar. Sin cambios en el simulador ni en las líneas base.
